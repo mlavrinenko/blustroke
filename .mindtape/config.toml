@@ -121,3 +121,11 @@ description = "Startable now, in dependency order"
 [views.inflight]
 filter = 'status == "wip"'
 description = "One task at a time"
+
+# The push list is a queue: one task in flight. This is the decomposition
+# pressure `estimate` was meant to create, enforced rather than recorded.
+[[tasks.limits]]
+filter = 'status == "wip"'
+max = 1
+severity = "error"
+message = "only one task may be wip; finish it before starting the next"

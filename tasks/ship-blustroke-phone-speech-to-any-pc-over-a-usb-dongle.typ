@@ -4,8 +4,13 @@
   title: "ship blustroke: phone speech to any PC over a USB dongle",
   priority: 9,
   tags: ("roadmap",),
-  estimate: (phases: 7),
   status: proposed(2026, 9, 11),
+  links: depends-on(
+    "stand-up-the-firmware-workspace-for-thumbv7em-none-eabi.typ",
+    "build-nrfdfu-from-source-and-add-a-just-flash-recipe.typ",
+    "extend-mmz-outdatty-and-deny-to-the-firmware-workspace.typ",
+    "prove-mpsl-ble-and-usb-hid-coexist-at-0x1000.typ",
+  ),
 )
 
 == AS-IS
