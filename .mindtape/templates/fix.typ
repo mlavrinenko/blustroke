@@ -1,10 +1,9 @@
 #import "@local/mindtape:0.2.0": *
 
 #show: task.with(
-  title: slot("title", prompt: "Task title"),
+  title: slot("title", prompt: "Verb-first title, e.g. \"Wire the cross target\""),
   priority: slot("priority", kind: "int", default: 5),
   tags: slot("tags", kind: "list", default: ()),
-  estimate: slot("estimate", kind: "text", default: "(turns: 1)"),
 )
 
 == Repro
