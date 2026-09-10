@@ -1,0 +1,123 @@
+#:schema https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/config.schema.json
+# .mindtape/config.toml — blustroke's task layer.
+#
+# One task per turn. ROADMAP.md stays the durable map (phases, pins, risks);
+# tasks are the push list, derived from it and retired as they land. No review
+# state: the agent that files a task also closes it against its Acceptance.
+
+[tasks]
+# One task per file. `blustroke` is emitted as a derived tag on every task.
+[[tasks.roots]]
+path = "tasks"
+name = "blustroke"
+derive-tags = true
+
+# Lifecycle. `blocked` is a real state, not a parking spot for `wip`: it
+# carries the reason in its note. `done`/`failed` reopen to `wip`.
+[[tasks.status]]
+value = "proposed"
+glyph = "💡"
+color = "blue"
+to = ["accepted", "cancelled"]
+
+[[tasks.status]]
+value = "accepted"
+glyph = "📋"
+color = "cyan"
+to = ["wip", "cancelled"]
+
+[[tasks.status]]
+value = "wip"
+glyph = "🔨"
+color = "yellow"
+to = ["done", "blocked", "failed"]
+
+[[tasks.status]]
+value = "blocked"
+glyph = "🔒"
+color = "red"
+to = ["wip", "cancelled", "failed"]
+note = "required"
+
+[[tasks.status]]
+value = "done"
+glyph = "✅"
+color = "green"
+terminal = true
+to = ["wip"]
+
+[[tasks.status]]
+value = "cancelled"
+glyph = "🚫"
+color = "magenta"
+terminal = true
+note = "required"
+
+[[tasks.status]]
+value = "failed"
+glyph = "❌"
+color = "red"
+terminal = true
+to = ["wip"]
+note = "required"
+
+# Priority and difficulty stay optional; a task that matters sets them.
+[tasks.priority]
+required = false
+
+[tasks.difficulty]
+required = false
+
+[tasks.comments]
+policy = "forbid"
+
+# Every open task states the four things an implementer needs. The shaper
+# templates emit these headers; anything shape-specific is extra.
+[[tasks.body.headers.rules]]
+path = ["AS-IS"]
+action = "unique"
+when = "!terminal"
+message = "say how it works today, or the task is not yet understood"
+
+[[tasks.body.headers.rules]]
+path = ["TO-BE"]
+action = "unique"
+when = "!terminal"
+message = "state the end state, so a reviewer can disagree with it"
+
+[[tasks.body.headers.rules]]
+path = ["Plan"]
+action = "unique"
+when = "!terminal"
+message = "list the steps; one task is one turn"
+
+[[tasks.body.headers.rules]]
+path = ["Acceptance"]
+action = "unique"
+when = "!terminal"
+message = "give checkable conditions, not a restatement of TO-BE"
+
+[[tasks.body.headers.rules]]
+action = "order"
+before = ["AS-IS"]
+after = ["TO-BE", "Plan", "Acceptance"]
+message = "AS-IS, then TO-BE, Plan and Acceptance"
+
+# Dependencies are `depends-on` edges; the umbrella task is `related` to each
+# phase. `ready`/`blocked` and `mt graph` follow the edges.
+
+# A task still carrying a template placeholder is not done.
+[[on.flip]]
+when = 'into("done")'
+actions = [
+  { run = '! grep -q "TODO:" "$MINDTAPE_TASK_FILE"', gate = true, message = "this task still carries TODO placeholders — fill them in before closing" },
+]
+
+[views.next]
+filter = 'ready && !terminal'
+sort = ["topo", "priority:desc"]
+description = "Startable now, in dependency order"
+
+[views.inflight]
+filter = 'status == "wip"'
+description = "One task at a time"

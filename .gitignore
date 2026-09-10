@@ -2,3 +2,6 @@
 /target
 /var
 /.cargo/config.toml
+
+# mindtape evaluation cache
+/.mindtape/cache/
