@@ -1,0 +1,109 @@
+# blustroke roadmap
+
+Speak to your phone, and any PC types it. A USB dongle enumerates as a plain HID
+keyboard; the phone does the speech-to-text and streams text to it.
+
+    phone (Kotlin, sherpa-onnx)  --BLE-->  dongle (Rust, embassy, nRF52840)  --USB HID-->  host
+
+## Shape
+
+- The only shared contract is the BLE wire protocol in `proto/`: a `no_std`
+  crate with the frame codec, the diff engine, the layout abstraction, and
+  golden vectors. The phone sends UTF-8 text snapshots; the dongle holds the
+  shadow text and types the minimal correction (longest common prefix, then
+  backspaces, then the new tail). Snapshots heal packet loss and make the
+  dongle testable from any BLE terminal.
+- `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
+  English/US is the only impl in v1. HID scancodes are physical positions and the
+  host layout decides the character, so arbitrary Unicode is a per-layout problem
+  by construction, not a bug to fix later.
+- Rust where it runs natively: firmware, host CLI, protocol. The app is Kotlin
+  because the STT engine ships as an Android library; the boundary is the
+  protocol, not a shared runtime.
+
+## Pinned stack
+
+Firmware — nRF52840 (PCA10059), `thumbv7em-none-eabi`, `no_std`:
+
+- `embassy-nrf` and friends pinned to git `1d63d773f6e3bf634e75b8a5db4d8060b78ca213`
+  (`nrf-pac` rev `4499375510e2fdb3a5426911beb846d8d2dbbb80`). The 0.11.0 tag is
+  missing the nRF52840 USBD Erratum 199 workaround and the OUT-endpoint double-arm
+  fix, both required for a reliable typer.
+- `nrf-sdc` `=0.4.0`, `nrf-mpsl` `=0.4.0`. Vendored Nordic SDC blob
+  (`LicenseRef-Nordic-5-Clause`); verified byte-identical to nrfxlib v3.4.0.
+- `trouble-host` `=0.8.0`, `bt-hci` `=0.10.1`, features `peripheral`, `gatt`,
+  `security`, `serde`. Not `security-p256-cortex-m4`: pairing is rare, so the
+  portable `p256` is fine and we skip a 2021 alpha that vendors C/asm.
+- `embassy-usb` 0.6 HID class, 8-byte boot-keyboard reports via
+  `HidWriter::write` (never `write_serialize`).
+- Flashing: `nrfdfu` 0.2.1 pinned to `8a8e0adda6b0f44cf1ba9aee62c62a67df335137`,
+  built from source in the flake; the Open Bootloader at `0xE0000` gives us DFU
+  with no SWD probe.
+
+App — Android (Honor BMH-AN10 first), Kotlin:
+
+- `sherpa-onnx` v1.13.8, Apache-2.0, AAR built from the pinned release tarball
+  (no Maven artifact); fork of the `SherpaOnnx2Pass` sample: streaming
+  `OnlineRecognizer` for live drafts, `OfflineRecognizer` second pass to revise.
+- Default bundled model: streaming zipformer English 2023-06-26 int8 (~73 MB).
+  Other models are a GUI download. A `SttEngine` seam keeps Moonshine Voice
+  (MIT, Maven) available as a second engine.
+- Foreground service + permanent notification, a listen on/off toggle, and
+  in-app pairing instructions.
+
+## Security model
+
+- One bond, one phone. LE Secure Connections, Just Works (no display/keypad, so
+  no MITM protection is possible; a fixed PIN would be theater).
+- Bonding is off by default. The pairing window opens only while the dongle
+  button is held (LED); long-press clears bonds. `set_bondable` is set in the
+  Connected event while the window is open, so a peer connecting later cannot
+  start pairing.
+- GATT writes require `is_bonded_peer() && security_level()?.encrypted()`
+  ourselves — trouble's `EncryptionRequired` also accepts unauthenticated
+  Just Works.
+- The security-manager RNG is seeded by the control task before any pairing can
+  start; we must always poll it, and guard against advertising before it has
+  run. Bonds are never logged (trouble's `Debug`/`Display` print the LTK).
+- Accepted risk: the LESC ECDH keypair is stable for the whole boot (fresh each
+  boot, from the hardware-RNG seed). No forward secrecy across multiple pairings
+  in one boot and cross-pairing linkability. Irrelevant for a single-bond
+  personal dongle; revisit if multi-bond ever ships.
+- Licensing: `deny.toml` deliberately allows `LicenseRef-Nordic-5-Clause` and
+  `BSD-3-Clause` (`nrf-pac`), each with a comment. trouble's
+  `security_manager/crypto.rs` contains MPL-2.0 burble code that its MIT/Apache
+  SPDX hides, so we ship the MPL notice and that file's source.
+
+## Phases
+
+0. **Toolchain.** `firmware/` workspace, `thumbv7em-none-eabi` target in the
+   flake, `nrfdfu` from source, udev rule (done), embassy git pins, `deny.toml`
+   updates, mmz/outdatty scopes for the new crates. `just fix-check` green.
+1. **MPSL gate.** Minimal firmware: init MPSL, advertise, then enumerate as a
+   USB HID keyboard and type `hello` on a real host. This is the go/no-go on the
+   whole dongle approach: issue alexmoon/nrf-sdc#103 (MPSL behind the MBR
+   forwarder) is unconfirmed on our pin and would show up here. Fallback is the
+   S140 SoftDevice path from `var/research/3.md`, which is proven behind this
+   bootloader.
+2. **Protocol over the air.** `proto/` crate with codec + diff + layout, golden
+   vectors, and a desk CLI that types into the dongle from the PC over BLE.
+3. **Corrections.** Stateful shadow buffer, backspace/retype, stuck-key and
+   reconnect handling, bond persistence behind a journaled store
+   (`nrf_mpsl::Flash` raw use is not cancel-safe).
+4. **STT spike.** Probe app on the actual Honor: sherpa-onnx real-time factor and
+   memory, Moonshine comparison, foreground-service behavior. Pick the default
+   model from measurements, not specs.
+5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
+   BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
+   instructions. Sideload, no GMS.
+6. **Later.** Windows/macOS layouts, more engines, enclosure.
+
+## Standing risks
+
+- MPSL + MBR (#103) — settled in phase 1, fallback planned.
+- Raw `nrf_mpsl::Flash` is not cancel-safe; bonds go through a journaling layer
+  and get a power-cut test.
+- sherpa-onnx has no Maven artifact and churns between releases: pin 1.13.8 and
+  vendor the AAR; real-time factor on the Honor is unproven until phase 4.
+- USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
+  typer resets its own protocol state on re-enumeration.
