@@ -1,0 +1,11 @@
+# Only consulted when cargo is invoked with this directory (or a descendant)
+# as the working directory; `cargo build --manifest-path firmware/Cargo.toml`
+# from the repo root does NOT read it. Recipes must pass the target explicitly
+# or `cd firmware` first.
+[build]
+target = "thumbv7em-none-eabi"
+
+[target.thumbv7em-none-eabi]
+# cortex-m-rt ships the vector table and RAM/stack layout as `link.x`; the
+# `memory.x` next to the crate is picked up by its build script.
+rustflags = ["-C", "link-arg=-Tlink.x"]

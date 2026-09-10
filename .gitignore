@@ -1,5 +1,6 @@
 /.direnv
 /target
+/firmware/target
 /var
 /.cargo/config.toml
 
