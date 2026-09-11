@@ -10,12 +10,12 @@ groups:
       www/index.html: 456aab96224d157fcce8bb3ef18733be24cb965505c5530db6469699258fa0c2
   dev-docs:
     source:
-      .mmz/config.yaml: 5ca23d826716a71b9d7054c45a9ee4dd8a7404a4cf925b17fa9b513dd55fc7e1
-      Justfile: 77903cfffe79cbbe45c65e83d40b863a17e5c3372e62975d1c00c70f88490d0e
+      .mmz/config.yaml: 3451802fa7ea8f6e57ac8c92d61382005b1d1697fe0681385d13e8f72ec100e4
+      Justfile: bf084643faf4d98755f12bf2b840e5bd9870575086a7c0035accf05a8526c83f
       flake.nix: 9e50a72a2ebd1e4df5abf19fe1141ff775a22e664294402674e1fed930182d87
     dependents:
       AGENTS.md: 3fa12757d8127bafd5ca3e342dd361aae9648d057ee90748b25c32a9d9b24ecf
-      CONTRIBUTING.md: adfdbf8d2b3de1ae0ef3bcc19eee1261b8a293c1dcc39aefc7d39ebbea8047c3
+      CONTRIBUTING.md: 1cc8ba0397d9415ca0d8f6cc2cb9923359e58950451843bb73ff7aba91896c0b
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -25,9 +25,16 @@ groups:
       firmware/src/main.rs: 2b28f302ed8303ac8acbe7d6824d7f1d45be9f6cd66c82dffbebf434bd202788
     dependents:
       AGENTS.md: 3fa12757d8127bafd5ca3e342dd361aae9648d057ee90748b25c32a9d9b24ecf
-      CONTRIBUTING.md: adfdbf8d2b3de1ae0ef3bcc19eee1261b8a293c1dcc39aefc7d39ebbea8047c3
+      CONTRIBUTING.md: 1cc8ba0397d9415ca0d8f6cc2cb9923359e58950451843bb73ff7aba91896c0b
+  proto-docs:
+    source:
+      proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
+      proto/src/frame.rs: bcbe83c42d5f507eed1d2f6d18b296a57d28da18070bf4cca1d734f3e45334dc
+      proto/src/lib.rs: 7c81a973179572a4c6b795282fc52a1a5e8ec2aefd3e9c03319bc251dceb12ee
+    dependents:
+      ROADMAP.md: e8ac5d4f0d7f2b8af8b942bad9caa47bf45f66e0cad2c14038cc6983a97be6be
   release-notes:
     source:
-      Cargo.toml: 01dbd02aea273c18ef7c6ea697d001fcc4153b9c42cafa5678b0bafa9e032a98
+      Cargo.toml: 52c9ece62fb986bd97992908ce710a6179d6e8f7a90fc7238bd9938b18e6579d
     dependents:
-      CHANGELOG.md: 2f51028a14eea0d6736280835fbf7aa3350ad056fa31a5b385b0b3677f672405
+      CHANGELOG.md: aa8188fef8720870f69caf63df73ebdd27994d0014f0cbd781f3242c31929b90

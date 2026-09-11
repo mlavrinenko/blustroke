@@ -1,0 +1,15 @@
+[package]
+name = "proto"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Wire protocol shared by the blustroke app, CLI and dongle"
+license = "MIT"
+publish = false
+
+[features]
+default = []
+std = []
+
+[lints]
+workspace = true

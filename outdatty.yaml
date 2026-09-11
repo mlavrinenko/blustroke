@@ -12,6 +12,7 @@
 # belongs here — the `[untracked]` failure message does not say so.
 require_tracked:
   - "src/**"
+  - "proto/**"
   - "www/**"
   - "README.md"
   - "CHANGELOG.md"
@@ -52,6 +53,15 @@ groups:
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
+
+  # The wire protocol is the shared contract between phone, host CLI and
+  # dongle; ROADMAP.md describes its shape, so the two move together.
+  - name: proto-docs
+    source:
+      - proto/src/**
+      - proto/Cargo.toml
+    dependents:
+      - ROADMAP.md
 
   # The firmware workspace's build contract: its sources, the linker layout,
   # the cargo config that enforces the cross target, and the manifest/lock.

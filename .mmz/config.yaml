@@ -25,12 +25,14 @@
 # error, never a silent pass-through.
 
 scopes:
-  # Everything that builds and tests the crate. Deliberately `src/**`, not
-  # `src/**/*.rs`: an asset `include_str!`'d into the binary belongs in the
-  # build's freshness too, and a Rust-only glob would silently drop it.
+  # Everything that builds and tests the root workspace, firmware excluded.
+  # Deliberately `src/**`, not `src/**/*.rs`: an asset `include_str!`'d into
+  # the binary belongs in the build's freshness too, and a Rust-only glob
+  # would silently drop it. `proto/**` is the workspace's protocol member.
   rust:
     - "src/**"
     - "tests/**"
+    - "proto/**"
     - "Cargo.toml"
     - "Cargo.lock"
     - "rust-toolchain.toml"

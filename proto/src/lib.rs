@@ -1,0 +1,26 @@
+//! The blustroke wire protocol.
+//!
+//! The phone (or the host CLI) sends UTF-8 text *snapshots*; the dongle keeps
+//! the shadow copy, computes the minimal correction, and types it over USB
+//! HID. Only this crate knows the bytes, so the implementations cannot drift:
+//! `proto` builds for `thumbv7em-none-eabi` and for the host alike.
+//!
+//! Frames decode without allocation: the result borrows from the input
+//! buffer, so the firmware can parse into a fixed accumulation buffer.
+
+#![cfg_attr(not(feature = "std"), no_std)]
+
+// The test harness links `std`; name it so tests can use `String` and
+// `to_string` without pulling the `std` feature into the firmware build.
+#[cfg(test)]
+extern crate std;
+
+mod frame;
+
+pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN};
+
+/// The GATT service the dongle advertises.
+pub const SERVICE_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e1;
+
+/// The writable characteristic that carries frames to the dongle.
+pub const RX_CHARACTERISTIC_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e2;

@@ -108,19 +108,25 @@ cover_ignore := 'src/main\.rs|/registry/src/'
 # Run coverage with cargo-llvm-cov. llvm-cov, unlike tarpaulin, merges the
 # profraw of child processes, so subprocess-based CLI e2e tests actually
 # attribute to the code they exercise. Instrument once (--no-report), then
-# render both reports from that profdata.
+# render both reports from that profdata. Both reports pass `--workspace`:
+# without it the report side defaults to the root package and silently drops
+# every other member (proto today).
 cover:
     mkdir -p target/coverage
     cargo llvm-cov --workspace --no-report
-    cargo llvm-cov report --ignore-filename-regex '{{ cover_ignore }}' \
+    cargo llvm-cov report --workspace --ignore-filename-regex '{{ cover_ignore }}' \
         --lcov --output-path target/coverage/lcov.info
-    cargo llvm-cov report --ignore-filename-regex '{{ cover_ignore }}' --fail-under-lines 70
+    cargo llvm-cov report --workspace --ignore-filename-regex '{{ cover_ignore }}' --fail-under-lines 70
 
 # Gate complex, undertested functions via CRAP metric. Needs lcov from `just
 # cover` first. Threshold 30 is a sane greenfield default; tune per repo.
 # `--exclude main.rs` is harmless for libs (where the file doesn't exist).
+# `--workspace` walks each member crate's root recursively, so it also picks
+# up the nested firmware workspace; that crate is `no_std` with no
+# host-runnable tests, so it is excluded rather than scored as 0% covered.
 crap:
-    cargo crap --lcov target/coverage/lcov.info --workspace --exclude 'src/main.rs' --threshold 30 --fail-above
+    cargo crap --lcov target/coverage/lcov.info --workspace \
+        --exclude 'src/main.rs' --exclude 'firmware/**' --threshold 30 --fail-above
 
 # Format code
 fmt:
@@ -172,7 +178,7 @@ eject PCT='90':
 check-file-size:
     linecop
 
-# Copy-paste gate: fail on any duplicated Rust block across the crate.
+# Copy-paste gate: fail on any duplicated Rust block across the workspace.
 check-dry:
     # jscpd (the Rust port, packaged via qahq in flake.nix) fails on any
     # duplicated block of >=70 tokens, naming both spans. Fix a finding by
@@ -181,7 +187,7 @@ check-dry:
     #
     # `--exit-code 1` is spelled with its value: bare `--exit-code` would
     # swallow the following path argument as its optional code.
-    jscpd --no-tips -k 70 -f rust --exit-code 1 src tests
+    jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
 
 # Dependency audit: advisories, license policy, and dependency bans, over both
 # workspaces. Kept out of `just check` on purpose — it fetches the advisory

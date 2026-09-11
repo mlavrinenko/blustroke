@@ -1,5 +1,5 @@
 [workspace]
-members = [] # Add sub-crate paths here as the project grows
+members = ["proto"]
 
 [package]
 name = "blustroke"

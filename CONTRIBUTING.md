@@ -63,9 +63,9 @@ attribute correctly — unlike tarpaulin, which misses them.
 (cyclomatic complexity weighted by test coverage) and fails above 30. A global
 coverage threshold can stay green while one branchy, untested function rots;
 CRAP catches that. It reads `target/coverage/lcov.info`, so run `just cover`
-first (CI and `just validate` chain them). Fix a flagged function by adding
-tests or reducing its branching. Tune the threshold per repo via `--threshold`
-or a `.cargo-crap.toml`.
+first (CI and `just validate` chain them); firmware is excluded (no
+host-runnable tests). Fix a flagged function by adding tests or reducing its
+branching. Tune the threshold per repo via `--threshold` or `.cargo-crap.toml`.
 
 ## File Size Limits
 
@@ -119,8 +119,8 @@ worth knowing:
 
 ## Copy-Paste Gate
 
-`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over `src/`
-and `tests/` and fails on any duplicated Rust block of >=70 tokens. Fix a
+`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over `src/`,
+`tests/` and `proto/src/` and fails on any duplicated Rust block of >=70 tokens. Fix a
 finding by extracting a shared helper — never by shuffling tokens until the
 detector loses the scent.
 
