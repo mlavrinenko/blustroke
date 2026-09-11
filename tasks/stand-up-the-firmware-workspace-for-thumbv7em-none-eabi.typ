@@ -4,7 +4,11 @@
   title: "Stand up the firmware workspace for thumbv7em-none-eabi",
   priority: 9,
   tags: ("firmware", "tooling"),
-  status: proposed(2026, 9, 11),
+  status: done(
+    2026,
+    9,
+    11,
+  )[Built: ARM ELF at 0x1000..0x1480, rust-overlay toolchain, fix-check green.],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 0 step],
@@ -33,8 +37,9 @@ Bootloader (app at `0x1000`, MBR and bootloader reserved).
 
 == Acceptance
 
-+ `nix develop -c cargo build -p firmware --target thumbv7em-none-eabi`
-  succeeds and produces an ELF.
++ `nix develop -c cargo build --manifest-path firmware/Cargo.toml
+  --target thumbv7em-none-eabi` succeeds and produces an ELF. (`firmware/`
+  is its own workspace, so the root `-p firmware` form cannot work.)
 + `memory.x` reserves the bootloader and settings regions.
 
 
