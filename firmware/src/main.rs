@@ -326,6 +326,14 @@ unsafe fn HardFault(_frame: &cortex_m_rt::ExceptionFrame) -> ! {
 
 #[embassy_executor::main]
 async fn main(spawner: Spawner) {
+    // `cortex-m-rt` never relocates the vector table, and this bootloader does
+    // not do it for the application either, so every interrupt would vector
+    // through the MBR at 0x0. Point VTOR at our table and clear PRIMASK.
+    unsafe {
+        core::ptr::write_volatile(0xE000_ED08 as *mut u32, 0x1000);
+        cortex_m::interrupt::enable();
+    }
+
     let p = embassy_nrf::init(Default::default());
 
     let mpsl_p =
