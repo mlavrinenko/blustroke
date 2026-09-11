@@ -12,10 +12,10 @@ groups:
     source:
       .mmz/config.yaml: 24bcba4295567d3641e7838197186063a5585ebdf5971ab188eb2844ea477fe8
       Justfile: 0975372b157257bac3f5c19c7c7f29196e0fb9ff663eb5b5ece513bcf8b82dda
-      flake.nix: e9731e5f500a29fca2c1858f7c5baaa9c7f2c4534e469f9f180f77d1676fd525
+      flake.nix: d2fa22039688dd5418fba14b79e3bd523d984015061b7351f02d7f3a0381ce84
     dependents:
-      AGENTS.md: 981257f238a784ef7e5f550943164fa81359a17712897b1dd152a57b0850551c
-      CONTRIBUTING.md: 6783640f5d3adddd18baea035607cac00cc6ce9e66c98163601315b501bed7aa
+      AGENTS.md: db42eb13289e240066861221544baca3f84067b0734ca829b64b171138bb4c8f
+      CONTRIBUTING.md: 67657aecbf8c1dee6d1a708c00f1fa59314668ebe57f42230e6624e04dc8a650
   release-notes:
     source:
       Cargo.toml: 01dbd02aea273c18ef7c6ea697d001fcc4153b9c42cafa5678b0bafa9e032a98

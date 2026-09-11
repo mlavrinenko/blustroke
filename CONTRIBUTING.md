@@ -24,6 +24,15 @@ Keep `main.rs` as a thin entry point — argument parsing, logger init, and a ca
 library code. All logic belongs in `lib.rs` (and its modules). `main.rs` is excluded from
 coverage, so anything there is untested by default.
 
+## Firmware Workspace
+
+`firmware/` is a separate `no_std` Cargo workspace for the nRF52840 dongle, built only
+for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region; the Open
+Bootloader lives above `0xE0000`). It is outside the root workspace so host `clippy`
+and `test` skip it; the dev shell supplies the target `rust-std` through
+[rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc.
+Build with `cd firmware && cargo build`.
+
 ## Testing
 
 - Unit tests live inline in a `#[cfg(test)] mod tests` block next to the code they exercise.

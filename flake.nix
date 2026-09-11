@@ -12,6 +12,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # nixpkgs' rustc ships `rust-std` only for a tiny target set (wasm, bpf,
+    # host) and no `thumbv7em-none-eabi`, so a bare `rustc --target` fails with
+    # E0463 "can't find crate for `core`". rust-overlay is the rustup-style
+    # provider that adds the embedded target's `rust-std` hermetically, instead
+    # of relying on the host's `rustup target add` (non-reproducible).
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -21,6 +30,7 @@
       mmz,
       naersk,
       nixpkgs,
+      rust-overlay,
       ...
     }:
     flake-utils.lib.eachDefaultSystem (
@@ -28,6 +38,16 @@
       let
         pkgs = (import nixpkgs) {
           inherit system;
+          overlays = [ (import rust-overlay) ];
+        };
+
+        # Pin the same rustc nixpkgs ships (1.97.1) so the LLVM major still
+        # matches the standalone LLVM below, and add the embedded target's
+        # `rust-std`. The `default` profile covers rustc/cargo/rust-std; clippy
+        # and rustfmt are extensions because `default` does not include them.
+        rustToolchain = pkgs.rust-bin.stable."1.97.1".default.override {
+          targets = [ "thumbv7em-none-eabi" ];
+          extensions = [ "clippy" "rustfmt" ];
         };
 
         naersk' = pkgs.callPackage naersk { };
@@ -50,6 +70,7 @@
           # cache like kache); the dev shell inherits it and it never reaches the
           # `nix build` sandbox. No wrapper pinned here.
           nativeBuildInputs = [
+            rustToolchain
             qahq.packages.${system}.cargo-crap
             qahq.packages.${system}.ejectest
             qahq.packages.${system}.jscpd
@@ -62,8 +83,6 @@
             # asserts a prior pass without running anything.
             mmz.packages.${system}.default
           ] ++ (with pkgs; [
-            rustc
-            cargo
             cargo-llvm-cov
             cargo-machete
             cargo-mutants
@@ -73,8 +92,6 @@
             # a new upstream release is not a reason for a gate to go red.
             cargo-nextest
             cargo-outdated
-            clippy
-            rustfmt
             just
             nixd
             rust-analyzer

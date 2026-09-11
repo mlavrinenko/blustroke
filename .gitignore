@@ -3,6 +3,7 @@
 /firmware/target
 /var
 /.cargo/config.toml
+/.opencode/
 
 # mindtape evaluation cache
 /.mindtape/cache/
