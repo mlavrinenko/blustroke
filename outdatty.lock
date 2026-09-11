@@ -15,21 +15,22 @@ groups:
       Justfile: d2ca3a89a31f404c1bba326a8fc4657840008bd5ca32aff18e9ccfb7d07f799c
       flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
     dependents:
-      AGENTS.md: f8880d3c298a83badc4dd234fc155b04adb9cb33b69a6181ae5f9f4cc32a1ede
-      CONTRIBUTING.md: 59279707c0fc700b66454d77ed8f34944224495db706490f8e1ad3dc3c4193ae
+      AGENTS.md: a4b61fac1fb05a0a6c941fec6f2707e963163dca10c6a5f9b3269ec30ab1bd2f
+      CONTRIBUTING.md: 4481104452c40af54091441495bef143c0096dcc1a61fb114a6d9a90313a121a
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
-      firmware/Cargo.lock: 9d7d752483c83d7ea53acab78c1cda7e3fdd81ba7669cc6b401560439a9a48e2
-      firmware/Cargo.toml: 45decf3787a73da1665f3989c9007454b43bdebbf945f54cdce88ef769c42cf7
-      firmware/memory.x: ea542773cb38901f9d00f8211c55aa8406a32c6f70a196e60eed6c7e05b4a6df
+      firmware/Cargo.lock: 63d72831f5c6ad8ce8e1224d5773954342d68082332541121fa7dbeb397ef42e
+      firmware/Cargo.toml: 331e38e1f7a0a10ebc08904c3f1748e31ec47e589b1d0736e01896b84432e4ed
+      firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: 5f2fea1d67e5987dad87d3a7346ca5a419a9da6d5d66ffb0c302a13d6f28faba
-      firmware/src/main.rs: 965db133e251f643276618025be802b06dc8aee570d8d435d95243278e0b4449
+      firmware/src/ble.rs: 9eb920e9fdc3725f4a7e2f1de94be81a323b6813a551eeae038dd71e201ac0a8
+      firmware/src/main.rs: ff0fe21a168c3b86231cd43b6ae2022d6e241bd8df2ffd9133fe682690a17b6b
+      firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: f8880d3c298a83badc4dd234fc155b04adb9cb33b69a6181ae5f9f4cc32a1ede
-      CONTRIBUTING.md: 59279707c0fc700b66454d77ed8f34944224495db706490f8e1ad3dc3c4193ae
+      AGENTS.md: a4b61fac1fb05a0a6c941fec6f2707e963163dca10c6a5f9b3269ec30ab1bd2f
+      CONTRIBUTING.md: 4481104452c40af54091441495bef143c0096dcc1a61fb114a6d9a90313a121a
   proto-docs:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
@@ -38,7 +39,7 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: 0a5f39debf665f2155233c8a790feb5c35577240c3cda0023757fdc8be5f39d1
+      ROADMAP.md: bc398db76d76c203253c99050429d5a412ac43f9d3a4df9dfdc4071401a8160b
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18

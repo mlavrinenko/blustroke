@@ -41,8 +41,9 @@
   nixpkgs, and `LIBCLANG_PATH` for the `bindgen` step in `nrf-sdc-sys`/
   `nrf-mpsl-sys`. Build with `just firmware` (it `cd`s first, so
   `firmware/.cargo/config.toml` applies); `memory.x` reserves the PCA10059 Open
-  Bootloader (app at `0x1000`). Flash with `just flash` while the dongle is in
-  DFU mode. Its gates are separate `just check` arms (`firmware-fmt`,
+  Bootloader (app at `0x1000`, ending `0xDE000`) and the two pages below it
+  (`0xDE000..0xE0000`) for the persisted bond. Flash with `just flash` while the
+  dongle is in DFU mode. Its gates are separate `just check` arms (`firmware-fmt`,
   `firmware-clippy`, `firmware-machete`); `just deny` covers both workspaces.
 - Eating your own dog food: the tool should use itself if applicable.
 

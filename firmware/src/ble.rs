@@ -12,8 +12,10 @@
 //!   connection and a release closes it. A long press (>= 3 s) forgets the
 //!   in-RAM bond.
 //! - The in-RAM bond is the app's own copy of `BondInformation`; trouble
-//!   keeps the copy it encrypts with in `HostResources`. Bonds never survive
-//!   a reboot yet; flash persistence is a later task.
+//!   keeps the copy it encrypts with in `HostResources`. It is seeded from
+//!   [`crate::store`] before the first advertisement and written back when a
+//!   pairing completes, so it survives a reboot; a long press erases both
+//!   copies.
 //! - Advertising must not start before the control runner has seeded the
 //!   security RNG, see [`wait_for_seeded`].
 
@@ -29,6 +31,8 @@ use embassy_time::Timer;
 use proto::{DecodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN, Stroke, UsEnglish, plan};
 use trouble_host::prelude::*;
 
+use crate::store::BondStore;
+
 /// Largest plan `proto::diff::plan` can emit: every old character backspaced
 /// plus every new character typed, one stroke each on `UsEnglish`.
 const MAX_PLAN_STROKES: usize = 2 * MAX_TEXT_LEN;
@@ -43,11 +47,25 @@ const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
 /// long-press timer.
 const BUTTON_POLL_MS: u64 = 20;
 
-/// A press at least this long forgets the current in-RAM bond.
+/// A press at least this long forgets the current bond, in RAM and on flash.
 const LONG_PRESS_MS: u64 = 3_000;
+
+/// On/off time of each of the three green blinks confirming a clear.
+const BLINK_MS: u64 = 100;
 
 /// How long to wait before retrying advertising or the seed handshake.
 const RETRY_MS: u64 = 500;
+
+/// The board pins the BLE half drives: SW1 and the two status LEDs. One struct
+/// keeps [`run`] under the too-many-arguments lint and names each role once.
+pub(crate) struct Controls {
+    /// SW1 (`P1.06`), active low with an internal pull-up.
+    pub(crate) button: Input<'static>,
+    /// LD2 blue (`P0.12`), the pairing-window indicator.
+    pub(crate) blue: Output<'static>,
+    /// LD1 green (`P0.06`), the clear confirmation.
+    pub(crate) green: Output<'static>,
+}
 
 static STROKES: Channel<CriticalSectionRawMutex, Stroke, STROKE_QUEUE> = Channel::new();
 
@@ -191,14 +209,17 @@ async fn wait_for_seeded<C: Controller>(peripheral: &mut Peripheral<'_, C, Defau
 ///
 /// A press publishes the window (the live connection's `pairing_window` polls
 /// the same pin), turns the LED on, and after `LONG_PRESS_MS` forgets the
-/// stored bond once — but only a bond that was already present when the press
-/// began. A fresh pairing happens while the button is held to open the window,
-/// and that press must not forget the bond it just created. A release turns
-/// the LED off and a fresh press re-arms the long-press timer.
+/// stored bond once — from RAM and flash, confirmed by three green blinks —
+/// but only a bond that was already present when the press began. A fresh
+/// pairing happens while the button is held to open the window, and that
+/// press must not forget the bond it just created. A release turns the LED
+/// off and a fresh press re-arms the long-press timer.
 async fn button_task<C: Controller>(
     button: &Input<'static>,
     mut blue: Output<'static>,
+    mut green: Output<'static>,
     stack: &Stack<'_, C, DefaultPacketPool>,
+    store: &BondStore,
 ) -> ! {
     let mut held = false;
     let mut held_ms = 0u64;
@@ -224,9 +245,23 @@ async fn button_task<C: Controller>(
             forgotten = true;
             if let Some(bond) = take_bond() {
                 let _ = stack.remove_bond_information(bond.identity);
+                store.clear().await;
+                confirm_clear(&mut green).await;
             }
         }
         Timer::after_millis(BUTTON_POLL_MS).await;
+    }
+}
+
+/// Three quick blinks on LD1 green: the long press erased the bond. LD1 is
+/// deliberately not the window LED (LD2 blue, `P0.12`), so the two signals
+/// cannot be confused.
+async fn confirm_clear(green: &mut Output<'static>) {
+    for _ in 0..3 {
+        green.set_level(Level::Low);
+        Timer::after_millis(BLINK_MS).await;
+        green.set_level(Level::High);
+        Timer::after_millis(BLINK_MS).await;
     }
 }
 
@@ -297,15 +332,21 @@ async fn gatt_events_task(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, DefaultPacketPool>,
     frames: &mut FrameReceiver,
+    store: &BondStore,
 ) -> Result<(), Error> {
     let rx_handle = server.proto.rx.handle;
     loop {
         match conn.next().await {
             GattConnectionEvent::Disconnected { .. } => return Ok(()),
-            // Never log the bond; only its presence matters here.
+            // Never log the bond; only its presence matters here. Persist
+            // before publishing it, so a reset right after a pairing still
+            // finds it on flash.
             GattConnectionEvent::PairingComplete {
                 bond: Some(bond), ..
-            } => store_bond(bond),
+            } => {
+                store.save(&bond).await;
+                store_bond(bond);
+            }
             GattConnectionEvent::PairingComplete { bond: None, .. } => {}
             GattConnectionEvent::Gatt { event } => {
                 let reply = match event {
@@ -349,6 +390,7 @@ async fn run_gatt<'p, C: Controller>(
     server: &Server<'p>,
     peripheral: &mut Peripheral<'p, C, DefaultPacketPool>,
     button: &Input<'static>,
+    store: &BondStore,
 ) -> ! {
     wait_for_seeded(peripheral).await;
     let mut frames = FrameReceiver::new();
@@ -366,7 +408,7 @@ async fn run_gatt<'p, C: Controller>(
                     let _ = conn.raw().request_security();
                 }
                 let _ = select(
-                    gatt_events_task(server, &conn, &mut frames),
+                    gatt_events_task(server, &conn, &mut frames, store),
                     pairing_window(&conn, button),
                 )
                 .await;
@@ -383,20 +425,31 @@ pub(crate) async fn run<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
     runner: Runner<'_, C, DefaultPacketPool>,
-    button: Input<'static>,
-    blue: Output<'static>,
+    controls: Controls,
+    store: &BondStore,
 ) -> ! {
+    // Seed the in-RAM bond from flash before the first advertisement: trouble
+    // only resumes encryption for a peer it already knows.
+    if let Some(bond) = store.restore().await {
+        store_bond(bond);
+    }
+
     let server = Server::new_with_config(GapConfig::Peripheral(PeripheralConfig {
         name: "blustroke",
         appearance: &appearance::human_interface_device::KEYBOARD,
     }))
     .expect("the GAP configuration is valid");
+    let Controls {
+        button,
+        blue,
+        green,
+    } = controls;
 
     join(
-        button_task(&button, blue, stack),
+        button_task(&button, blue, green, stack, store),
         join(
             run_host(runner),
-            run_gatt(stack, &server, peripheral, &button),
+            run_gatt(stack, &server, peripheral, &button, store),
         ),
     )
     .await;

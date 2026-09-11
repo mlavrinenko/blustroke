@@ -17,6 +17,7 @@
 #![no_main]
 
 mod ble;
+mod store;
 
 use bt_hci::param::BdAddr;
 use embassy_executor::Spawner;
@@ -166,10 +167,19 @@ async fn main(spawner: Spawner) {
         accuracy_ppm: mpsl::raw::MPSL_DEFAULT_CLOCK_ACCURACY_PPM as u16,
         skip_wait_lfclk_started: mpsl::raw::MPSL_DEFAULT_SKIP_WAIT_LFCLK_STARTED != 0,
     };
+    // `with_timeslots` (not `new`): bond-store flash writes are scheduled
+    // through an MPSL timeslot so the SoftDevice Controller keeps running
+    // while a page is erased or written.
     static MPSL: StaticCell<MultiprotocolServiceLayer> = StaticCell::new();
+    static MPSL_SESSIONS: StaticCell<mpsl::SessionMem<1>> = StaticCell::new();
     let mpsl = MPSL.init(
-        mpsl::MultiprotocolServiceLayer::new(mpsl_p, Irqs, lfclk_cfg)
-            .expect("MPSL clock configuration is valid"),
+        mpsl::MultiprotocolServiceLayer::with_timeslots(
+            mpsl_p,
+            Irqs,
+            lfclk_cfg,
+            MPSL_SESSIONS.init(mpsl::SessionMem::new()),
+        )
+        .expect("MPSL clock configuration is valid"),
     );
     spawner.spawn(mpsl_task(mpsl).expect("the MPSL task pool is not exhausted"));
 
@@ -222,10 +232,12 @@ async fn main(spawner: Spawner) {
     let mut usb = builder.build();
 
     // SW1 has no external pull-up on the PCA10059, so the internal one is
-    // required for a defined level when the button is released. The blue LED
-    // is active low and starts off.
+    // required for a defined level when the button is released. Both LEDs are
+    // active low and start off: LD2 blue is the pairing window, LD1 green the
+    // clear confirmation.
     let button = Input::new(p.P1_06, Pull::Up);
     let blue = Output::new(p.P0_12, Level::High, OutputDrive::Standard);
+    let green = Output::new(p.P0_06, Level::High, OutputDrive::Standard);
 
     let mut resources: HostResources<DefaultPacketPool, 1, 2> = HostResources::new();
     let stack = trouble_host::new(sdc, &mut resources)
@@ -234,7 +246,22 @@ async fn main(spawner: Spawner) {
     let mut peripheral = stack.peripheral();
     let runner = stack.runner();
 
+    // The bond store owns NVMC for the rest of the program. `Flash::take`
+    // only borrows MPSL; the writes go through its timeslot scheduler, so the
+    // controller keeps running from the same handle.
+    let store = store::BondStore::new(nrf_mpsl::Flash::take(mpsl, p.NVMC));
+
     let usb_task = async { join(usb.run(), keyboard_task(writer, ble::stroke_receiver())).await };
-    let ble_task = ble::run(&stack, &mut peripheral, runner, button, blue);
+    let ble_task = ble::run(
+        &stack,
+        &mut peripheral,
+        runner,
+        ble::Controls {
+            button,
+            blue,
+            green,
+        },
+        &store,
+    );
     join(usb_task, ble_task).await;
 }

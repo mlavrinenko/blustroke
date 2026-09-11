@@ -27,8 +27,9 @@ coverage, so anything there is untested by default.
 ## Firmware Workspace
 
 `firmware/` is a separate `no_std` Cargo workspace for the nRF52840 dongle, built only
-for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region; the Open
-Bootloader lives above `0xE0000`). The dev shell supplies the target `rust-std` through
+for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region, ending at
+`0xDE000`; the two pages before the Open Bootloader, `0xDE000..0xE0000`, are the
+bond store). The dev shell supplies the target `rust-std` through
 [rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc, and
 the libclang the Nordic controller crates' `bindgen` step loads via `LIBCLANG_PATH`.
 Build with `just firmware` (it `cd`s first, since cargo reads `.cargo/config.toml` from

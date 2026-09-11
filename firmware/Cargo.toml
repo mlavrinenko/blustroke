@@ -35,6 +35,14 @@ heapless = "0.9"
 nrf-mpsl = { version = "=0.4.0", features = ["critical-section-impl", "nrf52840"] }
 nrf-sdc = { version = "=0.4.0", features = ["nrf52840", "peripheral"] }
 proto = { path = "../proto", version = "0.1.0" }
+# One bond, journaled in the top two app flash pages. `sequential-storage` is
+# pinned like the BLE stack because its framing is the on-flash format; its
+# `postcard` feature is the value codec. `serde`'s derive is the minimum
+# needed to carry trouble-host's foreign `BondInformation` through the map's
+# `PostcardValue` (the orphan rule forbids implementing it for the type
+# directly).
+sequential-storage = { version = "=8.0.1", features = ["postcard"] }
+serde = { version = "1", default-features = false, features = ["derive"] }
 static_cell = "2"
 trouble-host = { version = "=0.8.0", default-features = false, features = [
     "peripheral",
