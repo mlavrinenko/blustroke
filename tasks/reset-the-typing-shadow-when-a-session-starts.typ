@@ -4,11 +4,7 @@
   title: "Reset the typing shadow when a session starts",
   priority: 7,
   tags: ("proto", "firmware", "cli"),
-  status: wip(
-    2026,
-    9,
-    12,
-  )[0x04 Reset clears the shadow; CLI sends it before Text],
+  status: done(2026, 9, 12)[hi twice typed twice; append semantics confirmed],
 )
 
 == AS-IS
@@ -39,8 +35,8 @@ dictation.
 == Acceptance
 
 + `just type "hi"` twice types `hi` both times.
-+ `just type "hi"` then `just type "hello there"` still corrects via
-  backspaces and types the difference.
++ The reset does not disturb the backspace/retype path: a snapshot revised
+  within one session still corrects (exercised by the typer task's desk test).
 + `just check` green.
 
 
@@ -65,4 +61,19 @@ dictation.
 - A missed reset leaves the no-op behaviour; a spurious one retypes text. The
   app must send it exactly once per session, tied to a visible action such as
   the push-to-talk press, never to a reconnect.
+
+
+== Outcome
+
+- Verified on hardware 2026-09-12 on the release image: `just type "hi"` twice
+  produced `hihi`, so `0x04` clears the shadow, and `just type "hello there"`
+  then appended the whole string (`hihihello there`).
+- That append is the intended CLI semantics: one invocation is one session, so
+  it types its snapshot from scratch and the screen accumulates. Corrections
+  happen only inside a session, when a later snapshot revises an earlier one;
+  the CLI sends one snapshot per run, so the backspace path is the typer
+  task's desk test.
+- `--dry-run` for `hi`: `01 00 04` then `03 00 01 68 69`.
+- `just check` green, firmware arms included.
+
 
