@@ -28,12 +28,12 @@ coverage, so anything there is untested by default.
 
 `firmware/` is a separate `no_std` Cargo workspace for the nRF52840 dongle, built only
 for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region; the Open
-Bootloader lives above `0xE0000`). It is outside the root workspace so host `clippy`
-and `test` skip it; the dev shell supplies the target `rust-std` through
-[rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc.
-Build with `just firmware`: it `cd`s into `firmware/` first, because cargo reads
-`.cargo/config.toml` from the working directory, so the `--manifest-path` form from the
-repo root silently drops the target and the `-Tlink.x` link argument.
+Bootloader lives above `0xE0000`). The dev shell supplies the target `rust-std` through
+[rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc. Build
+with `just firmware` (it `cd`s first, since cargo reads `.cargo/config.toml` from the
+working directory, so `--manifest-path` from the repo root drops the target and
+`-Tlink.x`). Outside the root workspace, its `just check` arms are `firmware-fmt`,
+`firmware-clippy` and `firmware-machete`; there is no firmware test arm.
 
 ## Testing
 
@@ -127,9 +127,9 @@ detector loses the scent.
 ## Dependency Audits
 
 `just deny` runs `cargo-deny` over advisories, the license allow-list, and
-dependency bans. It is deliberately not part of `just check`: it fetches the
-advisory database, so it needs network and would make an offline commit fail.
-CI runs it in its own job.
+dependency bans, in both the root and firmware workspaces. It is deliberately
+not part of `just check`: it fetches the advisory database, so it needs network
+and would make an offline commit fail. CI runs it in its own job.
 
 The policy lives in [deny.toml](deny.toml). A dependency under a license not in
 `licenses.allow` fails the check — add one deliberately, not to silence a

@@ -41,7 +41,8 @@
   nixpkgs. Build with `just firmware` (it `cd`s first, so
   `firmware/.cargo/config.toml` applies); `memory.x` reserves the PCA10059 Open
   Bootloader (app at `0x1000`). Flash with `just flash` while the dongle is in
-  DFU mode.
+  DFU mode. Its gates are separate `just check` arms (`firmware-fmt`,
+  `firmware-clippy`, `firmware-machete`); `just deny` covers both workspaces.
 - Eating your own dog food: the tool should use itself if applicable.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.

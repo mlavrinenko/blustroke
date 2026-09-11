@@ -10,12 +10,22 @@ groups:
       www/index.html: 456aab96224d157fcce8bb3ef18733be24cb965505c5530db6469699258fa0c2
   dev-docs:
     source:
-      .mmz/config.yaml: 24bcba4295567d3641e7838197186063a5585ebdf5971ab188eb2844ea477fe8
-      Justfile: 1e46fbbe8bca7da718ec72fd22bd2ac29aeb06f7e8f7b1c6bbc8956964ecab68
+      .mmz/config.yaml: 5ca23d826716a71b9d7054c45a9ee4dd8a7404a4cf925b17fa9b513dd55fc7e1
+      Justfile: 77903cfffe79cbbe45c65e83d40b863a17e5c3372e62975d1c00c70f88490d0e
       flake.nix: 9e50a72a2ebd1e4df5abf19fe1141ff775a22e664294402674e1fed930182d87
     dependents:
-      AGENTS.md: 7d8c3f973b06b4bd08b11638490cf1ed5bbd5da5050ab5cf71059508d11d52ac
-      CONTRIBUTING.md: ff84d62ed0fa0c53d460d42b5992121095279a43c6ac11ec8010a15814e624cc
+      AGENTS.md: 3fa12757d8127bafd5ca3e342dd361aae9648d057ee90748b25c32a9d9b24ecf
+      CONTRIBUTING.md: adfdbf8d2b3de1ae0ef3bcc19eee1261b8a293c1dcc39aefc7d39ebbea8047c3
+  firmware-build:
+    source:
+      firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
+      firmware/Cargo.lock: 7292d88161d7b82a5a473d4fb61084570c3d9e2d96deba79d47d3ae5e5704a14
+      firmware/Cargo.toml: 2553fa574c4d9836856066bc35b956ff505623095385dd668c18c32ff49075a5
+      firmware/memory.x: ea542773cb38901f9d00f8211c55aa8406a32c6f70a196e60eed6c7e05b4a6df
+      firmware/src/main.rs: 2b28f302ed8303ac8acbe7d6824d7f1d45be9f6cd66c82dffbebf434bd202788
+    dependents:
+      AGENTS.md: 3fa12757d8127bafd5ca3e342dd361aae9648d057ee90748b25c32a9d9b24ecf
+      CONTRIBUTING.md: adfdbf8d2b3de1ae0ef3bcc19eee1261b8a293c1dcc39aefc7d39ebbea8047c3
   release-notes:
     source:
       Cargo.toml: 01dbd02aea273c18ef7c6ea697d001fcc4153b9c42cafa5678b0bafa9e032a98

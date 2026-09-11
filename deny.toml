@@ -14,6 +14,9 @@ targets = [
   "x86_64-apple-darwin",
   "aarch64-apple-darwin",
   "x86_64-pc-windows-msvc",
+  # The dongle firmware's target: without it, cargo-deny would skip crates
+  # reachable only from `firmware/Cargo.lock` (the BLE/HID stack) entirely.
+  "thumbv7em-none-eabi",
 ]
 
 [advisories]
@@ -32,10 +35,17 @@ allow = [
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
+  # nrf-pac, embassy's register-definition crate, is the one BSD-3-Clause
+  # dependency; permissive and compatible with the root MIT.
   "BSD-3-Clause",
   "Unicode-3.0",
   "ISC",
   "Zlib",
+  # Nordic's prequalified SoftDevice Controller ships as a vendored blob under
+  # nrf-sdc-sys/nrf-mpsl-sys under this bespoke license: binary use is allowed
+  # only on a Nordic IC and reverse-engineering is forbidden. Accepted
+  # deliberately for the dongle firmware — see ROADMAP.md ("Licensing").
+  "LicenseRef-Nordic-5-Clause",
 ]
 # Without this, every allowed-but-unused license is a `license-not-encountered`
 # finding and the check fails — which would mean pruning the list down to

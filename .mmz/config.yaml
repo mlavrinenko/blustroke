@@ -35,6 +35,18 @@ scopes:
     - "Cargo.lock"
     - "rust-toolchain.toml"
 
+  # The separate firmware workspace: its sources, its own manifest and lock,
+  # and the two files that decide what the linker does with the result.
+  # `firmware/target` is gitignored, so it never matches. `rust-toolchain.toml`
+  # is listed here too: a toolchain bump changes what the cross build produces.
+  firmware:
+    - "firmware/src/**"
+    - "firmware/Cargo.toml"
+    - "firmware/Cargo.lock"
+    - "firmware/memory.x"
+    - "firmware/.cargo/config.toml"
+    - "rust-toolchain.toml"
+
   # cargo fmt's config — edits change what "formatted" means.
   rust-fmt:
     - "rustfmt.toml"
@@ -117,11 +129,31 @@ commands:
     tags: [gate]
     inputs: [manifests, gates-meta]
 
+  # The firmware workspace is built outside the root workspace, so its three
+  # gates are their own recipes and rules. `match: exact` keeps each rule's
+  # identity tied to the bare recipe (same reasoning as `just test` below),
+  # and the names deliberately share no whole-token prefix with the root arms.
+  - name: just firmware-fmt
+    match: exact
+    tags: [gate]
+    inputs: [firmware, rust-fmt, gates-meta]
+
+  - name: just firmware-clippy
+    match: exact
+    tags: [gate]
+    inputs: [firmware, rust-clippy, gates-meta]
+
+  - name: just firmware-machete
+    match: exact
+    tags: [gate]
+    inputs: [firmware, gates-meta]
+
   # linecop scans `*.rs` and `*.md` (target/ and archive/ excluded by config).
-  # The Rust lives under `rust`; every tracked `.md` under `docs`.
+  # The Rust lives under `rust`, the firmware's under `firmware`; every tracked
+  # `.md` under `docs`.
   - name: just check-file-size
     tags: [gate]
-    inputs: [rust, file-size-config, docs, gates-meta]
+    inputs: [rust, firmware, file-size-config, docs, gates-meta]
 
   # jscpd scans `src/` and `tests/` for duplicated Rust blocks (>=70 tokens).
   # The `-k 70` threshold is Justfile-defined, so a Justfile edit re-runs this.

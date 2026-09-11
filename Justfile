@@ -25,12 +25,15 @@ default:
 fix-check: eject clippy-fix fmt check
 
 # Run all checks in parallel (fmt + clippy + tests + unused deps + file size +
-# drift + copy-paste). Each arm is `just mmz <subgate>` — mmz wraps it, so a
-# no-op `just check` re-run skips every arm whose declared inputs are unchanged,
-# and `mmz --is-fresh --tag gate` asserts they all passed without running any.
-# Per-rule scopes and the `gate` tag live in .mmz/config.yaml.
+# drift + copy-paste, each also for the separate firmware workspace). Each arm
+# is `just mmz <subgate>` — mmz wraps it, so a no-op `just check` re-run skips
+# every arm whose declared inputs are unchanged, and `mmz --is-fresh --tag gate`
+# asserts they all passed without running any. Per-rule scopes and the `gate`
+# tag live in .mmz/config.yaml.
 [parallel]
-check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") (mmz "check-file-size") (mmz "check-dry") (mmz "outdatty-check")
+check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
+       (mmz "check-file-size") (mmz "check-dry") (mmz "outdatty-check") \
+       (mmz "firmware-fmt") (mmz "firmware-clippy") (mmz "firmware-machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
@@ -74,6 +77,7 @@ clippy:
 # Auto-fix clippy warnings (allow-dirty/-staged: fix-check runs pre-commit, tree is dirty).
 clippy-fix:
     cargo clippy --fix --workspace --all-targets --allow-dirty --allow-staged -- -D warnings
+    cd firmware && cargo clippy --fix --allow-dirty --allow-staged -- -D warnings
 
 # Build the project
 build *args:
@@ -121,6 +125,7 @@ crap:
 # Format code
 fmt:
     cargo fmt --all
+    cd firmware && cargo fmt --all
 
 # Format check (CI-friendly)
 fmt-check:
@@ -129,6 +134,22 @@ fmt-check:
 # Check for unused dependencies
 machete:
     cargo machete
+
+# Firmware-workspace gates. `cd firmware` first for the same reason `firmware`
+# has it: cargo reads `.cargo/config.toml` from the working directory, so the
+# `--manifest-path` form silently drops the target and the `-Tlink.x` argument.
+# There is no firmware test arm: the crate is `no_std` for a bare-metal target
+# and has no host-runnable tests yet.
+firmware-fmt:
+    cd firmware && cargo fmt --all -- --check
+
+firmware-clippy:
+    # No `--all-targets`: the `test` target would need the host `test` crate,
+    # which does not exist for `thumbv7em-none-eabi`, so it cannot compile.
+    cd firmware && cargo clippy -q -- -D warnings
+
+firmware-machete:
+    cd firmware && cargo machete
 
 # Count tests across workspace. Under the global pipefail shell a suite that
 # fails to build or run takes the recipe down with it — a count scraped from a
@@ -162,13 +183,15 @@ check-dry:
     # swallow the following path argument as its optional code.
     jscpd --no-tips -k 70 -f rust --exit-code 1 src tests
 
-# Dependency audit: advisories, license policy, and dependency bans. Kept out
-# of `just check` on purpose — it fetches the advisory database, so it needs
-# network and has no business blocking an offline commit. CI runs it in its own
-# job, and `just validate` (in the template repo) runs it against a freshly
-# generated project, so deny.toml can't silently rot out of schema.
+# Dependency audit: advisories, license policy, and dependency bans, over both
+# workspaces. Kept out of `just check` on purpose — it fetches the advisory
+# database, so it needs network and has no business blocking an offline commit.
+# CI runs it in its own job, and `just validate` (in the template repo) runs it
+# against a freshly generated project, so deny.toml can't silently rot out of
+# schema.
 deny:
     cargo deny check advisories licenses bans
+    cd firmware && cargo deny check advisories licenses bans
 
 # List dependencies with newer versions available. Needs network, and is a dev
 # aid rather than a gate: an upstream release is not a reason for CI to go red.

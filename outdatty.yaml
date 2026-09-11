@@ -20,6 +20,7 @@ require_tracked:
   - "Cargo.toml"
   - "Justfile"
   - "flake.nix"
+  - "firmware/**"
 groups:
   # The public surface (CLI for a bin, the library API for a lib) is
   # documented by hand. Touching the code flags the user-facing docs as
@@ -48,6 +49,21 @@ groups:
       - flake.nix
       - Justfile
       - .mmz/config.yaml
+    dependents:
+      - CONTRIBUTING.md
+      - AGENTS.md
+
+  # The firmware workspace's build contract: its sources, the linker layout,
+  # the cargo config that enforces the cross target, and the manifest/lock.
+  # The docs that describe how to build and flash the dongle must be
+  # re-confirmed whenever one of these moves.
+  - name: firmware-build
+    source:
+      - firmware/src/**
+      - firmware/Cargo.toml
+      - firmware/Cargo.lock
+      - firmware/memory.x
+      - firmware/.cargo/config.toml
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
