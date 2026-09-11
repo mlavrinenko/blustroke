@@ -46,6 +46,11 @@ allow = [
   # only on a Nordic IC and reverse-engineering is forbidden. Accepted
   # deliberately for the dongle firmware — see ROADMAP.md ("Licensing").
   "LicenseRef-Nordic-5-Clause",
+  # The pinned embassy-usb rev depends on embassy-net-driver-channel, which
+  # depends on the git-only `xarxa-driver`. That crate's manifest has no
+  # license field; the xarxa repo carries LICENSE-0BSD.txt at rev 14c369b, and
+  # the clarification below supplies the matching expression.
+  "0BSD",
 ]
 # Without this, every allowed-but-unused license is a `license-not-encountered`
 # finding and the check fails — which would mean pruning the list down to
@@ -53,6 +58,16 @@ allow = [
 unused-allowed-license = "allow"
 confidence-threshold = 0.8
 exceptions = []
+
+# embassy-net-driver-channel (a hard dependency of embassy-usb at the pinned
+# rev) pulls `xarxa-driver` from git, and that manifest declares no license at
+# all. The xarxa repo root carries LICENSE-0BSD.txt; its path is outside the
+# crate directory, so the in-crate `license-files` source of truth cargo-deny
+# wants cannot point at it and the expression is applied unconditionally.
+[[licenses.clarify]]
+crate = "xarxa-driver"
+expression = "0BSD"
+license-files = []
 
 [bans]
 multiple-versions = "warn"
