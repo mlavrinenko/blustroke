@@ -19,6 +19,10 @@ set ignore-comments := true
 default:
     @just --list
 
+# Type via paired device
+type something="hi from blustroke":
+    cargo run -- type "{{ something }}"
+
 # clippy-fix before fmt: a clippy autofix can land unformatted, so format after
 # it, and the `check` that follows (which re-runs fmt-check) stays green.
 # Run fixes, then other checks
