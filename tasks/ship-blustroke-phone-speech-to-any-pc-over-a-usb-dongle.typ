@@ -10,7 +10,8 @@
     "build-nrfdfu-from-source-and-add-a-just-flash-recipe.typ",
     "extend-mmz-outdatty-and-deny-to-the-firmware-workspace.typ",
     "prove-mpsl-ble-and-usb-hid-coexist-at-0x1000.typ",
-  ),
+  )
+    + depends-on("build-the-host-cli-to-stream-text-over-ble.typ"),
 )
 
 == AS-IS
