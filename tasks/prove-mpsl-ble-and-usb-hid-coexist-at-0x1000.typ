@@ -4,7 +4,11 @@
   title: "Prove MPSL, BLE and USB HID coexist at 0x1000",
   priority: 9,
   tags: ("firmware", "hardware-gate"),
-  status: wip(2026, 9, 11),
+  status: done(
+    2026,
+    9,
+    11,
+  )[Gate passed on hardware: enumerates as 4c4b:4253 HID keyboard, advertises b17c9a4e-...-b7e1, typed 'hello from blustroke' over BLE; >15 min without a reset.],
   links: depends-on(
     "stand-up-the-firmware-workspace-for-thumbv7em-none-eabi.typ",
     "build-nrfdfu-from-source-and-add-a-just-flash-recipe.typ",
@@ -52,7 +56,19 @@ recorded reason it cannot and the S140 fallback from `var/research/3.md`.
 
 == Outcome
 
-- TODO: the decision, with the measurement behind it
+- Yes on both halves, and no trace of #103 on this bootloader: MPSL init
+  hung because every interrupt vectored through the MBR at `0x0` —
+  `cortex-m-rt` does not relocate VTOR and this bootloader does not do it
+  for the app. Setting `VTOR = 0x1000` and clearing PRIMASK fixed it.
+- USB then needed `SoftwareVbusDetect`: MPSL owns `POWER`, so
+  `HardwareVbusDetect` never reports ready, the pull-up never rises and
+  the host never enumerates. Reporting detected+ready up front works.
+- Evidence: `4c4b:4253 blustroke HID keyboard`, `hid-generic` input on
+  `usb-0000:00:14.0-1`, service `b17c9a4e-…-b7e1` advertised, and
+  `blustroke type "hello from blustroke"` typed into a host editor.
+  Ran past the 10-minute mark without a reset.
+- Fixes: `76c6581` (VTOR) and the follow-up VBUS commit; the stage-marker
+  images `firmware/src/bin/{ble_only,led_stage}.rs` found both.
 
 == Non-goals
 
