@@ -8,7 +8,7 @@
     2026,
     9,
     11,
-  )[Tool and recipes are in; the actual flash test is blocked on the udev fix in ~/.nix 341d13f (the rule tagged the USB node, not the CDC-ACM tty, so nrfdfu gets EACCES). Needs sudo nixos-rebuild switch --flake ~/.nix\#tank and a replug.],
+  )[Tool and recipes are in; the flash test is blocked on the udev fix committed as 341d13f in the nix config repo (the rule tagged the USB node, not the CDC-ACM tty, so nrfdfu gets EACCES). Needs \`sudo nixos-rebuild switch --flake\`, then a replug.],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 0 step],
