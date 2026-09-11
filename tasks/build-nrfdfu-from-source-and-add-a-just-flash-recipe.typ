@@ -4,11 +4,11 @@
   title: "Build nrfdfu from source and add a just flash recipe",
   priority: 8,
   tags: ("firmware", "tooling"),
-  status: blocked(
+  status: done(
     2026,
     9,
     11,
-  )[Tool and recipes are in; the flash test is blocked on the udev fix committed as 341d13f in the nix config repo (the rule tagged the USB node, not the CDC-ACM tty, so nrfdfu gets EACCES). Needs \`sudo nixos-rebuild switch --flake\`, then a replug.],
+  )[Flash verified on hardware: nrfdfu --get-images reads the bootloader, just flash writes the minimal ELF, the dongle leaves DFU.],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 0 step],
