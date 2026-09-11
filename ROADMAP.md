@@ -79,12 +79,16 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 0. **Toolchain.** `firmware/` workspace, `thumbv7em-none-eabi` target in the
    flake, `nrfdfu` from source, udev rule (done), embassy git pins, `deny.toml`
    updates, mmz/outdatty scopes for the new crates. `just fix-check` green.
-1. **MPSL gate.** Minimal firmware: init MPSL, advertise, then enumerate as a
-   USB HID keyboard and type `hello` on a real host. This is the go/no-go on the
-   whole dongle approach: issue alexmoon/nrf-sdc#103 (MPSL behind the MBR
-   forwarder) is unconfirmed on our pin and would show up here. Fallback is the
-   S140 SoftDevice path from `var/research/3.md`, which is proven behind this
-   bootloader.
+1. **MPSL gate.** Done 2026-09-11 — firmware at `0x1000` initializes MPSL and
+   SDC, advertises (`b17c9a4e-…-b7e1`), enumerates as `4c4b:4253` HID keyboard,
+   and typed over BLE from the desk CLI. Two requirements this cost: set
+   `VTOR = 0x1000` and clear PRIMASK ourselves (`cortex-m-rt` does not relocate
+   the vector table and this bootloader does not either, so every interrupt
+   otherwise vectors through the MBR and MPSL init hangs), and use
+   `SoftwareVbusDetect` (MPSL owns `POWER`, so `HardwareVbusDetect` never
+   reports ready and the USB pull-up never rises). Issue alexmoon/nrf-sdc#103
+   did not reproduce on this bootloader; the S140 fallback stays documented but
+   unused.
 2. **Protocol over the air.** `proto/` crate with codec + diff + layout, golden
    vectors, and a desk CLI that types into the dongle from the PC over BLE.
 3. **Corrections.** Stateful shadow buffer, backspace/retype, stuck-key and
@@ -100,7 +104,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 
 ## Standing risks
 
-- MPSL + MBR (#103) — settled in phase 1, fallback planned.
+- MPSL + MBR (#103) — settled: the phase-1 failure was the missing VTOR
+  relocation, not MPSL. The S140 fallback stays documented but unused.
 - Raw `nrf_mpsl::Flash` is not cancel-safe; bonds go through a journaling layer
   and get a power-cut test.
 - sherpa-onnx has no Maven artifact and churns between releases: pin 1.13.8 and
