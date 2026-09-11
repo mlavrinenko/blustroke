@@ -4,15 +4,15 @@ groups:
   cli-docs:
     source:
       src/ble.rs: 428a3f713e3731d51637ad9f347bae7b8d1c514900b1b5f66e59af46692d30c0
-      src/lib.rs: 052493bec9d54eee80cb6d52dea75dccaed233571e31a24cbe524127c0571e24
-      src/main.rs: e0461d3df9f47c755edaeb1f2c3389e986b09042ea03e1a23f2ba43ea0088991
+      src/lib.rs: 3cd8a2a003c8487a92598f7bd1c1cff312d94885477776e781bd2f07ccf41f5c
+      src/main.rs: 7f014e242cd42f75e599ce5cd31b3adc5b3a5faf8b5187fe2a9c1df92548fe5f
     dependents:
-      README.md: 705e7163efc5fa4f4ec6b83e5c31e43c38556cd5242774cc00dc2e6998d4bab0
-      www/index.html: 3803b857129408fd149d7962159f7a80116e27375f86e2fa02f8090fd1a43123
+      README.md: 6e1ed07932b46e8f9525cc0011b9b29c0dbdde3a4e0d442b0855ec0c5d9f3597
+      www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .mmz/config.yaml: 55e656ffcf123dfcc36da269eabdae05bcf4a2a4ce37007fff493b0c15574d29
-      Justfile: d541a54b732a613931287bec07b6ea0be77bfe3bbea3c5b7d54347de38642e48
+      Justfile: 540a69ea8ef15401ea130c411fa7b1867661a54f07f06a47ef74d1b525d93f3b
       flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
     dependents:
       AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
@@ -25,8 +25,8 @@ groups:
       firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: e26e4d081b92f79e4e7b328b4e7d769cc49e517bfc0d0adc419f53b92d3c514d
-      firmware/src/main.rs: ff0fe21a168c3b86231cd43b6ae2022d6e241bd8df2ffd9133fe682690a17b6b
+      firmware/src/ble.rs: c279a849c0c52bca79367311c8f786011414bbca9e5eef63e4c97870718fb72c
+      firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
       AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
@@ -44,4 +44,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 588dd3120e3a5672e75c831ed7bc1b07baaa7550e6e543b739e3a96e4bfafb38
+      CHANGELOG.md: 816e0bdf50e1358636bfb1db49526ec342504869f6fc417de14253283d3d2d78

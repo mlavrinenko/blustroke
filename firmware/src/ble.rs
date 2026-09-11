@@ -40,8 +40,19 @@ const MAX_PLAN_STROKES: usize = 2 * MAX_TEXT_LEN;
 /// Bytes of an encoded frame plus its two-byte length prefix.
 const FRAME_BUF_LEN: usize = MAX_FRAME_LEN + 2;
 
-/// Strokes waiting to be typed. Sized so one maximum plan fits without loss.
+/// Commands waiting to be typed. Sized so one maximum plan fits without loss.
 const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
+
+/// One item for the USB keyboard task. A release-all travels through the same
+/// queue as the strokes, so it cannot overtake a plan already being typed and
+/// a disconnect's safety release lands after the strokes it must follow.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum KeyboardCommand {
+    /// Type one planned stroke.
+    Stroke(Stroke),
+    /// Write an all-zero boot report, releasing every key.
+    ReleaseAll,
+}
 
 /// How often SW1 is sampled; also the debounce quantum for the window and the
 /// long-press timer.
@@ -67,7 +78,7 @@ pub(crate) struct Controls {
     pub(crate) green: Output<'static>,
 }
 
-static STROKES: Channel<CriticalSectionRawMutex, Stroke, STROKE_QUEUE> = Channel::new();
+static STROKES: Channel<CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE> = Channel::new();
 
 /// The single in-RAM bond. Trouble's security manager keeps its own copy
 /// inside `HostResources`; this one is the app's, so it can be dropped on a
@@ -76,10 +87,11 @@ static STROKES: Channel<CriticalSectionRawMutex, Stroke, STROKE_QUEUE> = Channel
 static BOND: Mutex<CriticalSectionRawMutex, RefCell<Option<BondInformation>>> =
     Mutex::new(RefCell::new(None));
 
-/// The receiving half of the stroke queue, owned by the USB keyboard task.
-pub(crate) type StrokeReceiver = Receiver<'static, CriticalSectionRawMutex, Stroke, STROKE_QUEUE>;
+/// The receiving half of the command queue, owned by the USB keyboard task.
+pub(crate) type KeyboardReceiver =
+    Receiver<'static, CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE>;
 
-pub(crate) fn stroke_receiver() -> StrokeReceiver {
+pub(crate) fn keyboard_receiver() -> KeyboardReceiver {
     STROKES.receiver()
 }
 
@@ -131,7 +143,8 @@ impl FrameReceiver {
                     type_snapshot(&mut self.shadow, text);
                 }
                 Frame::Reset => self.shadow.clear(),
-                Frame::ReleaseAll | Frame::Ping => {}
+                Frame::ReleaseAll => release_all().await,
+                Frame::Ping => {}
             }
             self.buffer.drain(..consumed);
         }
@@ -142,12 +155,19 @@ impl FrameReceiver {
 /// shadow advances only when the whole tail was typable.
 fn type_snapshot(shadow: &mut heapless::String<MAX_TEXT_LEN>, text: &str) {
     let planned = plan(shadow, text, &UsEnglish, |stroke| {
-        let _ = STROKES.try_send(stroke);
+        let _ = STROKES.try_send(KeyboardCommand::Stroke(stroke));
     });
     if planned.is_ok() {
         shadow.clear();
         let _ = shadow.push_str(text);
     }
+}
+
+/// Queues a release-all. Awaiting room (rather than `try_send`) matters: a
+/// full queue is exactly when a safety release must not be dropped, and the
+/// USB task always drains it.
+async fn release_all() {
+    STROKES.send(KeyboardCommand::ReleaseAll).await;
 }
 
 #[gatt_server]
@@ -341,7 +361,12 @@ async fn gatt_events_task(
     let rx_handle = server.proto.rx.handle;
     loop {
         match conn.next().await {
-            GattConnectionEvent::Disconnected { .. } => return Ok(()),
+            GattConnectionEvent::Disconnected { .. } => {
+                // The safety net: whatever the peer left queued is followed by
+                // a release, so a dropped link cannot hold a key down.
+                release_all().await;
+                return Ok(());
+            }
             // Never log the bond; only its presence matters here. Persist
             // before publishing it, so a reset right after a pairing still
             // finds it on flash.

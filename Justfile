@@ -24,6 +24,17 @@ type something="hi from blustroke" pause="3":
     sleep {{ pause }}
     cargo run -- type "{{ something }}"
 
+# Type a sequence of snapshots in one session, one Reset then each text in
+# order. Use for the append/replace/delete desk test, e.g.
+# `just revise "hi" "hi again" "hel"`. The `type` recipe takes one text, so
+# this is a separate recipe rather than a retarget of it. `$@` (via
+# positional-arguments) forwards each text as one argv entry: interpolating
+# the variadic directly would split a text containing spaces.
+[positional-arguments]
+revise +snapshots:
+    sleep 3
+    cargo run -- type "$@"
+
 # Pair a fresh dongle. Bonding is only possible while SW1 is held, so the
 # script connects first, waits for the button, then asks BlueZ to pair.
 # btleplug has no Linux pairing API, so the CLI cannot do this itself.

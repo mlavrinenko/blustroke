@@ -36,30 +36,38 @@ impl EncodedFrame {
     }
 }
 
-/// Starts a typing session on the dongle with a reset frame, then sends `text`
-/// as one text-snapshot frame.
+/// Starts a typing session on the dongle with a reset frame, then sends each
+/// text in `texts` as a text-snapshot frame, in order.
 ///
 /// The reset clears the dongle's shadow, so the same snapshot sent twice types
-/// twice instead of being a no-op.
+/// twice instead of being a no-op. Each later snapshot is a correction of the
+/// previous one: append, replace and delete all land as the last snapshot.
 ///
 /// With `dry_run`, prints the encoded bytes instead of using the radio.
 ///
 /// # Errors
 ///
-/// Returns [`AppError::Encode`] if the text exceeds [`proto::MAX_TEXT_LEN`],
+/// Returns [`AppError::Encode`] if a text exceeds [`proto::MAX_TEXT_LEN`],
 /// [`AppError::Ble`] if no dongle answers, and [`AppError::Io`] if stdout
 /// fails.
-pub fn type_text(text: &str, dry_run: bool) -> Result<(), AppError> {
+pub fn type_text(texts: &[String], dry_run: bool) -> Result<(), AppError> {
     let reset = EncodedFrame::new(proto::Frame::Reset)?;
-    let snapshot = EncodedFrame::new(proto::Frame::Text(text))?;
+    let snapshots = texts
+        .iter()
+        .map(|text| EncodedFrame::new(proto::Frame::Text(text)))
+        .collect::<Result<Vec<_>, _>>()?;
     if dry_run {
         println!("{}", format_frame(reset.as_bytes()));
-        println!("{}", format_frame(snapshot.as_bytes()));
+        for snapshot in &snapshots {
+            println!("{}", format_frame(snapshot.as_bytes()));
+        }
         return Ok(());
     }
     let mut transport = BleTransport::connect()?;
     send_to(&mut transport, reset.as_bytes())?;
-    send_to(&mut transport, snapshot.as_bytes())?;
+    for snapshot in &snapshots {
+        send_to(&mut transport, snapshot.as_bytes())?;
+    }
     Ok(())
 }
 

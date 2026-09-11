@@ -107,15 +107,15 @@ impl RequestHandler for HidRequestHandler {
     }
 }
 
-/// Consumes planned strokes and writes 8-byte boot-protocol reports.
+/// Consumes planned commands and writes 8-byte boot-protocol reports.
 async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
     mut writer: HidWriter<'d, D, 8>,
-    strokes: ble::StrokeReceiver,
+    commands: ble::KeyboardReceiver,
 ) -> ! {
     writer.ready().await;
     loop {
-        match strokes.receive().await {
-            Stroke::Key { scancode, mods } => {
+        match commands.receive().await {
+            ble::KeyboardCommand::Stroke(Stroke::Key { scancode, mods }) => {
                 let report = [mods.bits(), 0, scancode, 0, 0, 0, 0, 0];
                 let _ = writer.write(&report).await;
                 Timer::after_millis(8).await;
@@ -123,7 +123,10 @@ async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
                 Timer::after_millis(8).await;
             }
             // The only layout this gate ships never plans a layout switch.
-            Stroke::SwitchLayout { .. } => {}
+            ble::KeyboardCommand::Stroke(Stroke::SwitchLayout { .. }) => {}
+            ble::KeyboardCommand::ReleaseAll => {
+                let _ = writer.write(&[0; 8]).await;
+            }
         }
     }
 }
@@ -251,7 +254,7 @@ async fn main(spawner: Spawner) {
     // controller keeps running from the same handle.
     let store = store::BondStore::new(nrf_mpsl::Flash::take(mpsl, p.NVMC));
 
-    let usb_task = async { join(usb.run(), keyboard_task(writer, ble::stroke_receiver())).await };
+    let usb_task = async { join(usb.run(), keyboard_task(writer, ble::keyboard_receiver())).await };
     let ble_task = ble::run(
         &stack,
         &mut peripheral,

@@ -11,11 +11,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Send a text snapshot to the dongle
+    /// Send one or more text snapshots to the dongle
     Type {
-        /// Text to type on the host
-        text: String,
-        /// Print the encoded frame instead of using the radio
+        /// Text snapshots to type, in order; later ones correct earlier ones
+        #[arg(required = true)]
+        text: Vec<String>,
+        /// Print the encoded frames instead of using the radio
         #[arg(long)]
         dry_run: bool,
     },

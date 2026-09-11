@@ -22,13 +22,14 @@ Download a pre-built binary from the
 ## Usage
 
 ```bash
-blustroke type "hello" --dry-run   # print the encoded frame; no radio
+blustroke type "hello" --dry-run   # print the encoded frames; no radio
 blustroke type "hello"             # find the dongle and type it
+blustroke type "hello wrold" "hello world" "hel"   # corrections in one session
 ```
 
 The dongle must be powered and advertising. The CLI scans for its service,
-connects, and writes a reset frame followed by one text-snapshot frame to the
-RX characteristic, so each invocation types the whole text.
+connects, and writes a reset frame followed by each text snapshot in order, so
+the host ends up with the last snapshot, corrected from the previous one.
 
 ## Development
 
