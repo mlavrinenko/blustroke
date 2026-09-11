@@ -15,7 +15,7 @@
 use bt_hci::param::BdAddr;
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
-use embassy_nrf::usb::vbus_detect::HardwareVbusDetect;
+use embassy_nrf::usb::vbus_detect::SoftwareVbusDetect;
 use embassy_nrf::{bind_interrupts, pac, rng, usb};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::{Channel, Receiver};
@@ -35,7 +35,7 @@ use usbd_hid::descriptor::{KeyboardReport, SerializedDescriptor};
 bind_interrupts!(struct Irqs {
     RNG => rng::InterruptHandler<embassy_nrf::peripherals::RNG>;
     EGU0_SWI0 => nrf_sdc::mpsl::LowPrioInterruptHandler;
-    CLOCK_POWER => nrf_sdc::mpsl::ClockInterruptHandler, usb::vbus_detect::InterruptHandler;
+    CLOCK_POWER => nrf_sdc::mpsl::ClockInterruptHandler;
     RADIO => nrf_sdc::mpsl::HighPrioInterruptHandler;
     TIMER0 => nrf_sdc::mpsl::HighPrioInterruptHandler;
     RTC0 => nrf_sdc::mpsl::HighPrioInterruptHandler;
@@ -361,7 +361,12 @@ async fn main(spawner: Spawner) {
     let sdc = build_sdc(sdc_p, &mut rng, mpsl, &mut sdc_mem)
         .expect("SDC supports advertising and one peripheral link");
 
-    let driver = usb::Driver::new(p.USBD, Irqs, HardwareVbusDetect::new(Irqs));
+    // MPSL owns POWER, so the hardware VBUS detector never reports ready and
+    // the USB pull-up is never enabled. The dongle is bus-powered by
+    // definition, so report detected+ready up front.
+    static VBUS: StaticCell<SoftwareVbusDetect> = StaticCell::new();
+    let vbus: &'static SoftwareVbusDetect = VBUS.init(SoftwareVbusDetect::new(true, true));
+    let driver = usb::Driver::new(p.USBD, Irqs, vbus);
     let mut usb_config = UsbConfig::new(0x4c4b, 0x4253);
     usb_config.manufacturer = Some("blustroke");
     usb_config.product = Some("blustroke HID keyboard");
