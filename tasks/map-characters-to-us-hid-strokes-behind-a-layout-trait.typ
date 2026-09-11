@@ -4,7 +4,7 @@
   title: "Map characters to US HID strokes behind a layout trait",
   priority: 8,
   tags: ("proto", "hid"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 11),
   links: depends-on("define-the-proto-frame-codec-and-golden-vectors.typ")
     + related(
       "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
