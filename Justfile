@@ -61,6 +61,7 @@ pair mac="":
 # while it types, e.g. `just cut "the quick brown fox jumps over the lazy dog"`.
 # The CLI's error on the dropped link is expected; check the editor for a
 # repeating character or a stuck modifier afterwards.
+[positional-arguments]
 cut +snapshots:
     #!/usr/bin/env bash
     set -uo pipefail
