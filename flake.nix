@@ -50,6 +50,23 @@
           extensions = [ "clippy" "rustfmt" ];
         };
 
+        # Flash tool for the nRF52840 Open Bootloader, built from source at a
+        # pinned commit rather than crates.io (the published crate is binary
+        # only) or nrfutil (unfree, and its closure pulls SEGGER's proprietary
+        # J-Link). `buildRustPackage` reads the vendored lockfile, so there is
+        # no vendor hash to maintain.
+        nrfdfu = pkgs.rustPlatform.buildRustPackage rec {
+          pname = "nrfdfu";
+          version = "0.2.1";
+          src = pkgs.fetchFromGitHub {
+            owner = "knurling-rs";
+            repo = "nrfdfu-rs";
+            rev = "8a8e0adda6b0f44cf1ba9aee62c62a67df335137";
+            hash = "sha256-ZD5KaPdM6V+QlDu/vqeC4LRsQbqI8UIM8NUuP1Zppnc=";
+          };
+          cargoLock.lockFile = "${src}/Cargo.lock";
+        };
+
         naersk' = pkgs.callPackage naersk { };
 
         # nixpkgs' rustc ships no `llvm-tools-preview` component, so
@@ -64,6 +81,10 @@
           src = ./.;
         };
 
+        # `nix build .#nrfdfu` for an isolated build; the dev shell has it on
+        # PATH for `just flash`.
+        packages.nrfdfu = nrfdfu;
+
         # For `nix develop`:
         devShells.default = pkgs.mkShell {
           # RUSTC_WRAPPER comes from the host session (e.g. a system-wide build
@@ -71,6 +92,7 @@
           # `nix build` sandbox. No wrapper pinned here.
           nativeBuildInputs = [
             rustToolchain
+            nrfdfu
             qahq.packages.${system}.cargo-crap
             qahq.packages.${system}.ejectest
             qahq.packages.${system}.jscpd

@@ -31,7 +31,9 @@ for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region; the Open
 Bootloader lives above `0xE0000`). It is outside the root workspace so host `clippy`
 and `test` skip it; the dev shell supplies the target `rust-std` through
 [rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc.
-Build with `cd firmware && cargo build`.
+Build with `just firmware`: it `cd`s into `firmware/` first, because cargo reads
+`.cargo/config.toml` from the working directory, so the `--manifest-path` form from the
+repo root silently drops the target and the `-Tlink.x` link argument.
 
 ## Testing
 

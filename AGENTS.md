@@ -38,8 +38,10 @@
 - `firmware/` is its own Cargo workspace (`no_std`, `thumbv7em-none-eabi`), so
   root `cargo --workspace` commands deliberately do not build it. The dev shell
   supplies the cross `rust-std` via rust-overlay, pinned to the same rustc as
-  nixpkgs. Build with `cd firmware && cargo build`; `memory.x` reserves the
-  PCA10059 Open Bootloader (app at `0x1000`).
+  nixpkgs. Build with `just firmware` (it `cd`s first, so
+  `firmware/.cargo/config.toml` applies); `memory.x` reserves the PCA10059 Open
+  Bootloader (app at `0x1000`). Flash with `just flash` while the dongle is in
+  DFU mode.
 - Eating your own dog food: the tool should use itself if applicable.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.

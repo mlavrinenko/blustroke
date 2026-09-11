@@ -79,6 +79,21 @@ clippy-fix:
 build *args:
     cargo build --workspace -q {{ args }}
 
+# Build the dongle firmware. The `cd` matters: cargo reads `.cargo/config.toml`
+# from the working directory, so `cargo build --manifest-path firmware/...` from
+# the repo root silently drops the target and the `-Tlink.x` link argument,
+# producing a mis-linked ELF.
+firmware *ARGS:
+    cd firmware && cargo build {{ ARGS }}
+
+# Flash an ELF onto the nRF52840 Dongle over the Open Bootloader. The dongle
+# must already be in DFU mode (USB 1915:521f): press RESET and replug while the
+# button is held. Reading the CDC-ACM port needs the udev uaccess rule from
+# ~/.nix; nrfdfu exits with a plain "no matching USB serial device found"
+# message when no DFU device is attached, so no guard is needed here.
+flash ELF='firmware/target/thumbv7em-none-eabi/debug/firmware':
+    nrfdfu {{ ELF }}
+
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
 # /registry/src/ ignore keeps local and CI reporting the same set when
