@@ -127,6 +127,12 @@
           shellHook = ''
             export LLVM_COV=${llvm}/bin/llvm-cov
             export LLVM_PROFDATA=${llvm}/bin/llvm-profdata
+            # `nrf-sdc-sys`/`nrf-mpsl-sys` run bindgen at build time, and
+            # bindgen parses through libclang (no clang binary involved). The
+            # `.lib` output is referenced directly rather than listed in
+            # nativeBuildInputs: stdenv would drag in clang's `dev` output,
+            # which means building clang. Same LLVM major as `llvm` above.
+            export LIBCLANG_PATH=${pkgs.llvmPackages_21.libclang.lib}/lib
             # Wire the tracked pre-commit hook (.githooks/) on every shell
             # entry, so a fresh clone's first `nix develop` installs it and
             # a hooksPath edit is picked up live. Quiet: log noise would
