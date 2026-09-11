@@ -27,7 +27,8 @@ blustroke type "hello"             # find the dongle and type it
 ```
 
 The dongle must be powered and advertising. The CLI scans for its service,
-connects, and writes one text-snapshot frame to the RX characteristic.
+connects, and writes a reset frame followed by one text-snapshot frame to the
+RX characteristic, so each invocation types the whole text.
 
 ## Development
 

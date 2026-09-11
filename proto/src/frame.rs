@@ -20,6 +20,7 @@ pub const MAX_TEXT_LEN: usize = MAX_FRAME_LEN - 1;
 const OPCODE_TEXT: u8 = 0x01;
 const OPCODE_RELEASE_ALL: u8 = 0x02;
 const OPCODE_PING: u8 = 0x03;
+const OPCODE_RESET: u8 = 0x04;
 
 /// A decoded protocol frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,6 +31,8 @@ pub enum Frame<'a> {
     ReleaseAll,
     /// A liveness no-op.
     Ping,
+    /// Forget the shadow so the next text snapshot types from scratch.
+    Reset,
 }
 
 impl<'a> Frame<'a> {
@@ -38,7 +41,7 @@ impl<'a> Frame<'a> {
     pub fn encoded_len(self) -> usize {
         match self {
             Self::Text(text) => 3 + text.len(),
-            Self::ReleaseAll | Self::Ping => 3,
+            Self::ReleaseAll | Self::Ping | Self::Reset => 3,
         }
     }
 
@@ -75,6 +78,7 @@ impl<'a> Frame<'a> {
             Self::Text(text) => (OPCODE_TEXT, text.as_bytes()),
             Self::ReleaseAll => (OPCODE_RELEASE_ALL, &[]),
             Self::Ping => (OPCODE_PING, &[]),
+            Self::Reset => (OPCODE_RESET, &[]),
         };
         opcode_byte.copy_from_slice(&[opcode]);
         payload.copy_from_slice(bytes);
@@ -117,6 +121,7 @@ impl<'a> Frame<'a> {
             }
             OPCODE_RELEASE_ALL => Self::unit(body, Self::ReleaseAll)?,
             OPCODE_PING => Self::unit(body, Self::Ping)?,
+            OPCODE_RESET => Self::unit(body, Self::Reset)?,
             other => return Err(DecodeError::UnknownOpcode(other)),
         };
 
@@ -210,6 +215,19 @@ mod tests {
     }
 
     #[test]
+    fn encodes_reset_frame_to_frozen_bytes() {
+        let mut buf = [0_u8; 3];
+        let len = Frame::Reset
+            .encode(&mut buf)
+            .expect("buffer is large enough");
+        assert_eq!(len, 3);
+        assert_eq!(
+            buf.get(..len).expect("len is within the buffer"),
+            [0x01, 0x00, 0x04].as_slice()
+        );
+    }
+
+    #[test]
     fn decodes_text_frame() {
         let bytes = [0x06, 0x00, 0x01, b'h', b'e', b'l', b'l', b'o'];
         let (frame, consumed) = Frame::decode(&bytes).expect("valid frame");
@@ -222,6 +240,7 @@ mod tests {
         for (frame, opcode) in [
             (Frame::ReleaseAll, OPCODE_RELEASE_ALL),
             (Frame::Ping, OPCODE_PING),
+            (Frame::Reset, OPCODE_RESET),
         ] {
             let mut buf = [0_u8; 3];
             let len = frame.encode(&mut buf).expect("buffer is large enough");
@@ -284,6 +303,12 @@ mod tests {
     #[test]
     fn rejects_payload_on_unit_frame() {
         let bytes = [0x02, 0x00, 0x02, 0x00];
+        assert_eq!(Frame::decode(&bytes), Err(DecodeError::UnexpectedPayload));
+    }
+
+    #[test]
+    fn rejects_payload_on_reset_frame() {
+        let bytes = [0x02, 0x00, 0x04, 0x00];
         assert_eq!(Frame::decode(&bytes), Err(DecodeError::UnexpectedPayload));
     }
 

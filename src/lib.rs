@@ -18,16 +18,16 @@ pub enum AppError {
     Ble(#[from] ble::BleError),
 }
 
-/// A text frame encoded into a fixed inline buffer.
+/// A frame encoded into a fixed inline buffer.
 struct EncodedFrame {
     buffer: [u8; proto::MAX_FRAME_LEN + 2],
     len: usize,
 }
 
 impl EncodedFrame {
-    fn new(text: &str) -> Result<Self, proto::EncodeError> {
+    fn new(frame: proto::Frame<'_>) -> Result<Self, proto::EncodeError> {
         let mut buffer = [0_u8; proto::MAX_FRAME_LEN + 2];
-        let len = proto::Frame::Text(text).encode(&mut buffer)?;
+        let len = frame.encode(&mut buffer)?;
         Ok(Self { buffer, len })
     }
 
@@ -36,7 +36,11 @@ impl EncodedFrame {
     }
 }
 
-/// Sends `text` to the dongle as one text-snapshot frame.
+/// Starts a typing session on the dongle with a reset frame, then sends `text`
+/// as one text-snapshot frame.
+///
+/// The reset clears the dongle's shadow, so the same snapshot sent twice types
+/// twice instead of being a no-op.
 ///
 /// With `dry_run`, prints the encoded bytes instead of using the radio.
 ///
@@ -46,13 +50,16 @@ impl EncodedFrame {
 /// [`AppError::Ble`] if no dongle answers, and [`AppError::Io`] if stdout
 /// fails.
 pub fn type_text(text: &str, dry_run: bool) -> Result<(), AppError> {
-    let frame = EncodedFrame::new(text)?;
+    let reset = EncodedFrame::new(proto::Frame::Reset)?;
+    let snapshot = EncodedFrame::new(proto::Frame::Text(text))?;
     if dry_run {
-        println!("{}", format_frame(frame.as_bytes()));
+        println!("{}", format_frame(reset.as_bytes()));
+        println!("{}", format_frame(snapshot.as_bytes()));
         return Ok(());
     }
     let mut transport = BleTransport::connect()?;
-    send_to(&mut transport, frame.as_bytes())?;
+    send_to(&mut transport, reset.as_bytes())?;
+    send_to(&mut transport, snapshot.as_bytes())?;
     Ok(())
 }
 
@@ -77,15 +84,21 @@ mod tests {
 
     #[test]
     fn encodes_and_formats_a_text_frame() {
-        let frame = EncodedFrame::new("hello").expect("short text encodes");
+        let frame = EncodedFrame::new(proto::Frame::Text("hello")).expect("short text encodes");
         assert_eq!(format_frame(frame.as_bytes()), "06 00 01 68 65 6c 6c 6f");
+    }
+
+    #[test]
+    fn encodes_and_formats_a_reset_frame() {
+        let frame = EncodedFrame::new(proto::Frame::Reset).expect("reset encodes");
+        assert_eq!(format_frame(frame.as_bytes()), "01 00 04");
     }
 
     #[test]
     fn rejects_text_over_the_frame_limit() {
         const LONG: [u8; proto::MAX_TEXT_LEN + 1] = [b'a'; proto::MAX_TEXT_LEN + 1];
         let long = std::str::from_utf8(&LONG).expect("ascii is valid UTF-8");
-        assert!(EncodedFrame::new(long).is_err());
+        assert!(EncodedFrame::new(proto::Frame::Text(long)).is_err());
     }
 
     #[derive(Default)]
@@ -101,10 +114,15 @@ mod tests {
     }
 
     #[test]
-    fn sends_the_frame_through_the_transport() {
-        let frame = EncodedFrame::new("hi").expect("short text encodes");
+    fn sends_reset_then_text_through_the_transport() {
+        let reset = EncodedFrame::new(proto::Frame::Reset).expect("reset encodes");
+        let text = EncodedFrame::new(proto::Frame::Text("hi")).expect("short text encodes");
         let mut fake = FakeTransport::default();
-        send_to(&mut fake, frame.as_bytes()).expect("fake never fails");
-        assert_eq!(fake.written, vec![0x03, 0x00, 0x01, b'h', b'i']);
+        send_to(&mut fake, reset.as_bytes()).expect("fake never fails");
+        send_to(&mut fake, text.as_bytes()).expect("fake never fails");
+        assert_eq!(
+            fake.written,
+            vec![0x01, 0x00, 0x04, 0x03, 0x00, 0x01, b'h', b'i']
+        );
     }
 }

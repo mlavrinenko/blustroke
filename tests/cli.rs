@@ -2,13 +2,16 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 
 #[test]
-fn type_dry_run_prints_the_frame() {
+fn type_dry_run_prints_reset_then_text() {
     Command::cargo_bin(env!("CARGO_PKG_NAME"))
         .expect("binary should build")
         .args(["type", "hello", "--dry-run"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("06 00 01 68 65 6c 6c 6f"));
+        .stdout(
+            predicate::str::contains("01 00 04\n")
+                .and(predicate::str::contains("06 00 01 68 65 6c 6c 6f\n")),
+        );
 }
 
 #[test]

@@ -123,11 +123,15 @@ impl FrameReceiver {
                     break;
                 }
             };
-            if let Frame::Text(text) = frame {
-                while !STROKES.is_empty() {
-                    Timer::after_millis(5).await;
+            match frame {
+                Frame::Text(text) => {
+                    while !STROKES.is_empty() {
+                        Timer::after_millis(5).await;
+                    }
+                    type_snapshot(&mut self.shadow, text);
                 }
-                type_snapshot(&mut self.shadow, text);
+                Frame::Reset => self.shadow.clear(),
+                Frame::ReleaseAll | Frame::Ping => {}
             }
             self.buffer.drain(..consumed);
         }

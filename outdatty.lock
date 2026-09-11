@@ -4,10 +4,10 @@ groups:
   cli-docs:
     source:
       src/ble.rs: 428a3f713e3731d51637ad9f347bae7b8d1c514900b1b5f66e59af46692d30c0
-      src/lib.rs: 58cc79541f711156ac93633d8b86a419f39dcfbe942c7a9c598cf656ac0a21f9
+      src/lib.rs: 052493bec9d54eee80cb6d52dea75dccaed233571e31a24cbe524127c0571e24
       src/main.rs: e0461d3df9f47c755edaeb1f2c3389e986b09042ea03e1a23f2ba43ea0088991
     dependents:
-      README.md: b825878c6b2a15e3549044779c54f589ac8abdf426d716309ac04e6d37ba21d8
+      README.md: 705e7163efc5fa4f4ec6b83e5c31e43c38556cd5242774cc00dc2e6998d4bab0
       www/index.html: 3803b857129408fd149d7962159f7a80116e27375f86e2fa02f8090fd1a43123
   dev-docs:
     source:
@@ -25,7 +25,7 @@ groups:
       firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: 9eb920e9fdc3725f4a7e2f1de94be81a323b6813a551eeae038dd71e201ac0a8
+      firmware/src/ble.rs: e26e4d081b92f79e4e7b328b4e7d769cc49e517bfc0d0adc419f53b92d3c514d
       firmware/src/main.rs: ff0fe21a168c3b86231cd43b6ae2022d6e241bd8df2ffd9133fe682690a17b6b
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
@@ -35,7 +35,7 @@ groups:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
       proto/src/diff.rs: 45ef90369fcf7d0b9fb905431ebdd9031abc25380f9bf38e811095d1468a846b
-      proto/src/frame.rs: bcbe83c42d5f507eed1d2f6d18b296a57d28da18070bf4cca1d734f3e45334dc
+      proto/src/frame.rs: 2c120517c8e1540bc99ab2967990f17ed1f973e2aab73869d4438a38ab957164
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
@@ -44,4 +44,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 6922221227ea43eb6ec1b69133b7bef238c313891a7c110b258437ba96e8c2eb
+      CHANGELOG.md: 588dd3120e3a5672e75c831ed7bc1b07baaa7550e6e543b739e3a96e4bfafb38
