@@ -171,8 +171,16 @@ file-sizes:
 
 # Eject inline tests from Rust files nearing the linecop limit, so they stay
 # under it without losing the inline-test workflow. Runs as part of `fix-check`.
+# linecop exits 1 whenever the baseline finds anything — the normal case — and
+# `--baseline` lists every tracked file at the baseline (Markdown included),
+# while ejectest only handles root-workspace `./src/**/*.rs` paths. Capture its
+# output ignoring the status and filter to those paths; `check-file-size`
+# (plain linecop at 100%) remains the arm that fails on real violations.
 eject PCT='90':
-    linecop --baseline {{ PCT }} --format paths | ejectest apply src --files-from - --lenient
+    #!/usr/bin/env bash
+    set -eo pipefail
+    paths="$(linecop --baseline {{ PCT }} --format paths || true)"
+    printf '%s\n' "$paths" | awk '/^\.\/src\/.*\.rs$/' | ejectest apply src --files-from - --lenient
 
 # Check for oversized files (fails if any exceed limits)
 check-file-size:
