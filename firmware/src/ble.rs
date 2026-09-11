@@ -347,6 +347,13 @@ async fn run_gatt<'p, C: Controller>(
         }
         match advertise(peripheral, server).await {
             Ok(conn) => {
+                // A stored bond means the peer should resume encryption on
+                // reconnect: ask for security even with the window closed, so
+                // a returning peer reaches `authorized` without the button.
+                // `bondable` stays false, so this cannot create a new bond.
+                if load_bond().is_some() {
+                    let _ = conn.raw().request_security();
+                }
                 let _ = select(
                     gatt_events_task(server, &conn, &mut frames),
                     pairing_window(&conn, button),

@@ -25,7 +25,7 @@ groups:
       firmware/memory.x: ea542773cb38901f9d00f8211c55aa8406a32c6f70a196e60eed6c7e05b4a6df
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: 21908fbdf1cb55ca4a812c6d75545e5b3a9aa74414bb3180c5877d834573d114
+      firmware/src/ble.rs: d2527d01ea558de1a74f2dbc17e40c72709f00e62658b62e004f0380d92ce6b3
       firmware/src/main.rs: 965db133e251f643276618025be802b06dc8aee570d8d435d95243278e0b4449
     dependents:
       AGENTS.md: f8880d3c298a83badc4dd234fc155b04adb9cb33b69a6181ae5f9f4cc32a1ede
