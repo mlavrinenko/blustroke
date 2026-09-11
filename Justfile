@@ -55,6 +55,28 @@ pair mac="":
     bluetoothctl info "$mac" | grep -E 'Paired|Bonded' || true
     bluetoothctl disconnect "$mac" || true
 
+# Type snapshots, then cut the BLE link mid-typing to exercise the firmware's
+# release-all. Focus the editor during the pause; tune the timing with
+# `CUT_PAUSE=3 CUT_DELAY=1 just cut "…"`. A long snapshot makes the cut land
+# while it types, e.g. `just cut "the quick brown fox jumps over the lazy dog"`.
+# The CLI's error on the dropped link is expected; check the editor for a
+# repeating character or a stuck modifier afterwards.
+cut +snapshots:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    pause=${CUT_PAUSE:-3}
+    delay=${CUT_DELAY:-1}
+    mac=$(bluetoothctl devices 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '/blustroke/ {print $2; exit}')
+    [ -n "$mac" ] || { echo "no blustroke device known to bluetoothd" >&2; exit 1; }
+    echo "dongle: $mac, cut in ${delay}s after a ${pause}s pause"
+    sleep "$pause"
+    cargo run -q -- type "$@" &
+    cli=$!
+    sleep "$delay"
+    bluetoothctl disconnect "$mac" || true
+    wait "$cli" || true
+    echo "link $mac cut; check the editor for a stuck key"
+
 # clippy-fix before fmt: a clippy autofix can land unformatted, so format after
 # it, and the `check` that follows (which re-runs fmt-check) stays green.
 # Run fixes, then other checks
