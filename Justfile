@@ -90,12 +90,18 @@ build *args:
 firmware *ARGS:
     cd firmware && cargo build {{ ARGS }}
 
+# Build the image `just flash` writes. The unoptimized debug image nearly
+# fills the app region, so the shipped image is the release one.
+firmware-release *ARGS:
+    cd firmware && cargo build --release {{ ARGS }}
+
 # Flash an ELF onto the nRF52840 Dongle over the Open Bootloader. The dongle
 # must already be in DFU mode (USB 1915:521f): press RESET and replug while the
 # button is held. Reading the CDC-ACM port needs the udev uaccess rule from
 # ~/.nix; nrfdfu exits with a plain "no matching USB serial device found"
 # message when no DFU device is attached, so no guard is needed here.
-flash ELF='firmware/target/thumbv7em-none-eabi/debug/firmware':
+# Builds the release image first; pass ELF=... to flash a different one.
+flash ELF='firmware/target/thumbv7em-none-eabi/release/firmware': firmware-release
     nrfdfu {{ ELF }}
 
 # Paths kept out of the coverage report, shared by both report passes below.

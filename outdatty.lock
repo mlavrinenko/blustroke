@@ -12,16 +12,16 @@ groups:
   dev-docs:
     source:
       .mmz/config.yaml: 55e656ffcf123dfcc36da269eabdae05bcf4a2a4ce37007fff493b0c15574d29
-      Justfile: d2ca3a89a31f404c1bba326a8fc4657840008bd5ca32aff18e9ccfb7d07f799c
+      Justfile: bfc1341ee23c8da7890a8e70adffd187d1f203f5f8345fc02086398d84627148
       flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
     dependents:
-      AGENTS.md: a4b61fac1fb05a0a6c941fec6f2707e963163dca10c6a5f9b3269ec30ab1bd2f
-      CONTRIBUTING.md: 4481104452c40af54091441495bef143c0096dcc1a61fb114a6d9a90313a121a
+      AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
+      CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
       firmware/Cargo.lock: 63d72831f5c6ad8ce8e1224d5773954342d68082332541121fa7dbeb397ef42e
-      firmware/Cargo.toml: 331e38e1f7a0a10ebc08904c3f1748e31ec47e589b1d0736e01896b84432e4ed
+      firmware/Cargo.toml: 14c1e1086e0696f50fb05293f7a60f3ec1dbfbeb9a66d0bbd903708cf77848c6
       firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
@@ -29,8 +29,8 @@ groups:
       firmware/src/main.rs: ff0fe21a168c3b86231cd43b6ae2022d6e241bd8df2ffd9133fe682690a17b6b
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: a4b61fac1fb05a0a6c941fec6f2707e963163dca10c6a5f9b3269ec30ab1bd2f
-      CONTRIBUTING.md: 4481104452c40af54091441495bef143c0096dcc1a61fb114a6d9a90313a121a
+      AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
+      CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   proto-docs:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88

@@ -32,9 +32,9 @@ for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region, ending a
 bond store). The dev shell supplies the target `rust-std` through
 [rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc, and
 the libclang the Nordic controller crates' `bindgen` step loads via `LIBCLANG_PATH`.
-Build with `just firmware` (it `cd`s first, since cargo reads `.cargo/config.toml` from
-the working directory, so `--manifest-path` from the repo root drops the target and
-`-Tlink.x`). Outside the root workspace, its `just check` arms are `firmware-fmt`, `firmware-clippy` and `firmware-machete`; there is no firmware test arm.
+Build with `just firmware` (debug) or `just firmware-release`, which `just flash`
+builds; both `cd` first, since cargo reads `.cargo/config.toml` from the working
+directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. Outside the root workspace, its `just check` arms are `firmware-fmt`, `firmware-clippy` and `firmware-machete`; there is no firmware test arm.
 
 ## Testing
 

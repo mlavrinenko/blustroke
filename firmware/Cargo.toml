@@ -75,5 +75,8 @@ nrf-pac = { git = "https://github.com/embassy-rs/nrf-pac", rev = "4499375510e2fd
 debug = true
 lto = true
 opt-level = "s"
+# `nrf-sdc` guards its FFI struct layouts with `debug_assert_eq!`; keep those
+# checks in the image we ship rather than compiling them out.
+debug-assertions = true
 
 [workspace]

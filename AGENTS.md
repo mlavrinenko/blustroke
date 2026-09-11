@@ -39,8 +39,9 @@
   root `cargo --workspace` commands deliberately do not build it. The dev shell
   supplies the cross `rust-std` via rust-overlay, pinned to the same rustc as
   nixpkgs, and `LIBCLANG_PATH` for the `bindgen` step in `nrf-sdc-sys`/
-  `nrf-mpsl-sys`. Build with `just firmware` (it `cd`s first, so
-  `firmware/.cargo/config.toml` applies); `memory.x` reserves the PCA10059 Open
+  `nrf-mpsl-sys`. Build with `just firmware` (debug) or `just firmware-release`;
+  both `cd` first, so `firmware/.cargo/config.toml` applies, and `just flash`
+  builds and writes the release image. `memory.x` reserves the PCA10059 Open
   Bootloader (app at `0x1000`, ending `0xDE000`) and the two pages below it
   (`0xDE000..0xE0000`) for the persisted bond. Flash with `just flash` while the
   dongle is in DFU mode. Its gates are separate `just check` arms (`firmware-fmt`,
