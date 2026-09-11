@@ -11,7 +11,7 @@ groups:
       www/index.html: 3803b857129408fd149d7962159f7a80116e27375f86e2fa02f8090fd1a43123
   dev-docs:
     source:
-      .mmz/config.yaml: 3451802fa7ea8f6e57ac8c92d61382005b1d1697fe0681385d13e8f72ec100e4
+      .mmz/config.yaml: 55e656ffcf123dfcc36da269eabdae05bcf4a2a4ce37007fff493b0c15574d29
       Justfile: bf084643faf4d98755f12bf2b840e5bd9870575086a7c0035accf05a8526c83f
       flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
     dependents:
@@ -23,7 +23,10 @@ groups:
       firmware/Cargo.lock: 9d7d752483c83d7ea53acab78c1cda7e3fdd81ba7669cc6b401560439a9a48e2
       firmware/Cargo.toml: 45decf3787a73da1665f3989c9007454b43bdebbf945f54cdce88ef769c42cf7
       firmware/memory.x: ea542773cb38901f9d00f8211c55aa8406a32c6f70a196e60eed6c7e05b4a6df
-      firmware/src/main.rs: e3e217433d20d9c6b39cc40466f515fc47fbb5cdab096383491610532202f076
+      firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
+      firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
+      firmware/src/ble.rs: 21908fbdf1cb55ca4a812c6d75545e5b3a9aa74414bb3180c5877d834573d114
+      firmware/src/main.rs: 965db133e251f643276618025be802b06dc8aee570d8d435d95243278e0b4449
     dependents:
       AGENTS.md: f8880d3c298a83badc4dd234fc155b04adb9cb33b69a6181ae5f9f4cc32a1ede
       CONTRIBUTING.md: 59279707c0fc700b66454d77ed8f34944224495db706490f8e1ad3dc3c4193ae
@@ -35,7 +38,7 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: e8ac5d4f0d7f2b8af8b942bad9caa47bf45f66e0cad2c14038cc6983a97be6be
+      ROADMAP.md: 0a5f39debf665f2155233c8a790feb5c35577240c3cda0023757fdc8be5f39d1
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18

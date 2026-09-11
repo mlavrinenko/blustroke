@@ -67,8 +67,9 @@ scopes:
     - ".linecop.yaml"
 
   # outdatty's own config + lock. Every dependent outdatty re-reads is covered
-  # by `rust`/`docs` (outdatty.lock hashes their content), so a dependent edit
-  # busts through those scopes; a raw lock or group-config edit busts here.
+  # by `rust`/`firmware`/`docs`/`gates-meta` (outdatty.lock hashes their
+  # content), so a dependent edit busts through those scopes; a raw lock or
+  # group-config edit busts here.
   outdatty-config:
     - "outdatty.yaml"
     - "outdatty.lock"
@@ -77,6 +78,7 @@ scopes:
   # If CLAUDE.md is a symlink to AGENTS.md, that is one inode — list it once.
   docs:
     - "README.md"
+    - "ROADMAP.md"
     - "CONTRIBUTING.md"
     - "AGENTS.md"
     - "CHANGELOG.md"
@@ -164,10 +166,12 @@ commands:
     inputs: [rust, gates-meta]
 
   # outdatty re-reads every dependent's current content and compares it to the
-  # lock; `outdatty-config` covers the lock and the group definitions directly.
+  # lock; `outdatty-config` covers the lock and the group definitions directly,
+  # and all four source scopes (`rust`, `firmware`, `docs`, `gates-meta`) must
+  # be listed or a source-only edit silently skips the stale-lock check.
   - name: just outdatty-check
     tags: [gate]
-    inputs: [outdatty-config, rust, docs, gates-meta]
+    inputs: [outdatty-config, rust, firmware, docs, gates-meta]
 
   # Untagged from here down: these run outside `just check` (CI runs them in
   # their own job), so they stay out of the gate set. Memoized only so a no-op
