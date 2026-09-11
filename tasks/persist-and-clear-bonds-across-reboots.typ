@@ -4,7 +4,11 @@
   title: "Persist and clear bonds across reboots",
   priority: 7,
   tags: ("firmware", "storage", "security"),
-  status: proposed(2026, 9, 11),
+  status: wip(
+    2026,
+    9,
+    12,
+  )[store in the top app pages; sequential-storage over nrf\_mpsl::Flash],
   links: depends-on("serve-proto-frames-over-a-bonded-gatt-link.typ")
     + related(
       "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
