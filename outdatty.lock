@@ -3,16 +3,17 @@ algorithm: blake3
 groups:
   cli-docs:
     source:
-      src/lib.rs: b094bc298a082dd49edd9b158ca69e6eec21bc4bc51efd1f1d48ca97527c270f
-      src/main.rs: 7f23fa37a9dbe6be9eaa884014ed1e555eabb2e3ed39ec9be6fcc27bdc6cbc96
+      src/ble.rs: 428a3f713e3731d51637ad9f347bae7b8d1c514900b1b5f66e59af46692d30c0
+      src/lib.rs: 58cc79541f711156ac93633d8b86a419f39dcfbe942c7a9c598cf656ac0a21f9
+      src/main.rs: e0461d3df9f47c755edaeb1f2c3389e986b09042ea03e1a23f2ba43ea0088991
     dependents:
-      README.md: e8e58dd589018f15511ef775428813b405b96ba9f2a543fb160a5a5c0c6be900
-      www/index.html: 456aab96224d157fcce8bb3ef18733be24cb965505c5530db6469699258fa0c2
+      README.md: b825878c6b2a15e3549044779c54f589ac8abdf426d716309ac04e6d37ba21d8
+      www/index.html: 3803b857129408fd149d7962159f7a80116e27375f86e2fa02f8090fd1a43123
   dev-docs:
     source:
       .mmz/config.yaml: 3451802fa7ea8f6e57ac8c92d61382005b1d1697fe0681385d13e8f72ec100e4
       Justfile: bf084643faf4d98755f12bf2b840e5bd9870575086a7c0035accf05a8526c83f
-      flake.nix: 9e50a72a2ebd1e4df5abf19fe1141ff775a22e664294402674e1fed930182d87
+      flake.nix: 84baf037e01605cc1ee7b3125cfb2f94ec5aed586d3c462e0331a7aeb104b6cd
     dependents:
       AGENTS.md: 3fa12757d8127bafd5ca3e342dd361aae9648d057ee90748b25c32a9d9b24ecf
       CONTRIBUTING.md: 1cc8ba0397d9415ca0d8f6cc2cb9923359e58950451843bb73ff7aba91896c0b
@@ -37,6 +38,6 @@ groups:
       ROADMAP.md: e8ac5d4f0d7f2b8af8b942bad9caa47bf45f66e0cad2c14038cc6983a97be6be
   release-notes:
     source:
-      Cargo.toml: 52c9ece62fb986bd97992908ce710a6179d6e8f7a90fc7238bd9938b18e6579d
+      Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: aa8188fef8720870f69caf63df73ebdd27994d0014f0cbd781f3242c31929b90
+      CHANGELOG.md: 6922221227ea43eb6ec1b69133b7bef238c313891a7c110b258437ba96e8c2eb

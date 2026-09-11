@@ -117,6 +117,12 @@
             just
             nixd
             rust-analyzer
+            # btleplug's Linux backend (bluez-async) links libdbus through
+            # libdbus-sys, whose build script needs pkg-config and the
+            # libdbus-1 headers. Both come from these two; the host CLI and
+            # CI share this shell, so neither needs a system install.
+            dbus
+            pkg-config
           ]);
           shellHook = ''
             export LLVM_COV=${llvm}/bin/llvm-cov

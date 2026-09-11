@@ -22,8 +22,12 @@ Download a pre-built binary from the
 ## Usage
 
 ```bash
-blustroke
+blustroke type "hello" --dry-run   # print the encoded frame; no radio
+blustroke type "hello"             # find the dongle and type it
 ```
+
+The dongle must be powered and advertising. The CLI scans for its service,
+connects, and writes one text-snapshot frame to the RX characteristic.
 
 ## Development
 

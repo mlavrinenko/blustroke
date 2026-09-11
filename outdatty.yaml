@@ -25,11 +25,13 @@ require_tracked:
 groups:
   # The public surface (CLI for a bin, the library API for a lib) is
   # documented by hand. Touching the code flags the user-facing docs as
-  # needing a look. src/main.rs only exists for crate_kind == "bin".
+  # needing a look. src/main.rs only exists for crate_kind == "bin";
+  # src/ble.rs carries the transport the Usage section describes.
   - name: cli-docs
     source:
       - src/lib.rs
       - src/main.rs
+      - src/ble.rs
     dependents:
       - README.md
       - www/index.html

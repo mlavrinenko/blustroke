@@ -10,3 +10,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `proto` crate: the frame codec, the GATT UUIDs, and golden vectors.
+- `blustroke type <text>`: a BLE-host CLI that sends text snapshots to the
+  dongle; `--dry-run` prints the encoded frame without using the radio.
