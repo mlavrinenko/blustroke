@@ -4,7 +4,7 @@
   title: "Prove MPSL, BLE and USB HID coexist at 0x1000",
   priority: 9,
   tags: ("firmware", "hardware-gate"),
-  status: proposed(2026, 9, 11),
+  status: wip(2026, 9, 11),
   links: depends-on(
     "stand-up-the-firmware-workspace-for-thumbv7em-none-eabi.typ",
     "build-nrfdfu-from-source-and-add-a-just-flash-recipe.typ",
