@@ -4,7 +4,7 @@
   title: "Define the proto frame codec and golden vectors",
   priority: 9,
   tags: ("proto", "protocol"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 11),
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 2],
