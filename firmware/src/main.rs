@@ -2,23 +2,28 @@
 //! an embassy-usb HID boot keyboard in one image, launched at flash `0x1000`
 //! behind the PCA10059 Open Bootloader.
 //!
-//! The BLE side runs a trouble-host GATT server with one writable
-//! characteristic carrying `proto` frames. A `Text` frame is turned into HID
-//! strokes with `proto::diff::plan`/`proto::layout::UsEnglish` and queued over
-//! an `embassy-sync` channel for the USB task, which types them one at a time.
+//! The BLE half lives in [`ble`]: a trouble-host GATT server whose RX
+//! characteristic accepts `proto` frames only from a bonded, encrypted peer.
+//! `Text` frames are turned into HID strokes by the BLE side and queued over
+//! an `embassy-sync` channel; this module's USB task types them one at a time.
 //! Nothing is typed at boot: the USB task blocks on the channel until a frame
 //! arrives, so an idle gate never injects input.
+//!
+//! SW1 (`P1.06`, active low, internal pull-up) is the pairing button and the
+//! RGB blue LED (`P0.12`, active low) shows the open pairing window; the
+//! security model is documented on [`ble`].
 
 #![no_std]
 #![no_main]
 
+mod ble;
+
 use bt_hci::param::BdAddr;
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
+use embassy_nrf::gpio::{Input, Level, Output, OutputDrive, Pull};
 use embassy_nrf::usb::vbus_detect::SoftwareVbusDetect;
 use embassy_nrf::{bind_interrupts, pac, rng, usb};
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::channel::{Channel, Receiver};
 use embassy_time::Timer;
 use embassy_usb::class::hid::{
     HidBootProtocol, HidProtocolMode, HidSubclass, HidWriter, RequestHandler, State,
@@ -27,7 +32,7 @@ use embassy_usb::control::OutResponse;
 use embassy_usb::{Builder, Config as UsbConfig};
 use nrf_mpsl::MultiprotocolServiceLayer;
 use nrf_sdc::{self as sdc, mpsl};
-use proto::{DecodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN, Stroke, UsEnglish, plan};
+use proto::Stroke;
 use static_cell::StaticCell;
 use trouble_host::prelude::*;
 use usbd_hid::descriptor::{KeyboardReport, SerializedDescriptor};
@@ -48,18 +53,6 @@ const L2CAP_TXQ: u8 = 3;
 const L2CAP_RXQ: u8 = 3;
 /// Size of L2CAP packets: enough for one 251-byte data PDU.
 const L2CAP_MTU: u16 = 251;
-
-/// Largest plan `proto::diff::plan` can emit: every old character backspaced
-/// plus every new character typed, one stroke each on `UsEnglish`.
-const MAX_PLAN_STROKES: usize = 2 * MAX_TEXT_LEN;
-
-/// Bytes of an encoded frame plus its two-byte length prefix.
-const FRAME_BUF_LEN: usize = MAX_FRAME_LEN + 2;
-
-/// Strokes waiting to be typed. Sized so one maximum plan fits without loss.
-const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
-
-static STROKES: Channel<CriticalSectionRawMutex, Stroke, STROKE_QUEUE> = Channel::new();
 
 /// The MPSL needs its own task because `mpsl_run` is a driver loop the radio
 /// interrupt hands work to.
@@ -97,69 +90,6 @@ fn static_address() -> Address {
     Address::random(addr.0)
 }
 
-/// Accumulates `proto` frames written to the RX characteristic and turns each
-/// text snapshot into HID strokes.
-struct FrameReceiver {
-    buffer: heapless::Vec<u8, FRAME_BUF_LEN>,
-    shadow: heapless::String<MAX_TEXT_LEN>,
-}
-
-impl FrameReceiver {
-    fn new() -> Self {
-        Self {
-            buffer: heapless::Vec::new(),
-            shadow: heapless::String::new(),
-        }
-    }
-
-    /// Appends one ATT write payload. Returns false only if the payload
-    /// cannot fit even an empty accumulation buffer.
-    fn append(&mut self, data: &[u8]) -> bool {
-        if self.buffer.extend_from_slice(data).is_err() {
-            self.buffer.clear();
-            if self.buffer.extend_from_slice(data).is_err() {
-                return false;
-            }
-        }
-        true
-    }
-
-    /// Drains every complete frame the buffer now holds. Waits for the USB
-    /// task to finish an earlier snapshot before planning the next one, so a
-    /// plan never overruns the stroke queue.
-    async fn drain(&mut self) {
-        loop {
-            let (frame, consumed) = match Frame::decode(&self.buffer) {
-                Ok(parsed) => parsed,
-                Err(DecodeError::Incomplete) => break,
-                Err(_) => {
-                    self.buffer.clear();
-                    break;
-                }
-            };
-            if let Frame::Text(text) = frame {
-                while !STROKES.is_empty() {
-                    Timer::after_millis(5).await;
-                }
-                type_snapshot(&mut self.shadow, text);
-            }
-            self.buffer.drain(..consumed);
-        }
-    }
-}
-
-/// Plans `text` against the `shadow` snapshot and queues the strokes. The
-/// shadow advances only when the whole tail was typable.
-fn type_snapshot(shadow: &mut heapless::String<MAX_TEXT_LEN>, text: &str) {
-    let planned = plan(shadow, text, &UsEnglish, |stroke| {
-        let _ = STROKES.try_send(stroke);
-    });
-    if planned.is_ok() {
-        shadow.clear();
-        let _ = shadow.push_str(text);
-    }
-}
-
 /// HID control-request handler. The gate advertises a boot keyboard, so both
 /// protocol modes are accepted and the current mode reports Boot.
 struct HidRequestHandler;
@@ -179,7 +109,7 @@ impl RequestHandler for HidRequestHandler {
 /// Consumes planned strokes and writes 8-byte boot-protocol reports.
 async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
     mut writer: HidWriter<'d, D, 8>,
-    strokes: Receiver<'static, CriticalSectionRawMutex, Stroke, STROKE_QUEUE>,
+    strokes: ble::StrokeReceiver,
 ) -> ! {
     writer.ready().await;
     loop {
@@ -193,115 +123,6 @@ async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
             }
             // The only layout this gate ships never plans a layout switch.
             Stroke::SwitchLayout { .. } => {}
-        }
-    }
-}
-
-#[gatt_server]
-struct Server {
-    proto: ProtoService,
-}
-
-/// Mirrors `proto::SERVICE_UUID`/`proto::RX_CHARACTERISTIC_UUID`; the macro
-/// only takes literal UUIDs. The advertised list carries the service UUID, and
-/// the host CLI discovers the characteristic from the GATT table.
-#[gatt_service(uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")]
-struct ProtoService {
-    #[characteristic(
-        uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2",
-        write,
-        write_without_response
-    )]
-    rx: heapless::Vec<u8, 251>,
-}
-
-/// Advertises the gate's name and service UUID, then waits for a central to
-/// connect. The name goes in the scan response because a 128-bit UUID plus the
-/// flags already spend most of the 31-byte advertisement payload.
-async fn advertise<'values, 'server, C: Controller>(
-    peripheral: &mut Peripheral<'values, C, DefaultPacketPool>,
-    server: &'server Server<'values>,
-) -> Result<GattConnection<'values, 'server, DefaultPacketPool>, BleHostError<C::Error>> {
-    let mut adv_data = [0; 31];
-    let adv_len = AdStructure::encode_slice(
-        &[
-            AdStructure::Flags(LE_GENERAL_DISCOVERABLE | BR_EDR_NOT_SUPPORTED),
-            AdStructure::CompleteServiceUuids128(&[proto::SERVICE_UUID.to_le_bytes()]),
-        ],
-        &mut adv_data[..],
-    )?;
-    let mut scan_data = [0; 31];
-    let scan_len = AdStructure::encode_slice(
-        &[AdStructure::CompleteLocalName(b"blustroke")],
-        &mut scan_data[..],
-    )?;
-
-    let advertiser = peripheral
-        .advertise(
-            &Default::default(),
-            Advertisement::ConnectableScannableUndirected {
-                adv_data: &adv_data[..adv_len],
-                scan_data: &scan_data[..scan_len],
-            },
-        )
-        .await?;
-    let conn = advertiser.accept().await?.with_attribute_server(server)?;
-    Ok(conn)
-}
-
-/// Handles each connection's GATT events until it disconnects.
-async fn gatt_events_task(
-    server: &Server<'_>,
-    conn: &GattConnection<'_, '_, DefaultPacketPool>,
-    frames: &mut FrameReceiver,
-) -> Result<(), Error> {
-    let rx_handle = server.proto.rx.handle;
-    loop {
-        match conn.next().await {
-            GattConnectionEvent::Disconnected { .. } => return Ok(()),
-            GattConnectionEvent::Gatt { event } => {
-                let reply = match event {
-                    GattEvent::Write(event) if event.handle() == rx_handle => {
-                        let appended = event.with_data(|_offset, data| frames.append(data));
-                        if appended {
-                            frames.drain().await;
-                            event.accept()
-                        } else {
-                            event.reject(AttErrorCode::UNLIKELY_ERROR)
-                        }
-                    }
-                    _ => event.accept(),
-                };
-                if let Ok(reply) = reply {
-                    let _ = reply.send().await;
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-/// Drives the host stack's runner forever, retrying on a non-fatal error.
-async fn run_host<C: Controller>(mut runner: Runner<'_, C, DefaultPacketPool>) -> ! {
-    loop {
-        if runner.run().await.is_err() {
-            Timer::after_millis(200).await;
-        }
-    }
-}
-
-/// Advertise, serve, re-advertise forever.
-async fn run_gatt<'values, C: Controller>(
-    server: &Server<'values>,
-    peripheral: &mut Peripheral<'values, C, DefaultPacketPool>,
-) -> ! {
-    let mut frames = FrameReceiver::new();
-    loop {
-        match advertise(peripheral, server).await {
-            Ok(conn) => {
-                let _ = gatt_events_task(server, &conn, &mut frames).await;
-            }
-            Err(_) => Timer::after_millis(500).await,
         }
     }
 }
@@ -400,19 +221,20 @@ async fn main(spawner: Spawner) {
     let writer = HidWriter::<_, 8>::new(&mut builder, &mut state, hid_config);
     let mut usb = builder.build();
 
+    // SW1 has no external pull-up on the PCA10059, so the internal one is
+    // required for a defined level when the button is released. The blue LED
+    // is active low and starts off.
+    let button = Input::new(p.P1_06, Pull::Up);
+    let blue = Output::new(p.P0_12, Level::High, OutputDrive::Standard);
+
     let mut resources: HostResources<DefaultPacketPool, 1, 2> = HostResources::new();
     let stack = trouble_host::new(sdc, &mut resources)
         .set_random_address(static_address())
         .build();
     let mut peripheral = stack.peripheral();
     let runner = stack.runner();
-    let server = Server::new_with_config(GapConfig::Peripheral(PeripheralConfig {
-        name: "blustroke",
-        appearance: &appearance::human_interface_device::KEYBOARD,
-    }))
-    .expect("the GAP configuration is valid");
 
-    let usb_task = async { join(usb.run(), keyboard_task(writer, STROKES.receiver())).await };
-    let ble_task = async { join(run_host(runner), run_gatt(&server, &mut peripheral)).await };
+    let usb_task = async { join(usb.run(), keyboard_task(writer, ble::stroke_receiver())).await };
+    let ble_task = ble::run(&stack, &mut peripheral, runner, button, blue);
     join(usb_task, ble_task).await;
 }
