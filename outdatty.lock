@@ -12,7 +12,7 @@ groups:
   dev-docs:
     source:
       .mmz/config.yaml: 55e656ffcf123dfcc36da269eabdae05bcf4a2a4ce37007fff493b0c15574d29
-      Justfile: d03c21ce8873a8581766b554b10d870b4f4aebbd7bd5d2d5c6ece3f2c106ff12
+      Justfile: 01b3ca7cc7a068e60b6109b60c3b3df681740ffd81a9c8dfc0b971f11503fa94
       flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
     dependents:
       AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
