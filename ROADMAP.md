@@ -91,9 +91,13 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    unused.
 2. **Protocol over the air.** `proto/` crate with codec + diff + layout, golden
    vectors, and a desk CLI that types into the dongle from the PC over BLE.
-3. **Corrections.** Stateful shadow buffer, backspace/retype, stuck-key and
-   reconnect handling, bond persistence behind a journaled store
-   (`nrf_mpsl::Flash` raw use is not cancel-safe).
+3. **Corrections.** The bonded link is done (2026-09-12): LESC Just Works via
+   the SW1 window (`set_bondable` only while held), writes require
+   `is_bonded_peer() && encrypted()` and drop otherwise, and advertising waits
+   for the control runner's RNG seed. Bonded typing and the ATT `0x0e` refusal
+   are verified on hardware. Remaining: bond persistence behind a journaled
+   store (`nrf_mpsl::Flash` raw use is not cancel-safe), the dedicated typer
+   task's corrections walk-through, and stuck-key/reconnect polish.
 4. **STT spike.** Probe app on the actual Honor: sherpa-onnx real-time factor and
    memory, Moonshine comparison, foreground-service behavior. Pick the default
    model from measurements, not specs.
