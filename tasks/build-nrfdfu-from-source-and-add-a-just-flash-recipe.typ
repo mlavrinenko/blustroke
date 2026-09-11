@@ -4,7 +4,11 @@
   title: "Build nrfdfu from source and add a just flash recipe",
   priority: 8,
   tags: ("firmware", "tooling"),
-  status: proposed(2026, 9, 11),
+  status: blocked(
+    2026,
+    9,
+    11,
+  )[Tool and recipes are in; the actual flash test is blocked on the udev fix in ~/.nix 341d13f (the rule tagged the USB node, not the CDC-ACM tty, so nrfdfu gets EACCES). Needs sudo nixos-rebuild switch --flake ~/.nix\#tank and a replug.],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 0 step],
