@@ -4,7 +4,7 @@
   title: "Serve proto frames over a bonded GATT link",
   priority: 8,
   tags: ("firmware", "ble", "security"),
-  status: proposed(2026, 9, 11),
+  status: wip(2026, 9, 11)[pairing button is SW1 on P1.06; reset stays for DFU],
   links: depends-on(
     "prove-mpsl-ble-and-usb-hid-coexist-at-0x1000.typ",
     "define-the-proto-frame-codec-and-golden-vectors.typ",
