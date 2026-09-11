@@ -16,7 +16,7 @@
 
 == Time-box
 
-#slot("time-box", kind: "raw", default: "(turns: 1)")
+#slot("time-box", kind: "raw", default: "- TODO: the wall-clock budget before we stop")
 
 == Plan
 

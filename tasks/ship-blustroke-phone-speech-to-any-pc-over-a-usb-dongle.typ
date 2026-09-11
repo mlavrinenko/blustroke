@@ -11,7 +11,12 @@
     "extend-mmz-outdatty-and-deny-to-the-firmware-workspace.typ",
     "prove-mpsl-ble-and-usb-hid-coexist-at-0x1000.typ",
   )
-    + depends-on("build-the-host-cli-to-stream-text-over-ble.typ"),
+    + depends-on("build-the-host-cli-to-stream-text-over-ble.typ")
+    + depends-on(
+      "type-corrected-text-over-usb-hid.typ",
+      "persist-and-clear-bonds-across-reboots.typ",
+      "measure-offline-stt-on-the-honor.typ",
+    ),
 )
 
 == AS-IS
