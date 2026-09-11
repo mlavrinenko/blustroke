@@ -16,8 +16,10 @@
 extern crate std;
 
 mod frame;
+mod layout;
 
 pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN};
+pub use layout::{Layout, MAX_STROKES_PER_CHAR, Mods, Stroke, Strokes, UnknownChar, UsEnglish};
 
 /// The GATT service the dongle advertises.
 pub const SERVICE_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e1;

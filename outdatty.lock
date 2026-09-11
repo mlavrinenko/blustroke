@@ -30,7 +30,8 @@ groups:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
       proto/src/frame.rs: bcbe83c42d5f507eed1d2f6d18b296a57d28da18070bf4cca1d734f3e45334dc
-      proto/src/lib.rs: 7c81a973179572a4c6b795282fc52a1a5e8ec2aefd3e9c03319bc251dceb12ee
+      proto/src/layout.rs: 8111dc561025480cca8905c059e3f45d7be20b6d2ac1c0ccab558926aa491208
+      proto/src/lib.rs: 9b5c16baeb5eda7c62c6d725454964ddd00ece139707aa6b52328d8463f26c33
     dependents:
       ROADMAP.md: e8ac5d4f0d7f2b8af8b942bad9caa47bf45f66e0cad2c14038cc6983a97be6be
   release-notes:
