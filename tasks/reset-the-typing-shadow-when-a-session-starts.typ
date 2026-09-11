@@ -4,7 +4,11 @@
   title: "Reset the typing shadow when a session starts",
   priority: 7,
   tags: ("proto", "firmware", "cli"),
-  status: proposed(2026, 9, 12),
+  status: wip(
+    2026,
+    9,
+    12,
+  )[0x04 Reset clears the shadow; CLI sends it before Text],
 )
 
 == AS-IS
