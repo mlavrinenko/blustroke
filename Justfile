@@ -20,7 +20,8 @@ default:
     @just --list
 
 # Type via paired device
-type something="hi from blustroke":
+type something="hi from blustroke" pause="3":
+    sleep {{ pause }}
     cargo run -- type "{{ something }}"
 
 # Pair a fresh dongle. Bonding is only possible while SW1 is held, so the
