@@ -159,6 +159,11 @@ fn load_bond() -> Option<BondInformation> {
     BOND.lock(|slot| slot.borrow().clone())
 }
 
+/// Whether a bond is stored, without cloning its keys out of the cell.
+fn has_bond() -> bool {
+    BOND.lock(|slot| slot.borrow().is_some())
+}
+
 fn store_bond(bond: BondInformation) {
     BOND.lock(|slot| *slot.borrow_mut() = Some(bond));
 }
@@ -186,8 +191,10 @@ async fn wait_for_seeded<C: Controller>(peripheral: &mut Peripheral<'_, C, Defau
 ///
 /// A press publishes the window (the live connection's `pairing_window` polls
 /// the same pin), turns the LED on, and after `LONG_PRESS_MS` forgets the
-/// stored bond once. A release turns the LED off and a fresh press re-arms the
-/// long-press timer.
+/// stored bond once — but only a bond that was already present when the press
+/// began. A fresh pairing happens while the button is held to open the window,
+/// and that press must not forget the bond it just created. A release turns
+/// the LED off and a fresh press re-arms the long-press timer.
 async fn button_task<C: Controller>(
     button: &Input<'static>,
     mut blue: Output<'static>,
@@ -196,6 +203,7 @@ async fn button_task<C: Controller>(
     let mut held = false;
     let mut held_ms = 0u64;
     let mut forgotten = false;
+    let mut bond_at_press = false;
     loop {
         let low = button.is_low();
         if low {
@@ -206,10 +214,13 @@ async fn button_task<C: Controller>(
         }
         if low != held {
             held = low;
+            if low {
+                bond_at_press = has_bond();
+            }
             // Active low: drive the pin low to light the LED.
             blue.set_level(if low { Level::Low } else { Level::High });
         }
-        if low && !forgotten && held_ms >= LONG_PRESS_MS {
+        if low && !forgotten && bond_at_press && held_ms >= LONG_PRESS_MS {
             forgotten = true;
             if let Some(bond) = take_bond() {
                 let _ = stack.remove_bond_information(bond.identity);
