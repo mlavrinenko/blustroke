@@ -4,11 +4,11 @@
   title: "Type corrected text over USB HID",
   priority: 8,
   tags: ("firmware", "hid", "cli"),
-  status: wip(
+  status: done(
     2026,
     9,
     12,
-  )[remaining: ReleaseAll, disconnect release, CLI snapshot sequence],
+  )[corrections and cut verified on hardware; ReleaseAll arm reviewed; long-frame chunking filed],
   links: depends-on(
     "serve-proto-frames-over-a-bonded-gatt-link.typ",
     "derive-minimal-corrections-from-text-snapshots.typ",
@@ -74,3 +74,20 @@ sequences landing as the last snapshot.
 - `drain` awaits the stroke queue inside the GATT event handler, so a very
   long snapshot can delay the ATT response; fine for the desk strings, and
   flow control is a later phone-side concern.
+
+
+== Outcome
+
+- Verified on hardware 2026-09-12 on the release image: `just revise
+  "hello wrold" "hello world" "hel"` left `hel` in the editor, so append,
+  replace and delete all plan and type correctly.
+- `just cut "<long sentence>"` typed the full text, cut the BLE link
+  mid-typing, and left no key held; the next real keystrokes were normal. The
+  cut can occasionally miss the connection on the first try.
+- The disconnect release-all is exercised; `Frame::ReleaseAll` has no sender
+  yet (the phone will emit it), so that arm is code-reviewed only.
+- A ~780-byte snapshot failed with `BLE error: Operation is not supported`
+  before typing: the frame exceeds the ATT write limit. Filed as
+  `chunk-long-proto-frames-across-att-writes.typ`.
+- `just check` green.
+
