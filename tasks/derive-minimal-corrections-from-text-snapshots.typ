@@ -4,7 +4,7 @@
   title: "Derive minimal corrections from text snapshots",
   priority: 8,
   tags: ("proto", "diff"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 11),
   links: depends-on(
     "define-the-proto-frame-codec-and-golden-vectors.typ",
     "map-characters-to-us-hid-strokes-behind-a-layout-trait.typ",
@@ -23,10 +23,12 @@ dictation grows.
 
 == TO-BE
 
-A pure function `plan(old, new) -> Vec<Stroke>`: longest common prefix over
-`char`s, one Backspace stroke per char to remove, then the layout strokes for
-the new tail. Identical snapshots produce no strokes; a growing dictation
-produces only the appended characters.
+A pure function `plan(old, new, layout, emit)` that emits strokes in typing
+order without allocating: longest common prefix over `char`s, one Backspace
+stroke per char to remove, then the layout strokes for the new tail. Identical
+snapshots produce no strokes; a growing dictation produces only the appended
+characters. The tail is validated before the first emit, so an untypable
+character never leaves a half-typed plan.
 
 
 == Plan
