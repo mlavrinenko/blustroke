@@ -33,6 +33,9 @@ impl Mods {
     }
 }
 
+/// HID usage ID of Backspace.
+pub const BACKSPACE: u8 = 0x2a;
+
 /// One HID action in a typing sequence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Stroke {
@@ -50,6 +53,17 @@ pub enum Stroke {
         /// Modifiers held for the hotkey.
         mods: Mods,
     },
+}
+
+impl Stroke {
+    /// The Backspace key, pressed alone.
+    #[must_use]
+    pub const fn backspace() -> Self {
+        Self::Key {
+            scancode: BACKSPACE,
+            mods: Mods::NONE,
+        }
+    }
 }
 
 /// A short, inline sequence of strokes.
