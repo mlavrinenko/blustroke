@@ -4,7 +4,7 @@
   title: "Build the host CLI to stream text over BLE",
   priority: 8,
   tags: ("proto", "cli", "ble"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 11),
   links: depends-on("derive-minimal-corrections-from-text-snapshots.typ")
     + related(
       "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
