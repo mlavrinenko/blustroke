@@ -4,7 +4,11 @@
   title: "Serve proto frames over a bonded GATT link",
   priority: 8,
   tags: ("firmware", "ble", "security"),
-  status: wip(2026, 9, 11)[pairing button is SW1 on P1.06; reset stays for DFU],
+  status: done(
+    2026,
+    9,
+    12,
+  )[pairing, bonded-only writes and refusal all verified on hardware],
   links: depends-on(
     "prove-mpsl-ble-and-usb-hid-coexist-at-0x1000.typ",
     "define-the-proto-frame-codec-and-golden-vectors.typ",
@@ -70,4 +74,23 @@ rejected without a panic. Bonding is possible only while the button is held
   var/research/3.md is the documented escape hatch.
 - trouble-host 0.8 is young; the write-permission checks are ours, not the
   library's, so they get tests as far as host-side units allow.
+
+
+== Outcome
+
+- Verified on hardware 2026-09-12. With SW1 (P1.06) held, `bluetoothctl pair`
+  reported `Pairing successful`, `Paired: yes`, `Bonded: yes` over LESC Just
+  Works.
+- After releasing SW1 and disconnecting, `blustroke type "hi from blustroke"`
+  exited 0 and the text appeared in the focused editor through USB HID; the
+  dongle requested encryption on reconnect from the stored bond.
+- Negative: after `bluetoothctl remove`, `blustroke type "unbonded"` failed
+  with ATT error `0x0e` (Insufficient Authentication), exit 1, and the dongle
+  dropped the link (`Connected: no`); nothing was typed.
+- `just fix-check` green; ELF 763,968 B at 0x1000, ~146 KiB free.
+- Known quirks: the window's LED (P0.12, documented "blue") reads green on
+  this board, idle fully off; bonds are RAM-only and a power cycle forgets
+  them (persistence is a later task); btleplug 0.13 has no Linux pairing API,
+  so the desk test pairs through `bluetoothctl`.
+
 
