@@ -4,7 +4,7 @@
   title: "Extend mmz, outdatty and deny to the firmware workspace",
   priority: 7,
   tags: ("tooling", "gates"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 11),
   links: depends-on(
     "stand-up-the-firmware-workspace-for-thumbv7em-none-eabi.typ",
   )
