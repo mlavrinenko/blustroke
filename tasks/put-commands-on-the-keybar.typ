@@ -4,7 +4,7 @@
   title: "Put commands on the keybar",
   priority: 4,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 12)[adding command buttons to the keybar],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]

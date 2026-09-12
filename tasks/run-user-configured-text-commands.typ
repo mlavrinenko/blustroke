@@ -4,7 +4,7 @@
   title: "Run user-configured text commands",
   priority: 6,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 12)[building the command matcher and editor],
+  status: done(2026, 9, 12)[commands verified on the reflashed dongle],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]
@@ -70,6 +70,31 @@
 + Steps run from the registry with their pauses, and no modifier stays held.
 + Dictation without a trigger is unchanged; `just check` and `just android-test`
 + are green.
+
+
+== Outcome
+
+- Commits e3ad520 (pure model), e1b31a5 (dictation path), 9c53aa2 (Settings
+  editor), 89b6d30 (docs), 83406ec (sendchord doc fix), f3dcd46 (fire every
+  complete occurrence).
+- `Commands.kt`: `commandWords` (lowercase letters, digits and apostrophes;
+  punctuation dropped), `matchCommand` (trailing whole-word suffix, case- and
+  punctuation-insensitive, longer trigger wins, returns the corrected
+  snapshot), `CommandState.tick` (fires on a complete trigger, remaps later
+  partials so an appended word joins the correction instead of retyping the
+  trigger, strips but never re-fires a divergent revision, and re-arms once the
+  trailing text no longer ends with the fired trigger so a later occurrence in
+  the same segment fires), `planSteps` (resolves registry keys and applies step
+  modifiers and pause), `CommandStore` (validation, add/update/remove/enable,
+  damaged-store decode). 22 tests in `CommandsTest.kt`.
+- Settings -> Commands card: an enable switch, add/edit/delete, the trigger
+  field, a registry picker, Ctrl/Shift/Alt chips defaulting to the entry's own
+  modifiers, and a pause field; refusals in plain words.
+- Verified on the Honor against the reflashed dongle: `--es sendcommand "do send
+  now"` logged `sendcommand: command-1`, and evtest on the host showed the typed
+  phrase, 11 backspaces, then two atomic Ctrl+Enter press/release pairs. A
+  manual keybar F5 tap was accepted by the new firmware, confirming custom keys
+  on hardware too. Spoken dictation remains the maintainer's.
 
 
 == Non-goals
