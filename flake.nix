@@ -41,6 +41,28 @@
           overlays = [ (import rust-overlay) ];
         };
 
+        # A second import, so the Android shell can accept the unfree Android
+        # SDK license without touching the Rust shell's `pkgs`. Compose exactly
+        # the platform and build-tools the app pins: `androidenv.androidPkgs`
+        # (the default) drags in the emulator, NDK, CMake and five platforms.
+        androidPkgs = import nixpkgs {
+          inherit system;
+          config = {
+            allowUnfree = true;
+            android_sdk.accept_license = true;
+          };
+        };
+        androidSdk = androidPkgs.androidenv.composeAndroidPackages {
+          buildToolsVersions = [ "36.0.0" ];
+          platformVersions = [ "36" ];
+          includeEmulator = false;
+          includeSystemImages = false;
+          includeNDK = false;
+          includeCmake = false;
+          includeSources = false;
+        };
+        androidHome = "${androidSdk.androidsdk}/libexec/android-sdk";
+
         # Pin the same rustc nixpkgs ships (1.97.1) so the LLVM major still
         # matches the standalone LLVM below, and add the embedded target's
         # `rust-std`. The `default` profile covers rustc/cargo/rust-std; clippy
@@ -84,6 +106,10 @@
         # `nix build .#nrfdfu` for an isolated build; the dev shell has it on
         # PATH for `just flash`.
         packages.nrfdfu = nrfdfu;
+
+        # Expose the Android SDK as a root, so `nix-collect-garbage` cannot
+        # drop the realized (multi-hundred-MB) closure out from under a build.
+        packages.androidSdk = androidSdk.androidsdk;
 
         # For `nix develop`:
         devShells.default = pkgs.mkShell {
@@ -138,6 +164,32 @@
             # a hooksPath edit is picked up live. Quiet: log noise would
             # print on every shell a contributor opens.
             just install-hooks > /dev/null 2>&1
+          '';
+        };
+
+        # Separate shell: the Rust shell stays free of the unfree Android SDK,
+        # and `just android-build` enters this one. The `aapt2FromMavenOverride`
+        # is load-bearing on NixOS: AGP downloads a glibc-linked aapt2 from
+        # Google Maven that cannot exec here, so point it at the build-tools
+        # binary the SDK already ships (patched by nixpkgs).
+        devShells.android = androidPkgs.mkShell {
+          packages = [
+            androidPkgs.jdk17
+            androidPkgs.gradle_9
+            androidPkgs.android-tools
+            androidSdk.androidsdk
+          ];
+          JAVA_HOME = androidPkgs.jdk17.home;
+          ANDROID_HOME = androidHome;
+          ANDROID_SDK_ROOT = androidHome;
+          GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${androidHome}/build-tools/36.0.0/aapt2";
+          shellHook = ''
+            # Keep Gradle and the SDK's per-user state inside the checkout
+            # (both gitignored) instead of $HOME, so a build is reproducible
+            # per-clone and leaves no host-wide residue.
+            androidRepo=$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")
+            export GRADLE_USER_HOME="$androidRepo/android/.gradle"
+            export ANDROID_USER_HOME="$androidRepo/android/.android"
           '';
         };
       }
