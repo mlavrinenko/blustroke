@@ -169,10 +169,15 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    with `foregroundServiceType="microphone"` and a Stop notification, loads the
    recognizer off the main thread, coalesces snapshots to about ten writes a
    second and releases the keys on stop, driven by the screen's Listen toggle
-   through a process-local `DictationBus`. The final screen has landed too: one
-   OLED-safe page with the Listen toggle, the live transcript, a status line
-   (engine/model/link/bond), pairing steps that follow the link state and a
-   clear missing-model warning, with the WAV probe kept under a Debug control.
+   through a process-local `DictationBus`. The in-app model manager has landed
+   too: the four files are pinned in one tracked catalog the app and
+   `just android-models` both read, verified by sha256 on launch, and
+   downloadable over HTTPS with progress, a `.part` rename after the hash
+   verifies and a retry path, with Listen disabled until the model is ready.
+   The final screen is one OLED-safe page with the Listen toggle, the live
+   transcript, a status line (engine/model/link/bond), pairing steps that follow
+   the link state and the Download/Retry model warning, with the WAV probe kept
+   under a Debug control.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks

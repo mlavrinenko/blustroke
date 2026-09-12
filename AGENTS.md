@@ -78,12 +78,21 @@ live text and link state through a process-local `DictationBus`. That screen is
 one OLED-safe page: the toggle, the live transcript, a status line
 (engine/model/link/bond), pairing steps that follow the link state, a
 missing-model warning with the expected path, and the WAV probe under a Debug
-control. `just android-build`
+control. The four model files are pinned by sha256 in one tracked catalog
+(`android/app/src/main/assets/model-catalog.txt`) that the app parses and
+`just android-models` reads, so the recipe and the in-app download cannot
+drift; on launch the app verifies them and, when any is missing or corrupt,
+offers an in-app HTTPS download (progress, a `.part` renamed only after the
+hash verifies, retryable, `INTERNET` only) that keeps Listen disabled until the
+model is ready, so a fresh install with network and no adb can dictate. The
+`download` extra drives that flow screen-less for testing.
+`just android-build`
 assembles both debug APKs, and `just android-install` /
 `android-install-moonshine` push one over adb. Assets are fetched by pinned,
 idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx
 v1.13.8 `.so` files into `app/src/main/jniLibs/` and the vendored Kotlin API),
-`just android-models` (the 2023-06-26 int8 model + a generated `sample.wav` into
+`just android-models` (the 2023-06-26 int8 model, read from the catalog, and a
+generated `sample.wav` into
 `models/`), `just android-moonshine-models` (the nine-file tiny streaming
 English `.ort` set into `models/`), and the `android-push-*` pushes to each
 app's external files dir; `android-probe` / `android-moonshine-probe` chain

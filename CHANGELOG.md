@@ -72,6 +72,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on-screen pairing steps that follow the link state, and a clear warning with
   the expected path when the four model files are missing. The WAV probe stays
   reachable under a Debug control.
+- Android in-app model download: the four sherpa files are pinned in one
+  tracked catalog (`app/src/main/assets/model-catalog.txt`) that the app parses
+  and `just android-models` reads, so the recipe and the app cannot drift. On
+  launch the app verifies each file's sha256 — a partial or corrupt file counts
+  as missing — and offers a Download action on the warning area that fetches
+  over HTTPS with progress, writes a temporary `.part`, and renames it only
+  after the hash verifies. It is retryable, a wrong hash is rejected, the
+  `INTERNET` permission is the only addition, and the Listen toggle stays
+  disabled until the model is ready, so a fresh install with network and no adb
+  can dictate. `just android-push-models` remains the development path.
 
 ### Fixed
 

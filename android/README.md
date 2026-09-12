@@ -33,10 +33,13 @@ alone.
   (`AssetManager` and `Log` only), so AGP 9.4's built-in Kotlin compiles it
   directly; the `SherpaOnnxAar` module is not used because it pins an older
   AGP and the Kotlin Gradle plugin we deliberately do not carry.
-- `just android-models` downloads the streaming zipformer English 2023-06-26
-  chunk-16-left-64 int8 transducer (encoder + joiner int8, decoder float32)
-  and `tokens.txt` into the gitignored `models/`, and generates a 16 kHz mono
-  `sample.wav` with espeak-ng + sox.
+- `just android-models` reads the tracked catalog
+  (`app/src/main/assets/model-catalog.txt`) and downloads the streaming
+  zipformer English 2023-06-26 chunk-16-left-64 int8 transducer (encoder +
+  joiner int8, decoder float32) and `tokens.txt` into the gitignored `models/`,
+  then generates a 16 kHz mono `sample.wav` with espeak-ng + sox. The catalog is
+  the single source for the file names, URLs and sha256 pins, so the recipe and
+  the in-app download cannot drift; reading it in bash needs no new dependency.
 - `just android-push-models` copies the model and WAV to the app's external
   files dir (`/sdcard/Android/data/com.blustroke.app/files/`), where the app
   loads them from `getExternalFilesDir(null)`. They are never in the APK.
@@ -64,12 +67,13 @@ adb logcat -s BlustrokeProbe
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
 on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest` and `autolisten`: the packages differ.
+screen adds `selftest`, `autolisten` and `download`: the packages differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
+adb shell am start -n com.blustroke.app/.MainActivity --ez download true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
@@ -106,13 +110,23 @@ to at most about ten `Text` snapshots a second, one `Reset` opens the session an
 `ReleaseAll` closes it. Tapping **Stop listening** (or the notification action)
 releases the mic and recognizer, releases every dongle key and removes the
 notification. The service needs the model files in `getExternalFilesDir(null)`
-(push them with `just android-push-models`); it reports a clear error when they
-are missing. `--ez autolisten true` starts it from launch for a screen-less
-smoke test, and **Start WAV** keeps the deterministic measurement path. The
-screen itself is one OLED-safe page: the Listen toggle, the live transcript, a
-status line (engine/model/link/bond), pairing steps that follow the link state
-and a missing-model warning with the expected path; the WAV probe sits under a
-Debug control.
+and reports a clear error when they are missing.
+
+On launch the app verifies each catalog file's sha256 there and treats a
+partial or corrupt file as missing. A **Download model** action on the warning
+area fetches the missing files over HTTPS with a progress line, writes each to
+a temporary `.part`, and renames it only after the pin verifies; a failure
+leaves a clear error with a **Retry download** action and never a partial file.
+The Listen toggle stays disabled until every file verifies, so a fresh install
+with network needs no adb (`INTERNET` is the only added permission).
+`--ez download true` drives that flow screen-less for testing, and
+`just android-push-models` remains the development path. `--ez autolisten
+true` starts the service from launch once the model is ready, and **Start WAV**
+keeps the deterministic measurement path. The screen itself is one OLED-safe
+page: the Listen toggle, the live transcript, a status line
+(engine/model/link/bond), pairing steps that follow the link state and the
+model warning with its Download/Retry button; the WAV probe sits under a Debug
+control.
 
 ## Theme
 
