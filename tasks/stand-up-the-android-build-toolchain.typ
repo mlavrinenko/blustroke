@@ -4,7 +4,7 @@
   title: "Stand up the Android build toolchain",
   priority: 8,
   tags: ("android",),
-  status: wip(2026, 9, 12),
+  status: done(2026, 9, 12),
 )
 
 == AS-IS
@@ -76,4 +76,17 @@
   be brittle across nixpkgs bumps.
 - Gradle downloads dependencies from the network; a proxy may be needed.
 - The SDK closure is multi-GB.
+
+
+== Outcome
+
+- `just android-build` produces `android/app/build/outputs/apk/debug/app-debug.apk`
+  (2.5 MB) with AGP 9.4.0, Gradle 9.7.1, JDK 17 and compileSdk 36. AGP 9.4 has
+  built-in Kotlin, so the module applies only `com.android.application`.
+- `just android-install` pushes the APK and runs `pm install`; the Honor asks
+  for an on-device confirmation each time, and the streaming `adb install`
+  waited without returning. The app was installed and `MainActivity` opened on
+  the Honor (user confirmed the static message).
+- The SDK lives in the separate `android` dev shell and is exposed as
+  `packages.androidSdk` so `nix-collect-garbage` keeps it. `just check` green.
 
