@@ -4,7 +4,11 @@
   title: "Download and select better STT models",
   priority: 5,
   tags: ("android", "stt"),
-  status: wip(2026, 9, 12)[adding the model catalog and accuracy options],
+  status: done(
+    2026,
+    9,
+    12,
+  )[catalog and fp32 option shipped; accented A/B is the maintainer's step],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]
@@ -52,8 +56,37 @@
   bundled default.
 + `just check` and `just android-test` are green.
 
-== Non-goals
 
+== Outcome
+
+- The catalog is now INI-style sections: `[model <id>]` with `name`, `size`,
+  `mode`, `language`, `rtf`, `memory`, `default`, plus
+  `file <role> <name> <sha256> <url>` lines. One tracked source: the app parses
+  it in `ModelCatalog.kt`, and bash reads it through `just android-catalog-files`
+  (awk). `android-models` fetches the default, `just android-model <id>` any
+  entry (`all` for every one), and `android-push-models` pushes
+  `models/sherpa/<id>/`.
+- Added `zipformer-en-fp32` (~265 MB, full-precision encoder/joiner from the
+  same repo, sharing the decoder and tokens). Honor measurements: int8 RTF
+  0.090-0.093, init ~3.0-3.3 s, peak RSS 253-316 MB; fp32 RTF 0.144, init
+  3.7 s, peak RSS 548 MB. The synthetic sample transcribes identically on both,
+  so accuracy only separates on the maintainer's accent.
+- Chose fp32 over a 2-pass rewrite: same architecture, no new recognizer code,
+  and it fits the phone. `mode`/`ModelMode` already carry `2pass`, so a 2-pass
+  entry needs no format change.
+- Storage moved to `getExternalFilesDir(null)/models/<id>`; legacy flat files
+  are hash-checked and migrated in place on first launch, confirmed on the
+  Honor. Verified: download the fp32 entry, activate it, restart (still
+  active), run the WAV path, delete while active (falls back to the default and
+  rewrites SharedPreferences). `--ez download true` still drives the active
+  entry.
+- The accented A/B remains the maintainer's step; steps are in
+  `android/README.md` section "Accuracy A/B (maintainer)". A `pm clear`-wiped
+  install was not exercised, and no 2-pass entry ships.
+- Commits d29ba7a, c563cee, 5a434a4.
+
+
+== Non-goals
 - Selecting a different engine; that is `add-a-selectable-second-engine`.
 - Non-English models; a language picker is a later step.
 - Cloud or network STT, and training or fine-tuning on the device.
