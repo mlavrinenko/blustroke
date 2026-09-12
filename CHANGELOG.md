@@ -162,6 +162,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   RSS and mean partial-update latency that `DictationService` measures per
   chunk (a 1 s `VmHWM` sample), so the status sheet reads the same values the
   probe logged instead of a second source of truth.
+- `0x05 Key`: Caps Lock (`0x39`) joins the chord allowlist in the Rust crate and
+  the Kotlin mirror, pinned by a shared golden vector (`0300050039`). Caps Lock
+  is a host toggle pressed as a one-shot chord, not a held modifier; the dongle
+  must be reflashed — an older image ignores `0x39` at decode.
 
 ### Fixed
 

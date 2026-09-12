@@ -16,7 +16,7 @@ keyboard; the phone does the speech-to-text and streams text to it.
 - Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (one
   modifier byte then one scancode), `06` version (one byte, read-only on the
   dongle so the app can gate old firmware). Chords allow Enter, Tab, Escape,
-  Backspace, Delete, the arrows, Home/End/PageUp/Down and Ctrl/Shift/Alt.
+  Backspace, Delete, the arrows, Home/End/PageUp/Down, Caps Lock and Ctrl/Shift/Alt.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
   module mirroring the Rust frame codec, US layout and snapshot diff. Both
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`

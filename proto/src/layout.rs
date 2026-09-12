@@ -68,6 +68,13 @@ pub const BACKSPACE: u8 = 0x2a;
 /// HID usage ID of Tab.
 pub const TAB: u8 = 0x2b;
 
+/// HID usage ID of Caps Lock.
+///
+/// Caps Lock is a toggle on the host, not a held modifier: a chord that presses
+/// it flips the host's Caps Lock state, and the phone cannot read that state
+/// back.
+pub const CAPS_LOCK: u8 = 0x39;
+
 /// HID usage ID of Home.
 pub const HOME: u8 = 0x4a;
 
@@ -107,6 +114,7 @@ pub const fn is_chord_key(scancode: u8) -> bool {
             | ESCAPE
             | BACKSPACE
             | TAB
+            | CAPS_LOCK
             | HOME
             | PAGE_UP
             | DELETE
@@ -417,6 +425,7 @@ mod tests {
             ESCAPE,
             BACKSPACE,
             TAB,
+            CAPS_LOCK,
             HOME,
             PAGE_UP,
             DELETE,
@@ -429,7 +438,7 @@ mod tests {
         ] {
             assert!(is_chord_key(scancode), "{scancode:#04x}");
         }
-        for scancode in [0x00, 0x04, 0x1e, 0x39, 0x58, 0xff] {
+        for scancode in [0x00, 0x04, 0x1e, 0x3a, 0x58, 0xff] {
             assert!(!is_chord_key(scancode), "{scancode:#04x}");
         }
     }

@@ -20,6 +20,15 @@ const val BACKSPACE: Int = 0x2a
 /** HID usage ID of Tab. */
 const val TAB: Int = 0x2b
 
+/**
+ * HID usage ID of Caps Lock.
+ *
+ * Caps Lock is a toggle on the host, not a held modifier: a chord that presses
+ * it flips the host's Caps Lock state, and the phone cannot read that state
+ * back.
+ */
+const val CAPS_LOCK: Int = 0x39
+
 /** HID usage ID of Home. */
 const val HOME: Int = 0x4a
 
@@ -56,7 +65,7 @@ const val ARROW_UP: Int = 0x52
 fun isChordKey(scancode: Int): Boolean = scancode in CHORD_KEYS
 
 private val CHORD_KEYS: Set<Int> = setOf(
-    ENTER, ESCAPE, BACKSPACE, TAB, HOME, PAGE_UP, DELETE, END, PAGE_DOWN,
+    ENTER, ESCAPE, BACKSPACE, TAB, CAPS_LOCK, HOME, PAGE_UP, DELETE, END, PAGE_DOWN,
     ARROW_RIGHT, ARROW_LEFT, ARROW_DOWN, ARROW_UP,
 )
 
