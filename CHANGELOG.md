@@ -186,3 +186,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blustroke type`: frames longer than one ATT write are now sent in 20-byte
   chunks, so a snapshot of several sentences reaches the dongle instead of
   failing with `Operation is not supported`.
+- Android dictation: the uppercase English tokenizer's result is lowercased and
+  put into sentence case once, at the source, by the pure `CaseNormalizer`
+  (capitalising sentence starts and the pronoun `I`), so the transcript and the
+  typed text agree instead of typing `THE QUICK BROWN FOX` verbatim.

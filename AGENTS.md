@@ -73,7 +73,10 @@ requested at runtime; scanning on API 29 also needs the system location toggle
 on. `DictationService` owns the mic and recognizer as a `microphone` foreground
 service with a Stop notification: it loads the recognizer off the main thread
 behind a "starting" state, coalesces partials to about ten snapshots a second,
-and releases the keys on stop; the screen's Listen toggle drives it and renders
+and releases the keys on stop; the uppercase zipformer tokenizer's result is
+lowercased and put into sentence case once by the pure `CaseNormalizer` at the
+source, so the transcript and the wire carry identical case; the screen's
+Listen toggle drives it and renders
 live text and link state through a process-local `DictationBus`. The shipping
 UI is a Jetpack Compose shell (`ui/`, `BlustrokeTheme`) with a three-destination
 bottom bar — Dictate, Models, Settings — over the prototype's semantic tokens in

@@ -120,17 +120,24 @@ class SherpaSession private constructor(
         return Recognition(display(), currentSegment(), endpoint = false)
     }
 
-    /** The committed text plus the in-progress partial, one space between. */
-    fun display(): String = joined(committed, partial).trim()
+    /**
+     * The committed text plus the in-progress partial, one space between, in
+     * natural case. [CaseNormalizer] runs here — the one place the recognizer
+     * result becomes state — so this transcript and [currentSegment] agree.
+     */
+    fun display(): String = CaseNormalizer.normalize(joined(committed, partial)).trim()
 
     /**
      * The text since the last endpoint, including the space that separates it
      * from the committed text, so concatenating segments rebuilds the display.
+     * Normalizing the whole text and dropping the already-normalized committed
+     * prefix keeps this segment's case identical to its tail in [display].
      */
     private fun currentSegment(): String = if (committed.isEmpty()) {
-        partial.trim()
+        display()
     } else {
-        joined(committed, partial).removePrefix(committed)
+        val full = joined(committed, partial)
+        CaseNormalizer.normalize(full).removePrefix(CaseNormalizer.normalize(committed))
     }
 
     /**

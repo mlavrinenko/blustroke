@@ -125,13 +125,14 @@ not per transcript: the recognizer closes an utterance on trailing silence or
 after `SherpaSession.MAX_SEGMENT_SECONDS` (10 s), and the service types that
 segment then sends `Reset`, which clears the dongle's shadow without touching
 host text, so a long dictation types forward and only the current segment
-corrects itself. A segment stays far under the 1023-byte frame limit; a
-pathological overrun is split at a word boundary (logged), never truncated.
+corrects itself. The uppercase English tokenizer's result is lowercased and
+sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
+A segment stays far under the 1023-byte frame limit; a pathological overrun is
+split at a word boundary (logged), never truncated.
 **Stop listening** releases the mic, recognizer and every dongle key.
 
 On a link drop the service resends the current segment on reconnect; the
-dongle's shadow survives a drop in RAM (an unchanged resend is a no-op) but not
-a dongle reboot, so a mid-session reset can retype the current segment.
+dongle's shadow survives a RAM drop, not a reboot, so a session reset retypes.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -162,10 +163,9 @@ comparison is a maintainer step and the audio never leaves the device:
 1. Fetch and install both models: `just android-models`,
    `just android-model zipformer-en-fp32`, `just android-install`,
    `just android-push-models` (or download fp32 from the in-app picker).
-2. Push one accented clip over the existing WAV path, replacing `sample.wav` on
-   the device only — never copy it into the repo:
+2. Push one accented clip over the existing WAV path, never into the repo:
    `adb push /tmp/accented.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`
-   (16 kHz mono PCM; the probe resamples linearly).
+   (16 kHz mono PCM; it overwrites `sample.wav`; the probe resamples linearly).
 3. Activate the int8 entry in the picker, run **Run WAV probe** (or
    `--ez autorun true`), and record the transcript and the `BlustrokeProbe`
    metric line.
