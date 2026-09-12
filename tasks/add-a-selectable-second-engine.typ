@@ -4,7 +4,11 @@
   title: "Add a selectable second engine",
   priority: 4,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 12),
+  status: cancelled(
+    2026,
+    9,
+    12,
+  )[Moonshine measured ~5x slower; revisit if a phone or model makes it competitive],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]

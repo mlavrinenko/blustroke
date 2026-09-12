@@ -4,7 +4,11 @@
   title: "Negotiate a protocol version on connect",
   priority: 3,
   tags: ("proto", "firmware", "android"),
-  status: proposed(2026, 9, 12),
+  status: done(
+    2026,
+    9,
+    12,
+  )[version characteristic + app compatibility gate; hardware read unverified],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]
@@ -42,6 +46,24 @@
   instead of a silent no-op.
 + A matching dongle negotiates silently and every feature works.
 + The exchange is covered by the golden vectors on both sides.
+
+
+== Outcome
+
+- `Frame::Version(u8)` at opcode `0x06`; `PROTOCOL_VERSION = 1` and
+  `version_bytes` are shared between firmware and both codecs. The encoded
+  value is `02 00 06 01`, not the spec's `03 00 06 01`: the existing codec
+  counts opcode plus payload in the length field, so a one-byte payload needs
+  `02 00`. The golden corpus pins it on both sides.
+- Read-only GATT characteristic `b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3` serves
+  that value, unencrypted. `DongleLink` reads it once per connection and
+  `LinkState.Linked.protocolVersion` carries it; the write path never checks it.
+- Missing, short or undecodable maps to version 0; `ProtocolCompatibility`
+  disables the Send controls and shows "Dongle firmware is older; run `just
+  flash` to enable Send." while dictation keeps working.
+- Commits `ef79cb4`, `cf4dd5e`, `b34f8ec`, `cc18bea`. Not verified without the
+  phone: the read over the air before bonding, and the visible warning against a
+  stale firmware image.
 
 
 == Non-goals
