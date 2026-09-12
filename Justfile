@@ -173,6 +173,18 @@ firmware-release *ARGS:
 flash ELF='firmware/target/thumbv7em-none-eabi/release/firmware': firmware-release
     nrfdfu {{ ELF }}
 
+# Build the Android debug APK. Enters the separate `android` dev shell (the
+# Rust shell stays free of the unfree Android SDK); the wrapper fetches Gradle
+# 9.7.1 on first run, then AGP 9.4.0 builds against the SDK's build-tools 36.
+# `cd` matters: Gradle's project dir is `android/` and the wrapper lives there.
+android-build:
+    nix develop .#android -c bash -c 'cd android && ./gradlew assembleDebug'
+
+# Install the debug APK on the device `adb devices` reports. Builds first; the
+# android shell carries adb, so no extra `nix shell` hop is needed.
+android-install: android-build
+    nix develop .#android -c adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
 # /registry/src/ ignore keeps local and CI reporting the same set when
