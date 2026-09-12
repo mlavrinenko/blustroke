@@ -177,14 +177,14 @@ comparison is a maintainer step and the audio never leaves the device:
 
 ## Theme
 
-Both apps use one unconditional dark theme, `Theme.Blustroke`
-(`android:Theme.Material.NoActionBar`, no AppCompat/Material style). Its
-`windowBackground` and bars are pure black (`#FF000000`), and
-`android:forceDarkAllowed` is false, so the launch preview has no white flash
-and the Honor's OLED pixels stay off. There is no `-night` qualifier: the theme
-is dark whatever the phone's own day/night setting is. Partial text is
-`#FFEDEDED`, metric text `#FF9E9E9E` and the pairing/model warnings
-`#FFFFB74D`, set in the activity so all stay readable on black.
+`app` is a Jetpack Compose shell over three bottom-bar destinations: Dictate,
+Models and Settings. The prototype's semantic tokens live in one Kotlin file
+(`app/src/main/java/com/blustroke/app/ui/`), with dark (the default), light and
+a user-editable custom palette built from it; the mode and overrides persist in
+`SharedPreferences`, read synchronously so the first frame is already correct.
+The launch window stays `Theme.Blustroke` (`android:Theme.Material.NoActionBar`),
+pure black with `forceDarkAllowed` false, so the Honor's OLED stays off; the
+Moonshine probe keeps its own unconditional dark screen.
 
 ## Licensing
 

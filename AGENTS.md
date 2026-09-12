@@ -74,11 +74,16 @@ on. `DictationService` owns the mic and recognizer as a `microphone` foreground
 service with a Stop notification: it loads the recognizer off the main thread
 behind a "starting" state, coalesces partials to about ten snapshots a second,
 and releases the keys on stop; the screen's Listen toggle drives it and renders
-live text and link state through a process-local `DictationBus`. That screen is
-one OLED-safe page: the toggle, **Send Enter** / **Ctrl+Enter (submit)** chord
+live text and link state through a process-local `DictationBus`. The shipping
+UI is a Jetpack Compose shell (`ui/`, `BlustrokeTheme`) with a three-destination
+bottom bar — Dictate, Models, Settings — over the prototype's semantic tokens in
+one Kotlin file (`ui/DesignTokens.kt`): dark is the default, with light and a
+persisted custom palette read synchronously so the first frame has no white
+flash. Dictate keeps the toggle, **Send Enter** / **Ctrl+Enter (submit)** chord
 buttons, the live transcript, a status line (engine/model/link/bond), pairing
-steps that follow the link state, a model picker, a missing-model warning with
-the expected path, and the WAV probe under a Debug control. A chord is a `0x05`
+steps that follow the link state, a missing-model warning with the expected
+path, and the WAV probe under a Debug control; the model picker lives on Models.
+A chord is a `0x05`
 frame through the service's live link while listening (else the screen's own
 link); decode or send failures are logged, never a crash. On discovery the app
 reads the dongle's read-only `0x06` version characteristic (`…b7e3`, no bond

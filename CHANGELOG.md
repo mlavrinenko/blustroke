@@ -132,6 +132,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   content-addressed `outdatty.lock` allowlisted by path in `.gitleaks.toml`.
   The separate `just secrets-history` audits the whole git history and is
   deliberately left out of the per-commit gate. `gitleaks` joins the dev shell.
+- Android Compose shell: `:app` applies the Kotlin Compose compiler plugin
+  (`org.jetbrains.kotlin.plugin.compose` 2.2.10) under AGP 9.4's built-in Kotlin
+  and hosts a three-destination bottom bar (Dictate, Models, Settings). The
+  prototype's semantic tokens are one Kotlin file (`ui/DesignTokens.kt`) driving
+  `BlustrokeTheme`'s dark (the default), light and custom schemes; the mode and
+  the custom overrides persist in `SharedPreferences`, read synchronously so the
+  first frame is already themed. `MainActivity` becomes a thin
+  `ComponentActivity` and the old behaviour moves to `DictationController`, so
+  the service wiring, model-readiness gate, chord path and WAV probe are
+  unchanged. Compose is pinned by BOM 2025.06.01 with `activity-compose` 1.11.0
+  and `lifecycle-runtime-compose` 2.9.4 against `compileSdk` 36.
+- Android design-token tests: `DesignTokensTest` pins the dark and light palette
+  values, custom overrides, hex parsing/formatting and mode resolution.
 
 ### Fixed
 
