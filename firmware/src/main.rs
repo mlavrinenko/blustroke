@@ -10,13 +10,17 @@
 //! arrives, so an idle gate never injects input.
 //!
 //! SW1 (`P1.06`, active low, internal pull-up) is the pairing button and the
-//! RGB blue LED (`P0.12`, active low) shows the open pairing window; the
+//! RGB blue LED (`P0.12`, active low) shows the open pairing window. Green
+//! (`P0.06`) blips when the radio seeds and confirms a long-press clear; the
+//! red channel (`P0.08`) pulses when the seed wait is overdue. The patterns,
+//! and the `stage-blink` diagnostic ladder, are documented on [`led`]. The
 //! security model is documented on [`ble`].
 
 #![no_std]
 #![no_main]
 
 mod ble;
+mod led;
 mod store;
 
 use bt_hci::param::BdAddr;
@@ -162,6 +166,14 @@ async fn main(spawner: Spawner) {
 
     let p = embassy_nrf::init(Default::default());
 
+    // The status LEDs are set up before any init stage so the `stage-blink`
+    // ladder can mark the stages. Both are active low and start off. LD1 green
+    // is shared between the boot blip and the SW1 task.
+    let green = led::green(Output::new(p.P0_06, Level::High, OutputDrive::Standard));
+    let red = Output::new(p.P0_08, Level::High, OutputDrive::Standard);
+    #[cfg(feature = "stage-blink")]
+    led::stage_green(green, 1).await;
+
     let mpsl_p =
         mpsl::Peripherals::new(p.RTC0, p.TIMER0, p.TEMP, p.PPI_CH19, p.PPI_CH30, p.PPI_CH31);
     let lfclk_cfg = mpsl::raw::mpsl_clock_lfclk_cfg_t {
@@ -186,6 +198,8 @@ async fn main(spawner: Spawner) {
         .expect("MPSL clock configuration is valid"),
     );
     spawner.spawn(mpsl_task(mpsl).expect("the MPSL task pool is not exhausted"));
+    #[cfg(feature = "stage-blink")]
+    led::stage_green(green, 2).await;
 
     let sdc_p = sdc::Peripherals::new(
         p.PPI_CH17, p.PPI_CH18, p.PPI_CH20, p.PPI_CH21, p.PPI_CH22, p.PPI_CH23, p.PPI_CH24,
@@ -195,6 +209,11 @@ async fn main(spawner: Spawner) {
     let mut sdc_mem = sdc::Mem::<4696>::new();
     let sdc = build_sdc(sdc_p, &mut rng, mpsl, &mut sdc_mem)
         .expect("SDC supports advertising and one peripheral link");
+    #[cfg(feature = "stage-blink")]
+    {
+        led::stage_green(green, 3).await;
+        led::stage_gap().await;
+    }
 
     // MPSL owns POWER, so the hardware VBUS detector never reports ready and
     // the USB pull-up is never enabled. The dongle is bus-powered by
@@ -236,12 +255,10 @@ async fn main(spawner: Spawner) {
     let mut usb = builder.build();
 
     // SW1 has no external pull-up on the PCA10059, so the internal one is
-    // required for a defined level when the button is released. Both LEDs are
-    // active low and start off: LD2 blue is the pairing window, LD1 green the
-    // clear confirmation.
+    // required for a defined level when the button is released. LD2 blue is
+    // the pairing window and starts off with the rest of the LEDs.
     let button = Input::new(p.P1_06, Pull::Up);
     let blue = Output::new(p.P0_12, Level::High, OutputDrive::Standard);
-    let green = Output::new(p.P0_06, Level::High, OutputDrive::Standard);
 
     let mut resources: HostResources<DefaultPacketPool, 1, 2> = HostResources::new();
     let stack = trouble_host::new(sdc, &mut resources)
@@ -263,7 +280,7 @@ async fn main(spawner: Spawner) {
         ble::Controls {
             button,
             blue,
-            green,
+            leds: led::Leds { green, red },
         },
         &store,
     );

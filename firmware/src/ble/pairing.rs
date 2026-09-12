@@ -3,16 +3,18 @@
 
 use core::cell::RefCell;
 
+use embassy_futures::select::{Either, select};
 use embassy_nrf::gpio::{Input, Level, Output};
 use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_time::Timer;
+use embassy_time::{Instant, Timer};
 use trouble_host::prelude::*;
 
+use crate::led::{self, Green};
 use crate::store::BondStore;
 
 use super::gatt::Server;
-use super::{BLINK_MS, BUTTON_POLL_MS, LONG_PRESS_MS, RETRY_MS};
+use super::{BUTTON_POLL_MS, LONG_PRESS_MS, RETRY_MS};
 
 /// The single in-RAM bond. Trouble's security manager keeps its own copy
 /// inside `HostResources`; this one is the app's, so it can be dropped on a
@@ -39,7 +41,12 @@ fn take_bond() -> Option<BondInformation> {
     BOND.lock(|slot| slot.borrow_mut().take())
 }
 
-/// Waits until the control runner has run and seeded the security RNG.
+/// How long the seed handshake may fail before the red pattern starts. A
+/// healthy boot takes milliseconds, so this only speaks for a stalled runner.
+const SEED_STUCK_MS: u64 = 12_000;
+
+/// Waits until the control runner has run and seeded the security RNG, showing
+/// a slow red pattern if the seed is still missing after [`SEED_STUCK_MS`].
 ///
 /// The control runner seeds the RNG from `LeRand` (`host.rs:1733`) and only
 /// then sets `HostState::initialized` (`host.rs:1902`); every
@@ -48,10 +55,28 @@ fn take_bond() -> Option<BondInformation> {
 /// round trip that cannot complete before the seed exists. `advertise` waits
 /// on the same latch for its first HCI command, so this only makes the
 /// guarantee explicit and local to the advertising loop.
+///
+/// The probe is bounded on its own: a stalled runner leaves the command
+/// waiting on the latch before any controller traffic, so dropping that wait
+/// is safe, and each timeout retries rather than hanging silently.
 pub(super) async fn wait_for_seeded<C: Controller>(
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
+    red: &mut Output<'static>,
 ) {
-    while peripheral.set_filter_accept_list(&[]).await.is_err() {
+    let start = Instant::now();
+    loop {
+        match select(
+            peripheral.set_filter_accept_list(&[]),
+            Timer::after_millis(RETRY_MS),
+        )
+        .await
+        {
+            Either::First(Ok(())) => return,
+            Either::First(Err(_)) | Either::Second(()) => {}
+        }
+        if start.elapsed().as_millis() >= SEED_STUCK_MS {
+            led::stuck_seed(red).await;
+        }
         Timer::after_millis(RETRY_MS).await;
     }
 }
@@ -68,7 +93,7 @@ pub(super) async fn wait_for_seeded<C: Controller>(
 pub(super) async fn button_task<C: Controller>(
     button: &Input<'static>,
     mut blue: Output<'static>,
-    mut green: Output<'static>,
+    green: &'static Green,
     stack: &Stack<'_, C, DefaultPacketPool>,
     store: &BondStore,
 ) -> ! {
@@ -97,22 +122,10 @@ pub(super) async fn button_task<C: Controller>(
             if let Some(bond) = take_bond() {
                 let _ = stack.remove_bond_information(bond.identity);
                 store.clear().await;
-                confirm_clear(&mut green).await;
+                led::confirm_clear(green).await;
             }
         }
         Timer::after_millis(BUTTON_POLL_MS).await;
-    }
-}
-
-/// Three quick blinks on LD1 green: the long press erased the bond. LD1 is
-/// deliberately not the window LED (LD2 blue, `P0.12`), so the two signals
-/// cannot be confused.
-async fn confirm_clear(green: &mut Output<'static>) {
-    for _ in 0..3 {
-        green.set_level(Level::Low);
-        Timer::after_millis(BLINK_MS).await;
-        green.set_level(Level::High);
-        Timer::after_millis(BLINK_MS).await;
     }
 }
 

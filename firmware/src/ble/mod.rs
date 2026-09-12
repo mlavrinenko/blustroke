@@ -25,6 +25,7 @@ use embassy_nrf::gpio::{Input, Output};
 use embassy_time::Timer;
 use trouble_host::prelude::*;
 
+use crate::led::{self, Leds};
 use crate::store::BondStore;
 
 use frames::FrameReceiver;
@@ -44,21 +45,19 @@ const BUTTON_POLL_MS: u64 = 20;
 /// A press at least this long forgets the current bond, in RAM and on flash.
 const LONG_PRESS_MS: u64 = 3_000;
 
-/// On/off time of each of the three green blinks confirming a clear.
-const BLINK_MS: u64 = 100;
-
 /// How long to wait before retrying advertising or the seed handshake.
 const RETRY_MS: u64 = 500;
 
-/// The board pins the BLE half drives: SW1 and the two status LEDs. One struct
-/// keeps [`run`] under the too-many-arguments lint and names each role once.
+/// The board pins the BLE half drives: SW1, the pairing-window LED and the
+/// shared status LEDs. One struct keeps [`run`] under the too-many-arguments
+/// lint and names each role once.
 pub(crate) struct Controls {
     /// SW1 (`P1.06`), active low with an internal pull-up.
     pub(crate) button: Input<'static>,
     /// LD2 blue (`P0.12`), the pairing-window indicator.
     pub(crate) blue: Output<'static>,
-    /// LD1 green (`P0.06`), the clear confirmation.
-    pub(crate) green: Output<'static>,
+    /// The green boot/clear LED and the red seed-wait LED.
+    pub(crate) leds: Leds,
 }
 
 /// Drives the host stack's runner forever, retrying on a non-fatal error.
@@ -71,20 +70,35 @@ async fn run_host<C: Controller>(mut runner: Runner<'_, C, DefaultPacketPool>) -
 }
 
 /// Advertise, serve, re-advertise forever.
-async fn run_gatt<'p, C: Controller>(
+async fn run_gatt<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
-    server: &Server<'p>,
-    peripheral: &mut Peripheral<'p, C, DefaultPacketPool>,
+    peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
     button: &Input<'static>,
+    leds: &mut Leds,
     store: &BondStore,
 ) -> ! {
-    wait_for_seeded(peripheral).await;
+    let server = Server::new_with_config(GapConfig::Peripheral(PeripheralConfig {
+        name: "blustroke",
+        appearance: &appearance::human_interface_device::KEYBOARD,
+    }))
+    .expect("the GAP configuration is valid");
+
+    #[cfg(feature = "stage-blink")]
+    {
+        led::stage_red(&mut leds.red, 1).await;
+        led::stage_gap().await;
+    }
+    wait_for_seeded(peripheral, &mut leds.red).await;
+    #[cfg(feature = "stage-blink")]
+    led::stage_red(&mut leds.red, 2).await;
+    #[cfg(not(feature = "stage-blink"))]
+    led::boot_blip(leds.green).await;
     let mut frames = FrameReceiver::new();
     loop {
         if let Some(bond) = load_bond() {
             let _ = stack.add_bond_information(bond);
         }
-        match advertise(peripheral, server).await {
+        match advertise(peripheral, &server).await {
             Ok(conn) => {
                 // A stored bond means the peer should resume encryption on
                 // reconnect: ask for security even with the window closed, so
@@ -94,7 +108,7 @@ async fn run_gatt<'p, C: Controller>(
                     let _ = conn.raw().request_security();
                 }
                 let _ = select(
-                    gatt_events_task(server, &conn, &mut frames, store),
+                    gatt_events_task(&server, &conn, &mut frames, store),
                     pairing_window(&conn, button),
                 )
                 .await;
@@ -114,28 +128,32 @@ pub(crate) async fn run<C: Controller>(
     controls: Controls,
     store: &BondStore,
 ) -> ! {
-    // Seed the in-RAM bond from flash before the first advertisement: trouble
-    // only resumes encryption for a peer it already knows.
-    if let Some(bond) = store.restore().await {
-        store_bond(bond);
-    }
-
-    let server = Server::new_with_config(GapConfig::Peripheral(PeripheralConfig {
-        name: "blustroke",
-        appearance: &appearance::human_interface_device::KEYBOARD,
-    }))
-    .expect("the GAP configuration is valid");
     let Controls {
         button,
         blue,
-        green,
+        mut leds,
     } = controls;
+
+    // Seed the in-RAM bond from flash before the first advertisement: trouble
+    // only resumes encryption for a peer it already knows.
+    #[cfg(feature = "stage-blink")]
+    led::stage_green(leds.green, 4).await;
+    if let Some(bond) = store.restore().await {
+        store_bond(bond);
+    }
+    #[cfg(feature = "stage-blink")]
+    {
+        led::stage_green(leds.green, 5).await;
+        led::stage_gap().await;
+    }
+
+    let green = leds.green;
 
     join(
         button_task(&button, blue, green, stack, store),
         join(
             run_host(runner),
-            run_gatt(stack, &server, peripheral, &button, store),
+            run_gatt(stack, peripheral, &button, &mut leds, store),
         ),
     )
     .await;
