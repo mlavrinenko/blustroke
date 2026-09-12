@@ -108,7 +108,16 @@ live state (not downloaded / downloading with percent and bytes / verifying /
 ready / error), its size, mode, language, RTF and RAM, and offers Download,
 Retry, Activate and a confirmed Delete, with the active entry marked; the
 mapping is pure and JVM-tested and deletion still falls back to the default.
-Settings is its own task; the WAV probe stays under a Debug control. Creating the activity with `singleTop` and handling
+Settings holds the pairing row (Pair, Forget, the SW1 steps and the
+old-firmware warning), the Dark-default theme picker with a contrast-checked
+custom editor (a text token below 4.5:1 is refused, a boundary below 3:1 is
+warned, and a derived on-colour is clamped to black/white), a disabled English
+row, the Logs entry and a Debug heading that now carries the WAV probe; Logs is
+a full-screen, filterable, copyable ring buffer fed by an in-app `LogBus` that
+mirrors every log point while never carrying a bond, a device address or any
+transcript text, and a once-per-install pairing overlay shares the row's steps.
+The colour maths (relative luminance, contrast ratio, derived on-colour) is a
+pure object with `:app` JVM tests. Creating the activity with `singleTop` and handling
 `onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
 a force-stop. A chord is a `0x05` frame through the service's live link while
 listening (else the screen's own link). On discovery the app

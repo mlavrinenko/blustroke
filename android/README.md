@@ -175,16 +175,16 @@ comparison is a maintainer step and the audio never leaves the device:
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.
 
-## Theme
+## Theme, Settings and logs
 
-`app` is a Jetpack Compose shell over three bottom-bar destinations: Dictate,
-Models and Settings. The prototype's semantic tokens live in one Kotlin file
-(`app/src/main/java/com/blustroke/app/ui/`), with dark (the default), light and
-a user-editable custom palette built from it; the mode and overrides persist in
-`SharedPreferences`, read synchronously so the first frame is already correct.
-The launch window stays `Theme.Blustroke` (`android:Theme.Material.NoActionBar`),
-pure black with `forceDarkAllowed` false, so the Honor's OLED stays off; the
-Moonshine probe keeps its own unconditional dark screen.
+`app` is a Compose shell over Dictate, Models and Settings, plus a full-screen
+Logs page fed by an in-app `LogBus` ring that never carries a bond, an address
+or transcript text. The prototype's semantic tokens are one Kotlin file
+(`ui/DesignTokens.kt`) driving dark (the default), light and a contrast-checked
+custom palette; Settings holds pairing (Pair, Forget, the SW1 steps and the
+old-firmware warning), a disabled English row and the Debug heading that now
+owns the WAV probe. The launch window stays black (`Theme.Blustroke`) with
+`forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
 
 ## Licensing
 

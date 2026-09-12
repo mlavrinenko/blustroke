@@ -94,31 +94,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on-screen pairing steps that follow the link state, and a clear warning with
   the expected path when the four model files are missing. The WAV probe stays
   reachable under a Debug control.
-- Android in-app model download: the four sherpa files are pinned in one
-  tracked catalog (`app/src/main/assets/model-catalog.txt`) that the app parses
-  and `just android-models` reads, so the recipe and the app cannot drift. On
-  launch the app verifies each file's sha256 — a partial or corrupt file counts
-  as missing — and offers a Download action on the warning area that fetches
-  over HTTPS with progress, writes a temporary `.part`, and renames it only
-  after the hash verifies. It is retryable, a wrong hash is rejected, the
-  `INTERNET` permission is the only addition, and the Listen toggle stays
-  disabled until the model is ready, so a fresh install with network and no adb
-  can dictate. `just android-push-models` remains the development path.
-- Android multi-model STT catalog: the single tracked catalog generalises to
-  `[model <id>]` entries, each with a display name, size, mode (streaming or
-  2-pass), language, measured RTF/RSS and its own `file <role> <name> <sha256>
-  <url>` lines. The app parses it with `ModelCatalog`, keeps one model per
-  `getExternalFilesDir(null)/models/<id>` directory, migrates the old flat
-  single-model install into the default entry's directory, and verifies each
-  entry by sha256. A picker on the dictation screen lists every entry with its
-  size and mode, marks the active one, and offers Download / Activate / Delete;
-  the active choice survives a restart in SharedPreferences, and deleting the
-  active entry falls back to the bundled default. The default stays the
-  2023-06-26 int8 streaming transducer; the new higher-accuracy option is the
-  same model's fp32 encoder (~265 MB, measured RTF 0.14 and peak RSS 548 MB on
-  the Honor against 0.09 / 253 MB for int8). `just android-models` fetches the
-  default, `just android-model <id>` any other entry, and
-  `android-push-models` pushes every fetched entry to the device.
+- Android in-app model download: the sherpa files are pinned in one tracked
+  catalog the app parses and `just android-models` reads, so the two cannot
+  drift. The app verifies each file's sha256 (a partial file counts as missing)
+  and downloads the missing ones over HTTPS with progress, a temporary `.part`
+  renamed only after the hash verifies, retryable; `INTERNET` is the only added
+  permission and Listen stays disabled until the active model is ready, so a
+  fresh install with network and no adb can dictate.
+- Android multi-model STT catalog: one tracked catalog generalises to
+  `[model <id>]` entries (name, size, mode, language, RTF/RSS, per-file sha256
+  and URL); the app keeps one model per `models/<id>`, migrates the old flat
+  install and verifies each entry, and a picker lists every entry with Download
+  / Activate / Delete, the active one marked and persisted. The default is the
+  2023-06-26 int8 transducer; `zipformer-en-fp32` adds a measured-higher-accuracy
+  encoder. `just android-models` fetches the default, `just android-model <id>`
+  any other, and `android-push-models` pushes every entry.
 - Privacy gate: `just privacy-check` (an arm of `just check`, so it runs in the
   pre-commit hook and CI) fails on a tracked audio/capture file or a tracked
   text file carrying a Bluetooth address, an ADB/USB serial, or a Nordic device
@@ -181,6 +171,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a retryable inline error; Activate survives a restart, Delete confirms by name
   with the default fallback, Listen keeps its ready gate, and the row mapping
   (state, label, action, delete wording) is pure and `:app` JVM-tested.
+- Android Settings, logs and pairing: Settings holds the live pairing row (Pair,
+  Forget, the SW1 steps, the old-firmware warning), the Dark-default theme picker
+  and a contrast-checked custom editor (a text token below 4.5:1 refused, a
+  boundary below 3:1 warned, a derived black/white on-colour), a disabled English
+  row, the Logs entry and the Debug heading that now owns the WAV probe; Logs is
+  a full-screen, filterable, copyable ring fed by an in-app `LogBus` that never
+  carries a bond, an address or transcript text; a once-per-install pairing
+  overlay shares the row's SW1 steps. The contrast maths (`ColorContrast`) is
+  `:app` JVM-tested, including a failing 4.49:1 pair.
 
 ### Fixed
 
