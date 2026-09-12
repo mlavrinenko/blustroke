@@ -41,7 +41,6 @@
 
 == Non-goals
 
-- A host-side helper that announces the machine.
 - Syncing profiles between devices.
 
 == Files
