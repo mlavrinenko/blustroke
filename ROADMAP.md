@@ -193,7 +193,12 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    that drops at load when its command is deleted. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
-6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).
+6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`):
+   per-machine profiles (host layout plus language), multilingual models,
+   non-US layouts, a 2-pass accuracy mode, and an enclosure. Windows/macOS
+   layouts and more engines live inside those tasks; the protocol-version
+   handshake is closed (read-only `0x06` on `…b7e3`, old firmware warns
+   instead of dropping Send).
 
 ## Standing risks
 
