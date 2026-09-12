@@ -182,7 +182,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    sheet and the keycap toolbar; Clear restarts the session without touching
    host text; Models followed; Settings holds the key registry, where custom
    chord keys (label, usage ID, left-hand modifiers) join the named defaults,
-   and the keybar editor offers every entry. The proto chord check is now
+   and the keybar editor offers every entry. Text commands followed: a Settings
+   list of trigger phrases with ordered registry-key steps, matched over the
+   trailing words as they arrive and played as `0x05` chords once the trigger
+   has been backspaced — once per utterance, with the matcher, plan and store
+   pure and JVM-tested. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).

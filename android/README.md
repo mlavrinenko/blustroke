@@ -82,12 +82,17 @@ adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 adb shell am start -n com.blustroke.app/.MainActivity --ez download true
 adb shell am start -n com.blustroke.app/.MainActivity --ez sendchord ctrl+enter
+adb shell am start -n com.blustroke.app/.MainActivity --es sendcommand "do send now"
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
 The `sendchord` hook presses once; while the assistant is still generating, run
-the same command again.
+the same command again. `sendcommand` exercises a stored text command without
+speaking, with dictation stopped: it types the phrase as a normal `Text`
+snapshot over the screen's own link, then runs the same matching and plan a
+live partial would, so the trigger is backspaced and the steps play. It logs
+only the command id or `no match`, never the phrase.
 
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
 parenthetical is its reciprocal.
@@ -188,8 +193,15 @@ or transcript text. The prototype's semantic tokens are one Kotlin file
 custom palette; Settings holds pairing (Pair, Forget, the SW1 steps and the
 old-firmware warning), the Keys card that adds, edits and deletes custom
 registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
-defaults, a disabled English row and the Debug heading that now
-owns the WAV probe. The launch window stays black (`Theme.Blustroke`) with
+defaults, the Commands card (a trigger phrase plus ordered pick-a-key steps
+with Ctrl/Shift/Alt toggles and an optional per-step pause, each command
+enabled or disabled), a disabled English row and the Debug heading that now
+owns the WAV probe. A command fires when its words trail the recognized text:
+the match is case- and punctuation-insensitive over whole words, the longer
+trigger wins a suffix tie, the trigger is removed from the snapshot so the
+dongle's diff backspaces it, and the steps play as `0x05` chords in the same
+session — once per utterance, re-armed at each endpoint or Clear. The launch
+window stays black (`Theme.Blustroke`) with
 `forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
 
 ## Licensing

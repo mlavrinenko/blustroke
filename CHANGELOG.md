@@ -189,6 +189,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   duplicates and encodes the SharedPreferences store, JVM-tested; the app-side
   send path (`LinkSession`, the controller and the service) admits a usage only
   when the registry names it.
+- Android text commands: Settings -> Commands stores a trigger phrase and an
+  ordered list of steps drawn from the key registry — pick a key, toggle
+  Ctrl/Shift/Alt (defaulting to the entry's own) and set an optional pause —
+  with a per-command enable switch. While dictating, the trailing words of the
+  recognized text are matched case- and punctuation-insensitively as they
+  arrive; the longer trigger wins a suffix tie, the trigger is removed from the
+  snapshot so the dongle's own diff backspaces it, and the steps then play as
+  `0x05` chords in the same session, each atomic. One occurrence fires once
+  (a revision cannot re-fire the removed words, and late words join the
+  corrected snapshot), and an endpoint or Clear re-arms for the next
+  utterance. The pure `CommandStore`, matcher and plan are `:app` JVM-tested,
+  persistence lives beside the registry, a damaged store is dropped rather
+  than crashing, and the `sendcommand` extra types a phrase and runs the same
+  path screen-less for an adb test.
 
 ### Changed
 

@@ -129,15 +129,24 @@ old-firmware warning), the Dark-default theme picker with a contrast-checked
 custom editor (a text token below 4.5:1 is refused, a boundary below 3:1 is
 warned, and a derived on-colour is clamped to black/white), a Keys card that
 adds, edits and deletes custom registry entries (label, hex usage ID,
-Ctrl/Shift/Alt) beside the fixed defaults, a disabled English
+Ctrl/Shift/Alt) beside the fixed defaults, a Commands card whose list enables,
+adds, edits and deletes text commands — a trigger phrase plus ordered
+pick-a-key steps with Ctrl/Shift/Alt toggles (defaulting to the entry's own)
+and an optional pause — where a trigger that trails the recognized text is
+matched case- and punctuation-insensitively as it arrives, the longer trigger
+wins a suffix tie, the trigger is removed from the snapshot so the dongle's
+diff backspaces it, and the steps then play as `0x05` chords once per
+utterance, the fire-once latch re-arming at an endpoint or Clear; the pure
+`CommandStore`, matcher and plan are JVM-tested and a damaged store is
+dropped, a disabled English
 row, the Logs entry and a Debug heading that now carries the WAV probe; Logs is
 a full-screen, filterable, copyable ring buffer fed by an in-app `LogBus` that
 mirrors every log point while never carrying a bond, a device address or any
 transcript text, and a once-per-install pairing overlay shares the row's steps.
 The colour maths (relative luminance, contrast ratio, derived on-colour) is a
 pure object with `:app` JVM tests. Creating the activity with `singleTop` and handling
-`onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
-a force-stop. A chord is a `0x05` frame through the service's live link while
+`onNewIntent` re-fires the `autolisten` / `sendchord` / `sendcommand` /
+`selftest` extras without a force-stop. A chord is a `0x05` frame through the service's live link while
 listening (else the screen's own link), and the app-side send path admits a
 usage only when the registry names it: the proto check is structural, the app
 is the gate, and the flashed dongle must be reflashed (`just flash`) before an
