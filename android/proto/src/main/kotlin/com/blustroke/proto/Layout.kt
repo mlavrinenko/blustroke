@@ -57,17 +57,32 @@ const val ARROW_DOWN: Int = 0x51
 const val ARROW_UP: Int = 0x52
 
 /**
- * Whether [scancode] may be pressed as a standalone chord.
+ * First HID modifier usage ID (Left Ctrl).
  *
- * Only editing and navigation keys qualify; every other HID usage is rejected
- * at [Frame.decode], so a compromised phone cannot inject arbitrary keys.
+ * The eight modifier usages `0xE0..0xE7` are held bits, not keys, and never
+ * travel as the scancode of a chord.
  */
-fun isChordKey(scancode: Int): Boolean = scancode in CHORD_KEYS
+const val MODIFIER_USAGE_FIRST: Int = 0xe0
 
-private val CHORD_KEYS: Set<Int> = setOf(
+/** Last HID modifier usage ID (Right Gui). */
+const val MODIFIER_USAGE_LAST: Int = 0xe7
+
+/** The keys the keybar offers before any user entry, for the UI's grouping. */
+val DEFAULT_CHORD_KEYS: List<Int> = listOf(
     ENTER, ESCAPE, BACKSPACE, TAB, CAPS_LOCK, HOME, PAGE_UP, DELETE, END, PAGE_DOWN,
     ARROW_RIGHT, ARROW_LEFT, ARROW_DOWN, ARROW_UP,
 )
+
+/**
+ * Whether [scancode] is structurally valid as a standalone chord key.
+ *
+ * Any keyboard-page usage `0x01..0xFF` works except the modifier usages
+ * `0xE0..0xE7`. The fixed allowlist is gone: the app keeps the user inside
+ * their own registry, and a host that does not know a usage simply ignores it,
+ * so a reserved usage is harmless.
+ */
+fun isChordKey(scancode: Int): Boolean =
+    scancode in 0x01..0xff && scancode !in MODIFIER_USAGE_FIRST..MODIFIER_USAGE_LAST
 
 /** The HID keyboard modifier byte, as held bits. */
 data class Mods(val bits: Int) {
@@ -86,7 +101,7 @@ data class Mods(val bits: Int) {
 
         /**
          * Every modifier bit a chord may hold. The Gui bits are deliberately
-         * absent: they are not part of the chord allowlist.
+         * absent: only left-hand modifiers are part of the chord mask.
          */
         const val ALLOWED: Int = 0x01 or 0x02 or 0x04
 

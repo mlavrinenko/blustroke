@@ -33,7 +33,7 @@ impl Mods {
     pub const ALT: Self = Self(0x04);
 
     /// Every modifier bit a chord may hold. The Gui bits are deliberately
-    /// absent: they are not part of the chord allowlist.
+    /// absent: only left-hand modifiers are part of the chord mask.
     pub const ALLOWED: u8 = Self::CTRL.0 | Self::SHIFT.0 | Self::ALT.0;
 
     /// Returns the raw modifier byte for a HID report.
@@ -102,29 +102,42 @@ pub const ARROW_DOWN: u8 = 0x51;
 /// HID usage ID of the Up Arrow.
 pub const ARROW_UP: u8 = 0x52;
 
-/// Whether `scancode` may be pressed as a standalone chord.
+/// First HID modifier usage ID (Left Ctrl).
 ///
-/// Only editing and navigation keys qualify; every other HID usage is
-/// rejected at decode, so a compromised phone cannot inject arbitrary keys.
+/// The eight modifier usages `0xE0..=0xE7` are held bits, not keys, and never
+/// travel as the scancode of a chord.
+pub const MODIFIER_USAGE_FIRST: u8 = 0xe0;
+
+/// Last HID modifier usage ID (Right Gui).
+pub const MODIFIER_USAGE_LAST: u8 = 0xe7;
+
+/// The keys the keybar offers before any user entry, for the UI's grouping.
+pub const DEFAULT_CHORD_KEYS: [u8; 14] = [
+    ENTER,
+    ESCAPE,
+    BACKSPACE,
+    TAB,
+    CAPS_LOCK,
+    HOME,
+    PAGE_UP,
+    DELETE,
+    END,
+    PAGE_DOWN,
+    ARROW_RIGHT,
+    ARROW_LEFT,
+    ARROW_DOWN,
+    ARROW_UP,
+];
+
+/// Whether `scancode` is structurally valid as a standalone chord key.
+///
+/// Any keyboard-page usage `0x01..=0xFF` works except the modifier usages
+/// `0xE0..=0xE7`. The fixed allowlist is gone: the app keeps the user inside
+/// their own registry, and a host that does not know a usage simply ignores
+/// it, so a reserved usage is harmless.
 #[must_use]
 pub const fn is_chord_key(scancode: u8) -> bool {
-    matches!(
-        scancode,
-        ENTER
-            | ESCAPE
-            | BACKSPACE
-            | TAB
-            | CAPS_LOCK
-            | HOME
-            | PAGE_UP
-            | DELETE
-            | END
-            | PAGE_DOWN
-            | ARROW_RIGHT
-            | ARROW_LEFT
-            | ARROW_DOWN
-            | ARROW_UP
-    )
+    scancode != 0x00 && !(scancode >= MODIFIER_USAGE_FIRST && scancode <= MODIFIER_USAGE_LAST)
 }
 
 /// The 8-byte boot-keyboard report that holds `mods` and presses `scancode`.
@@ -419,27 +432,15 @@ mod tests {
     }
 
     #[test]
-    fn chord_allowlist_names_the_editing_and_navigation_keys() {
-        for scancode in [
-            ENTER,
-            ESCAPE,
-            BACKSPACE,
-            TAB,
-            CAPS_LOCK,
-            HOME,
-            PAGE_UP,
-            DELETE,
-            END,
-            PAGE_DOWN,
-            ARROW_RIGHT,
-            ARROW_LEFT,
-            ARROW_DOWN,
-            ARROW_UP,
-        ] {
-            assert!(is_chord_key(scancode), "{scancode:#04x}");
+    fn chord_keys_are_structurally_valid() {
+        for scancode in DEFAULT_CHORD_KEYS {
+            assert!(is_chord_key(scancode), "default {scancode:#04x}");
         }
-        for scancode in [0x00, 0x04, 0x1e, 0x3a, 0x58, 0xff] {
-            assert!(!is_chord_key(scancode), "{scancode:#04x}");
+        for scancode in [0x04, 0x1e, 0x3a, 0x3e, 0x58, 0xff] {
+            assert!(is_chord_key(scancode), "off-default {scancode:#04x}");
+        }
+        for scancode in [0x00, 0xe0, 0xe3, 0xe7] {
+            assert!(!is_chord_key(scancode), "reserved {scancode:#04x}");
         }
     }
 

@@ -22,8 +22,9 @@ mod layout;
 pub use diff::plan;
 pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN, version_bytes};
 pub use layout::{
-    ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, BACKSPACE, DELETE, END, ENTER, ESCAPE, HOME,
-    Layout, MAX_STROKES_PER_CHAR, Mods, PAGE_DOWN, PAGE_UP, RELEASE_REPORT, Stroke, Strokes, TAB,
+    ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, BACKSPACE, CAPS_LOCK, DEFAULT_CHORD_KEYS,
+    DELETE, END, ENTER, ESCAPE, HOME, Layout, MAX_STROKES_PER_CHAR, MODIFIER_USAGE_FIRST,
+    MODIFIER_USAGE_LAST, Mods, PAGE_DOWN, PAGE_UP, RELEASE_REPORT, Stroke, Strokes, TAB,
     UnknownChar, UsEnglish, is_chord_key, press_report,
 };
 

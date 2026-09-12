@@ -12,13 +12,15 @@ frame	ping		010003
 frame	reset		010004
 
 # chord <mods-hex> <scancode-hex> <encoded-frame-hex>
-#   One allowlisted key chord: Ctrl=0x01, Shift=0x02, Alt=0x04 in the modifier
-#   byte, then the HID usage ID.
+#   One structurally valid key chord: Ctrl=0x01, Shift=0x02, Alt=0x04 in the
+#   modifier byte, then the HID usage ID. Any usage 0x01-0xFF works except the
+#   modifier usages 0xE0-0xE7; F5 (0x3E) is off the keybar defaults.
 chord	00	28	0300050028
 chord	00	29	0300050029
 chord	00	2a	030005002a
 chord	00	2b	030005002b
 chord	00	39	0300050039
+chord	00	3e	030005003e
 chord	00	4a	030005004a
 chord	00	4b	030005004b
 chord	00	4c	030005004c
@@ -53,8 +55,10 @@ decode_err	020001ff	invalid_utf8
 decode_err	02000200	unexpected_payload
 decode_err	02000400	unexpected_payload
 decode_err	02000528	unexpected_payload
-decode_err	0300050004	disallowed_key:0x04
+decode_err	0300050000	disallowed_key:0x00
+decode_err	03000500e0	disallowed_key:0xe0
 decode_err	0300050828	disallowed_modifiers:0x08
+decode_err	0300051028	disallowed_modifiers:0x10
 
 # encode_err <kind> <text-utf8-hex> <buffer-len> <error>
 #   error is one of too_large|buffer_too_small:<needed>:<got>.

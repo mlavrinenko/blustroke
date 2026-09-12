@@ -37,11 +37,11 @@ pub enum Frame<'a> {
     Ping,
     /// Forget the shadow so the next text snapshot types from scratch.
     Reset,
-    /// Press one allowlisted key while holding `mods`.
+    /// Press one structurally valid key while holding `mods`.
     Key {
         /// Modifier bits held for the chord.
         mods: Mods,
-        /// HID usage ID from the allowlist in [`crate::layout`].
+        /// HID usage ID `0x01..=0xFF`, except the modifier usages `0xE0..=0xE7`.
         scancode: u8,
     },
     /// The dongle's protocol version, one byte.
@@ -169,8 +169,8 @@ impl<'a> Frame<'a> {
         }
     }
 
-    /// Decodes the two-byte chord payload, enforcing the modifier and key
-    /// allowlists.
+    /// Decodes the two-byte chord payload, enforcing the modifier mask and the
+    /// structural key range.
     fn chord(body: &[u8]) -> Result<(Mods, u8), DecodeError> {
         let [mods_bits, scancode] = body else {
             return Err(DecodeError::UnexpectedPayload);
@@ -221,7 +221,7 @@ pub enum DecodeError {
     UnexpectedPayload,
     /// A chord sets a modifier bit outside the allowlist.
     DisallowedModifiers(u8),
-    /// A chord names a scancode outside the allowlist.
+    /// A chord names the reserved usage `0x00` or a modifier usage `0xE0..=0xE7`.
     DisallowedKey(u8),
 }
 
@@ -364,11 +364,28 @@ mod tests {
 
     #[test]
     fn a_chord_with_a_disallowed_scancode_is_refused() {
-        // 0x04 is the 'a' key, not on the chord allowlist.
+        // 0x00 is reserved, and 0xE0 is Left Ctrl on the modifier page.
         assert_eq!(
-            Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0x04]),
-            Err(DecodeError::DisallowedKey(0x04))
+            Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0x00]),
+            Err(DecodeError::DisallowedKey(0x00))
         );
+        assert_eq!(
+            Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0xe0]),
+            Err(DecodeError::DisallowedKey(0xe0))
+        );
+    }
+
+    #[test]
+    fn an_off_default_chord_key_round_trips() {
+        // F5 (0x3E) is not a keybar default but the structural range accepts it.
+        let frame = Frame::Key {
+            mods: Mods::NONE,
+            scancode: 0x3e,
+        };
+        let mut out = [0_u8; 5];
+        assert_eq!(frame.encode(&mut out), Ok(5));
+        assert_eq!(out, [0x03, 0x00, 0x05, 0x00, 0x3e]);
+        assert_eq!(Frame::decode(&out), Ok((frame, 5)));
     }
 
     #[test]

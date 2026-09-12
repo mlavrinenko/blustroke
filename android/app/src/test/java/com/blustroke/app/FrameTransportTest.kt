@@ -113,16 +113,31 @@ class FrameTransportTest {
     }
 
     @Test
-    fun send_chord_refuses_a_scancode_outside_the_allowlist() {
+    fun send_chord_refuses_a_reserved_or_modifier_usage() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
         val session = LinkSession(sender) { errors.add(it) }
         session.start()
 
-        assertFalse(session.sendChord(Mods.NONE, 0x04))
+        assertFalse(session.sendChord(Mods.NONE, 0x00))
+        assertFalse(session.sendChord(Mods.NONE, 0xe0))
 
         assertEquals(listOf<Frame>(Frame.Reset), sender.frames)
-        assertEquals(1, errors.size)
+        assertEquals(2, errors.size)
+    }
+
+    @Test
+    fun send_chord_accepts_an_off_default_key() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+
+        assertTrue(session.sendChord(Mods.NONE, 0x3e))
+
+        assertEquals(
+            listOf(Frame.Reset, Frame.Key(Mods.NONE, 0x3e)),
+            sender.frames,
+        )
     }
 
     @Test
