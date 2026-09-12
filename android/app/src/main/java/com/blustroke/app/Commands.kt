@@ -1,0 +1,315 @@
+package com.blustroke.app
+
+import com.blustroke.app.ui.keys.KeyRegistry
+import com.blustroke.proto.Mods
+
+/**
+ * User-configured text commands: a trigger phrase plus the registry chords to
+ * play once the trigger trails the recognized text.
+ *
+ * Matching runs over the trailing words every time the text changes, case- and
+ * punctuation-insensitively and whole words, and fires at once; when two
+ * enabled triggers match the same suffix the longer one wins. The trigger is
+ * not intercepted: the plan's snapshot has it removed so the dongle's own diff
+ * backspaces it before the steps run. Everything here is pure — no Compose, no
+ * Android, no I/O — so `:app`'s JVM tests pin every rule without a device.
+ *
+ * A step is only a [keyId] reference plus the modifier bits to hold: the key
+ * registry stays the one source of usage IDs, so a deleted entry is skipped at
+ * plan time rather than becoming a stale scancode of its own.
+ */
+
+/** Longest pause the editor stores after a step, in milliseconds. */
+const val MAX_COMMAND_PAUSE_MS: Long = 10_000L
+
+/**
+ * One step: a key registry entry by id, the left-hand modifier bits to hold
+ * while it presses (an override of the entry's own), and an optional pause
+ * after the press.
+ */
+data class CommandStep(
+    val keyId: String,
+    val modifiers: Int = 0,
+    val pauseMs: Long = 0,
+)
+
+/** One user command: a trigger phrase and the ordered steps it plays. */
+data class Command(
+    val id: String,
+    val trigger: String,
+    val steps: List<CommandStep> = emptyList(),
+    val enabled: Boolean = true,
+)
+
+/** Why a command edit was refused. */
+enum class CommandError {
+    /** The trigger holds no word characters. */
+    EMPTY_TRIGGER,
+
+    /** The trigger carries a control character, which the store cannot encode. */
+    TRIGGER_CONTROL,
+
+    /** Another command already uses the same normalized words. */
+    DUPLICATE_TRIGGER,
+
+    /** A step names a registry id that does not exist. */
+    UNKNOWN_KEY,
+
+    /** A step's modifier bits are not a left-hand combination. */
+    BAD_MODIFIERS,
+
+    /** A step's pause is outside `0..MAX_COMMAND_PAUSE_MS`. */
+    PAUSE_OUT_OF_RANGE,
+}
+
+/** The plain-language refusal the Settings editor shows. */
+val CommandError.description: String
+    get() = when (this) {
+        CommandError.EMPTY_TRIGGER -> "Enter a trigger phrase."
+        CommandError.TRIGGER_CONTROL -> "The trigger cannot contain tabs or line breaks."
+        CommandError.DUPLICATE_TRIGGER -> "Another command already uses those words."
+        CommandError.UNKNOWN_KEY -> "Pick a key from the registry."
+        CommandError.BAD_MODIFIERS -> "Only the left-hand modifiers are allowed."
+        CommandError.PAUSE_OUT_OF_RANGE -> "The pause must be 0-10000 ms."
+    }
+
+/** Lowercased word tokens: letters, digits and inner apostrophes. */
+private val WORD = Regex("[\\p{L}\\p{N}']+")
+
+/** Normalizes [text] to its lowercased word tokens, punctuation dropped. */
+fun commandWords(text: String): List<String> =
+    WORD.findAll(text).map { it.value.lowercase() }.toList()
+
+/** One trailing-suffix match: the command, its word count and the corrected text. */
+data class CommandMatch(val command: Command, val wordCount: Int, val snapshot: String)
+
+/**
+ * The best enabled trigger whose words are the trailing words of [text], or
+ * null. The longer trigger wins a tie: `do send now` beats `send now` on the
+ * same suffix, with no delay and no waiting.
+ */
+fun matchCommand(commands: List<Command>, text: String): CommandMatch? {
+    val found = WORD.findAll(text).toList()
+    if (found.isEmpty()) return null
+    val words = found.map { it.value.lowercase() }
+    var best: Command? = null
+    var bestCount = 0
+    for (command in commands) {
+        if (!command.enabled) continue
+        val trigger = commandWords(command.trigger)
+        if (trigger.isEmpty() || trigger.size > words.size) continue
+        if (words.subList(words.size - trigger.size, words.size) != trigger) continue
+        if (trigger.size > bestCount) {
+            best = command
+            bestCount = trigger.size
+        }
+    }
+    val command = best ?: return null
+    val start = found[found.size - bestCount].range.first
+    return CommandMatch(command, bestCount, text.take(start).trimEnd())
+}
+
+/**
+ * Replaces the tail [raw] of [display] with [corrected], so the screen shows
+ * the same corrected words the wire carries. Falls back to [display] when the
+ * suffix does not line up, which can only mean the two came from different
+ * recognizer steps.
+ */
+fun replaceTail(display: String, raw: String, corrected: String): String =
+    if (raw.isEmpty() || raw == corrected || !display.endsWith(raw)) {
+        display
+    } else {
+        display.dropLast(raw.length) + corrected
+    }
+
+/**
+ * The fire-once latch for one recognizer segment: the raw text at the moment
+ * of firing and the corrected text it became. While the latch is set, later
+ * partials map through the pair — an appended word joins the corrected text
+ * instead of retyping the removed trigger — and nothing fires again. The latch
+ * clears when the caller re-arms with a fresh instance at a segment boundary
+ * (endpoint or clear), so a revision that removes and restores the same words
+ * cannot fire the command a second time.
+ */
+data class CommandState(
+    val consumedRaw: String? = null,
+    val consumedVisible: String = "",
+)
+
+/** The outcome of one recognition step: the corrected segment, latch and match. */
+data class CommandTick(
+    val segment: String,
+    val state: CommandState,
+    val match: CommandMatch?,
+)
+
+/**
+ * Applies [commands] to one recognized [segment]. On a match the returned
+ * segment has the trigger removed and [CommandTick.match] names the command to
+ * play; while the latch is set the trigger is still removed, so no revision can
+ * leave it typed, but nothing fires.
+ */
+fun CommandState.tick(commands: List<Command>, segment: String): CommandTick {
+    val visible = remap(segment)
+    val match = matchCommand(commands, visible) ?: return CommandTick(visible, this, null)
+    if (consumedRaw != null) {
+        return CommandTick(match.snapshot, this, null)
+    }
+    return CommandTick(
+        match.snapshot,
+        CommandState(consumedRaw = segment, consumedVisible = match.snapshot),
+        match,
+    )
+}
+
+/**
+ * The visible form of [segment] under the latch. A segment that still extends
+ * the fired one keeps the correction and appends only its new tail; a segment
+ * the recognizer diverged from is passed through as-is, and the trailing match
+ * strips it below.
+ */
+private fun CommandState.remap(segment: String): String = when {
+    consumedRaw == null -> segment
+    segment == consumedRaw -> consumedVisible
+    segment.startsWith(consumedRaw) -> consumedVisible + segment.removePrefix(consumedRaw)
+    else -> segment
+}
+
+/** One step resolved against the registry, ready to send as a `0x05` chord. */
+data class PlannedStep(val label: String, val mods: Mods, val scancode: Int, val pauseMs: Long)
+
+/**
+ * Resolves a command's steps against [registry]. A step whose key was deleted
+ * is skipped rather than sent with a remembered scancode; the registry remains
+ * the only source of usage IDs.
+ */
+fun planSteps(command: Command, registry: KeyRegistry): List<PlannedStep> =
+    command.steps.mapNotNull { step ->
+        val key = registry.entries.firstOrNull { it.id == step.keyId } ?: return@mapNotNull null
+        PlannedStep(
+            label = key.label,
+            mods = Mods.fromBits(step.modifiers) ?: Mods.NONE,
+            scancode = key.usageId,
+            pauseMs = step.pauseMs.coerceIn(0L, MAX_COMMAND_PAUSE_MS),
+        )
+    }
+
+/** The command list with its edit rules, mirroring [KeyRegistry]'s shape. */
+data class CommandStore(val commands: List<Command> = emptyList()) {
+
+    /**
+     * Validates a candidate command against [registry], ignoring the command
+     * named by [exceptId] when editing. Returns null when it may be saved.
+     */
+    fun validate(
+        registry: KeyRegistry,
+        trigger: String,
+        steps: List<CommandStep>,
+        exceptId: String? = null,
+    ): CommandError? {
+        val words = commandWords(trigger)
+        if (words.isEmpty()) return CommandError.EMPTY_TRIGGER
+        if (trigger.any { it.isISOControl() }) return CommandError.TRIGGER_CONTROL
+        val duplicate = commands.any { it.id != exceptId && commandWords(it.trigger) == words }
+        if (duplicate) return CommandError.DUPLICATE_TRIGGER
+        for (step in steps) {
+            if (Mods.fromBits(step.modifiers) == null) return CommandError.BAD_MODIFIERS
+            if (step.pauseMs !in 0..MAX_COMMAND_PAUSE_MS) return CommandError.PAUSE_OUT_OF_RANGE
+            if (registry.entries.none { it.id == step.keyId }) return CommandError.UNKNOWN_KEY
+        }
+        return null
+    }
+
+    /** Appends a validated command under a fresh `command-N` id. */
+    fun add(registry: KeyRegistry, trigger: String, steps: List<CommandStep>): CommandStore {
+        require(validate(registry, trigger, steps) == null) { "invalid command" }
+        return copy(commands = commands + Command(nextId(), trigger.trim(), steps))
+    }
+
+    /** Rewrites a validated command, keeping its id and enabled flag. */
+    fun update(registry: KeyRegistry, id: String, trigger: String, steps: List<CommandStep>): CommandStore {
+        require(validate(registry, trigger, steps, exceptId = id) == null) { "invalid command" }
+        return copy(
+            commands = commands.map {
+                if (it.id == id) it.copy(trigger = trigger.trim(), steps = steps) else it
+            },
+        )
+    }
+
+    /** Removes one command. */
+    fun remove(id: String): CommandStore = copy(commands = commands.filterNot { it.id == id })
+
+    /** Flips one command's enable flag; the trigger and steps are untouched. */
+    fun setEnabled(id: String, enabled: Boolean): CommandStore = copy(
+        commands = commands.map { if (it.id == id) it.copy(enabled = enabled) else it },
+    )
+
+    /** The next free command id, so an edit never renames the command. */
+    private fun nextId(): String {
+        val taken = commands.map { it.id }.toSet()
+        var n = 1
+        while ("command-$n" in taken) n++
+        return "command-$n"
+    }
+}
+
+private const val RECORD_SEPARATOR = '\u001e'
+private const val FIELD_SEPARATOR = '\u001f'
+private const val STEP_SEPARATOR = '\u001d'
+private const val STEP_FIELD_SEPARATOR = '\u001c'
+
+/** Encodes the commands, one record per line: `id, trigger, enabled, steps`. */
+fun encodeCommands(store: CommandStore): String =
+    store.commands.joinToString(RECORD_SEPARATOR.toString()) { command ->
+        val steps = command.steps.joinToString(STEP_SEPARATOR.toString()) { step ->
+            listOf(step.keyId, step.modifiers.toString(16), step.pauseMs.toString())
+                .joinToString(STEP_FIELD_SEPARATOR.toString())
+        }
+        listOf(command.id, command.trigger, if (command.enabled) "1" else "0", steps)
+            .joinToString(FIELD_SEPARATOR.toString())
+    }
+
+/**
+ * Decodes stored commands, dropping every malformed record and every
+ * structurally invalid command or step, so a damaged store falls back to what
+ * it can trust instead of crashing. Key ids are not checked against the
+ * registry here — a deleted entry is skipped at plan time — and a trigger that
+ * duplicates an earlier one is dropped, matching the editor's refusal.
+ */
+fun decodeCommands(stored: String?): CommandStore {
+    if (stored.isNullOrEmpty()) return CommandStore()
+    var store = CommandStore()
+    for (record in stored.split(RECORD_SEPARATOR)) {
+        if (record.isEmpty()) continue
+        val fields = record.split(FIELD_SEPARATOR)
+        if (fields.size != 4) continue
+        val id = fields[0]
+        val trigger = fields[1]
+        val enabled = fields[2] == "1"
+        val words = commandWords(trigger)
+        if (id.isEmpty() || store.commands.any { it.id == id }) continue
+        if (words.isEmpty() || trigger.any { it.isISOControl() }) continue
+        if (store.commands.any { commandWords(it.trigger) == words }) continue
+        val stepRecords = fields[3].split(STEP_SEPARATOR).filter { it.isNotEmpty() }
+        // A malformed step drops the whole record: half a command could press
+        // the wrong keys, while disappearing is safe and visible in the editor.
+        if (stepRecords.any { parseStep(it) == null }) continue
+        val steps = stepRecords.mapNotNull { parseStep(it) }
+        store = store.copy(commands = store.commands + Command(id, trigger, steps, enabled))
+    }
+    return store
+}
+
+/** One step record, or null when any field is malformed. */
+private fun parseStep(raw: String): CommandStep? {
+    if (raw.isEmpty()) return null
+    val fields = raw.split(STEP_FIELD_SEPARATOR)
+    if (fields.size != 3) return null
+    val keyId = fields[0]
+    if (keyId.isEmpty()) return null
+    val modifiers = fields[1].toIntOrNull(16) ?: return null
+    if (Mods.fromBits(modifiers) == null) return null
+    val pauseMs = fields[2].toLongOrNull() ?: return null
+    if (pauseMs !in 0..MAX_COMMAND_PAUSE_MS) return null
+    return CommandStep(keyId, modifiers, pauseMs)
+}

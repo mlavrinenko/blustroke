@@ -1,0 +1,282 @@
+package com.blustroke.app
+
+import com.blustroke.app.ui.keys.KeyRegistry
+import com.blustroke.proto.ENTER
+import com.blustroke.proto.Mods
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Pins the command normalizer, the suffix matcher, the fire-once latch, the
+ * step plan and the store codec, all without Android.
+ */
+class CommandsTest {
+
+    private val registry = KeyRegistry()
+    private val ctrlEnter = CommandStep("enter", Mods.CTRL.bits, 100L)
+    private val sendNow = Command("command-1", "do send now", listOf(ctrlEnter, ctrlEnter))
+
+    @Test
+    fun `words are lowercased and drop punctuation but keep apostrophes`() {
+        assertEquals(listOf("do", "send", "now"), commandWords("Do, send... now!"))
+        assertEquals(listOf("don't", "stop"), commandWords("DON'T stop"))
+        assertEquals(listOf("2", "words"), commandWords(" 2 words "))
+        assertEquals(emptyList<String>(), commandWords("...!?"))
+    }
+
+    @Test
+    fun `a trigger matches only as a trailing whole-word suffix`() {
+        assertNotNull(matchCommand(listOf(sendNow), "do send now"))
+        assertNotNull(matchCommand(listOf(sendNow), "please do send now"))
+        assertNull(matchCommand(listOf(sendNow), "do send now please"))
+        assertNull(matchCommand(listOf(sendNow), "pseudosend now"))
+        assertNull(matchCommand(listOf(sendNow), "do send"))
+    }
+
+    @Test
+    fun `matching is case and punctuation insensitive`() {
+        for (text in listOf("DO SEND NOW", "Do send now.", "please, DO send... NOW!", "do-send-now")) {
+            val match = matchCommand(listOf(sendNow), text)
+            assertNotNull(text, match)
+            assertEquals("command-1", match!!.command.id)
+        }
+    }
+
+    @Test
+    fun `the snapshot keeps the words before the trigger`() {
+        assertEquals("please", matchCommand(listOf(sendNow), "please do send now.")!!.snapshot)
+        assertEquals("", matchCommand(listOf(sendNow), "do send now")!!.snapshot)
+        assertEquals("Please,", matchCommand(listOf(sendNow), "Please, do send now")!!.snapshot)
+    }
+
+    @Test
+    fun `the longer trigger wins when both match the same suffix`() {
+        val short = Command("command-2", "send now", listOf(CommandStep("enter")))
+        val commands = listOf(short, sendNow)
+        assertEquals("command-1", matchCommand(commands, "please do send now")!!.command.id)
+        assertEquals("command-2", matchCommand(commands, "please send now")!!.command.id)
+    }
+
+    @Test
+    fun `a disabled command does not match`() {
+        val off = sendNow.copy(enabled = false)
+        assertNull(matchCommand(listOf(off), "do send now"))
+        assertNotNull(matchCommand(listOf(off.copy(enabled = true)), "do send now"))
+    }
+
+    @Test
+    fun `an occurrence fires once and the removed words do not re-fire`() {
+        var state = CommandState()
+        val first = state.tick(listOf(sendNow), "please do send now")
+        assertEquals("please", first.segment)
+        assertEquals("command-1", first.match!!.command.id)
+        state = first.state
+
+        // The recognizer repeats the same segment a moment later.
+        val revision = state.tick(listOf(sendNow), "please do send now")
+        assertEquals("please", revision.segment)
+        assertNull(revision.match)
+        state = revision.state
+
+        // The corrected words arrive, then the recognizer revises the trigger
+        // back in: still one occurrence, still no second fire.
+        val corrected = state.tick(listOf(sendNow), "please")
+        assertNull(corrected.match)
+        state = corrected.state
+        val restored = state.tick(listOf(sendNow), "please do send now")
+        assertEquals("please", restored.segment)
+        assertNull(restored.match)
+    }
+
+    @Test
+    fun `a fresh segment re-arms the same command`() {
+        val first = CommandState().tick(listOf(sendNow), "do send now")
+        assertNotNull(first.match)
+        val next = first.state.tick(listOf(sendNow), "do send now")
+        assertNull(next.match)
+        val rearmed = CommandState().tick(listOf(sendNow), "hello do send now")
+        assertNotNull(rearmed.match)
+    }
+
+    @Test
+    fun `words after the trigger join the corrected snapshot`() {
+        val fired = CommandState().tick(listOf(sendNow), "please do send now")
+        val grown = fired.state.tick(listOf(sendNow), "please do send now and more")
+        assertEquals("please and more", grown.segment)
+        assertNull(grown.match)
+        assertNull(grown.state.tick(listOf(sendNow), "please do send now and more still").match)
+    }
+
+    @Test
+    fun `a second trigger in the same segment is removed but does not fire`() {
+        val fired = CommandState().tick(listOf(sendNow), "do send now")
+        val again = fired.state.tick(listOf(sendNow), "do send now and do send now")
+        assertEquals(" and", again.segment)
+        assertNull(again.match)
+    }
+
+    @Test
+    fun `no trigger leaves the segment untouched`() {
+        val tick = CommandState().tick(listOf(sendNow), "just some words")
+        assertEquals("just some words", tick.segment)
+        assertNull(tick.match)
+        assertNull(tick.state.consumedRaw)
+    }
+
+    @Test
+    fun `replace tail swaps the corrected words inside the display`() {
+        assertEquals(
+            "Hello please",
+            replaceTail("Hello please do send now", " please do send now", " please"),
+        )
+        assertEquals("same", replaceTail("same", "same", "same"))
+        assertEquals("display", replaceTail("display", "missing", "x"))
+    }
+
+    @Test
+    fun `plan steps resolve registry keys and carry their own modifiers`() {
+        val command = Command(
+            "command-1",
+            "go",
+            listOf(CommandStep("enter", Mods.CTRL.bits, 50L), CommandStep("enter")),
+        )
+        val steps = planSteps(command, registry)
+        assertEquals(2, steps.size)
+        assertEquals("Enter", steps[0].label)
+        assertEquals(ENTER, steps[0].scancode)
+        assertEquals(Mods.CTRL.bits, steps[0].mods.bits)
+        assertEquals(50L, steps[0].pauseMs)
+        assertEquals(Mods.NONE.bits, steps[1].mods.bits)
+    }
+
+    @Test
+    fun `a custom registry key plans with its usage`() {
+        val custom = KeyRegistry().add("Ctrl+F5", 0x3e, Mods.CTRL.bits)
+        val steps = planSteps(Command("command-1", "go", listOf(CommandStep("custom-1"))), custom)
+        assertEquals(0x3e, steps.single().scancode)
+        assertEquals(Mods.NONE.bits, steps.single().mods.bits)
+    }
+
+    @Test
+    fun `plan steps skip a key the registry no longer has`() {
+        val command = Command(
+            "command-1",
+            "go",
+            listOf(CommandStep("gone"), CommandStep("enter")),
+        )
+        val steps = planSteps(command, registry)
+        assertEquals(listOf("Enter"), steps.map { it.label })
+    }
+
+    @Test
+    fun `validate refuses an empty or damaged trigger`() {
+        assertEquals(
+            CommandError.EMPTY_TRIGGER,
+            CommandStore().validate(registry, "...", emptyList()),
+        )
+        assertEquals(
+            CommandError.TRIGGER_CONTROL,
+            CommandStore().validate(registry, "do\tsend", emptyList()),
+        )
+    }
+
+    @Test
+    fun `validate refuses a duplicate normalized trigger`() {
+        val store = CommandStore().add(registry, "do send now", listOf(ctrlEnter))
+        assertEquals(
+            CommandError.DUPLICATE_TRIGGER,
+            store.validate(registry, "Do, send... now!", listOf(ctrlEnter)),
+        )
+        assertNull(store.validate(registry, "send now", listOf(ctrlEnter)))
+        assertNull(
+            store.validate(registry, "do send now", listOf(ctrlEnter), exceptId = "command-1"),
+        )
+    }
+
+    @Test
+    fun `validate refuses unknown keys, bad modifiers and out-of-range pauses`() {
+        assertEquals(
+            CommandError.UNKNOWN_KEY,
+            CommandStore().validate(registry, "go", listOf(CommandStep("nope"))),
+        )
+        assertEquals(
+            CommandError.BAD_MODIFIERS,
+            CommandStore().validate(registry, "go", listOf(CommandStep("enter", 0x08))),
+        )
+        assertEquals(
+            CommandError.PAUSE_OUT_OF_RANGE,
+            CommandStore().validate(
+                registry,
+                "go",
+                listOf(CommandStep("enter", 0, MAX_COMMAND_PAUSE_MS + 1)),
+            ),
+        )
+    }
+
+    @Test
+    fun `add trims the trigger and numbers the ids`() {
+        val store = CommandStore()
+            .add(registry, "  do send now  ", listOf(ctrlEnter))
+            .add(registry, "go", emptyList())
+        assertEquals(listOf("command-1", "command-2"), store.commands.map { it.id })
+        assertEquals("do send now", store.commands.first().trigger)
+        assertTrue(store.commands.first().enabled)
+    }
+
+    @Test
+    fun `update keeps the id and the enabled flag, set enabled flips it`() {
+        val store = CommandStore().add(registry, "go", listOf(ctrlEnter)).setEnabled("command-1", false)
+        val edited = store.update(registry, "command-1", "there", listOf(CommandStep("tab")))
+        assertEquals("command-1", edited.commands.single().id)
+        assertEquals("there", edited.commands.single().trigger)
+        assertFalse(edited.commands.single().enabled)
+        assertTrue(edited.setEnabled("command-1", true).commands.single().enabled)
+        assertTrue(edited.remove("command-1").commands.isEmpty())
+    }
+
+    @Test
+    fun `the codec round trips commands with their steps`() {
+        val store = CommandStore()
+            .add(registry, "do send now", listOf(ctrlEnter, ctrlEnter))
+            .add(registry, "go", listOf(CommandStep("tab", 0, 0)))
+            .setEnabled("command-2", false)
+        assertEquals(store, decodeCommands(encodeCommands(store)))
+    }
+
+    @Test
+    fun `an empty or absent store decodes to no commands`() {
+        assertEquals(CommandStore(), decodeCommands(null))
+        assertEquals(CommandStore(), decodeCommands(""))
+    }
+
+    @Test
+    fun `decode drops damaged, duplicate and invalid records`() {
+        val step = "enter\u001c1\u001c64"
+        val stored = listOf(
+            "command-1\u001fdo send now\u001f1\u001f" + step,
+            "command-1\u001fagain\u001f1\u001f" + step,
+            "command-2\u001fno steps\u001f1\u001fx",
+            "\u001fno id\u001f1\u001f" + step,
+            "command-3\u001f \u001f1\u001f" + step,
+            "command-4\u001fdo..send..now\u001f1\u001f" + step,
+            "command-5\u001fdamaged step\u001f1\u001fenter\u001czz\u001c0",
+            "command-6\u001fnegative pause\u001f1\u001fenter\u001c0\u001c-5",
+            "command-7\u001fgood\u001f0\u001fenter\u001c0\u001c100",
+        ).joinToString("\u001e")
+        val store = decodeCommands(stored)
+        assertEquals(listOf("command-1", "command-7"), store.commands.map { it.id })
+        assertEquals(1, store.commands.first().steps.size)
+        assertFalse(store.commands.last().enabled)
+    }
+
+    @Test
+    fun `every refusal reads as a sentence`() {
+        for (error in CommandError.entries) {
+            assertTrue("$error", error.description.endsWith("."))
+        }
+    }
+}
