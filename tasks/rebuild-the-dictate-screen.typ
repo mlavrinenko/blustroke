@@ -4,7 +4,7 @@
   title: "Rebuild the Dictate screen",
   priority: 8,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[rebuilding the Dictate screen],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]
@@ -37,6 +37,8 @@
 + Render the metrics sheet from the values the service already publishes.
 + Make Copy an icon with an accessible name; skip the app's own confirmation on
   API 33+ where the platform shows one.
++ Re-add the adb test extras through `onNewIntent` so `autolisten`,
+  `sendchord` and `selftest` re-fire without a force-stop.
 
 == Acceptance
 
