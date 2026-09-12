@@ -173,6 +173,113 @@ firmware-release *ARGS:
 flash ELF='firmware/target/thumbv7em-none-eabi/release/firmware': firmware-release
     nrfdfu {{ ELF }}
 
+# --- Android STT probe assets ------------------------------------------------
+# Every payload is pinned by URL and sha256. `android-sherpa` and `android-models`
+# are idempotent: a file already on disk with the recorded hash is left alone, so
+# a re-run touches the network only for what is missing or corrupt, and a
+# substituted artifact fails the hash check instead of shipping silently.
+
+# sherpa-onnx v1.13.8 Android release. The tarball carries the arm64-v8a .so
+# files; the Kotlin API is a separate checkout at the same tag (there is no
+# Maven artifact and no AAR in the release).
+sherpa_android_url := "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-android.tar.bz2"
+sherpa_android_sha256 := "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc792a6b4f44"
+sherpa_tag := "v1.13.8"
+sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
+
+# Streaming zipformer English 2023-06-26, chunk-16-left-64 int8 transducer
+# (encoder + joiner int8, decoder float32). The repo's canonical int8 export.
+zipformer_base := "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main"
+zipformer_dir := "android/models/sherpa-onnx-streaming-zipformer-en-2023-06-26"
+zipformer_encoder := "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
+zipformer_decoder := "decoder-epoch-99-avg-1-chunk-16-left-64.onnx"
+zipformer_joiner := "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
+zipformer_encoder_sha256 := "0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187"
+zipformer_decoder_sha256 := "7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef"
+zipformer_joiner_sha256 := "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297"
+zipformer_tokens_sha256 := "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb"
+
+# Fetch a pinned artifact to DEST unless its sha256 already matches. Shared by
+# the two asset recipes below; not a user-facing command.
+android-fetch URL DEST SHA:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -f "{{ DEST }}" ] && printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}" | sha256sum -c --status -; then
+        exit 0
+    fi
+    mkdir -p "$(dirname "{{ DEST }}")"
+    echo "fetching {{ URL }}" >&2
+    curl -fL --retry 3 -o "{{ DEST }}.part" "{{ URL }}"
+    printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}.part" | sha256sum -c - >&2
+    mv "{{ DEST }}.part" "{{ DEST }}"
+
+# Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
+# The .so files land in the gitignored app jniLibs; the Kotlin API sources are
+# vendored under android/app/src/main/java/com/k2fsa/sherpa/onnx/ and compiled
+# by AGP 9.4's built-in Kotlin (no separate AAR build — its Gradle module pins
+# an older AGP and the Kotlin Gradle plugin we deliberately do not carry).
+android-sherpa:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cache="android/.cache"
+    tarball="$cache/sherpa-onnx-v1.13.8-android.tar.bz2"
+    just android-fetch "{{ sherpa_android_url }}" "$tarball" "{{ sherpa_android_sha256 }}"
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    tar -xjf "$tarball" -C "$tmp" \
+        ./jniLibs/arm64-v8a/libsherpa-onnx-jni.so \
+        ./jniLibs/arm64-v8a/libsherpa-onnx-c-api.so \
+        ./jniLibs/arm64-v8a/libsherpa-onnx-cxx-api.so \
+        ./jniLibs/arm64-v8a/libonnxruntime.so
+    jni="android/app/src/main/jniLibs/arm64-v8a"
+    mkdir -p "$jni"
+    cp -f "$tmp"/jniLibs/arm64-v8a/*.so "$jni"/
+    src="$cache/sherpa-onnx"
+    if [ ! -d "$src/.git" ]; then
+        git -c advice.detachedHead=false clone --quiet --depth 1 --branch "{{ sherpa_tag }}" "{{ sherpa_repo }}" "$src"
+    fi
+    if ! git -C "$src" rev-parse -q --verify "refs/tags/{{ sherpa_tag }}" >/dev/null; then
+        git -C "$src" fetch --depth 1 origin tag "{{ sherpa_tag }}"
+    fi
+    git -c advice.detachedHead=false -C "$src" checkout -q "{{ sherpa_tag }}"
+    kapi="android/app/src/main/java/com/k2fsa/sherpa/onnx"
+    mkdir -p "$kapi" android/third_party/sherpa-onnx
+    cp -f "$src/sherpa-onnx/kotlin-api/"*.kt "$kapi"/
+    cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
+    echo "sherpa-onnx {{ sherpa_tag }}: $(ls "$jni"/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
+
+# Fetch the pinned streaming zipformer int8 model into the gitignored
+# android/models/, and generate the 16 kHz mono sample WAV with espeak-ng
+# (resampled with sox). Both are pushed to the device, never bundled.
+android-models:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just android-fetch "{{ zipformer_base }}/{{ zipformer_encoder }}" "{{ zipformer_dir }}/{{ zipformer_encoder }}" "{{ zipformer_encoder_sha256 }}"
+    just android-fetch "{{ zipformer_base }}/{{ zipformer_decoder }}" "{{ zipformer_dir }}/{{ zipformer_decoder }}" "{{ zipformer_decoder_sha256 }}"
+    just android-fetch "{{ zipformer_base }}/{{ zipformer_joiner }}" "{{ zipformer_dir }}/{{ zipformer_joiner }}" "{{ zipformer_joiner_sha256 }}"
+    just android-fetch "{{ zipformer_base }}/tokens.txt" "{{ zipformer_dir }}/tokens.txt" "{{ zipformer_tokens_sha256 }}"
+    if [ ! -f android/models/sample.wav ]; then
+        mkdir -p android/models
+        nix shell nixpkgs#espeak-ng nixpkgs#sox -c bash -c \
+            'espeak-ng -w android/models/sample.raw.wav "$1" && sox android/models/sample.raw.wav -r 16000 -c 1 -b 16 android/models/sample.wav && rm -f android/models/sample.raw.wav' \
+            bash "The quick brown fox jumps over the lazy dog. Blustroke measures speech recognition on the phone and types it on the computer."
+    fi
+    ls -lh {{ zipformer_dir }} android/models/sample.wav
+
+# Push the model and sample WAV to the app's external files dir. The app loads
+# them from getExternalFilesDir(null), so nothing is bundled in the APK.
+android-push-models: android-models
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dest=/sdcard/Android/data/com.blustroke.app/files
+    nix develop .#android -c adb shell mkdir -p "$dest"
+    nix develop .#android -c adb push "{{ zipformer_dir }}/." "$dest/"
+    nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
+    nix develop .#android -c adb shell ls -l "$dest"
+
+# One-shot: fetch assets, build and install the APK, push the model and WAV.
+android-probe: android-sherpa android-models android-install android-push-models
+
 # Build the Android debug APK. Enters the separate `android` dev shell (the
 # Rust shell stays free of the unfree Android SDK); the wrapper fetches Gradle
 # 9.7.1 on first run, then AGP 9.4.0 builds against the SDK's build-tools 36.

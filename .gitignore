@@ -16,3 +16,9 @@
 /android/local.properties
 /android/.kotlin/
 /.kotlin/
+
+# Android probe payloads: fetched by `just android-sherpa` / `just android-models`
+# and pinned by URL + sha256. Large, reproducible from the recipes, never in git.
+/android/.cache
+/android/models/
+/android/app/src/main/jniLibs/
