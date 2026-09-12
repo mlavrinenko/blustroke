@@ -1,0 +1,149 @@
+# Golden vectors shared by the Rust `proto` crate and the Android `:proto` Kotlin module.
+# Tab-separated. Blank lines and lines starting with # are ignored. Text fields are
+# hex-encoded UTF-8; every other field is literal. Both suites parse this one file so a
+# change to the wire format fails on whichever side stops matching.
+
+# frame <kind> <text-utf8-hex> <encoded-frame-hex>
+#   kind is one of text|release_all|ping|reset; text is empty for the unit frames.
+frame	text	68656c6c6f	06000168656c6c6f
+frame	text		010001
+frame	release_all		010002
+frame	ping		010003
+frame	reset		010004
+
+# decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
+decode_front	010003ff	ping		3
+
+# decode_err <buffer-hex> <error>
+#   error is one of incomplete|empty|invalid_utf8|unexpected_payload|too_large:<n>|
+#   unknown_opcode:0x<hex>.
+decode_err	06	incomplete
+decode_err	06000168	incomplete
+decode_err	0000	empty
+decode_err	0104	too_large:1025
+decode_err	0100ff	unknown_opcode:0xff
+decode_err	020001ff	invalid_utf8
+decode_err	02000200	unexpected_payload
+decode_err	02000400	unexpected_payload
+
+# encode_err <kind> <text-utf8-hex> <buffer-len> <error>
+#   error is one of too_large|buffer_too_small:<needed>:<got>.
+encode_err	text	6869	2	buffer_too_small:5:2
+
+# key <char-utf8-hex> <scancode-hex> <shift 0|1>
+key	61	04	0
+key	62	05	0
+key	63	06	0
+key	64	07	0
+key	65	08	0
+key	66	09	0
+key	67	0a	0
+key	68	0b	0
+key	69	0c	0
+key	6a	0d	0
+key	6b	0e	0
+key	6c	0f	0
+key	6d	10	0
+key	6e	11	0
+key	6f	12	0
+key	70	13	0
+key	71	14	0
+key	72	15	0
+key	73	16	0
+key	74	17	0
+key	75	18	0
+key	76	19	0
+key	77	1a	0
+key	78	1b	0
+key	79	1c	0
+key	7a	1d	0
+key	41	04	1
+key	42	05	1
+key	43	06	1
+key	44	07	1
+key	45	08	1
+key	46	09	1
+key	47	0a	1
+key	48	0b	1
+key	49	0c	1
+key	4a	0d	1
+key	4b	0e	1
+key	4c	0f	1
+key	4d	10	1
+key	4e	11	1
+key	4f	12	1
+key	50	13	1
+key	51	14	1
+key	52	15	1
+key	53	16	1
+key	54	17	1
+key	55	18	1
+key	56	19	1
+key	57	1a	1
+key	58	1b	1
+key	59	1c	1
+key	5a	1d	1
+key	31	1e	0
+key	32	1f	0
+key	33	20	0
+key	34	21	0
+key	35	22	0
+key	36	23	0
+key	37	24	0
+key	38	25	0
+key	39	26	0
+key	30	27	0
+key	21	1e	1
+key	40	1f	1
+key	23	20	1
+key	24	21	1
+key	25	22	1
+key	5e	23	1
+key	26	24	1
+key	2a	25	1
+key	28	26	1
+key	29	27	1
+key	0a	28	0
+key	09	2b	0
+key	20	2c	0
+key	2d	2d	0
+key	5f	2d	1
+key	3d	2e	0
+key	2b	2e	1
+key	5b	2f	0
+key	7b	2f	1
+key	5d	30	0
+key	7d	30	1
+key	5c	31	0
+key	7c	31	1
+key	3b	33	0
+key	3a	33	1
+key	27	34	0
+key	22	34	1
+key	60	35	0
+key	7e	35	1
+key	2c	36	0
+key	3c	36	1
+key	2e	37	0
+key	3e	37	1
+key	2f	38	0
+key	3f	38	1
+
+# unknown <char-utf8-hex>
+unknown	c3a9
+unknown	d081
+unknown	f09fa680
+
+# diff <old-utf8-hex> <new-utf8-hex> <strokes>
+#   strokes is space-separated: BS backspace, K<hex> unshifted, S<hex> shifted.
+diff		6869	K0b K0c
+diff	68656c6c6f	68656c6c6f20776f726c64	K2c K1a K12 K15 K0f K07
+diff	68656c6c6f	68656c70	BS BS K13
+diff	68656c6c6f	68656c	BS BS
+diff	6162		BS BS
+diff	68656c6c6f	68656c6c6f	
+diff	68c3a96c6c6f	68c3a9	BS BS BS
+
+# diff_err <old-utf8-hex> <new-utf8-hex> <unknown-char-utf8-hex>
+diff_err	68656c6c6f	68656c6c6f20c3a9	c3a9
+

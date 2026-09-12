@@ -267,95 +267,6 @@ static US_TABLE: &[(char, u8, bool)] = &[
 mod tests {
     use super::*;
 
-    fn key(character: char) -> Stroke {
-        let strokes = UsEnglish
-            .strokes_for(character)
-            .expect("character should be typable");
-        assert_eq!(strokes.len(), 1, "{character:?} should be one stroke");
-        let stroke = strokes
-            .iter()
-            .next()
-            .copied()
-            .expect("sequence is non-empty");
-        assert_eq!(strokes.iter().count(), 1);
-        stroke
-    }
-
-    #[test]
-    fn maps_letters_with_shift_for_uppercase() {
-        assert_eq!(
-            key('a'),
-            Stroke::Key {
-                scancode: 0x04,
-                mods: Mods::NONE
-            }
-        );
-        assert_eq!(
-            key('A'),
-            Stroke::Key {
-                scancode: 0x04,
-                mods: Mods::SHIFT
-            }
-        );
-        assert_eq!(
-            key('z'),
-            Stroke::Key {
-                scancode: 0x1d,
-                mods: Mods::NONE
-            }
-        );
-    }
-
-    #[test]
-    fn maps_digits_and_shifted_symbols() {
-        assert_eq!(
-            key('1'),
-            Stroke::Key {
-                scancode: 0x1e,
-                mods: Mods::NONE
-            }
-        );
-        assert_eq!(
-            key('!'),
-            Stroke::Key {
-                scancode: 0x1e,
-                mods: Mods::SHIFT
-            }
-        );
-        assert_eq!(
-            key(')'),
-            Stroke::Key {
-                scancode: 0x27,
-                mods: Mods::SHIFT
-            }
-        );
-    }
-
-    #[test]
-    fn maps_whitespace_and_control() {
-        assert_eq!(
-            key(' '),
-            Stroke::Key {
-                scancode: 0x2c,
-                mods: Mods::NONE
-            }
-        );
-        assert_eq!(
-            key('\n'),
-            Stroke::Key {
-                scancode: 0x28,
-                mods: Mods::NONE
-            }
-        );
-        assert_eq!(
-            key('\t'),
-            Stroke::Key {
-                scancode: 0x2b,
-                mods: Mods::NONE
-            }
-        );
-    }
-
     #[test]
     fn maps_every_printable_ascii_character() {
         for character in ' '..='~' {
@@ -363,16 +274,6 @@ mod tests {
                 .strokes_for(character)
                 .expect("printable ASCII should be typable");
             assert_eq!(strokes.len(), 1, "{character:?}");
-        }
-    }
-
-    #[test]
-    fn rejects_characters_outside_the_layout() {
-        for character in ['é', 'Ё', '🦀'] {
-            assert_eq!(
-                UsEnglish.strokes_for(character),
-                Err(UnknownChar { character })
-            );
         }
     }
 

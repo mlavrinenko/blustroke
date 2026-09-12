@@ -58,11 +58,12 @@ groups:
       - AGENTS.md
 
   # The wire protocol is the shared contract between phone, host CLI and
-  # dongle; ROADMAP.md describes its shape, so the two move together.
+  # dongle; ROADMAP.md describes its shape, so the two move together. The whole
+  # crate is the source, not just `src/`: `testdata/vectors.txt` is the golden
+  # corpus the Kotlin codec also reads and `tests/golden.rs` is its Rust reader.
   - name: proto-docs
     source:
-      - proto/src/**
-      - proto/Cargo.toml
+      - proto/**
     dependents:
       - ROADMAP.md
 
