@@ -81,7 +81,7 @@ adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 adb shell am start -n com.blustroke.app/.MainActivity --ez download true
-adb shell am start -n com.blustroke.app/.MainActivity --ez sendchord ctrl+enter
+adb shell am start -n com.blustroke.app/.MainActivity --es sendchord ctrl+enter
 adb shell am start -n com.blustroke.app/.MainActivity --es sendcommand "do send now"
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8

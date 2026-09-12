@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 810a4f4a4c8684f55766c073f95b8acb2a9041a2ec634f956721d2f6ba838a1d
+      android/README.md: 790063fd41d23014eab0269143f1328af0e77be1b344bbfb42e26e67894993e8
       android/app/build.gradle.kts: 0de9c50e128a60deed4fd18a1f6301bcf94d05b067f5289d44224958102f5616
       android/app/src/main/AndroidManifest.xml: 00d7533ee9c7f719047fde862de91f71ddcd9b168586981dabc7c638c56dbe53
       android/app/src/main/assets/model-catalog.txt: 3716b897c0195146fa34c5f15b935d5485f64b327328a31f755c9f5871a6c0b9
@@ -12,7 +12,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: fec7e1864ceb17c980155227802157e158e492cce91eddf3011307856778cd9b
       android/app/src/main/java/com/blustroke/app/Commands.kt: 002fb48ca5afea1b5959f1b96fd1d8c5a7c9e2f0f7ff83c2fbe1e5294aafe682
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 346f3e522e6950f9da53cd9998f66cef908deb64ea4fc5720102bbceeba111f4
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: e2a2cd63791fce2a167ee97ac98fdd2720e0ddb35d3d1347536083df2fe57151
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: da71205a1088195951da4419aec4568012568738d6ac868a9c03c3b019d14d5f
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 4e497755f49309a56549e67eb99d02253f72d730cdcf6f50b003f26eec81aeaf
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: d7ebd1c83887334a9e98c6a2ef61e9c7a23a93dd30a22c43215d751d7ace56e5
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 69f8f109d837e9dad8ea6d77d7d77697b309f22b23c3af691e550242c22d80fc

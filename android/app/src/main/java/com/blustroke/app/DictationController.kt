@@ -141,7 +141,7 @@ class DictationController(private val activity: ComponentActivity) {
         if (intent.getBooleanExtra("download", false)) {
             active?.let { startDownload(it) }
         }
-        // Headless test hook: `--ez sendchord enter` or `--ez sendchord ctrl+enter`
+        // Headless test hook: `--es sendchord enter` or `--es sendchord ctrl+enter`
         when (intent.getStringExtra("sendchord")) {
             null -> Unit
             "enter" -> sendChord("Enter", Mods.NONE, ENTER)
@@ -556,6 +556,11 @@ class DictationController(private val activity: ComponentActivity) {
     private fun sendCommandProbe(phrase: String) {
         if (phrase.isBlank()) {
             appendLog("sendcommand: empty phrase")
+            return
+        }
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            appendLog("sendcommand: stop listening first")
             return
         }
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
