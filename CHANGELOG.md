@@ -28,6 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Firmware: decodes `0x05 Key` into the HID queue and presses, holds then
   releases it, so a chord never leaves a key or modifier down; the
   `Disconnected` release-all still covers a mid-chord link drop.
+- `0x06 Version`: a one-byte protocol version. The dongle exposes it on a
+  read-only GATT characteristic (`b17c9a4e-…-b7e3`) whose fixed 4-byte value is
+  the encoded `Frame::Version(PROTOCOL_VERSION)` from `proto`; it needs no
+  encryption, so the app can read it before bonding. The app reads it once per
+  connection and, on firmware older than the version handshake (a missing,
+  short or undecodable value, mapped to `0`), keeps the link, text and
+  dictation working but disables **Send Enter** / **Ctrl+Enter** and shows
+  "Dongle firmware is older; run `just flash` to enable Send." `PROTOCOL_VERSION`
+  is `1`, on both the Rust and Kotlin sides, and a shared golden vector pins the
+  frame.
 - Android: **Send Enter** and **Ctrl+Enter (submit)** on the dictation screen
   send a `0x05` chord through the live link (or a fresh one while stopped), so
   a dictated message can be submitted without touching the PC.

@@ -80,7 +80,11 @@ buttons, the live transcript, a status line (engine/model/link/bond), pairing
 steps that follow the link state, a model picker, a missing-model warning with
 the expected path, and the WAV probe under a Debug control. A chord is a `0x05`
 frame through the service's live link while listening (else the screen's own
-link); decode or send failures are logged, never a crash. The models are pinned
+link); decode or send failures are logged, never a crash. On discovery the app
+reads the dongle's read-only `0x06` version characteristic (`…b7e3`, no bond
+needed) once per connection: `0` (missing/short/undecodable, i.e. old firmware)
+disables the chord controls with a `just flash` line but keeps link, text and
+dictation working, while `>= 1` changes nothing. The models are pinned
 by sha256 in one tracked catalog
 (`android/app/src/main/assets/model-catalog.txt`): `[model <id>]` sections carry
 a display name, size, mode, language and measured RTF/RSS, and `file <role>

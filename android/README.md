@@ -9,10 +9,9 @@ app.
 - `app` (`com.blustroke.app`) runs **sherpa-onnx**, the vendored Kotlin API over
   native `.so` files.
 - `moonshine` (`com.blustroke.moonshine`) runs **Moonshine Voice** from Maven
-  (`ai.moonshine:moonshine-voice:0.1.5`, MIT). It is a separate application
-  module, not a product flavor, because both engines package a
-  `libonnxruntime.so`; keeping one engine per module avoids a duplicate-native-
-  library clash without `pickFirsts`. It is `arm64-v8a` only.
+  (`ai.moonshine:moonshine-voice:0.1.5`, MIT) as a separate application module,
+  not a product flavor: both engines package a `libonnxruntime.so`, and one
+  module per engine avoids the clash without `pickFirsts`; it is `arm64-v8a`.
 - `proto` is not a probe: it is a plain `kotlin("jvm")` module mirroring the Rust
   `proto` crate's frame codec, US layout and snapshot diff, so the phone can
   build wire frames. It carries no Android plugin and no SDK dependency;
@@ -25,32 +24,27 @@ Every payload is pinned by URL and sha256; nothing large is committed. The
 recipes are idempotent — a file whose recorded hash already matches is left
 alone.
 
-- `just android-sherpa` downloads `sherpa-onnx-v1.13.8-android.tar.bz2`
+- `just android-sherpa` downloads the pinned v1.13.8 Android tarball
   (sha256 `2ff63469…b4f44`), extracts the arm64-v8a `.so` files into the
-  gitignored `app/src/main/jniLibs/arm64-v8a/`, checks out the kotlin-api at
-  tag `v1.13.8`, and vendors those sources into
-  `app/src/main/java/com/k2fsa/sherpa/onnx/`. The Kotlin API is plain Kotlin
-  (`AssetManager` and `Log` only), so AGP 9.4's built-in Kotlin compiles it
-  directly; the `SherpaOnnxAar` module is not used because it pins an older
-  AGP and the Kotlin Gradle plugin we deliberately do not carry.
+  gitignored `app/src/main/jniLibs/arm64-v8a/`, and vendors the kotlin-api at
+  tag `v1.13.8` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
+  Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
+  `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
 - `just android-models` reads the tracked catalog
   (`app/src/main/assets/model-catalog.txt`) and downloads the **default**
-  entry — the streaming zipformer English 2023-06-26 chunk-16-left-64 int8
-  transducer (encoder + joiner int8, decoder float32) and `tokens.txt` — into
-  the gitignored `models/sherpa/<id>/`, then generates a 16 kHz mono
-  `sample.wav` with espeak-ng + sox. The catalog is the single source for the
-  model ids, metadata, file names, URLs and sha256 pins, so the recipe and the
-  in-app download cannot drift. A `[model <id>]` section carries a display
-  name, size, mode, language and measured RTF/RSS plus `file <role> <name>
-  <sha256> <url>` lines; `just android-catalog-files` prints them for the
-  recipes. `just android-model <id>` fetches any other entry (`all` for every
-  one), e.g. the higher-accuracy fp32 encoder (`zipformer-en-fp32`, ~265 MB).
+  entry — the 2023-06-26 chunk-16-left-64 int8 zipformer (encoder + joiner
+  int8, decoder float32) and `tokens.txt` — into `models/sherpa/<id>/`, then
+  generates a 16 kHz mono `sample.wav` with espeak-ng + sox. The catalog is the
+  single source for model ids, metadata, file names, URLs and sha256 pins, so
+  the recipe and the in-app download cannot drift; a `[model <id>]` section
+  carries the display name, size, mode, language, measured RTF/RSS and
+  `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
+  fetches any other entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB).
 - `just android-push-models` copies every fetched `models/sherpa/<id>/` and the
   WAV to the app's external files dir
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
-  loads them from `getExternalFilesDir(null)`. They are never in the APK. The
-  app migrates the old flat single-model layout into the default entry's
-  directory on first launch, so an upgrade keeps working.
+  loads them from `getExternalFilesDir(null)`; they are never in the APK, and
+  the old flat single-model layout migrates into the default entry on launch.
 - The app's model picker lists every entry with its size and mode, marks the
   active one, and offers Download / Activate / Delete. The active choice
   survives a restart; deleting the active entry falls back to the bundled
@@ -92,6 +86,9 @@ adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
+The `sendchord` hook presses once; while the assistant is still generating, the
+harness may need Ctrl+Enter sent twice, so run the same command again.
+
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time, the
 conventional definition); the parenthetical is the reciprocal realtime factor.
 
@@ -113,6 +110,12 @@ connects and writes one fixed `hello from the app` snapshot once linked:
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 ```
 
+After discovery the app reads the read-only version characteristic
+(`b17c9a4e-…-b7e3`, no bond needed) once per connection; a missing, short or
+undecodable value counts as `0` and is cached for that connection. `0` disables
+**Send Enter** / **Ctrl+Enter** and shows "Dongle firmware is older; run `just
+flash` to enable Send."; `>= 1` changes nothing.
+
 ## Dictation service
 
 `DictationService` runs the microphone and recognizer as a `microphone`
@@ -131,16 +134,12 @@ dongle's shadow survives a drop in RAM (an unchanged resend is a no-op) but not
 a dongle reboot, so a mid-session reset can retype the current segment.
 
 On launch the app verifies every catalog entry by sha256, one entry per
-`getExternalFilesDir(null)/models/<id>` directory, and migrates the old flat
-single-model layout into the default entry's directory. The **Models** picker
-lists each entry with its size and mode, marks the active one, and offers
-**Download**, **Activate** and **Delete**; the choice is stored in
-SharedPreferences and survives a restart, and deleting the active entry falls
-back to the default. Downloading fetches the missing files over HTTPS with a
-progress line, writes each to a temporary `.part`, and renames it only after the
-pin verifies; a failure leaves a clear error and never a partial file. The
-Listen toggle stays disabled until the active entry verifies, so a fresh install
-with network needs no adb (`INTERNET` is the only added permission).
+`getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
+missing files over HTTPS with a progress line, writes each to a temporary
+`.part`, and renames it only after the pin verifies; a failure leaves a clear
+error and never a partial file. The Listen toggle stays disabled until the
+active entry verifies, so a fresh install with network needs no adb
+(`INTERNET` is the only added permission).
 `--ez download true` drives the active entry's flow screen-less for testing, and
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
@@ -176,7 +175,6 @@ comparison is a maintainer step and the audio never leaves the device:
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.
 
-
 ## Theme
 
 Both apps use one unconditional dark theme, `Theme.Blustroke`
@@ -199,4 +197,3 @@ The `moonshine` module depends on
 [`ai.moonshine:moonshine-voice`](https://central.sonatype.com/artifact/ai.moonshine/moonshine-voice)
 0.1.5 from Maven Central, MIT. Nothing is vendored there; the coordinates are
 recorded under [third_party/moonshine/](third_party/moonshine/).
-

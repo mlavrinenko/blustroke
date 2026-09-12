@@ -13,10 +13,10 @@ keyboard; the phone does the speech-to-text and streams text to it.
   shadow text and types the minimal correction (longest common prefix, then
   backspaces, then the new tail). Snapshots heal packet loss and make the
   dongle testable from any BLE terminal.
-- Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord
-  (one HID modifier byte then one scancode). Chords allow only Enter, Tab,
-  Escape, Backspace, Delete, the arrows, Home/End/PageUp/PageDown and
-  Ctrl/Shift/Alt; Gui and every other scancode are rejected at decode.
+- Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (one
+  modifier byte then one scancode), `06` version (one byte, read-only on the
+  dongle so the app can gate old firmware). Chords allow Enter, Tab, Escape,
+  Backspace, Delete, the arrows, Home/End/PageUp/Down and Ctrl/Shift/Alt.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
   module mirroring the Rust frame codec, US layout and snapshot diff. Both
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
@@ -181,7 +181,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    transcript, status line, pairing steps, picker, missing-model warning,
    Send Enter / Ctrl+Enter chords and WAV probe; the redesign is its own
    milestone (`redesign-the-phone-app`).
-6. **Later.** Windows/macOS layouts, more engines, enclosure.
+6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).
 
 ## Standing risks
 
