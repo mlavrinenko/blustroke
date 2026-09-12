@@ -3,16 +3,16 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 59a5e2c7b8b35835365ee2aa56fdb84425bf278a7d16c18c534ab686f19a4925
+      android/README.md: 248407a44d4d823f944370877d298a790978a30b54859187114b5690aab263a3
       android/app/build.gradle.kts: 15d41c3cef8157852f159417e60704fd885828e4db7261f804e61f10e16d2a3f
       android/app/src/main/AndroidManifest.xml: 41fcf790e0b29fd16adaaa956a0da9503ac15c649a8502b7fa98f1608060a43b
       android/app/src/main/assets/model-catalog.txt: 3716b897c0195146fa34c5f15b935d5485f64b327328a31f755c9f5871a6c0b9
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 69f9c6702c67fc9310f6f41a37c0620635c67e119d0feb71c936cea086078178
-      android/app/src/main/java/com/blustroke/app/DictationService.kt: b483cbbbb99d3d96b10dd334609bc16391ddb3b1dd167449fc2a5786f1fabfc5
+      android/app/src/main/java/com/blustroke/app/DictationService.kt: 5300777ef765f80ecef476367030289f42a14f8762a32008a8dc9d1017460ecb
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: ab1597ae88bec319524fd4b3cfb00360bc9479979d9a5078ef4da5970611e579
-      android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 7ca07a2a1776b852278441bebe6eb52d8357f5011969de4bfc6b8bbf8d0a9db4
+      android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 0470d06df88fa140861f242336b9d4d8cbcb15f51facd3996c051d54c2550cf4
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 72f4e3f796487a1efa62de524e975da54c7acad2855c066c8dfc74e2b0bab6e1
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 21d066c4add74e94b80781bc8e6b3ed6a4d59e60fbc06eb5d7417e9991031478
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 7cec6921a24511868908bdfcfd83dc2aac96cf79b1add902a09ce75649509b38
       android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: a5afb40c7f309308e90cfae8dc58192b646a139f847aaa89d4397203ccfc12c9
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: da75afe81c78697f3ba60397c9bfd576b25f8e1c642ac2e167826839e656d032
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: dd47c6af30a944488b89f2796b33e1e1d24b405ad409909b442e2317a13f891f
@@ -45,7 +45,7 @@ groups:
       android/app/src/main/res/values/colors.xml: 191f7e4273fc9130d7548200e302b3940d75baf2c510fbfa699a16c5d473445a
       android/app/src/main/res/values/strings.xml: 15aecb49307ba37deaa50b61ec689566048eb33e06365d825db86c2cf24cc8d4
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
-      android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt: 9d35beb86f5eda6f6bea5a0f70249e3e55fe688dd11d0afec2b7a3d26c24008f
+      android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt: 4b9dfa900603d11a379cdfbea5b2ac678e985d2f5152176ff6fe18c48a25e447
       android/app/src/test/java/com/blustroke/app/ModelCatalogTest.kt: ed33efed62f91b7b501c11b7b6efb05b487d135d3af26fb11597f6a012f305d7
       android/app/src/test/java/com/blustroke/app/ModelSelectionTest.kt: 722abe6e1c1be326fbd6c2f95658c9ad7c6d1a476c3b66e8200b151b3fd6e8b9
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: 1064423c6ad224e5e4358fd673f76c5f4fb15cca3b3a401bc5a0f29e2a71b360
@@ -63,16 +63,16 @@ groups:
       android/moonshine/src/main/res/values/themes.xml: 7c7df55e1a0b21b82533258bd5e4b6584af05a602a252599b039eaf7944ac5ff
       android/proto/build.gradle.kts: 665eed222375c112308f9c9f5a2441e3560a2752d72b67cf4fd568422a9aa004
       android/proto/src/main/kotlin/com/blustroke/proto/Diff.kt: 1f8b038bd9dc649d6fdee42ff089a48f048bc56f368ac566a195f3c09aade12a
-      android/proto/src/main/kotlin/com/blustroke/proto/Frame.kt: 7541392f33e8446a5a00d415970ae1905799d42ec65cff5b0ea4487d5246b4b5
-      android/proto/src/main/kotlin/com/blustroke/proto/Layout.kt: 6df253f8679b0e7f9c4eda0815c84ff00646009ba19bf0a2edc1b4faa4203ca4
-      android/proto/src/test/kotlin/com/blustroke/proto/GoldenVectorsTest.kt: ba7a9f4cf0a15d3dc0a5c291bbbb6629ecb838689db7857176d3c612be520080
+      android/proto/src/main/kotlin/com/blustroke/proto/Frame.kt: e6cdc59e8c5c2a6472eff443738e94de0c030af3b1fa46a8da98187022ae64fe
+      android/proto/src/main/kotlin/com/blustroke/proto/Layout.kt: 7844ea2e358fc84963ad268acb1aa9f8ba2860ff86c3567885cc3fd77ee58073
+      android/proto/src/test/kotlin/com/blustroke/proto/GoldenVectorsTest.kt: 8febd507e15b67d5beb609e0d4cbf40e923762bda6631862d5136c5b1c158502
       android/settings.gradle.kts: cf4c63dcb1c6ea41e9b05e5262341a5c9fb72cc74acfce2b386e125b9bce0da6
       android/third_party/moonshine/README.md: 8f3f6d5b6149e3f2355b6ee168fd502f5dfa497f130c6dd48cd13460d1d3e55a
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: 27a9335f35c60f97f5b87da6bd919cfdc81e782d099b90a30ccbdd89a9a0f89e
-      ROADMAP.md: eb5663ca28501911ebba0260ac92336c3c69fdfd26dc22c5ca20d1fa11389baa
+      AGENTS.md: f4d965766d7ef6a413d7201417578d1a7b6dab0c4514a7201361707aec7488df
+      ROADMAP.md: d6d8d62ec3171cf97846e854370dca7e2b672606fe3faeb9ebc710b8cb2872cc
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -87,7 +87,7 @@ groups:
       Justfile: 2af74c43308da11d6fc66df0f06ef152bd71526007e7aee99d3b4d0c40272c24
       flake.nix: dc5741020a38614f7efe0346da0b65690cc2dce5fa49c0586045d263e1302863
     dependents:
-      AGENTS.md: 27a9335f35c60f97f5b87da6bd919cfdc81e782d099b90a30ccbdd89a9a0f89e
+      AGENTS.md: f4d965766d7ef6a413d7201417578d1a7b6dab0c4514a7201361707aec7488df
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   firmware-build:
     source:
@@ -97,11 +97,11 @@ groups:
       firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: c279a849c0c52bca79367311c8f786011414bbca9e5eef63e4c97870718fb72c
-      firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
+      firmware/src/ble.rs: de9b2973ba7d31906a8eda344cd935571e8b162a3183bb869cd17af93f4d6afc
+      firmware/src/main.rs: b9a6b3174fcdb764a6e2508eafa5767a52d1ca320730db641b88edc7e4e9b1f1
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: 27a9335f35c60f97f5b87da6bd919cfdc81e782d099b90a30ccbdd89a9a0f89e
+      AGENTS.md: f4d965766d7ef6a413d7201417578d1a7b6dab0c4514a7201361707aec7488df
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   gate-scripts:
     source:
@@ -110,20 +110,20 @@ groups:
       scripts/privacy-check.sh: 2e214212dc08162e5dae2c1d36c050e04789fa49f0c89ca0cdbec33a30c0d8f3
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: 27a9335f35c60f97f5b87da6bd919cfdc81e782d099b90a30ccbdd89a9a0f89e
+      AGENTS.md: f4d965766d7ef6a413d7201417578d1a7b6dab0c4514a7201361707aec7488df
   proto-docs:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
       proto/src/diff.rs: 8104e02c112507467a3576724733fac393bb935f257b3b198aefee2d4449a13d
-      proto/src/frame.rs: 5b5280ab6a31287116e9744218a481419617265858f9be0d80e966066f04fd81
-      proto/src/layout.rs: 21007aa98a405e467f44b74535f316ad9982b69036dc23d646cb172f7b5b80cf
-      proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
-      proto/testdata/vectors.txt: d2aca2351784c22091e0eaa671d4c35eaf26a8cae521225a03c8a24d0ec8a9df
-      proto/tests/golden.rs: b95f26c009d9d10e24b5544b25c8aaf5ef71d0f49fc080afec95fcbdd4fd697e
+      proto/src/frame.rs: 4571d7a54d60fae1f3a2f7139abd9e27e06053c2c0dd9c359316ca9d60fa556f
+      proto/src/layout.rs: 84027f64d43e8f0371ff6fb118e92f529dd47df805e212335a7f0d638709f2a6
+      proto/src/lib.rs: 0285c0e0622518006cbbd1469320d9f2b7bb088d79744c86825a9d3d27419e2e
+      proto/testdata/vectors.txt: 605f67be65035fb2233080d3900c2313bc5b279827f805f5bd186523a9959e61
+      proto/tests/golden.rs: ae47a7fa68db96b9a558f691c3a79e1244319b8766342257252139faa6f4333c
     dependents:
-      ROADMAP.md: eb5663ca28501911ebba0260ac92336c3c69fdfd26dc22c5ca20d1fa11389baa
+      ROADMAP.md: d6d8d62ec3171cf97846e854370dca7e2b672606fe3faeb9ebc710b8cb2872cc
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: e5416783e88deae9edac0517bca63a43107c90027db32eb15d5611b6265f4ba3
+      CHANGELOG.md: a8ff2ac0f7d4cc474b539ca69d96a36166e8b2b1dfe4b8a51d571da077db053a

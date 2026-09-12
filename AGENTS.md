@@ -75,10 +75,13 @@ service with a Stop notification: it loads the recognizer off the main thread
 behind a "starting" state, coalesces partials to about ten snapshots a second,
 and releases the keys on stop; the screen's Listen toggle drives it and renders
 live text and link state through a process-local `DictationBus`. That screen is
-one OLED-safe page: the toggle, the live transcript, a status line
-(engine/model/link/bond), pairing steps that follow the link state, a model
-picker, a missing-model warning with the expected path, and the WAV probe under
-a Debug control. The models are pinned by sha256 in one tracked catalog
+one OLED-safe page: the toggle, **Send Enter** / **Ctrl+Enter (submit)** chord
+buttons, the live transcript, a status line (engine/model/link/bond), pairing
+steps that follow the link state, a model picker, a missing-model warning with
+the expected path, and the WAV probe under a Debug control. A chord is a `0x05`
+frame through the service's live link while listening (else the screen's own
+link); decode or send failures are logged, never a crash. The models are pinned
+by sha256 in one tracked catalog
 (`android/app/src/main/assets/model-catalog.txt`): `[model <id>]` sections carry
 a display name, size, mode, language and measured RTF/RSS, and `file <role>
 <name> <sha256> <url>` lines; the app parses it and the Justfile's

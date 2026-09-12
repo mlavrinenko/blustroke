@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `0x04 Reset`: a payload-less frame that clears the dongle's typing shadow,
   so a repeated snapshot types again; `blustroke type` sends it before each
   typing session.
+- `0x05 Key`: a two-byte chord payload (HID modifier byte then HID scancode)
+  that presses one allowlisted key while holding Ctrl/Shift/Alt. The allowlist
+  is Enter, Tab, Escape, Backspace, Delete, the arrows and
+  Home/End/PageUp/PageDown; anything else, and the Gui modifier bits, is
+  rejected at decode. Pinned by shared golden vectors in the Rust and Kotlin
+  codecs.
+- Firmware: decodes `0x05 Key` into the HID queue and presses, holds then
+  releases it, so a chord never leaves a key or modifier down; the
+  `Disconnected` release-all still covers a mid-chord link drop.
+- Android: **Send Enter** and **Ctrl+Enter (submit)** on the dictation screen
+  send a `0x05` chord through the live link (or a fresh one while stopped), so
+  a dictated message can be submitted without touching the PC.
 - Android toolchain: a separate `android` dev shell (JDK 17, Gradle 9.7.1, SDK
   build-tools 36.0.0 / platform 36) and a minimal Kotlin `android/` module built
   by AGP 9.4.0; `just android-build` assembles the debug APK and

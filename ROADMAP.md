@@ -13,6 +13,10 @@ keyboard; the phone does the speech-to-text and streams text to it.
   shadow text and types the minimal correction (longest common prefix, then
   backspaces, then the new tail). Snapshots heal packet loss and make the
   dongle testable from any BLE terminal.
+- Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord
+  (one HID modifier byte then one scancode). Chords allow only Enter, Tab,
+  Escape, Backspace, Delete, the arrows, Home/End/PageUp/PageDown and
+  Ctrl/Shift/Alt; Gui and every other scancode are rejected at decode.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
   module mirroring the Rust frame codec, US layout and snapshot diff. Both
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
@@ -106,13 +110,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    (`chunk-long-proto-frames-across-att-writes`).
 4. **STT spike.** Probe app on the actual Honor: sherpa-onnx real-time factor and
    memory, Moonshine comparison, foreground-service behavior. Pick the default
-   model from measurements, not specs. The toolchain is stood up: a separate
-   `android` dev shell (`nix develop .#android`) pins JDK 17 and Gradle 9.7.1
-   and composes an Android SDK with build-tools 36.0.0 and platform 36 only via
-   `androidenv.composeAndroidPackages` (not `androidenv.androidPkgs`, whose
-   defaults add the emulator, NDK, CMake and five platforms); `android/` is a
-   minimal Kotlin module built by AGP 9.4.0 with its built-in Kotlin support,
-   and `just android-build` / `just android-install` produce and push the APK.
+   model from measurements, not specs. `android/` is a minimal Kotlin module
+   built by AGP 9.4.0 (the dev shell lives in AGENTS.md).
    The streaming probe now runs the pinned zipformer transducer from a WAV or
    the mic and logs audio seconds, wall clock, RTF, partial-update latency and
    peak RSS per run under `BlustrokeProbe`; the assets come from `just
@@ -179,8 +178,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    active entry. The default is the 2023-06-26 int8 transducer; the
    higher-accuracy option is its fp32 encoder (RTF 0.14 / 548 MB peak RSS vs
    0.09 / 253 MB). The screen is one OLED-safe page with the toggle,
-   transcript, status line, pairing steps, picker, missing-model warning and
-   WAV probe; the redesign is its own milestone (`redesign-the-phone-app`).
+   transcript, status line, pairing steps, picker, missing-model warning,
+   Send Enter / Ctrl+Enter chords and WAV probe; the redesign is its own
+   milestone (`redesign-the-phone-app`).
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks

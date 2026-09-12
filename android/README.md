@@ -143,10 +143,13 @@ with network needs no adb (`INTERNET` is the only added permission).
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The screen itself is one OLED-safe page: the
-Listen toggle, the live transcript, a status line (engine/model/link/bond),
-pairing steps that follow the link state, the model picker with its
-Download/Activate/Delete actions and the missing-model warning; the WAV probe
-sits under a Debug control.
+Listen toggle, **Send Enter** and **Ctrl+Enter (submit)** chord buttons, the
+live transcript, a status line (engine/model/link/bond), pairing steps that
+follow the link state, the model picker with its Download/Activate/Delete
+actions and the missing-model warning; the WAV probe sits under a Debug
+control. A chord goes through the service's live link while listening, or the
+screen's own link while stopped; a send or decode failure is a logged line,
+never a crash.
 
 ## Accuracy A/B (maintainer)
 
