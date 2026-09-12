@@ -144,10 +144,10 @@ impl FrameReceiver {
                 }
                 Frame::Reset => self.shadow.clear(),
                 Frame::ReleaseAll => release_all().await,
-                Frame::Ping => {}
-                // One allowlisted key or chord. Awaiting room keeps it in
-                // order behind any plan already typing; the USB task presses,
-                // holds, then releases it (and always releases the modifier).
+                // Ping and a version arriving on the wire are both no-ops.
+                Frame::Ping | Frame::Version(_) => {}
+                // One allowlisted key or chord, queued behind any plan already
+                // typing; the USB task presses, holds, then releases it.
                 Frame::Key { mods, scancode } => {
                     STROKES
                         .send(KeyboardCommand::Stroke(Stroke::Key { scancode, mods }))
@@ -183,9 +183,8 @@ struct Server {
     proto: ProtoService,
 }
 
-/// Mirrors `proto::SERVICE_UUID`/`proto::RX_CHARACTERISTIC_UUID`; the macro
-/// only takes literal UUIDs. The advertised list carries the service UUID, and
-/// the host CLI discovers the characteristic from the GATT table.
+/// The `proto` GATT service; the macro takes literal UUIDs, so the values here
+/// mirror the crate's constants and readers discover them from the table.
 #[gatt_service(uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")]
 struct ProtoService {
     #[characteristic(
@@ -194,6 +193,13 @@ struct ProtoService {
         write_without_response
     )]
     rx: heapless::Vec<u8, 251>,
+    /// Read-only protocol version, the shared `proto` version frame.
+    #[characteristic(
+        uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3",
+        read,
+        value = proto::version_bytes(proto::PROTOCOL_VERSION)
+    )]
+    version: [u8; 4],
 }
 
 /// The bonded-only write gate. Trouble has no permission level that means
