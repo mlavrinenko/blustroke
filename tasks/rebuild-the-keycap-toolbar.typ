@@ -4,7 +4,7 @@
   title: "Rebuild the keycap toolbar",
   priority: 7,
   tags: ("android", "ui", "proto"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[rebuilding the keycap toolbar],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]

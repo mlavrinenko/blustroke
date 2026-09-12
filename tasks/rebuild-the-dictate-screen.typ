@@ -4,7 +4,7 @@
   title: "Rebuild the Dictate screen",
   priority: 8,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 12)[rebuilding the Dictate screen],
+  status: done(2026, 9, 12)[Dictate screen rebuilt and verified on the Honor],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]
@@ -49,8 +49,28 @@
 + The chip and the Listen control never show the same word.
 + `just android-test` and `just check` are green.
 
-== Non-goals
 
+== Outcome
+
+- Commits 4ee1e47 (publish live metrics), f0a681e (screen rebuild), 4716c6b
+  (onNewIntent extras), 6c35b0f (docs).
+- `ui/dictate/DictateState.kt` holds the pure mapping: chip precedence
+  (`No dongle` → `Searching` → `No link` → `Old firmware` → `No model` →
+  `Linked`), the verb (`Listen`/`Starting`/`Listening`), follow within 150 px
+  inclusive, the pill only when not following and words were added, and the
+  Copy toast only below SDK 33. `DictateStateTest` covers it.
+- `DictationBus.State` gained a `Metrics` value published by the service with
+  an Android-free `SessionMetrics`, because the sheet needs live RTF, peak RSS
+  and partial latency; the task's risk allowed the small state change.
+- Verified on the Honor: the row works, the transcript updates live, scrolling
+  up paused the follow and showed `Jump to latest (23)`, the sheet showed
+  link, bond, model, firmware v1, RTF 0.997, peak RSS 530 MB and 97 ms partial
+  latency, and Stop returned to idle and cleared the transcript. The sheet's
+  Reconnect compiled but was not tapped; the spoken typing test remains the
+  maintainer's.
+
+
+== Non-goals
 - The keycap toolbar, which is its own task.
 - Editing the transcript; corrections remain the dongle's job.
 
