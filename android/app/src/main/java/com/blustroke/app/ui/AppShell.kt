@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.blustroke.app.DictationController
+import com.blustroke.app.ui.dictate.DictateScreen
 
 /** The three bottom-bar destinations. */
 enum class Destination(val label: String) {

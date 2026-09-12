@@ -1,0 +1,119 @@
+package com.blustroke.app.ui.dictate
+
+import com.blustroke.app.DictationBus
+import com.blustroke.app.LinkState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Pins the pure mapping the Dictate screen renders, without Robolectric. */
+class DictateStateTest {
+
+    @Test
+    fun `chip precedence runs no-dongle searching link firmware model linked`() {
+        assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle, modelReady = true).noun)
+        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Scanning, modelReady = true).noun)
+        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Connecting, modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing("hold SW1"), modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed("no dongle"), modelReady = true).noun)
+        assertEquals(
+            ChipNoun.OLD_FIRMWARE,
+            chipState(LinkState.Linked(bonded = true, protocolVersion = 0), modelReady = true).noun,
+        )
+        assertEquals(
+            ChipNoun.NO_MODEL,
+            chipState(LinkState.Linked(bonded = true, protocolVersion = 1), modelReady = false).noun,
+        )
+        assertEquals(
+            ChipNoun.LINKED,
+            chipState(LinkState.Linked(bonded = true, protocolVersion = 1), modelReady = true).noun,
+        )
+    }
+
+    @Test
+    fun `only healthy nouns pulse`() {
+        assertTrue(chipState(LinkState.Linked(true, 1), modelReady = true).pulses)
+        assertTrue(chipState(LinkState.Scanning, modelReady = true).pulses)
+        assertFalse(chipState(LinkState.Idle, modelReady = true).pulses)
+        assertFalse(chipState(LinkState.Linked(true, 0), modelReady = true).pulses)
+        assertFalse(chipState(LinkState.Linked(true, 1), modelReady = false).pulses)
+    }
+
+    @Test
+    fun `warning and error nouns use the triangle and bang`() {
+        val old = chipState(LinkState.Linked(true, 0), modelReady = true)
+        assertEquals(ChipShape.TRIANGLE, old.shape)
+        assertEquals(ChipGlyph.BANG, old.glyph)
+        assertEquals(ChipTone.WARNING, old.tone)
+        val linked = chipState(LinkState.Linked(true, 1), modelReady = true)
+        assertEquals(ChipShape.ROUND, linked.shape)
+        assertEquals(ChipGlyph.CHECK, linked.glyph)
+        assertEquals(ChipTone.SUCCESS, linked.tone)
+    }
+
+    @Test
+    fun `chip noun and listen verb never share a word`() {
+        val nouns = ChipNoun.entries.map(::chipLabel).toSet()
+        val verbs = ListenVerb.entries.map(::listenLabel).toSet()
+        assertTrue((nouns intersect verbs).isEmpty())
+    }
+
+    @Test
+    fun `listen verbs map the session phase`() {
+        assertEquals(ListenVerb.LISTENING, listenVerb(DictationBus.Phase.LISTENING))
+        assertEquals(ListenVerb.STARTING, listenVerb(DictationBus.Phase.STARTING))
+        assertEquals(ListenVerb.LISTEN, listenVerb(DictationBus.Phase.IDLE))
+        assertEquals(ListenVerb.LISTEN, listenVerb(DictationBus.Phase.ERROR))
+    }
+
+    @Test
+    fun `audio is live only while starting or listening`() {
+        assertTrue(audioLive(DictationBus.Phase.STARTING))
+        assertTrue(audioLive(DictationBus.Phase.LISTENING))
+        assertFalse(audioLive(DictationBus.Phase.IDLE))
+        assertFalse(audioLive(DictationBus.Phase.ERROR))
+    }
+
+    @Test
+    fun `listen is enabled exactly when the model is ready`() {
+        assertTrue(listenEnabled(modelReady = true))
+        assertFalse(listenEnabled(modelReady = false))
+    }
+
+    @Test
+    fun `follow buffer is inclusive at 150px`() {
+        assertTrue(isFollowing(0))
+        assertTrue(isFollowing(150))
+        assertFalse(isFollowing(151))
+        assertTrue(isFollowing(200, bufferPx = 250))
+    }
+
+    @Test
+    fun `added words counts growth and ignores rewrites`() {
+        assertEquals(2, addedWords("hello", "hello world again"))
+        assertEquals(0, addedWords("hello world", "hello there"))
+        assertEquals(0, addedWords("hello there", "hello"))
+        assertEquals(0, addedWords("", ""))
+    }
+
+    @Test
+    fun `copy toast is skipped from android 13 up`() {
+        assertTrue(copyNeedsToast(32))
+        assertFalse(copyNeedsToast(33))
+        assertFalse(copyNeedsToast(36))
+    }
+
+    @Test
+    fun `sheet words follow the link state`() {
+        assertEquals("linked", linkWord(LinkState.Linked(true, 1)))
+        assertEquals("searching", linkWord(LinkState.Scanning))
+        assertEquals("no dongle", linkWord(LinkState.Idle))
+        assertEquals("no link", linkWord(LinkState.Failed("x")))
+        assertEquals("bonded", bondWord(LinkState.Linked(true, 1)))
+        assertEquals("not bonded", bondWord(LinkState.Linked(false, 1)))
+        assertEquals("v1 (chords supported)", firmwareWord(LinkState.Linked(true, 1)))
+        assertEquals("v0 (old — just flash)", firmwareWord(LinkState.Linked(true, 0)))
+        assertEquals("v0 (old — just flash)", firmwareWord(LinkState.Idle))
+    }
+}

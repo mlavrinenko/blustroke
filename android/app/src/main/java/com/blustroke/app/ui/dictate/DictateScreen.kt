@@ -1,0 +1,534 @@
+@file:Suppress("DEPRECATION")
+
+package com.blustroke.app.ui.dictate
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.os.Build
+import android.widget.Toast
+import com.blustroke.app.DictationBus
+import com.blustroke.app.DictationController
+import com.blustroke.app.LinkState
+import com.blustroke.app.ModelPhase
+import com.blustroke.app.R
+import com.blustroke.app.chordSupported
+import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.StatusBadge
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/** The icon-only Copy control, drawn from Material's ContentCopy path. */
+private val CopyIcon: ImageVector = ImageVector.Builder(
+    name = "ContentCopy",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(
+    pathData = addPathNodes(
+        "M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 " +
+            "0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z",
+    ),
+    fill = SolidColor(Color.Black),
+).build()
+
+/**
+ * Dictate: one controls row (status chip, Listen, Copy) over a full-height
+ * transcript that sticks to the bottom while the user is there, plus the
+ * model-readiness gate and the firmware warning. Tapping the chip opens the
+ * live metrics sheet. The keycap toolbar is a separate task.
+ */
+@Composable
+fun DictateScreen(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val state = controller.dictation
+    val modelReady = controller.modelPhase == ModelPhase.READY
+    val chip = chipState(state.link, modelReady)
+    val verb = listenVerb(state.phase)
+    val live = audioLive(state.phase)
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    var showSheet by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Transcript(
+            text = state.text,
+            live = live,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+
+        ControlsRow(
+            chip = chip,
+            verb = verb,
+            live = live,
+            modelReady = modelReady,
+            onChip = { showSheet = true },
+            onListen = { controller.toggleListen() },
+            onCopy = { copyTranscript(context, clipboard, controller) },
+        )
+
+        ModelGate(controller)
+        FirmwareWarning(state.link)
+        DebugControl(controller)
+    }
+
+    if (showSheet) {
+        StatusSheet(
+            controller = controller,
+            onDismiss = { showSheet = false },
+            onReconnect = {
+                showSheet = false
+                controller.reconnect()
+            },
+        )
+    }
+}
+
+/** The three controls in the prototype's order: noun chip, Listen verb, Copy. */
+@Composable
+private fun ControlsRow(
+    chip: ChipState,
+    verb: ListenVerb,
+    live: Boolean,
+    modelReady: Boolean,
+    onChip: () -> Unit,
+    onListen: () -> Unit,
+    onCopy: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        StatusChip(chip, live, onChip, Modifier.weight(1f))
+        Button(
+            onClick = onListen,
+            enabled = listenEnabled(modelReady),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            ),
+        ) {
+            Text(listenLabel(verb), fontWeight = FontWeight.Bold)
+        }
+        IconButton(onClick = onCopy) {
+            Icon(
+                imageVector = CopyIcon,
+                contentDescription = stringResource(R.string.copy_transcript),
+                tint = colors.onSurface,
+            )
+        }
+    }
+}
+
+/** Copies the transcript and confirms only where the platform does not. */
+private fun copyTranscript(
+    context: android.content.Context,
+    clipboard: androidx.compose.ui.platform.ClipboardManager,
+    controller: DictationController,
+) {
+    val text = controller.dictation.text
+    if (text.isEmpty()) {
+        return
+    }
+    clipboard.setText(AnnotatedString(text))
+    controller.appendLog("transcript copied to clipboard")
+    if (copyNeedsToast(Build.VERSION.SDK_INT)) {
+        Toast.makeText(context, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** The status chip: a pressable noun with a dot that pulses while audio lives. */
+@Composable
+private fun StatusChip(
+    state: ChipState,
+    live: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalBlustrokeColors.current
+    val color = toneColor(state.tone, colors)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(colors.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        StatusDot(state, live, color)
+        Text(
+            text = chipLabel(state.noun),
+            color = colors.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}
+
+/** The chip's dot: a shape, a glyph, and a pulse ring only while listening. */
+@Composable
+private fun StatusDot(state: ChipState, live: Boolean, color: Color) {
+    val colors = LocalBlustrokeColors.current
+    Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        if (state.pulses && live) {
+            PulseRing(color)
+        }
+        when (state.shape) {
+            ChipShape.ROUND -> Box(
+                Modifier.size(12.dp).background(color, CircleShape),
+            )
+
+            ChipShape.SQUARE -> Box(
+                Modifier.size(12.dp).background(color, RoundedCornerShape(3.dp)),
+            )
+
+            ChipShape.TRIANGLE -> Canvas(Modifier.size(12.dp)) {
+                val path = Path().apply {
+                    moveTo(size.width / 2f, 0f)
+                    lineTo(size.width, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(path, color)
+            }
+        }
+        Text(
+            text = state.glyph.symbol,
+            color = colors.surface,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.offset(y = if (state.shape == ChipShape.TRIANGLE) 2.dp else 0.dp),
+        )
+    }
+}
+
+/** A single expanding ring, drawn only when the chip is live. */
+@Composable
+private fun PulseRing(color: Color) {
+    val transition = rememberInfiniteTransition(label = "chip-pulse")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "chip-pulse-progress",
+    )
+    Box(
+        modifier = Modifier
+            .size(18.dp)
+            .graphicsLayer {
+                val scale = 0.7f + progress * 0.8f
+                scaleX = scale
+                scaleY = scale
+                alpha = (1f - progress) * 0.8f
+            }
+            .border(2.dp, color, CircleShape),
+    )
+}
+
+/**
+ * The full-height transcript. It follows the bottom only while the user is
+ * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
+ * shows the jump pill, whose count is the words added since.
+ */
+@Composable
+private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifier) {
+    val colors = LocalBlustrokeColors.current
+    val scroll = rememberScrollState()
+    val bufferPx = with(LocalDensity.current) { FOLLOW_BUFFER_PX.dp.roundToPx() }
+    val scope = rememberCoroutineScope()
+    var following by rememberSaveable { mutableStateOf(true) }
+    var unseen by remember { mutableIntStateOf(0) }
+    var previous by remember { mutableStateOf(text) }
+
+    LaunchedEffect(scroll, bufferPx) {
+        snapshotFlow { scroll.maxValue - scroll.value }
+            .distinctUntilChanged()
+            .collect { distance ->
+                if (isFollowing(distance, bufferPx)) {
+                    following = true
+                    unseen = 0
+                } else {
+                    following = false
+                }
+            }
+    }
+
+    LaunchedEffect(text, scroll.maxValue) {
+        val delta = addedWords(previous, text)
+        previous = text
+        if (following) {
+            scroll.scrollTo(scroll.maxValue)
+        } else if (delta > 0) {
+            unseen += delta
+        }
+    }
+
+    Box(modifier = modifier) {
+        Text(
+            text = text.ifEmpty { "…" },
+            color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
+            fontSize = 24.sp,
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (!following && unseen > 0) {
+            JumpPill(
+                count = unseen,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp),
+            ) {
+                scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+            }
+        }
+    }
+}
+
+/** The pill that resumes the follow and reports how much arrived unseen. */
+@Composable
+private fun JumpPill(count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(colors.primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("Jump to latest", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("($count)", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** The verbose status sheet, capped at half the screen and scrollable inside. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatusSheet(
+    controller: DictationController,
+    onDismiss: () -> Unit,
+    onReconnect: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    val state = controller.dictation
+    val link = state.link
+    val metrics = state.metrics
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        containerColor = colors.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight(0.5f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = "Status",
+                color = colors.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            MetricRow("Link", linkWord(link))
+            MetricRow("Bond", bondWord(link))
+            MetricRow("Engine", DictationController.ENGINE)
+            MetricRow("Model", controller.active?.name ?: "none")
+            MetricRow("Firmware protocol", firmwareWord(link))
+            MetricRow("RTF", if (metrics.rtf > 0) "%.3f".format(metrics.rtf) else "—")
+            MetricRow("Peak RSS", if (metrics.peakRssMb > 0) "%.0f MB".format(metrics.peakRssMb) else "—")
+            MetricRow(
+                "Partial latency",
+                if (metrics.partialLatencyMs > 0) "%.0f ms".format(metrics.partialLatencyMs) else "—",
+            )
+            Button(
+                onClick = onReconnect,
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+            ) {
+                Text("Reconnect")
+            }
+        }
+    }
+}
+
+/** One label/value line in the sheet. */
+@Composable
+private fun MetricRow(label: String, value: String) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = colors.onSurfaceVariant, fontSize = 14.sp)
+        Text(value, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** The missing-model message and its download/retry action. */
+@Composable
+private fun ModelGate(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    when {
+        controller.downloading != null -> {
+            Text(
+                controller.downloadMessage,
+                color = colors.info,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
+        controller.modelPhase == ModelPhase.CHECKING -> {
+            Text(
+                stringResource(R.string.model_checking),
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+
+        controller.modelPhase == ModelPhase.READY -> Unit
+
+        else -> {
+            val entry = controller.active
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Text(
+                    text = stringResource(
+                        R.string.model_missing,
+                        entry?.name ?: "?",
+                        controller.activeMissing.joinToString(),
+                        controller.modelDir().absolutePath,
+                    ),
+                    color = colors.warning,
+                    fontSize = 13.sp,
+                )
+                if (controller.activeError.isNotEmpty()) {
+                    Text(controller.activeError, color = colors.error, fontSize = 13.sp)
+                }
+                Button(
+                    onClick = { entry?.let { controller.startDownload(it) } },
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (controller.modelPhase == ModelPhase.ERROR) {
+                                R.string.model_retry
+                            } else {
+                                R.string.model_download
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The old-firmware line, kept from the earlier screen. */
+@Composable
+private fun FirmwareWarning(link: LinkState) {
+    val colors = LocalBlustrokeColors.current
+    if (link is LinkState.Linked && !chordSupported(link.protocolVersion)) {
+        StatusBadge(
+            glyph = "!",
+            text = stringResource(R.string.step_firmware_old),
+            color = colors.warning,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** The WAV probe stays reachable for measurements until the toolbar lands. */
+@Composable
+private fun DebugControl(controller: DictationController) {
+    TextButton(
+        onClick = { controller.startWav() },
+        modifier = Modifier.padding(start = 8.dp),
+    ) {
+        Text("Run WAV probe")
+    }
+}
+
+/** Maps the chip tone to the active palette's semantic colour. */
+private fun toneColor(tone: ChipTone, colors: com.blustroke.app.ui.BlustrokeColors): Color =
+    when (tone) {
+        ChipTone.SUCCESS -> colors.success
+        ChipTone.INFO -> colors.info
+        ChipTone.OUTLINE -> colors.outline
+        ChipTone.ERROR -> colors.error
+        ChipTone.WARNING -> colors.warning
+    }

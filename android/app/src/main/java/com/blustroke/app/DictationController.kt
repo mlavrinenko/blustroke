@@ -109,6 +109,7 @@ class DictationController(private val activity: ComponentActivity) {
         }
         if (intent.getBooleanExtra("autolisten", false)) {
             autoListen = true
+            if (modelPhase == ModelPhase.READY) startAutoListen()
         }
         if (intent.getBooleanExtra("autorun", false)) {
             startWav()
@@ -291,6 +292,30 @@ class DictationController(private val activity: ComponentActivity) {
         activity.startForegroundService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
         )
+    }
+
+    /**
+     * Drops the current link and connects again. While the service is dictating
+     * it is restarted, so its link is rebuilt; otherwise the screen's own link
+     * is closed and re-scanned. Failures stay in the link state, never thrown.
+     */
+    fun reconnect() {
+        appendLog("reconnect requested")
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+            )
+            startListening()
+            return
+        }
+        Thread {
+            link?.close()
+            link = null
+            if (!screenLink().connect()) {
+                appendLog("reconnect failed")
+            }
+        }.start()
     }
 
     // --- chord send -------------------------------------------------------

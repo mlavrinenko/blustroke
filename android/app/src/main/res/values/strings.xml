@@ -31,4 +31,6 @@
     <string name="step_searching">Looking for the dongle…</string>
     <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
     <string name="step_firmware_old">Dongle firmware is older; run `just flash` to enable Send.</string>
+    <string name="copy_transcript">Copy transcript</string>
+    <string name="transcript_copied">Transcript copied</string>
 </resources>
