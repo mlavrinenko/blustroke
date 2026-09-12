@@ -18,6 +18,8 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.Log
+import com.blustroke.proto.Mods
+import com.blustroke.proto.isChordKey
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
@@ -41,6 +43,11 @@ class DictationService : Service() {
 
         const val ACTION_START = "com.blustroke.app.action.START"
         const val ACTION_STOP = "com.blustroke.app.action.STOP"
+
+        /** Sends one allowlisted chord through the live link, instead of typing. */
+        const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
+        const val EXTRA_MODS = "mods"
+        const val EXTRA_SCANCODE = "scancode"
 
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
@@ -86,6 +93,7 @@ class DictationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> stopListening()
+            ACTION_SEND_KEY -> sendChord(intent)
             else -> startListening()
         }
         return START_NOT_STICKY
@@ -298,6 +306,34 @@ class DictationService : Service() {
             }
             session.update(latestSegment)
         }.onFailure { Log.w(TAG, "segment send failed", it) }
+    }
+
+    /**
+     * Sends one chord through the live session. Called on the service's main
+     * thread; the blocking write goes on the sender thread so it serializes
+     * with the segment sends. A reject or a dropped link is logged, never
+     * thrown at the caller.
+     */
+    private fun sendChord(intent: Intent) {
+        val bits = intent.getIntExtra(EXTRA_MODS, 0)
+        val scancode = intent.getIntExtra(EXTRA_SCANCODE, -1)
+        val mods = Mods.fromBits(bits)
+        if (mods == null || !isChordKey(scancode)) {
+            Log.w(TAG, "chord refused: mods=$bits scancode=$scancode")
+            return
+        }
+        val handler = sender ?: run {
+            Log.w(TAG, "chord dropped: sender thread is not up")
+            return
+        }
+        handler.post {
+            val session = ensureSession() ?: run {
+                Log.w(TAG, "chord dropped: link is not ready")
+                return@post
+            }
+            runCatching { session.sendChord(mods, scancode) }
+                .onFailure { Log.w(TAG, "chord send failed", it) }
+        }
     }
 
     private fun ensureSession(): LinkSession? {

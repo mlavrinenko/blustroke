@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * Runs the same golden vectors the Rust `proto` suite reads.
@@ -27,6 +28,26 @@ class GoldenVectorsTest {
             val written = frame.encode(out)
             assertContentEquals(encoded, out, "encoding $kind $text")
             assertEquals(encoded.size, written)
+
+            val (decoded, consumed) = Frame.decode(encoded)
+            assertEquals(frame, decoded)
+            assertEquals(encoded.size, consumed)
+        }
+    }
+
+    @Test
+    fun chordVectorsEncodeAndRoundTrip() {
+        for (record in records.filter { it.kind == "chord" }) {
+            val bits = parseHexU8(field(record, 0))
+            val mods = Mods.fromBits(bits) ?: error("vector modifier byte is allowed")
+            val scancode = parseHexU8(field(record, 1))
+            assertTrue(isChordKey(scancode), "vector key is allowed")
+            val encoded = hexToBytes(field(record, 2))
+            val frame = Frame.Key(mods, scancode)
+
+            val out = ByteArray(encoded.size)
+            assertEquals(encoded.size, frame.encode(out))
+            assertContentEquals(encoded, out, "encoding chord $bits $scancode")
 
             val (decoded, consumed) = Frame.decode(encoded)
             assertEquals(frame, decoded)
@@ -179,6 +200,8 @@ private fun decodeError(token: String): DecodeException {
         "unexpected_payload" -> DecodeException.UnexpectedPayload
         "too_large" -> DecodeException.TooLarge(parts[1].toInt())
         "unknown_opcode" -> DecodeException.UnknownOpcode(parseHexU8(parts[1]))
+        "disallowed_modifiers" -> DecodeException.DisallowedModifiers(parseHexU8(parts[1]))
+        "disallowed_key" -> DecodeException.DisallowedKey(parseHexU8(parts[1]))
         else -> error("unknown decode error token: $token")
     }
 }

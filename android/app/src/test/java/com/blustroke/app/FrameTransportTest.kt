@@ -1,9 +1,12 @@
 package com.blustroke.app
 
+import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.MAX_TEXT_LEN
+import com.blustroke.proto.Mods
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FrameTransportTest {
@@ -81,6 +84,45 @@ class FrameTransportTest {
         val (decoded, consumed) = Frame.decode(recording.joined())
         assertEquals(Frame.Text(text), decoded)
         assertEquals(frame.size, consumed)
+    }
+
+    @Test
+    fun a_chord_is_encoded_as_an_opcode_05_frame() {
+        val recording = Recording()
+        FrameTransport(recording).send(Frame.Key(Mods.CTRL, ENTER))
+
+        assertEquals(1, recording.writes.size)
+        assertTrue(
+            byteArrayOf(0x03, 0x00, 0x05, 0x01, 0x28).contentEquals(recording.writes.single()),
+        )
+    }
+
+    @Test
+    fun send_chord_sends_a_key_frame_and_leaves_the_shadow_alone() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+        session.update("hello")
+        assertTrue(session.sendChord(Mods.CTRL, ENTER))
+        session.update("hello")
+
+        assertEquals(
+            listOf(Frame.Reset, Frame.Text("hello"), Frame.Key(Mods.CTRL, ENTER)),
+            sender.frames,
+        )
+    }
+
+    @Test
+    fun send_chord_refuses_a_scancode_outside_the_allowlist() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val session = LinkSession(sender) { errors.add(it) }
+        session.start()
+
+        assertFalse(session.sendChord(Mods.NONE, 0x04))
+
+        assertEquals(listOf<Frame>(Frame.Reset), sender.frames)
+        assertEquals(1, errors.size)
     }
 
     @Test

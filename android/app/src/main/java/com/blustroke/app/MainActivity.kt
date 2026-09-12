@@ -12,7 +12,10 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
+import com.blustroke.proto.Mods
+import com.blustroke.proto.isChordKey
 import java.io.File
 import kotlin.math.min
 
@@ -40,6 +43,8 @@ class MainActivity : Activity() {
     }
 
     private lateinit var listenButton: Button
+    private lateinit var sendEnterButton: Button
+    private lateinit var sendCtrlEnterButton: Button
     private lateinit var statusView: TextView
     private lateinit var nextStepView: TextView
     private lateinit var partialView: TextView
@@ -88,6 +93,8 @@ class MainActivity : Activity() {
         render(DictationBus.state)
 
         listenButton.setOnClickListener { toggleListen() }
+        sendEnterButton.setOnClickListener { sendChord("Enter", Mods.NONE, ENTER) }
+        sendCtrlEnterButton.setOnClickListener { sendChord("Ctrl+Enter", Mods.CTRL, ENTER) }
         downloadButton.setOnClickListener { active?.let { startDownload(it) } }
         refreshModel()
 
@@ -141,6 +148,8 @@ class MainActivity : Activity() {
             setPadding(0, 8, 0, 16)
         }
         listenButton = Button(this).apply { text = "Listen" }
+        sendEnterButton = Button(this).apply { text = "Send Enter" }
+        sendCtrlEnterButton = Button(this).apply { text = "Ctrl+Enter (submit)" }
         partialView = TextView(this).apply {
             textSize = 24f
             setTextColor(getColor(R.color.oled_text))
@@ -188,6 +197,8 @@ class MainActivity : Activity() {
             addView(statusView)
             addView(nextStepView)
             addView(listenButton)
+            addView(sendEnterButton)
+            addView(sendCtrlEnterButton)
             addView(partialView)
             addView(modelWarning)
             addView(downloadButton)
@@ -529,6 +540,53 @@ class MainActivity : Activity() {
         startForegroundService(
             Intent(this, DictationService::class.java).setAction(DictationService.ACTION_START),
         )
+    }
+
+    // --- chord send -------------------------------------------------------
+
+    /**
+     * Sends one allowlisted chord. While the service is listening it goes
+     * through the service's live link; otherwise the screen connects its own.
+     * Any failure is a logged line, never a crash.
+     */
+    private fun sendChord(name: String, mods: Mods, scancode: Int) {
+        if (!isChordKey(scancode)) {
+            appendLog("refusing $name: not on the chord allowlist")
+            return
+        }
+        val phase = DictationBus.state.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            startService(
+                Intent(this, DictationService::class.java)
+                    .setAction(DictationService.ACTION_SEND_KEY)
+                    .putExtra(DictationService.EXTRA_MODS, mods.bits)
+                    .putExtra(DictationService.EXTRA_SCANCODE, scancode),
+            )
+            appendLog("send: $name")
+            return
+        }
+        sendChordDirect(name, mods, scancode)
+    }
+
+    private fun sendChordDirect(name: String, mods: Mods, scancode: Int) {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(this, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { sendChordDirect(name, mods, scancode) }
+            requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            val current = link ?: DongleLink(this, { state -> appendLog("link: $state") })
+                .also { link = it }
+            if (!current.connect()) {
+                appendLog("send $name failed: no link")
+                return@Thread
+            }
+            runCatching { current.send(Frame.Key(mods, scancode)) }
+                .onSuccess { appendLog("sent $name") }
+                .onFailure { appendLog("send $name failed: ${it.message}") }
+        }.start()
     }
 
     override fun onRequestPermissionsResult(

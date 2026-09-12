@@ -8,8 +8,57 @@ package com.blustroke.proto
  */
 const val MAX_STROKES_PER_CHAR: Int = 4
 
+/** HID usage ID of Enter. */
+const val ENTER: Int = 0x28
+
+/** HID usage ID of Escape. */
+const val ESCAPE: Int = 0x29
+
 /** HID usage ID of Backspace. */
 const val BACKSPACE: Int = 0x2a
+
+/** HID usage ID of Tab. */
+const val TAB: Int = 0x2b
+
+/** HID usage ID of Home. */
+const val HOME: Int = 0x4a
+
+/** HID usage ID of Page Up. */
+const val PAGE_UP: Int = 0x4b
+
+/** HID usage ID of Delete. */
+const val DELETE: Int = 0x4c
+
+/** HID usage ID of End. */
+const val END: Int = 0x4d
+
+/** HID usage ID of Page Down. */
+const val PAGE_DOWN: Int = 0x4e
+
+/** HID usage ID of the Right Arrow. */
+const val ARROW_RIGHT: Int = 0x4f
+
+/** HID usage ID of the Left Arrow. */
+const val ARROW_LEFT: Int = 0x50
+
+/** HID usage ID of the Down Arrow. */
+const val ARROW_DOWN: Int = 0x51
+
+/** HID usage ID of the Up Arrow. */
+const val ARROW_UP: Int = 0x52
+
+/**
+ * Whether [scancode] may be pressed as a standalone chord.
+ *
+ * Only editing and navigation keys qualify; every other HID usage is rejected
+ * at [Frame.decode], so a compromised phone cannot inject arbitrary keys.
+ */
+fun isChordKey(scancode: Int): Boolean = scancode in CHORD_KEYS
+
+private val CHORD_KEYS: Set<Int> = setOf(
+    ENTER, ESCAPE, BACKSPACE, TAB, HOME, PAGE_UP, DELETE, END, PAGE_DOWN,
+    ARROW_RIGHT, ARROW_LEFT, ARROW_DOWN, ARROW_UP,
+)
 
 /** The HID keyboard modifier byte, as held bits. */
 data class Mods(val bits: Int) {
@@ -17,8 +66,23 @@ data class Mods(val bits: Int) {
         /** No modifiers held. */
         val NONE: Mods = Mods(0)
 
+        /** Left Ctrl held. */
+        val CTRL: Mods = Mods(0x01)
+
         /** Left Shift held. */
         val SHIFT: Mods = Mods(0x02)
+
+        /** Left Alt held. */
+        val ALT: Mods = Mods(0x04)
+
+        /**
+         * Every modifier bit a chord may hold. The Gui bits are deliberately
+         * absent: they are not part of the chord allowlist.
+         */
+        const val ALLOWED: Int = 0x01 or 0x02 or 0x04
+
+        /** Builds [Mods], or `null` when [bits] sets a bit outside [ALLOWED]. */
+        fun fromBits(bits: Int): Mods? = if (bits and ALLOWED == bits) Mods(bits) else null
     }
 }
 

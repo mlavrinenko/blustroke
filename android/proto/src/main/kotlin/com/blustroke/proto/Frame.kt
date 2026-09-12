@@ -14,6 +14,7 @@ private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02
 private const val OPCODE_PING: Int = 0x03
 private const val OPCODE_RESET: Int = 0x04
+private const val OPCODE_KEY: Int = 0x05
 
 /**
  * A decoded protocol frame.
@@ -37,9 +38,13 @@ sealed class Frame {
     /** Forget the shadow so the next text snapshot types from scratch. */
     data object Reset : Frame()
 
+    /** Press one allowlisted key while holding [mods]. */
+    data class Key(val mods: Mods, val scancode: Int) : Frame()
+
     /** Returns the number of bytes [encode] writes. */
     fun encodedLength(): Int = when (this) {
         is Text -> 3 + text.toByteArray(Charsets.UTF_8).size
+        is Key -> 5
         ReleaseAll, Ping, Reset -> 3
     }
 
@@ -50,8 +55,12 @@ sealed class Frame {
      * @throws EncodeException.BufferTooSmall if [out] is shorter than [encodedLength].
      */
     fun encode(out: ByteArray): Int {
-        val payload = if (this is Text) text.toByteArray(Charsets.UTF_8) else EMPTY
-        if (payload.size > MAX_TEXT_LEN) {
+        val payload: ByteArray = when (this) {
+            is Text -> text.toByteArray(Charsets.UTF_8)
+            is Key -> byteArrayOf(mods.bits.toByte(), scancode.toByte())
+            ReleaseAll, Ping, Reset -> EMPTY
+        }
+        if (this is Text && payload.size > MAX_TEXT_LEN) {
             throw EncodeException.TooLarge
         }
 
@@ -70,6 +79,7 @@ sealed class Frame {
 
     private fun opcode(): Int = when (this) {
         is Text -> OPCODE_TEXT
+        is Key -> OPCODE_KEY
         ReleaseAll -> OPCODE_RELEASE_ALL
         Ping -> OPCODE_PING
         Reset -> OPCODE_RESET
@@ -110,9 +120,23 @@ sealed class Frame {
                 OPCODE_RELEASE_ALL -> unit(body, ReleaseAll)
                 OPCODE_PING -> unit(body, Ping)
                 OPCODE_RESET -> unit(body, Reset)
+                OPCODE_KEY -> key(body)
                 else -> throw DecodeException.UnknownOpcode(opcode)
             }
             return frame to frameEnd
+        }
+
+        private fun key(body: ByteArray): Frame {
+            if (body.size != 2) {
+                throw DecodeException.UnexpectedPayload
+            }
+            val bits = body[0].toInt() and 0xff
+            val mods = Mods.fromBits(bits) ?: throw DecodeException.DisallowedModifiers(bits)
+            val scancode = body[1].toInt() and 0xff
+            if (!isChordKey(scancode)) {
+                throw DecodeException.DisallowedKey(scancode)
+            }
+            return Key(mods, scancode)
         }
 
         private fun unit(body: ByteArray, frame: Frame): Frame {
@@ -156,6 +180,14 @@ sealed class DecodeException(message: String) : Exception(message) {
 
     /** A payload-less frame arrived with a payload. */
     data object UnexpectedPayload : DecodeException("frame carries an unexpected payload")
+
+    /** A chord sets a modifier bit outside the allowlist. */
+    data class DisallowedModifiers(val bits: Int) :
+        DecodeException("modifier byte 0x${bits.toString(16).padStart(2, '0')} is not allowed")
+
+    /** A chord names a scancode outside the allowlist. */
+    data class DisallowedKey(val scancode: Int) :
+        DecodeException("key scancode 0x${scancode.toString(16).padStart(2, '0')} is not allowed")
 }
 
 /** Errors from [Frame.encode]. */
