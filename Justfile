@@ -414,9 +414,11 @@ android-devices:
 android-logs:
     nix develop .#android -c adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
 
-# Scan from this host and say whether the dongle advertises. If this does not
-# see it either, the dongle is not advertising — busy, hung or out of range —
-# and it is not a phone problem.
+# Scan from this host and say whether the dongle advertises. Only meaningful
+# while no phone is connected: a connected peripheral stops advertising, so a
+# working dongle linked to the app is invisible here. If nothing is connected
+# and this still sees nothing, the dongle is not advertising — busy, hung or
+# out of range — and it is not a phone problem.
 dongle-scan:
     #!/usr/bin/env bash
     set -euo pipefail
