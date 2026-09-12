@@ -108,15 +108,64 @@ class CommandsTest {
         val grown = fired.state.tick(listOf(sendNow), "please do send now and more")
         assertEquals("please and more", grown.segment)
         assertNull(grown.match)
-        assertNull(grown.state.tick(listOf(sendNow), "please do send now and more still").match)
+        val still = grown.state.tick(listOf(sendNow), "please do send now and more still")
+        assertEquals("please and more still", still.segment)
+        assertNull(still.match)
     }
 
     @Test
-    fun `a second trigger in the same segment is removed but does not fire`() {
+    fun `appending does not fire until a new trigger completes`() {
         val fired = CommandState().tick(listOf(sendNow), "do send now")
-        val again = fired.state.tick(listOf(sendNow), "do send now and do send now")
-        assertEquals(" and", again.segment)
-        assertNull(again.match)
+        assertNull(fired.state.tick(listOf(sendNow), "do send now and").match)
+        assertNull(fired.state.tick(listOf(sendNow), "do send now and more").match)
+        assertNull(fired.state.tick(listOf(sendNow), "do send now and more do").match)
+        val completed =
+            fired.state.tick(listOf(sendNow), "do send now and more do send now")
+        assertEquals(" and more", completed.segment)
+        assertEquals("command-1", completed.match!!.command.id)
+    }
+
+    @Test
+    fun `the same trigger twice in one segment fires twice`() {
+        val first = CommandState().tick(listOf(sendNow), "do send now")
+        val second = first.state.tick(listOf(sendNow), "do send now and do send now")
+        assertEquals(" and", second.segment)
+        assertEquals("command-1", second.match!!.command.id)
+    }
+
+    @Test
+    fun `two different triggers in one segment both fire`() {
+        val other = Command("command-2", "send it", listOf(CommandStep("tab")))
+        val commands = listOf(sendNow, other)
+        val first = CommandState().tick(commands, "please do send now")
+        assertEquals("command-1", first.match!!.command.id)
+        val second = first.state.tick(commands, "please do send now and send it")
+        assertEquals("please and", second.segment)
+        assertEquals("command-2", second.match!!.command.id)
+    }
+
+    @Test
+    fun `a rewritten revision of the fired words does not re-fire`() {
+        val fired = CommandState().tick(listOf(sendNow), "please do send now")
+        for (text in listOf("Please do send now", "please go do send now", "please do send now.")) {
+            val tick = fired.state.tick(listOf(sendNow), text)
+            assertNull(text, tick.match)
+        }
+    }
+
+    @Test
+    fun `returning to an already-fired segment does not fire again`() {
+        var state = CommandState().tick(listOf(sendNow), "do send now").state
+        val second = state.tick(listOf(sendNow), "do send now and do send now")
+        assertNotNull(second.match)
+        state = second.state
+
+        // The recognizer collapses back to the first segment and then returns
+        // to the second: a re-add of the same words, never a third fire.
+        val collapsed = state.tick(listOf(sendNow), "do send now")
+        assertNull(collapsed.match)
+        val returned = collapsed.state.tick(listOf(sendNow), "do send now and do send now")
+        assertNull(returned.match)
     }
 
     @Test
@@ -124,7 +173,7 @@ class CommandsTest {
         val tick = CommandState().tick(listOf(sendNow), "just some words")
         assertEquals("just some words", tick.segment)
         assertNull(tick.match)
-        assertNull(tick.state.consumedRaw)
+        assertNull(tick.state.anchorRaw)
     }
 
     @Test

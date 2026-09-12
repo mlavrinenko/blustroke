@@ -135,8 +135,10 @@ pick-a-key steps with Ctrl/Shift/Alt toggles (defaulting to the entry's own)
 and an optional pause — where a trigger that trails the recognized text is
 matched case- and punctuation-insensitively as it arrives, the longer trigger
 wins a suffix tie, the trigger is removed from the snapshot so the dongle's
-diff backspaces it, and the steps then play as `0x05` chords once per
-utterance, the fire-once latch re-arming at an endpoint or Clear; the pure
+diff backspaces it, and the steps then play as `0x05` chords once per completed
+trigger — an extending partial is new text, so a later trigger in the same
+utterance fires, while a revision that rewrites the fired text never re-fires
+it; the pure
 `CommandStore`, matcher and plan are JVM-tested and a damaged store is
 dropped, a disabled English
 row, the Logs entry and a Debug heading that now carries the WAV probe; Logs is

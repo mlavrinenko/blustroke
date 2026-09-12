@@ -123,20 +123,23 @@ fun replaceTail(display: String, raw: String, corrected: String): String =
     }
 
 /**
- * The fire-once latch for one recognizer segment: the raw text at the moment
- * of firing and the corrected text it became. While the latch is set, later
- * partials map through the pair — an appended word joins the corrected text
- * instead of retyping the removed trigger — and nothing fires again. The latch
- * clears when the caller re-arms with a fresh instance at a segment boundary
- * (endpoint or clear), so a revision that removes and restores the same words
- * cannot fire the command a second time.
+ * The occurrence anchor for one recognizer segment: the raw text at the moment
+ * of firing, the corrected text it became, and the trigger's words.
+ *
+ * A partial that still extends the anchor is new text: its appended tail joins
+ * the corrected snapshot instead of retyping the removed trigger, and if that
+ * tail itself completes the trigger again, that is a genuinely new occurrence
+ * and fires. A partial that rewrites the anchored part is a revision: a
+ * trailing match there is the same occurrence re-appearing and is stripped
+ * without firing. A fresh instance at an endpoint or Clear ends the segment.
  */
 data class CommandState(
-    val consumedRaw: String? = null,
-    val consumedVisible: String = "",
+    val anchorRaw: String? = null,
+    val anchorVisible: String = "",
+    val anchorTrigger: List<String> = emptyList(),
 )
 
-/** The outcome of one recognition step: the corrected segment, latch and match. */
+/** The outcome of one recognition step: the corrected segment, anchor and match. */
 data class CommandTick(
     val segment: String,
     val state: CommandState,
@@ -146,32 +149,39 @@ data class CommandTick(
 /**
  * Applies [commands] to one recognized [segment]. On a match the returned
  * segment has the trigger removed and [CommandTick.match] names the command to
- * play; while the latch is set the trigger is still removed, so no revision can
- * leave it typed, but nothing fires.
+ * play. A trailing trigger in a segment that rewrites the anchored text is a
+ * revision of the already-fired occurrence: it is removed but never fires
+ * again, so a removed trigger cannot re-arm from the same words.
  */
 fun CommandState.tick(commands: List<Command>, segment: String): CommandTick {
     val visible = remap(segment)
     val match = matchCommand(commands, visible) ?: return CommandTick(visible, this, null)
-    if (consumedRaw != null) {
+    val trigger = commandWords(match.command.trigger)
+    val revision = anchorRaw != null && trigger == anchorTrigger && !segment.startsWith(anchorRaw)
+    if (revision) {
         return CommandTick(match.snapshot, this, null)
     }
     return CommandTick(
         match.snapshot,
-        CommandState(consumedRaw = segment, consumedVisible = match.snapshot),
+        CommandState(
+            anchorRaw = segment,
+            anchorVisible = match.snapshot,
+            anchorTrigger = trigger,
+        ),
         match,
     )
 }
 
 /**
- * The visible form of [segment] under the latch. A segment that still extends
- * the fired one keeps the correction and appends only its new tail; a segment
- * the recognizer diverged from is passed through as-is, and the trailing match
- * strips it below.
+ * The visible form of [segment] under the anchor. A segment that still extends
+ * the fired one keeps the correction and appends only its new tail, so a later
+ * complete trigger in that tail is a new occurrence; a segment the recognizer
+ * diverged from is passed through as-is, and the trailing match strips it
+ * below.
  */
 private fun CommandState.remap(segment: String): String = when {
-    consumedRaw == null -> segment
-    segment == consumedRaw -> consumedVisible
-    segment.startsWith(consumedRaw) -> consumedVisible + segment.removePrefix(consumedRaw)
+    anchorRaw == null -> segment
+    segment.startsWith(anchorRaw) -> anchorVisible + segment.removePrefix(anchorRaw)
     else -> segment
 }
 

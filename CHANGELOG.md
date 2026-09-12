@@ -196,10 +196,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recognized text are matched case- and punctuation-insensitively as they
   arrive; the longer trigger wins a suffix tie, the trigger is removed from the
   snapshot so the dongle's own diff backspaces it, and the steps then play as
-  `0x05` chords in the same session, each atomic. One occurrence fires once
-  (a revision cannot re-fire the removed words, and late words join the
-  corrected snapshot), and an endpoint or Clear re-arms for the next
-  utterance. The pure `CommandStore`, matcher and plan are `:app` JVM-tested,
+  `0x05` chords in the same session, each atomic. Each completed trigger fires
+  once: a partial that extends the fired words maps through the correction, so
+  a later complete trigger in the same utterance is a new occurrence and
+  fires, while a revision that rewrites the fired text never re-fires it; an
+  endpoint or Clear starts fresh. The pure `CommandStore`, matcher and plan are
+  `:app` JVM-tested,
   persistence lives beside the registry, a damaged store is dropped rather
   than crashing, and the `sendcommand` extra types a phrase and runs the same
   path screen-less for an adb test.

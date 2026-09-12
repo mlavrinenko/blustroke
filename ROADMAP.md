@@ -185,7 +185,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    and the keybar editor offers every entry. Text commands followed: a Settings
    list of trigger phrases with ordered registry-key steps, matched over the
    trailing words as they arrive and played as `0x05` chords once the trigger
-   has been backspaced — once per utterance, with the matcher, plan and store
+   has been backspaced — once per completed trigger (an extension fires, a
+   revision does not), with the matcher, plan and store
    pure and JVM-tested. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.

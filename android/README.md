@@ -200,7 +200,9 @@ owns the WAV probe. A command fires when its words trail the recognized text:
 the match is case- and punctuation-insensitive over whole words, the longer
 trigger wins a suffix tie, the trigger is removed from the snapshot so the
 dongle's diff backspaces it, and the steps play as `0x05` chords in the same
-session — once per utterance, re-armed at each endpoint or Clear. The launch
+session — once per completed trigger: an extending partial is new text, so a
+repeat trigger in the same utterance fires, while a revision that rewrites the
+fired text never does; an endpoint or Clear starts fresh. The launch
 window stays black (`Theme.Blustroke`) with
 `forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
 
