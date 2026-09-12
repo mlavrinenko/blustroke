@@ -4,7 +4,7 @@
   title: "Add a Clear button next to Listen",
   priority: 6,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[adding the Clear control],
   links: related(
     "redesign-the-phone-app.typ",
   )[follow-up]

@@ -4,7 +4,7 @@
   title: "Rebuild Settings, Logs and pairing",
   priority: 7,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 12)[rebuilding Settings, Logs and pairing],
+  status: done(2026, 9, 12)[Settings, Logs and pairing rebuilt],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]
@@ -41,8 +41,30 @@
 + Pairing, forgetting and the first-run overlay work on the Honor.
 + `just android-test` and `just check` are green.
 
-== Non-goals
 
+== Outcome
+
+- Commits 4bb1324 (contrast and log helpers), 79e03f0 (Settings and Logs),
+  c21422c (docs), b4426c7 (insets).
+- `LogBus.kt`: a 400-entry, main-thread-observable ring (`LogLevel`/`LogEntry`/
+  `LogRing`) fed by the existing log points and never carrying a bond, an
+  address or transcript text; `ui/logs/LogsScreen.kt` filters by level, clears
+  and copies.
+- `ui/ColorContrast.kt`: pure WCAG maths (`relativeLuminance`, `contrastRatio`,
+  a clamped `bestOn`, `passesText` 4.5 and `warnsBoundary` 3.0), with
+  `ColorContrastTest` pinning 21:1 black/white, `#767676` = 4.542 (pass) and
+  `#777777` = 4.478 (fail); `TokenRulesTest` pins the token role table.
+- `ui/settings/{SettingsScreen,Pairing,TokenRules}.kt` and `PairingPrefs` for
+  the once-per-install overlay. Platform limitation: Android has no public
+  unpair API, so Forget drops the app link and opens the system Bluetooth
+  settings (documented in `DictationController.forget`).
+- The WAV probe moved off Dictate into Settings → Debug in the same pass, which
+  also closes `move-the-debug-wav-probe-off-the-dictate-screen`.
+- Host gates green; the Honor install, Pair/Forget and the overlay taps wait on
+  the maintainer.
+
+
+== Non-goals
 - Per-app profiles, dictation history or a language picker that does anything.
 
 == Files

@@ -4,7 +4,7 @@
   title: "Move the debug WAV probe off the Dictate screen",
   priority: 4,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 12),
+  status: done(2026, 9, 12)[probe moved to Settings Debug],
   links: related(
     "redesign-the-phone-app.typ",
   )[follow-up]
@@ -35,8 +35,17 @@
 + The probe still runs from its new home and from adb.
 + `just android-test` and `just check` are green.
 
-== Non-goals
 
+== Outcome
+
+- Delivered with the Settings work (`79e03f0`): the control is gone from
+  `DictateScreen` and lives in the Settings Debug card ("Run WAV probe" →
+  `controller.startWav()`), with its behavior and intent extras intact.
+- `just android-test` and `just check` are green; the on-device run waits on
+  the maintainer's install tap.
+
+
+== Non-goals
 - Removing the probe or changing how it measures.
 
 == Files
