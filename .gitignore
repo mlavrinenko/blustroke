@@ -7,3 +7,12 @@
 
 # mindtape evaluation cache
 /.mindtape/cache/
+
+# Android/Gradle build state
+/android/.gradle/
+/android/.android/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/
+/.kotlin/
