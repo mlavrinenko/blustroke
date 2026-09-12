@@ -85,12 +85,20 @@ persisted custom palette read synchronously so the first frame has no white
 flash. The Dictate screen is one controls row — the status chip (the link/health
 noun: Linked / Searching / No dongle / No link / Old firmware / No model, its
 dot pulsing only while audio is live), the labeled Listen control (the verb:
-Listen / Listening / Starting) and an icon-only Copy — over a full-height
-transcript that follows the bottom only while the user is already within ~150px
+Listen / Listening / Starting), an icon-only Clear and an icon-only Copy — over
+a full-height transcript that follows the bottom only while the user is already
+within ~150px
 of it, showing a "Jump to latest (n)" pill otherwise; tapping the chip opens a
 half-height, internally scrollable metrics sheet (link, bond, engine/model,
 firmware protocol, RTF, peak RSS, partial latency, Reconnect) fed from the same
 `DictationBus`, whose `State` now carries the live metrics the service measures.
+Clear empties the app transcript and starts a fresh typing session — the
+service resets the recognizer and its queued segment, and `LinkSession.clear()`
+sends `ReleaseAll` then `Reset` over the live link (the screen's own while idle)
+so the dongle's shadow is dropped and no key stays held — without stopping an
+active dictation and without touching text already typed on the host, because
+`Reset` clears only the dongle's shadow; the follow/jump state is the pure,
+JVM-tested `TranscriptFollow`, so a clear also drops the jump count.
 The keycap toolbar is a horizontally scrollable row — Enter, Tab, Shift, Ctrl
 and Caps by default, with the `i` button last so it scrolls off a full bar.
 Shift and Ctrl are sticky: one tap applies the modifier to the next key only (a

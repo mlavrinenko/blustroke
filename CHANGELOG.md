@@ -139,15 +139,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   noun only — Linked / Searching / No dongle / No link / Old firmware / No
   model, with a shape+glyph dot that pulses only while audio is live), the
   labeled Listen control (the verb — Listen / Listening / Starting) and an
-  icon-only Copy whose app confirmation is skipped on API 33+, where the
-  platform shows its own. A full-height transcript follows the bottom only
-  while the user is already within ~150px of it and otherwise shows a "Jump to
-  latest (n)" pill; tapping the chip opens a half-height, internally scrollable
-  metrics sheet (link, bond, engine/model, firmware protocol, RTF, peak RSS,
-  partial latency and Reconnect). The mapping (chip noun, Listen verb,
-  follow-bottom decision, word delta, copy rule) is pure and covered by `:app`
-  JVM tests. `singleTop` plus `onNewIntent` re-fire the `autolisten`,
-  `sendchord` and `selftest` extras without a force-stop.
+  icon-only Copy whose app confirmation is skipped on API 33+. A full-height
+  transcript follows the bottom only while within ~150px and otherwise shows a
+  "Jump to latest (n)" pill; the chip opens a half-height, scrollable metrics
+  sheet (link, bond, engine/model, protocol, RTF, peak RSS, partial latency,
+  Reconnect). The mapping (chip noun, Listen verb, word delta, copy rule) is
+  pure and `:app` JVM-tested; `singleTop` re-fires the launch extras.
 - Android dictation metrics: `DictationBus.State` carries the live RTF, peak
   RSS and mean partial-update latency that `DictationService` measures per
   chunk (a 1 s `VmHWM` sample), so the status sheet reads the same values the
@@ -180,6 +177,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carries a bond, an address or transcript text; a once-per-install pairing
   overlay shares the row's SW1 steps. The contrast maths (`ColorContrast`) is
   `:app` JVM-tested, including a failing 4.49:1 pair.
+- Android Clear control: an icon-only Clear (≥48 dp, "Clear transcript") next
+  to Listen and Copy empties the app transcript and resets the recognizer, the
+  queued segment and the dongle's shadow (`ReleaseAll` + `Reset`) without
+  stopping dictation or touching host text; the follow/jump state is pure.
 
 ### Fixed
 

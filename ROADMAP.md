@@ -178,9 +178,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    transducer; the higher-accuracy option is its fp32 encoder. The screen is now
    a Compose shell: a three-destination bottom bar (Dictate/Models/Settings)
    over one token file for dark/light/custom; the Dictate screen carries the
-   status chip, Listen, Copy, the follow/jump transcript, the metrics sheet and
-   the keycap toolbar; the Models screen and its pure JVM-tested mapping
-   followed; Settings is still to come in `redesign-the-phone-app`.
+   status chip, Listen, Clear, Copy, the follow/jump transcript, the metrics
+   sheet and the keycap toolbar; Clear restarts the session without touching
+   host text; Models followed; Settings still to come in `redesign-the-phone-app`.
 6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).
 
 ## Standing risks

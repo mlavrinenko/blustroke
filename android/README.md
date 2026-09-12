@@ -86,11 +86,11 @@ adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
-The `sendchord` hook presses once; while the assistant is still generating, the
-harness may need Ctrl+Enter sent twice, so run the same command again.
+The `sendchord` hook presses once; while the assistant is still generating, run
+the same command again.
 
-`RTF` is wall-clock over audio seconds (below 1 is faster than real time, the
-conventional definition); the parenthetical is the reciprocal realtime factor.
+`RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
+parenthetical is its reciprocal.
 
 ## BLE transport
 
@@ -104,17 +104,12 @@ carry the chunking and session logic and are covered by `:app`'s JVM unit tests
 (`just android-test`). On API 29-30 scanning needs `ACCESS_FINE_LOCATION` and
 the system location toggle on; on API 31+ use the
 `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT` runtime prompt. `--ez selftest true`
-connects and writes one fixed `hello from the app` snapshot once linked:
-
-```
-adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
-```
+connects and writes one fixed `hello from the app` snapshot once linked.
 
 After discovery the app reads the read-only version characteristic
 (`b17c9a4e-…-b7e3`, no bond needed) once per connection; a missing, short or
-undecodable value counts as `0` and is cached for that connection. `0` disables
-**Send Enter** / **Ctrl+Enter** and shows "Dongle firmware is older; run `just
-flash` to enable Send."; `>= 1` changes nothing.
+undecodable value counts as `0` and shows the `just flash` warning while
+keeping link, text and dictation working; `>= 1` changes nothing.
 
 ## Dictation service
 
@@ -129,7 +124,11 @@ corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
 A segment stays far under the 1023-byte frame limit; a pathological overrun is
 split at a word boundary (logged), never truncated.
-**Stop listening** releases the mic, recognizer and every dongle key.
+**Stop listening** releases the mic, recognizer and every dongle key. **Clear**
+empties the transcript and starts a fresh session without stopping dictation:
+it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,
+so the dongle's shadow clears and no key stays held, while text already typed
+on the host is untouched — `Reset` clears only the dongle's shadow.
 
 On a link drop the service resends the current segment on reconnect; the
 dongle's shadow survives a RAM drop, not a reboot, so a session reset retypes.
@@ -145,8 +144,8 @@ active entry verifies, so a fresh install with network needs no adb
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
-the status chip, Listen, Copy, the follow/jump transcript, the metrics sheet
-and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
+the status chip, Listen, Clear, Copy, the follow/jump transcript, the metrics
+sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
 and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
 Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose
 `i` button opens a tooltip and, on hold, an edit mode (reorder, add, remove;
