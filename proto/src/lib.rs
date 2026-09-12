@@ -20,7 +20,7 @@ mod frame;
 mod layout;
 
 pub use diff::plan;
-pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN};
+pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN, version_bytes};
 pub use layout::{
     ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, BACKSPACE, DELETE, END, ENTER, ESCAPE, HOME,
     Layout, MAX_STROKES_PER_CHAR, Mods, PAGE_DOWN, PAGE_UP, RELEASE_REPORT, Stroke, Strokes, TAB,
@@ -32,3 +32,10 @@ pub const SERVICE_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e1;
 
 /// The writable characteristic that carries frames to the dongle.
 pub const RX_CHARACTERISTIC_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e2;
+
+/// The read-only characteristic carrying the dongle's protocol version.
+pub const VERSION_CHARACTERISTIC_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c2a_b7e3;
+
+/// The protocol version this build speaks. Bump it when the wire changes and
+/// the app needs to gate a feature on the dongle's reply.
+pub const PROTOCOL_VERSION: u8 = 1;

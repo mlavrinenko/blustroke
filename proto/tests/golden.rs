@@ -196,6 +196,26 @@ fn chord_vectors_encode_and_round_trip() {
 }
 
 #[test]
+fn version_vectors_encode_and_round_trip() {
+    for record in records().iter().filter(|record| record.kind == "version") {
+        let version: u8 = field(&record.fields, 0)
+            .parse()
+            .expect("version is a decimal byte");
+        let encoded = hex_to_bytes(field(&record.fields, 1));
+        let frame = Frame::Version(version);
+
+        let mut out = vec![0_u8; encoded.len()];
+        assert_eq!(frame.encode(&mut out), Ok(encoded.len()));
+        assert_eq!(out, encoded, "encoding version {version}");
+        assert_eq!(proto::version_bytes(version).as_slice(), encoded.as_slice());
+
+        let (decoded, consumed) = Frame::decode(&encoded).expect("vector version is valid");
+        assert_eq!(decoded, frame);
+        assert_eq!(consumed, encoded.len());
+    }
+}
+
+#[test]
 fn frame_vectors_decode_from_a_longer_buffer() {
     for record in records()
         .iter()

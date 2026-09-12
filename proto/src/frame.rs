@@ -24,6 +24,7 @@ const OPCODE_RELEASE_ALL: u8 = 0x02;
 const OPCODE_PING: u8 = 0x03;
 const OPCODE_RESET: u8 = 0x04;
 const OPCODE_KEY: u8 = 0x05;
+const OPCODE_VERSION: u8 = 0x06;
 
 /// A decoded protocol frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -43,6 +44,8 @@ pub enum Frame<'a> {
         /// HID usage ID from the allowlist in [`crate::layout`].
         scancode: u8,
     },
+    /// The dongle's protocol version, one byte.
+    Version(u8),
 }
 
 impl<'a> Frame<'a> {
@@ -52,6 +55,7 @@ impl<'a> Frame<'a> {
         match self {
             Self::Text(text) => 3 + text.len(),
             Self::Key { .. } => 5,
+            Self::Version(_) => 4,
             Self::ReleaseAll | Self::Ping | Self::Reset => 3,
         }
     }
@@ -89,10 +93,16 @@ impl<'a> Frame<'a> {
         } else {
             [0, 0]
         };
+        let version_payload = if let Self::Version(version) = self {
+            [version]
+        } else {
+            [0]
+        };
         let (opcode_byte, payload) = body.split_at_mut(1);
         let (opcode, bytes): (u8, &[u8]) = match self {
             Self::Text(text) => (OPCODE_TEXT, text.as_bytes()),
             Self::Key { .. } => (OPCODE_KEY, &key_payload),
+            Self::Version(_) => (OPCODE_VERSION, &version_payload),
             Self::ReleaseAll => (OPCODE_RELEASE_ALL, &[]),
             Self::Ping => (OPCODE_PING, &[]),
             Self::Reset => (OPCODE_RESET, &[]),
@@ -143,6 +153,7 @@ impl<'a> Frame<'a> {
                 let (mods, scancode) = Self::chord(body)?;
                 Self::Key { mods, scancode }
             }
+            OPCODE_VERSION => Self::version(body)?,
             other => return Err(DecodeError::UnknownOpcode(other)),
         };
 
@@ -172,6 +183,25 @@ impl<'a> Frame<'a> {
         }
         Ok((mods, *scancode))
     }
+
+    /// Decodes the one-byte version payload.
+    fn version(body: &[u8]) -> Result<Self, DecodeError> {
+        match body {
+            [version] => Ok(Self::Version(*version)),
+            _ => Err(DecodeError::UnexpectedPayload),
+        }
+    }
+}
+
+/// The exact bytes [`Frame::Version`] encodes to, as a `const` array.
+///
+/// The firmware uses it as the fixed value of its read-only GATT version
+/// characteristic, so the published bytes come from the same crate as the
+/// codec. A golden vector and the `encode` test pin the two together.
+#[must_use]
+pub const fn version_bytes(version: u8) -> [u8; 4] {
+    let length = 2_u16.to_le_bytes();
+    [length[0], length[1], OPCODE_VERSION, version]
 }
 
 /// Errors from [`Frame::decode`].
@@ -308,6 +338,28 @@ mod tests {
         assert_eq!(frame.encode(&mut out), Ok(5));
         assert_eq!(out, [0x03, 0x00, 0x05, 0x01, 0x28]);
         assert_eq!(Frame::decode(&out), Ok((frame, 5)));
+    }
+
+    #[test]
+    fn a_version_round_trips_at_opcode_six() {
+        let frame = Frame::Version(crate::PROTOCOL_VERSION);
+        let mut out = [0_u8; 4];
+        assert_eq!(frame.encode(&mut out), Ok(4));
+        assert_eq!(out, [0x02, 0x00, 0x06, 0x01]);
+        assert_eq!(Frame::decode(&out), Ok((frame, 4)));
+        assert_eq!(version_bytes(crate::PROTOCOL_VERSION), out);
+    }
+
+    #[test]
+    fn a_version_without_exactly_one_byte_is_refused() {
+        assert_eq!(
+            Frame::decode(&[0x01, 0x00, 0x06]),
+            Err(DecodeError::UnexpectedPayload)
+        );
+        assert_eq!(
+            Frame::decode(&[0x03, 0x00, 0x06, 0x01, 0x02]),
+            Err(DecodeError::UnexpectedPayload)
+        );
     }
 
     #[test]

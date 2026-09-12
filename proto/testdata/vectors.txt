@@ -32,6 +32,11 @@ chord	02	2b	030005022b
 chord	04	4f	030005044f
 chord	07	52	0300050752
 
+# version <value-decimal> <encoded-frame-hex>
+#   The read-only GATT version value: a two-byte length, opcode 0x06, then the
+#   one-byte protocol version. `PROTOCOL_VERSION` is 1.
+version	1	02000601
+
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3
 
