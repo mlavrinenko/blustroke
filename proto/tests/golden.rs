@@ -79,35 +79,53 @@ fn parse_hex_u8(value: &str) -> u8 {
 
 /// Builds the frame a `frame` vector names.
 fn frame_from<'a>(kind: &str, text: &'a str) -> Frame<'a> {
-    match kind {
-        "text" => Frame::Text(text),
-        "release_all" => Frame::ReleaseAll,
-        "ping" => Frame::Ping,
-        "reset" => Frame::Reset,
-        other => panic!("unknown frame kind: {other}"),
+    const UNIT_FRAMES: &[(&str, Frame<'static>)] = &[
+        ("release_all", Frame::ReleaseAll),
+        ("ping", Frame::Ping),
+        ("reset", Frame::Reset),
+    ];
+    if kind == "text" {
+        return Frame::Text(text);
     }
+    UNIT_FRAMES
+        .iter()
+        .find(|(name, _)| *name == kind)
+        .map_or_else(|| panic!("unknown frame kind: {kind}"), |(_, frame)| *frame)
 }
+
+/// A constructor for a decode error from its token argument.
+type DecodeErrorFn = fn(&str) -> DecodeError;
 
 /// Parses a decode-error token into the error it names.
 fn decode_error(token: &str) -> DecodeError {
-    let mut parts = token.splitn(2, ':');
-    let name = parts.next().unwrap_or_default();
-    let argument = parts.next();
-    match (name, argument) {
-        ("incomplete", _) => DecodeError::Incomplete,
-        ("empty", _) => DecodeError::Empty,
-        ("invalid_utf8", _) => DecodeError::InvalidUtf8,
-        ("unexpected_payload", _) => DecodeError::UnexpectedPayload,
-        ("too_large", Some(value)) => {
-            DecodeError::TooLarge(value.parse().expect("too_large carries a length"))
-        }
-        ("unknown_opcode", Some(value)) => DecodeError::UnknownOpcode(parse_hex_u8(value)),
-        ("disallowed_modifiers", Some(value)) => {
-            DecodeError::DisallowedModifiers(parse_hex_u8(value))
-        }
-        ("disallowed_key", Some(value)) => DecodeError::DisallowedKey(parse_hex_u8(value)),
-        _ => panic!("unknown decode error token: {token}"),
-    }
+    const ERRORS: &[(&str, DecodeErrorFn)] = &[
+        ("incomplete", |_| DecodeError::Incomplete),
+        ("empty", |_| DecodeError::Empty),
+        ("invalid_utf8", |_| DecodeError::InvalidUtf8),
+        ("unexpected_payload", |_| DecodeError::UnexpectedPayload),
+        ("too_large", |argument| {
+            DecodeError::TooLarge(argument.parse().expect("too_large carries a length"))
+        }),
+        ("unknown_opcode", |argument| {
+            DecodeError::UnknownOpcode(parse_hex_u8(argument))
+        }),
+        ("disallowed_modifiers", |argument| {
+            DecodeError::DisallowedModifiers(parse_hex_u8(argument))
+        }),
+        ("disallowed_key", |argument| {
+            DecodeError::DisallowedKey(parse_hex_u8(argument))
+        }),
+    ];
+    let (name, argument) = token
+        .split_once(':')
+        .map_or((token, ""), |(name, argument)| (name, argument));
+    ERRORS
+        .iter()
+        .find(|(candidate, _)| *candidate == name)
+        .map_or_else(
+            || panic!("unknown decode error token: {token}"),
+            |(_, make)| make(argument),
+        )
 }
 
 /// Parses an encode-error token into the error it names.

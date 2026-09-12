@@ -121,7 +121,7 @@ groups:
       proto/src/layout.rs: 84027f64d43e8f0371ff6fb118e92f529dd47df805e212335a7f0d638709f2a6
       proto/src/lib.rs: b469b0b2ff236ae2393e69835f4e465a9eb22bca3a4a81dff7bac0b6d216da12
       proto/testdata/vectors.txt: f9b1ca7c224968d18601bdf46ee60020013c74da25289e7746cc762588098fa1
-      proto/tests/golden.rs: b809fdbb2b0143bad900d250aac064812123b6f515187578b1e6319462156a31
+      proto/tests/golden.rs: 2d7bf6f5edaf11890048b0e034ebf8be48fcc6c0e455ccb448f888bbdff8ff05
     dependents:
       ROADMAP.md: 0009f4d6ed5b926fb64d926647d8508fb705f319830e5977b7d05388cfcf879b
   release-notes:
