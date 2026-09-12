@@ -1,26 +1,36 @@
 package com.blustroke.app.ui.keys
 
+import com.blustroke.app.Command
 import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
 
 /**
- * The keycap toolbar's pure state: the visible keys and their order, the
+ * The keycap toolbar's pure state: the visible items and their order, the
  * modifier rules, the Caps Lock belief and the edit flag.
  *
- * Nothing here touches Compose or Android, so `:app`'s JVM tests drive every
- * rule — one tap applies a modifier to the next key, a double tap keeps it on,
- * a locked modifier survives a key — without Robolectric. Edit-order logic
- * (move, add, remove) lives here too, so persistence only has to store a list
- * of ids.
+ * An item is either a chord key or a reference to a configured command, so the
+ * bar can send a command's steps without typing its trigger. Nothing here
+ * touches Compose or Android, so `:app`'s JVM tests drive every rule — one tap
+ * applies a modifier to the next key, a double tap keeps it on, a locked
+ * modifier survives a key — without Robolectric. Edit-order logic (move, add,
+ * remove) lives here too, so persistence only has to store a list of ids.
  */
 
 /** What a keycap does when tapped. */
-enum class KeyKind { SEND, MOD, CAPS }
+enum class KeyKind { SEND, MOD, CAPS, COMMAND }
+
+/**
+ * Prefixes a command reference in the persisted bar list, e.g. `@command-1`.
+ * Key ids never carry it, so an older build that knows only keys drops the
+ * references and keeps the rest of the bar intact.
+ */
+const val COMMAND_REF_PREFIX: String = "@"
 
 /**
  * A keycap the toolbar can show and send. Modifier keys carry no scancode;
  * [mods] is the entry's fixed left-hand modifier mask, so a custom Ctrl+F5
- * sends Ctrl even with no sticky modifier held.
+ * sends Ctrl even with no sticky modifier held. A command keycap carries
+ * [commandId] instead of a chord and plays that command's steps.
  */
 data class Keycap(
     val id: String,
@@ -28,6 +38,7 @@ data class Keycap(
     val kind: KeyKind,
     val scancode: Int = 0,
     val mods: Int = 0,
+    val commandId: String = "",
 )
 
 /** A modifier in plain terms: off, applies to the next key, or stays on. */
@@ -53,6 +64,18 @@ fun RegistryKey.toKeycap(): Keycap =
 /** Every keycap the toolbar knows: the registry, then Shift and Ctrl. */
 fun registryCatalog(registry: KeyRegistry): List<Keycap> =
     registry.entries.map { it.toKeycap() } + MODIFIER_KEYS
+
+/** A configured command as a toolbar item; the id is its persisted reference. */
+fun Command.toKeycap(): Keycap =
+    Keycap(COMMAND_REF_PREFIX + id, trigger, KeyKind.COMMAND, commandId = id)
+
+/** The editor's whole catalog: the registry keys, then the configured commands. */
+fun keybarCatalog(registry: KeyRegistry, commands: List<Command>): List<Keycap> =
+    registryCatalog(registry) + commands.map { it.toKeycap() }
+
+/** The command a command keycap points at, or null when it has been deleted. */
+fun Keycap.referencedCommand(commands: List<Command>): Command? =
+    if (kind == KeyKind.COMMAND) commands.firstOrNull { it.id == commandId } else null
 
 /** The keys the toolbar starts with, in order. */
 val DEFAULT_KEYS: List<Keycap> = listOf(
@@ -151,14 +174,14 @@ fun KeybarState.addKey(key: Keycap): KeybarState =
 fun KeybarState.addableKeys(catalog: List<Keycap>): List<Keycap> =
     catalog.filter { candidate -> keys.none { it.id == candidate.id } }
 
-/** The visible key ids, comma-separated, for persistence. */
+/** The visible ids, comma-separated, for persistence; a command keeps its `@` reference. */
 fun encodeKeyIds(keys: List<Keycap>): String = keys.joinToString(",") { it.id }
 
 /**
- * Maps a persisted id list back to catalog keys, dropping unknown ids (a key
- * this build no longer offers, or a registry entry the user deleted) and
- * falling back to the defaults when nothing maps, so a fresh or damaged store
- * still renders a usable bar.
+ * Maps a persisted id list back to catalog items, dropping unknown ids (a key
+ * this build no longer offers, a registry entry the user deleted, or a command
+ * the user deleted) and falling back to the defaults when nothing maps, so a
+ * fresh or damaged store still renders a usable bar.
  */
 fun decodeKeyIds(stored: String?, catalog: List<Keycap>): List<Keycap> {
     val ids = stored?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }

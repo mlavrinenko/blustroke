@@ -1,5 +1,8 @@
 package com.blustroke.app.ui.keys
 
+import com.blustroke.app.Command
+import com.blustroke.app.CommandStep
+import com.blustroke.app.planSteps
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Mods
 import org.junit.Assert.assertEquals
@@ -185,5 +188,51 @@ class KeybarStateTest {
             listOf("enter"),
             decodeKeyIds("enter,custom-1", registryCatalog(KeyRegistry())).map { it.id },
         )
+    }
+
+    @Test
+    fun `a command keycap references its command and resolves its steps`() {
+        val command = Command("command-1", "do send now", listOf(CommandStep("enter")))
+        val catalog = keybarCatalog(KeyRegistry(), listOf(command))
+        val key = catalog.first { it.kind == KeyKind.COMMAND }
+        assertEquals("@command-1", key.id)
+        assertEquals("do send now", key.label)
+        assertEquals(command, key.referencedCommand(listOf(command)))
+        assertEquals(1, planSteps(requireNotNull(key.referencedCommand(listOf(command))), KeyRegistry()).size)
+        // The referenced command was deleted: the tap resolves to nothing.
+        assertNull(key.referencedCommand(emptyList()))
+        assertNull(DEFAULT_KEYS[0].referencedCommand(listOf(command)))
+    }
+
+    @Test
+    fun `a command reference round trips and a stale one drops safely`() {
+        val command = Command("command-1", "do send now", listOf(CommandStep("enter")))
+        val catalog = keybarCatalog(KeyRegistry(), listOf(command))
+        val items = listOf(DEFAULT_KEYS[0], catalog.first { it.kind == KeyKind.COMMAND })
+        assertEquals("enter,@command-1", encodeKeyIds(items))
+        assertEquals(items, decodeKeyIds(encodeKeyIds(items), catalog))
+        // The stored command was deleted: only its reference drops, the rest stays.
+        assertEquals(
+            listOf("enter", "tab"),
+            decodeKeyIds("enter,@command-1,tab", keybarCatalog(KeyRegistry(), emptyList()))
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun `command items add, move and remove like keys`() {
+        val command = Command("command-1", "do send now", listOf(CommandStep("enter")))
+        val catalog = keybarCatalog(KeyRegistry(), listOf(command))
+        val key = catalog.first { it.kind == KeyKind.COMMAND }
+        val added = KeybarState().addKey(key)
+        assertEquals("@command-1", added.keys.last().id)
+        assertFalse(added.addableKeys(catalog).any { it.id == key.id })
+
+        val moved = added.moveKey(added.keys.lastIndex, 0)
+        assertEquals("@command-1", moved.keys.first().id)
+
+        val removed = moved.removeKey(key.id)
+        assertTrue(removed.keys.none { it.id == key.id })
+        assertTrue(removed.addableKeys(catalog).any { it.id == key.id })
     }
 }
