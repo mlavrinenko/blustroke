@@ -114,8 +114,10 @@ host toggle, not a local latch: a tap sends `0x39` and shows a durable CAPS ON
 badge whose send-off action flips it back, a best-effort belief because the
 phone cannot read the host state. Tapping `i` opens a three-line tooltip in
 plain words; holding it about half a second enters edit mode — reorder, add
-from the allowlist, remove — left through Done, the scrim, Escape or another
+from the key registry, remove — left through Done, the scrim, Escape or another
 hold, with the visible key set and order persisted in `SharedPreferences`. The
+add list offers every registry entry, so a custom key joins the bar and sends
+its chord, its fixed modifiers folded into the sticky bits. The
 modifier rules and edit order are pure functions over a `KeybarState`, covered
 by `:app` JVM tests. The Models destination lists each catalog entry with its
 live state (not downloaded / downloading with percent and bytes / verifying /
@@ -125,7 +127,9 @@ mapping is pure and JVM-tested and deletion still falls back to the default.
 Settings holds the pairing row (Pair, Forget, the SW1 steps and the
 old-firmware warning), the Dark-default theme picker with a contrast-checked
 custom editor (a text token below 4.5:1 is refused, a boundary below 3:1 is
-warned, and a derived on-colour is clamped to black/white), a disabled English
+warned, and a derived on-colour is clamped to black/white), a Keys card that
+adds, edits and deletes custom registry entries (label, hex usage ID,
+Ctrl/Shift/Alt) beside the fixed defaults, a disabled English
 row, the Logs entry and a Debug heading that now carries the WAV probe; Logs is
 a full-screen, filterable, copyable ring buffer fed by an in-app `LogBus` that
 mirrors every log point while never carrying a bond, a device address or any
@@ -134,7 +138,10 @@ The colour maths (relative luminance, contrast ratio, derived on-colour) is a
 pure object with `:app` JVM tests. Creating the activity with `singleTop` and handling
 `onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
 a force-stop. A chord is a `0x05` frame through the service's live link while
-listening (else the screen's own link). On discovery the app
+listening (else the screen's own link), and the app-side send path admits a
+usage only when the registry names it: the proto check is structural, the app
+is the gate, and the flashed dongle must be reflashed (`just flash`) before an
+off-default usage is accepted. On discovery the app
 reads the dongle's read-only `0x06` version characteristic (`…b7e3`, no bond
 needed) once per connection: `0` (missing/short/undecodable, i.e. old firmware)
 shows the `just flash` warning line but keeps link, text and

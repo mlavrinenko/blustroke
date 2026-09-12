@@ -149,8 +149,13 @@ sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose S
 and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
 Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose
 `i` button opens a tooltip and, on hold, an edit mode (reorder, add, remove;
-the set persists). A chord goes through the service's live link while
-listening, else the screen's own; a send or decode failure is a logged line.
+the set persists). The add list offers every key registry entry, so a custom
+key added under Settings -> Keys joins the bar and sends its chord with its
+fixed modifiers folded into the sticky bits; the send path admits a usage only
+when the registry names it, and the dongle must be reflashed (`just flash`)
+before it accepts an off-default usage. A chord goes through the service's live
+link while listening, else the screen's own; a send or decode failure is a
+logged line.
 
 ## Accuracy A/B (maintainer)
 
@@ -181,7 +186,9 @@ Logs page fed by an in-app `LogBus` ring that never carries a bond, an address
 or transcript text. The prototype's semantic tokens are one Kotlin file
 (`ui/DesignTokens.kt`) driving dark (the default), light and a contrast-checked
 custom palette; Settings holds pairing (Pair, Forget, the SW1 steps and the
-old-firmware warning), a disabled English row and the Debug heading that now
+old-firmware warning), the Keys card that adds, edits and deletes custom
+registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
+defaults, a disabled English row and the Debug heading that now
 owns the WAV probe. The launch window stays black (`Theme.Blustroke`) with
 `forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
 

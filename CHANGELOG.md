@@ -181,9 +181,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to Listen and Copy empties the app transcript and resets the recognizer, the
   queued segment and the dongle's shadow (`ReleaseAll` + `Reset`) without
   stopping dictation or touching host text; the follow/jump state is pure.
+- Android key registry: Settings -> Keys adds, edits and deletes custom chord
+  keys — a label, a hex HID usage ID and Ctrl/Shift/Alt — beside the named
+  defaults; the keybar editor's add list offers every registry entry, and a
+  custom key sends its chord with its fixed modifiers combined into the sticky
+  bits. The pure `KeyRegistry` validates the label, usage, modifiers and
+  duplicates and encodes the SharedPreferences store, JVM-tested; the app-side
+  send path (`LinkSession`, the controller and the service) admits a usage only
+  when the registry names it.
 
 ### Changed
 
+- `0x05 Key`: the chord key check is structural in both codecs — usage
+  0x01-0xFF except the modifier usages 0xE0-0xE7, with the left-hand modifier
+  mask and the payload-length rule unchanged — and the named defaults stay as
+  `DEFAULT_CHORD_KEYS` for the UI's grouping. A shared golden vector pins F5
+  (0x3E). The flashed firmware still carries the old allowlist and rejects
+  off-default usages, so the dongle must be reflashed (`just flash`) before a
+  custom key works on hardware.
 - Repo hygiene: `firmware/src/ble` is a module directory (GATT table, pairing
   window, frame drain) instead of one file, and the Markdown cap carries a
   recorded 300-line ceiling for the living docs — changelog, roadmap, agent
