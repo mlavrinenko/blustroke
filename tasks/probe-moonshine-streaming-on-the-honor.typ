@@ -4,7 +4,7 @@
   title: "Probe Moonshine streaming on the Honor",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12),
 )
 
 == AS-IS
