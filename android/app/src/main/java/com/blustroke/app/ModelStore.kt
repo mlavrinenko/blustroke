@@ -66,12 +66,15 @@ object ModelDownloader {
      * renaming it into place. A wrong hash throws [ModelHashMismatch]; the
      * `.part` file is always removed, so no partial transfer is ever used.
      * Already-valid files are left untouched, so a retry resumes at the first
-     * file that still needs fetching.
+     * file that still needs fetching. [onVerifying] fires between the transfer
+     * and the hash check, so a UI can show the verifying state; the verification
+     * itself is unchanged.
      */
     fun download(
         dir: File,
         catalog: List<ModelFile>,
         fetcher: Fetcher,
+        onVerifying: (ModelFile) -> Unit = {},
         onProgress: (ModelFile, Long, Long) -> Unit,
     ) {
         dir.mkdirs()
@@ -84,6 +87,7 @@ object ModelDownloader {
                         onProgress(entry, done, total)
                     }
                 }
+                onVerifying(entry)
                 if (ModelStore.sha256(part) != entry.sha256) {
                     throw ModelHashMismatch("${entry.name}: sha256 mismatch")
                 }

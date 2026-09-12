@@ -89,6 +89,25 @@ class ModelStoreTest {
     }
 
     @Test
+    fun download_reports_verifying_after_the_transfer_before_the_rename() {
+        val dir = temp.newFolder()
+        val catalog = listOf(ModelFile("encoder", "enc.onnx", digest("model bytes"), "https://example.test/enc"))
+        val fetcher = FakeFetcher { "model bytes".toByteArray() }
+        val events = mutableListOf<String>()
+
+        ModelDownloader.download(
+            dir,
+            catalog,
+            fetcher,
+            onVerifying = { events.add("verify ${it.name} renamed=${File(dir, it.name).exists()}") },
+            onProgress = { _, _, _ -> events.add("progress") },
+        )
+
+        assertEquals(listOf("progress", "verify enc.onnx renamed=false"), events)
+        assertTrue(File(dir, "enc.onnx").isFile)
+    }
+
+    @Test
     fun download_rejects_a_wrong_hash_and_leaves_no_file() {
         val dir = temp.newFolder()
         val catalog = listOf(ModelFile("encoder", "enc.onnx", digest("expected"), "https://example.test/enc"))

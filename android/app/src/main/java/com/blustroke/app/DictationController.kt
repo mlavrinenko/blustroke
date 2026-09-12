@@ -19,6 +19,18 @@ import kotlin.math.min
 /** Where the active-model check/download state machine currently is. */
 enum class ModelPhase { CHECKING, MISSING, DOWNLOADING, READY, ERROR }
 
+/** The live progress of the one running model download. */
+data class DownloadState(
+    val entryId: String,
+    val fileName: String,
+    val done: Long,
+    val total: Long,
+    val verifying: Boolean,
+)
+
+/** A failed download, tied to the entry that was being fetched. */
+data class DownloadFailure(val entryId: String, val message: String)
+
 /**
  * Everything the Dictate, Models and Settings destinations render and do.
  *
@@ -66,6 +78,14 @@ class DictationController(private val activity: ComponentActivity) {
         private set
 
     var downloadMessage by mutableStateOf("")
+        private set
+
+    /** The running download's structured progress, or null when idle. */
+    var downloadState by mutableStateOf<DownloadState?>(null)
+        private set
+
+    /** The last failed download and its entry, cleared on retry or refresh. */
+    var downloadFailure by mutableStateOf<DownloadFailure?>(null)
         private set
 
     var logs by mutableStateOf("")
@@ -134,6 +154,7 @@ class DictationController(private val activity: ComponentActivity) {
         modelPhase = ModelPhase.CHECKING
         activeError = ""
         activeMissing = emptyList()
+        downloadFailure = null
         val entries = loadCatalog()
         catalog = entries
         if (entries.isEmpty()) {
@@ -186,21 +207,38 @@ class DictationController(private val activity: ComponentActivity) {
         downloading = entry
         downloadMessage = activity.getString(R.string.model_download_named, entry.name)
         activeError = ""
+        downloadFailure = null
         modelThread = Thread {
             try {
                 val dir = ModelSelection.modelDir(base, entry.id)
-                ModelDownloader.download(dir, entry.files, HttpFetcher) { file, done, total ->
-                    val line = progressLine(file.name, done, total)
-                    activity.runOnUiThread {
-                        if (generation != modelGeneration) return@runOnUiThread
-                        downloadMessage = line
-                    }
-                }
+                var latest = DownloadState(entry.id, "", 0, 0, verifying = false)
+                ModelDownloader.download(
+                    dir = dir,
+                    catalog = entry.files,
+                    fetcher = HttpFetcher,
+                    onProgress = { file, done, total ->
+                        val line = progressLine(file.name, done, total)
+                        latest = DownloadState(entry.id, file.name, done, total, verifying = false)
+                        activity.runOnUiThread {
+                            if (generation != modelGeneration) return@runOnUiThread
+                            downloadMessage = line
+                            downloadState = latest
+                        }
+                    },
+                    onVerifying = { file ->
+                        latest = latest.copy(fileName = file.name, verifying = true)
+                        activity.runOnUiThread {
+                            if (generation != modelGeneration) return@runOnUiThread
+                            downloadState = latest
+                        }
+                    },
+                )
                 val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
                 activity.runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
                     downloading = null
                     downloadMessage = ""
+                    downloadState = null
                     applyStatus(missing)
                 }
             } catch (t: Throwable) {
@@ -208,10 +246,10 @@ class DictationController(private val activity: ComponentActivity) {
                 activity.runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
                     downloading = null
-                    activeError = activity.getString(
-                        R.string.model_download_failed,
-                        t.message ?: t.javaClass.simpleName,
-                    )
+                    downloadState = null
+                    val message = t.message ?: t.javaClass.simpleName
+                    downloadFailure = DownloadFailure(entry.id, message)
+                    activeError = activity.getString(R.string.model_download_failed, message)
                     modelPhase = ModelPhase.ERROR
                 }
             }
