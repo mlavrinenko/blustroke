@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   cli-docs:
     source:
-      src/ble.rs: 428a3f713e3731d51637ad9f347bae7b8d1c514900b1b5f66e59af46692d30c0
+      src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
       src/lib.rs: 3cd8a2a003c8487a92598f7bd1c1cff312d94885477776e781bd2f07ccf41f5c
       src/main.rs: 7f014e242cd42f75e599ce5cd31b3adc5b3a5faf8b5187fe2a9c1df92548fe5f
     dependents:
@@ -39,9 +39,9 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: bc398db76d76c203253c99050429d5a412ac43f9d3a4df9dfdc4071401a8160b
+      ROADMAP.md: dffc1c6d5fd9b5d070484f390db977a7e1f3583acd836b09e830d28e869da9b7
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 816e0bdf50e1358636bfb1db49526ec342504869f6fc417de14253283d3d2d78
+      CHANGELOG.md: a07aa0cffec2402ede1a25679c6a71474c645f97ed2b69947e4f67872cbf6923

@@ -4,7 +4,7 @@
   title: "Chunk long proto frames across ATT writes",
   priority: 8,
   tags: ("cli", "ble"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12),
 )
 
 == AS-IS

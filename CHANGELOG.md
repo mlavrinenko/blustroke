@@ -19,3 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `0x04 Reset`: a payload-less frame that clears the dongle's typing shadow,
   so a repeated snapshot types again; `blustroke type` sends it before each
   typing session.
+
+### Fixed
+
+- `blustroke type`: frames longer than one ATT write are now sent in 20-byte
+  chunks, so a snapshot of several sentences reaches the dongle instead of
+  failing with `Operation is not supported`.

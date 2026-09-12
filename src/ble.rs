@@ -16,6 +16,14 @@ const SCAN_ROUNDS: u8 = 10;
 /// Delay between scan rounds.
 const SCAN_INTERVAL: Duration = Duration::from_millis(500);
 
+/// Largest payload an ATT write may carry without an MTU exchange.
+///
+/// The ATT default MTU is 23 bytes; a write request spends 3 on its header.
+/// `btleplug::api::Peripheral::mtu()` is not usable here: on `BlueZ` it unwraps
+/// an `Option` the backend never fills (`btleplug-0.13.0/src/bluez/peripheral.rs:145`),
+/// so it can panic. The spec minimum is the safe choice for every adapter.
+const ATT_WRITE_PAYLOAD: usize = 20;
+
 /// Errors from finding or writing to the dongle.
 #[derive(Debug, Error)]
 pub enum BleError {
@@ -78,11 +86,13 @@ impl BleTransport {
 
 impl Transport for BleTransport {
     fn write(&mut self, frame: &[u8]) -> Result<(), BleError> {
-        self.runtime.block_on(self.peripheral.write(
-            &self.characteristic,
-            frame,
-            WriteType::WithResponse,
-        ))?;
+        for chunk in frame.chunks(ATT_WRITE_PAYLOAD) {
+            self.runtime.block_on(self.peripheral.write(
+                &self.characteristic,
+                chunk,
+                WriteType::WithResponse,
+            ))?;
+        }
         Ok(())
     }
 }
@@ -149,4 +159,28 @@ async fn discover() -> Result<(Peripheral, Characteristic), BleError> {
     adapter.start_scan(ScanFilter::default()).await?;
     let peripheral = wait_for_dongle(&adapter).await?;
     connect_and_find_rx(peripheral).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ATT_WRITE_PAYLOAD;
+
+    #[test]
+    fn splits_a_long_frame_into_att_sized_payloads() {
+        let frame = vec![0xab_u8; 780];
+        let chunks: Vec<&[u8]> = frame.chunks(ATT_WRITE_PAYLOAD).collect();
+        assert_eq!(chunks.len(), 39);
+        assert!(chunks.iter().all(|chunk| chunk.len() <= ATT_WRITE_PAYLOAD));
+        assert_eq!(chunks.concat(), frame);
+    }
+
+    #[test]
+    fn keeps_a_short_frame_in_one_chunk() {
+        let frame = [0x01, 0x02, 0x03];
+        let chunks: Vec<&[u8]> = frame.chunks(ATT_WRITE_PAYLOAD).collect();
+        assert_eq!(
+            chunks.first().copied(),
+            Some([0x01_u8, 0x02, 0x03].as_slice())
+        );
+    }
 }
