@@ -7,7 +7,8 @@
   status: proposed(2026, 9, 11),
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
-  )[phase 4],
+  )[phase 4]
+    + depends-on("stand-up-the-android-build-toolchain.typ"),
 )
 
 == AS-IS
