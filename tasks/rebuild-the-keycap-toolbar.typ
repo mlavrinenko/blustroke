@@ -4,7 +4,7 @@
   title: "Rebuild the keycap toolbar",
   priority: 7,
   tags: ("android", "ui", "proto"),
-  status: wip(2026, 9, 12)[rebuilding the keycap toolbar],
+  status: done(2026, 9, 12)[toolbar rebuilt; Caps needs a reflash],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]
@@ -51,8 +51,28 @@
 + Edit mode reorders and persists the visible keys.
 + The golden corpus and `just android-test` are green.
 
-== Non-goals
 
+== Outcome
+
+- Commits ce08a50 (Caps in the chord allowlist), ba5277e (state holder),
+  8443c5f (toolbar).
+- `ui/keys/KeybarState.kt`: immutable `KeybarState` with pure `tapModifier`
+  (tap → ONCE, double tap inside 320 ms → LOCKED), `activeMods`/`chord`
+  (folds the bits, spends ONCE, keeps LOCKED), `toggleCaps`/`clearCaps`, and
+  the edit order `moveKey`/`addKey`/`removeKey`/`addableKeys` with
+  `encodeKeyIds`/`decodeKeyIds`; `KeycapPrefs` persists the order. 17 JVM tests
+  in `KeybarStateTest`, including "a locked modifier survives one key".
+- Caps pin: `chord 00 39 0300050039` in `proto/testdata/vectors.txt`, checked by
+  both the Rust and Kotlin suites.
+- Verified on the Honor: the row renders Enter, Tab, Shift, Ctrl, Caps with `i`
+  last; Enter and Tab sent through a live link; edit mode reorders and survives
+  a force-stop; the Caps badge and send-off log the correct on/off; Shift
+  double-tap shows LOCKED. The flashed image predates `0x39`, so Caps does
+  nothing on the PC until the maintainer reflashes — only the encoding is
+  proven on hardware today.
+
+
+== Non-goals
 - Arbitrary scancodes, macros or media keys.
 
 == Files
