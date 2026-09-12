@@ -4,7 +4,11 @@
   title: "Manage the STT model inside the app",
   priority: 5,
   tags: ("android", "stt"),
-  status: wip(2026, 9, 12)[building the in-app model download],
+  status: done(
+    2026,
+    9,
+    12,
+  )[in-app download verified on the Honor; audible run is the user's check],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]
@@ -42,6 +46,29 @@
   starts, with no adb.
 + A failed or interrupted download can be retried and a wrong hash is
 + rejected.
+
+
+== Outcome
+
+- One tracked catalog drives everything: `android/app/src/main/assets/model-catalog.txt`
+  (`role name sha256 url`), parsed by `ModelCatalog.kt` and read by
+  `just android-models`; `SherpaSession`/`DictationService` no longer repeat
+  file names.
+- `ModelStore.missing` hashes each file, so an absent or corrupt file counts as
+  missing; `ModelDownloader` writes `<name>.part`, verifies the sha256, then
+  renames; a wrong hash throws and deletes the part; retryable on failure.
+  Listen stays disabled until the phase is `READY`. `INTERNET` is the only
+  added permission, and the adb push path still works.
+- Verified on the Honor: `pm clear` plus a fresh install showed "model missing"
+  with Listen disabled; the download reported per-file progress and all four
+  hashes matched; killing Wi-Fi mid-transfer gave a retryable error with an
+  empty files dir (no `.part` left, never renamed); the retry reached ready and
+  the WAV probe ran at RTF 0.089. Audible dictation onto the host remains the
+  user's check, since it needs a voice.
+- Pins (base `https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/`):
+  encoder int8 `0d072fd4…740187`, decoder `7bf787f9…3ee6ef`,
+  joiner int8 `d944208d…d6e297`, tokens `49e3c264…1b2316fb`.
+- Commits 8499581, dcf3baf, dc9d88a; `just check` and `just android-test` green.
 
 
 == Non-goals
