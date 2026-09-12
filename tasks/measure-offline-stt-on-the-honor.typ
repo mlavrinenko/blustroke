@@ -9,7 +9,8 @@
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 4]
     + depends-on("stand-up-the-android-build-toolchain.typ")
-    + depends-on("probe-sherpa-onnx-streaming-on-the-honor.typ"),
+    + depends-on("probe-sherpa-onnx-streaming-on-the-honor.typ")
+    + depends-on("probe-moonshine-streaming-on-the-honor.typ"),
 )
 
 == AS-IS
