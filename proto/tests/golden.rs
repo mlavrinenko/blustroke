@@ -7,7 +7,7 @@
 
 use proto::{
     DecodeError, EncodeError, Frame, Layout, MAX_FRAME_LEN, MAX_TEXT_LEN, Mods, Stroke,
-    UnknownChar, UsEnglish,
+    UnknownChar, UsEnglish, is_chord_key,
 };
 
 /// One non-comment vector line, split into its tab-separated fields.
@@ -102,6 +102,10 @@ fn decode_error(token: &str) -> DecodeError {
             DecodeError::TooLarge(value.parse().expect("too_large carries a length"))
         }
         ("unknown_opcode", Some(value)) => DecodeError::UnknownOpcode(parse_hex_u8(value)),
+        ("disallowed_modifiers", Some(value)) => {
+            DecodeError::DisallowedModifiers(parse_hex_u8(value))
+        }
+        ("disallowed_key", Some(value)) => DecodeError::DisallowedKey(parse_hex_u8(value)),
         _ => panic!("unknown decode error token: {token}"),
     }
 }
@@ -166,6 +170,26 @@ fn frame_vectors_encode_and_round_trip() {
         assert_eq!(written, encoded.len());
 
         let (decoded, consumed) = Frame::decode(&encoded).expect("vector frame is valid");
+        assert_eq!(decoded, frame);
+        assert_eq!(consumed, encoded.len());
+    }
+}
+
+#[test]
+fn chord_vectors_encode_and_round_trip() {
+    for record in records().iter().filter(|record| record.kind == "chord") {
+        let bits = parse_hex_u8(field(&record.fields, 0));
+        let mods = Mods::from_bits(bits).expect("vector modifier byte is allowed");
+        let scancode = parse_hex_u8(field(&record.fields, 1));
+        assert!(is_chord_key(scancode), "vector key is allowed");
+        let encoded = hex_to_bytes(field(&record.fields, 2));
+        let frame = Frame::Key { mods, scancode };
+
+        let mut out = vec![0_u8; encoded.len()];
+        assert_eq!(frame.encode(&mut out), Ok(encoded.len()));
+        assert_eq!(out, encoded, "encoding chord {bits:#04x} {scancode:#04x}");
+
+        let (decoded, consumed) = Frame::decode(&encoded).expect("vector chord is valid");
         assert_eq!(decoded, frame);
         assert_eq!(consumed, encoded.len());
     }

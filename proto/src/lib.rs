@@ -22,7 +22,9 @@ mod layout;
 pub use diff::plan;
 pub use frame::{DecodeError, EncodeError, Frame, MAX_FRAME_LEN, MAX_TEXT_LEN};
 pub use layout::{
-    BACKSPACE, Layout, MAX_STROKES_PER_CHAR, Mods, Stroke, Strokes, UnknownChar, UsEnglish,
+    ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, BACKSPACE, DELETE, END, ENTER, ESCAPE, HOME,
+    Layout, MAX_STROKES_PER_CHAR, Mods, PAGE_DOWN, PAGE_UP, RELEASE_REPORT, Stroke, Strokes, TAB,
+    UnknownChar, UsEnglish, is_chord_key, press_report,
 };
 
 /// The GATT service the dongle advertises.

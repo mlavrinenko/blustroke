@@ -11,12 +11,33 @@ frame	release_all		010002
 frame	ping		010003
 frame	reset		010004
 
+# chord <mods-hex> <scancode-hex> <encoded-frame-hex>
+#   One allowlisted key chord: Ctrl=0x01, Shift=0x02, Alt=0x04 in the modifier
+#   byte, then the HID usage ID.
+chord	00	28	0300050028
+chord	00	29	0300050029
+chord	00	2a	030005002a
+chord	00	2b	030005002b
+chord	00	4a	030005004a
+chord	00	4b	030005004b
+chord	00	4c	030005004c
+chord	00	4d	030005004d
+chord	00	4e	030005004e
+chord	00	4f	030005004f
+chord	00	50	0300050050
+chord	00	51	0300050051
+chord	00	52	0300050052
+chord	01	28	0300050128
+chord	02	2b	030005022b
+chord	04	4f	030005044f
+chord	07	52	0300050752
+
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3
 
 # decode_err <buffer-hex> <error>
 #   error is one of incomplete|empty|invalid_utf8|unexpected_payload|too_large:<n>|
-#   unknown_opcode:0x<hex>.
+#   unknown_opcode:0x<hex>|disallowed_modifiers:0x<hex>|disallowed_key:0x<hex>.
 decode_err	06	incomplete
 decode_err	06000168	incomplete
 decode_err	0000	empty
@@ -25,6 +46,9 @@ decode_err	0100ff	unknown_opcode:0xff
 decode_err	020001ff	invalid_utf8
 decode_err	02000200	unexpected_payload
 decode_err	02000400	unexpected_payload
+decode_err	02000528	unexpected_payload
+decode_err	0300050004	disallowed_key:0x04
+decode_err	0300050828	disallowed_modifiers:0x08
 
 # encode_err <kind> <text-utf8-hex> <buffer-len> <error>
 #   error is one of too_large|buffer_too_small:<needed>:<got>.

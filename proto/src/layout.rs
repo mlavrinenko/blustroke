@@ -23,18 +23,110 @@ impl Mods {
     /// No modifiers held.
     pub const NONE: Self = Self(0);
 
+    /// Left Ctrl held.
+    pub const CTRL: Self = Self(0x01);
+
     /// Left Shift held.
     pub const SHIFT: Self = Self(0x02);
+
+    /// Left Alt held.
+    pub const ALT: Self = Self(0x04);
+
+    /// Every modifier bit a chord may hold. The Gui bits are deliberately
+    /// absent: they are not part of the chord allowlist.
+    pub const ALLOWED: u8 = Self::CTRL.0 | Self::SHIFT.0 | Self::ALT.0;
 
     /// Returns the raw modifier byte for a HID report.
     #[must_use]
     pub const fn bits(self) -> u8 {
         self.0
     }
+
+    /// Builds `Mods` from a raw HID modifier byte.
+    ///
+    /// Returns `None` when `bits` sets a bit outside [`Self::ALLOWED`], so a
+    /// peer cannot smuggle the Gui modifiers into a chord.
+    #[must_use]
+    pub const fn from_bits(bits: u8) -> Option<Self> {
+        if bits & !Self::ALLOWED == 0 {
+            Some(Self(bits))
+        } else {
+            None
+        }
+    }
 }
+
+/// HID usage ID of Enter.
+pub const ENTER: u8 = 0x28;
+
+/// HID usage ID of Escape.
+pub const ESCAPE: u8 = 0x29;
 
 /// HID usage ID of Backspace.
 pub const BACKSPACE: u8 = 0x2a;
+
+/// HID usage ID of Tab.
+pub const TAB: u8 = 0x2b;
+
+/// HID usage ID of Home.
+pub const HOME: u8 = 0x4a;
+
+/// HID usage ID of Page Up.
+pub const PAGE_UP: u8 = 0x4b;
+
+/// HID usage ID of Delete.
+pub const DELETE: u8 = 0x4c;
+
+/// HID usage ID of End.
+pub const END: u8 = 0x4d;
+
+/// HID usage ID of Page Down.
+pub const PAGE_DOWN: u8 = 0x4e;
+
+/// HID usage ID of the Right Arrow.
+pub const ARROW_RIGHT: u8 = 0x4f;
+
+/// HID usage ID of the Left Arrow.
+pub const ARROW_LEFT: u8 = 0x50;
+
+/// HID usage ID of the Down Arrow.
+pub const ARROW_DOWN: u8 = 0x51;
+
+/// HID usage ID of the Up Arrow.
+pub const ARROW_UP: u8 = 0x52;
+
+/// Whether `scancode` may be pressed as a standalone chord.
+///
+/// Only editing and navigation keys qualify; every other HID usage is
+/// rejected at decode, so a compromised phone cannot inject arbitrary keys.
+#[must_use]
+pub const fn is_chord_key(scancode: u8) -> bool {
+    matches!(
+        scancode,
+        ENTER
+            | ESCAPE
+            | BACKSPACE
+            | TAB
+            | HOME
+            | PAGE_UP
+            | DELETE
+            | END
+            | PAGE_DOWN
+            | ARROW_RIGHT
+            | ARROW_LEFT
+            | ARROW_DOWN
+            | ARROW_UP
+    )
+}
+
+/// The 8-byte boot-keyboard report that holds `mods` and presses `scancode`.
+#[must_use]
+pub const fn press_report(mods: Mods, scancode: u8) -> [u8; 8] {
+    [mods.bits(), 0, scancode, 0, 0, 0, 0, 0]
+}
+
+/// The all-zero boot report: every key and modifier released.
+pub const RELEASE_REPORT: [u8; 8] = [0; 8];
 
 /// One HID action in a typing sequence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -302,6 +394,54 @@ mod tests {
     #[test]
     fn mods_expose_their_report_bits() {
         assert_eq!(Mods::NONE.bits(), 0x00);
+        assert_eq!(Mods::CTRL.bits(), 0x01);
         assert_eq!(Mods::SHIFT.bits(), 0x02);
+        assert_eq!(Mods::ALT.bits(), 0x04);
+        assert_eq!(Mods::ALLOWED, 0x07);
+    }
+
+    #[test]
+    fn mods_reject_bits_outside_the_allowlist() {
+        for bits in [0x00, 0x01, 0x02, 0x04, 0x07] {
+            assert_eq!(Mods::from_bits(bits), Some(Mods(bits)));
+        }
+        for bits in [0x08, 0x10, 0x20, 0x40, 0x80, 0xff] {
+            assert_eq!(Mods::from_bits(bits), None, "{bits:#04x}");
+        }
+    }
+
+    #[test]
+    fn chord_allowlist_names_the_editing_and_navigation_keys() {
+        for scancode in [
+            ENTER,
+            ESCAPE,
+            BACKSPACE,
+            TAB,
+            HOME,
+            PAGE_UP,
+            DELETE,
+            END,
+            PAGE_DOWN,
+            ARROW_RIGHT,
+            ARROW_LEFT,
+            ARROW_DOWN,
+            ARROW_UP,
+        ] {
+            assert!(is_chord_key(scancode), "{scancode:#04x}");
+        }
+        for scancode in [0x00, 0x04, 0x1e, 0x39, 0x58, 0xff] {
+            assert!(!is_chord_key(scancode), "{scancode:#04x}");
+        }
+    }
+
+    #[test]
+    fn a_chord_presses_the_modifier_then_releases_it() {
+        let press = press_report(Mods::CTRL, ENTER);
+        assert_eq!(press, [0x01, 0, ENTER, 0, 0, 0, 0, 0]);
+        assert_ne!(press[0], 0, "the chord holds its modifier");
+        assert!(
+            RELEASE_REPORT.iter().all(|byte| *byte == 0),
+            "the release report holds nothing"
+        );
     }
 }

@@ -11,6 +11,8 @@ use core::error::Error;
 use core::fmt;
 use core::str;
 
+use crate::layout::{Mods, is_chord_key};
+
 /// Maximum number of bytes a frame may carry after the length field.
 pub const MAX_FRAME_LEN: usize = 1024;
 
@@ -21,6 +23,7 @@ const OPCODE_TEXT: u8 = 0x01;
 const OPCODE_RELEASE_ALL: u8 = 0x02;
 const OPCODE_PING: u8 = 0x03;
 const OPCODE_RESET: u8 = 0x04;
+const OPCODE_KEY: u8 = 0x05;
 
 /// A decoded protocol frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -33,6 +36,13 @@ pub enum Frame<'a> {
     Ping,
     /// Forget the shadow so the next text snapshot types from scratch.
     Reset,
+    /// Press one allowlisted key while holding `mods`.
+    Key {
+        /// Modifier bits held for the chord.
+        mods: Mods,
+        /// HID usage ID from the allowlist in [`crate::layout`].
+        scancode: u8,
+    },
 }
 
 impl<'a> Frame<'a> {
@@ -41,6 +51,7 @@ impl<'a> Frame<'a> {
     pub fn encoded_len(self) -> usize {
         match self {
             Self::Text(text) => 3 + text.len(),
+            Self::Key { .. } => 5,
             Self::ReleaseAll | Self::Ping | Self::Reset => 3,
         }
     }
@@ -73,9 +84,15 @@ impl<'a> Frame<'a> {
         let (header, body) = frame.split_at_mut(2);
         header.copy_from_slice(&payload_len.to_le_bytes());
 
+        let key_payload = if let Self::Key { mods, scancode } = self {
+            [mods.bits(), scancode]
+        } else {
+            [0, 0]
+        };
         let (opcode_byte, payload) = body.split_at_mut(1);
         let (opcode, bytes): (u8, &[u8]) = match self {
             Self::Text(text) => (OPCODE_TEXT, text.as_bytes()),
+            Self::Key { .. } => (OPCODE_KEY, &key_payload),
             Self::ReleaseAll => (OPCODE_RELEASE_ALL, &[]),
             Self::Ping => (OPCODE_PING, &[]),
             Self::Reset => (OPCODE_RESET, &[]),
@@ -122,6 +139,10 @@ impl<'a> Frame<'a> {
             OPCODE_RELEASE_ALL => Self::unit(body, Self::ReleaseAll)?,
             OPCODE_PING => Self::unit(body, Self::Ping)?,
             OPCODE_RESET => Self::unit(body, Self::Reset)?,
+            OPCODE_KEY => {
+                let (mods, scancode) = Self::chord(body)?;
+                Self::Key { mods, scancode }
+            }
             other => return Err(DecodeError::UnknownOpcode(other)),
         };
 
@@ -135,6 +156,21 @@ impl<'a> Frame<'a> {
         } else {
             Err(DecodeError::UnexpectedPayload)
         }
+    }
+
+    /// Decodes the two-byte chord payload, enforcing the modifier and key
+    /// allowlists.
+    fn chord(body: &[u8]) -> Result<(Mods, u8), DecodeError> {
+        let [mods_bits, scancode] = body else {
+            return Err(DecodeError::UnexpectedPayload);
+        };
+        let Some(mods) = Mods::from_bits(*mods_bits) else {
+            return Err(DecodeError::DisallowedModifiers(*mods_bits));
+        };
+        if !is_chord_key(*scancode) {
+            return Err(DecodeError::DisallowedKey(*scancode));
+        }
+        Ok((mods, *scancode))
     }
 }
 
@@ -153,6 +189,10 @@ pub enum DecodeError {
     InvalidUtf8,
     /// A payload-less frame arrived with a payload.
     UnexpectedPayload,
+    /// A chord sets a modifier bit outside the allowlist.
+    DisallowedModifiers(u8),
+    /// A chord names a scancode outside the allowlist.
+    DisallowedKey(u8),
 }
 
 impl fmt::Display for DecodeError {
@@ -164,6 +204,12 @@ impl fmt::Display for DecodeError {
             Self::UnknownOpcode(opcode) => write!(f, "unknown opcode {opcode:#04x}"),
             Self::InvalidUtf8 => f.write_str("text payload is not valid UTF-8"),
             Self::UnexpectedPayload => f.write_str("frame carries an unexpected payload"),
+            Self::DisallowedModifiers(bits) => {
+                write!(f, "modifier byte {bits:#04x} is not allowed")
+            }
+            Self::DisallowedKey(scancode) => {
+                write!(f, "key scancode {scancode:#04x} is not allowed")
+            }
         }
     }
 }
@@ -229,6 +275,14 @@ mod tests {
                 DecodeError::UnexpectedPayload,
                 "frame carries an unexpected payload",
             ),
+            (
+                DecodeError::DisallowedModifiers(0x08),
+                "modifier byte 0x08 is not allowed",
+            ),
+            (
+                DecodeError::DisallowedKey(0x04),
+                "key scancode 0x04 is not allowed",
+            ),
         ];
         for (error, expected) in decode_cases {
             assert_eq!(error.to_string(), expected);
@@ -241,6 +295,36 @@ mod tests {
         assert_eq!(
             EncodeError::BufferTooSmall { needed: 5, got: 2 }.to_string(),
             "output buffer holds 2 bytes, frame needs 5"
+        );
+    }
+
+    #[test]
+    fn a_chord_round_trips_at_opcode_five() {
+        let frame = Frame::Key {
+            mods: Mods::CTRL,
+            scancode: crate::layout::ENTER,
+        };
+        let mut out = [0_u8; 5];
+        assert_eq!(frame.encode(&mut out), Ok(5));
+        assert_eq!(out, [0x03, 0x00, 0x05, 0x01, 0x28]);
+        assert_eq!(Frame::decode(&out), Ok((frame, 5)));
+    }
+
+    #[test]
+    fn a_chord_with_a_disallowed_scancode_is_refused() {
+        // 0x04 is the 'a' key, not on the chord allowlist.
+        assert_eq!(
+            Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0x04]),
+            Err(DecodeError::DisallowedKey(0x04))
+        );
+    }
+
+    #[test]
+    fn a_chord_with_disallowed_modifiers_is_refused() {
+        // 0x08 is Left Gui, not on the modifier allowlist.
+        assert_eq!(
+            Frame::decode(&[0x03, 0x00, 0x05, 0x08, 0x28]),
+            Err(DecodeError::DisallowedModifiers(0x08))
         );
     }
 }
