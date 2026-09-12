@@ -211,8 +211,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
    maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.
 - The radio start once died silently on a shipped image and the cause was never
-   isolated: USB and the button worked, nothing advertised. The boot blip, the
-   bounded seed wait (red after 12 s) and the `stage-blink` ladder make a
-   recurrence visible and localizable, and five power cycles each came up after
-   the fix. `just dongle-scan` only sees the dongle while no phone is
-   connected.
+   isolated. Two host-side effects explain the same symptom and must be ruled
+   out first: a connected phone stops the dongle advertising, and a stale host
+   bond hides it from discovery (`just dongle-forget`). The boot blip, the
+   bounded seed wait (red after 12 s) and the `stage-blink` ladder remain for a
+   genuine firmware stall, and five power cycles each came up after the fix.

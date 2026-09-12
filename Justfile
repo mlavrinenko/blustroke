@@ -416,9 +416,10 @@ android-logs:
 
 # Scan from this host and say whether the dongle advertises. Only meaningful
 # while no phone is connected: a connected peripheral stops advertising, so a
-# working dongle linked to the app is invisible here. If nothing is connected
-# and this still sees nothing, the dongle is not advertising — busy, hung or
-# out of range — and it is not a phone problem.
+# working dongle linked to the app is invisible here. A stale host bond can
+# hide it too; `just dongle-forget` clears that. If nothing is connected and
+# this still sees nothing, the dongle is not advertising — busy, hung or out of
+# range — and it is not a phone problem.
 dongle-scan:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -426,9 +427,25 @@ dongle-scan:
     if line=$(grep -i blustroke <<<"$out" | head -1) && [ -n "$line" ]; then
         echo "advertising: $line"
     else
-        echo "blustroke not seen in a 10s scan"
+        seen=$(grep -c 'NEW.*Device' <<<"$out" || true)
+        echo "blustroke not seen in a 10s scan (devices seen: $seen)"
+        echo "if a phone is linked it will not advertise; if not, try 'just dongle-forget'"
         exit 1
     fi
+
+# Remove this host's bond to the dongle. A stale host bond can hide the dongle
+# from discovery and can compete with the phone for the link, so clear it
+# before debugging a "missing" dongle.
+dongle-forget:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mac=$(bluetoothctl devices 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '/blustroke/ {print $2; exit}')
+    if [ -z "$mac" ]; then
+        echo 'no blustroke entry on this host'
+        exit 0
+    fi
+    bluetoothctl remove "$mac"
+    echo "removed $mac"
 
 # Print the dongle's USB presence and this host's Bluetooth view of it.
 dongle-state:
