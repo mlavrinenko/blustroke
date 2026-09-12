@@ -61,9 +61,10 @@
 - Missing, short or undecodable maps to version 0; `ProtocolCompatibility`
   disables the Send controls and shows "Dongle firmware is older; run `just
   flash` to enable Send." while dictation keeps working.
-- Commits `ef79cb4`, `cf4dd5e`, `b34f8ec`, `cc18bea`. Not verified without the
-  phone: the read over the air before bonding, and the visible warning against a
-  stale firmware image.
+- Commits `ef79cb4`, `cf4dd5e`, `b34f8ec`, `cc18bea`.
+- Verified on hardware (2026-09-12): the app showed the warning against the
+  pre-handshake image, and the warning cleared after `just flash` wrote the
+  version-aware firmware. Both paths work on the real dongle.
 
 
 == Non-goals
