@@ -185,4 +185,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    vendor the AAR. Its real-time factor on the Honor is measured (RTF ≈0.09)
    and it is the default engine (phase 4).
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
-  typer resets its own protocol state on re-enumeration.
+   typer resets its own protocol state on re-enumeration.
+- Recognition is weak on non-native, accented English with the bundled small
+  int8 model. The fix is model choice, not tuning: `download-and-select-better-stt-models`
+  adds a catalog with larger and 2-pass options, and `manage-the-stt-model-inside-the-app`
+  makes them installable without adb.
