@@ -103,8 +103,12 @@ plain words; holding it about half a second enters edit mode — reorder, add
 from the allowlist, remove — left through Done, the scrim, Escape or another
 hold, with the visible key set and order persisted in `SharedPreferences`. The
 modifier rules and edit order are pure functions over a `KeybarState`, covered
-by `:app` JVM tests. Models and Settings are their own tasks; the WAV probe
-stays under a Debug control. Creating the activity with `singleTop` and handling
+by `:app` JVM tests. The Models destination lists each catalog entry with its
+live state (not downloaded / downloading with percent and bytes / verifying /
+ready / error), its size, mode, language, RTF and RAM, and offers Download,
+Retry, Activate and a confirmed Delete, with the active entry marked; the
+mapping is pure and JVM-tested and deletion still falls back to the default.
+Settings is its own task; the WAV probe stays under a Debug control. Creating the activity with `singleTop` and handling
 `onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
 a force-stop. A chord is a `0x05` frame through the service's live link while
 listening (else the screen's own link). On discovery the app

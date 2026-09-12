@@ -45,10 +45,10 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The app's model picker lists every entry with its size and mode, marks the
-  active one, and offers Download / Activate / Delete. The active choice
-  survives a restart; deleting the active entry falls back to the bundled
-  default; Listen stays disabled until the active entry hashes clean.
+- The app's Models screen lists each entry (size, mode, language, RTF, RAM),
+  marks the active one, shows its live state (missing / downloading percent /
+  verifying / ready / error) and offers Download, Retry, Activate and confirmed
+  Delete; the active choice, fallback and Listen gate are unchanged.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English

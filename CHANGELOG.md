@@ -173,6 +173,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reorders, adds from the allowlist and removes keys, persisted in
   `SharedPreferences`. The modifier rules and the edit order are pure,
   JVM-tested functions over a `KeybarState`.
+- Android Models screen: the Compose destination lists the tracked catalog rows
+  with size, mode, language, measured RTF and RAM and each row's live state —
+  not downloaded, downloading with percent and bytes, verifying, ready or error
+  — the active one marked. Download keeps the existing `ModelDownloader`
+  (`.part`-then-rename, sha256) behind a progress bar, a verifying skeleton and
+  a retryable inline error; Activate survives a restart, Delete confirms by name
+  with the default fallback, Listen keeps its ready gate, and the row mapping
+  (state, label, action, delete wording) is pure and `:app` JVM-tested.
 
 ### Fixed
 
