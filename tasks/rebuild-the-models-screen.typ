@@ -4,7 +4,7 @@
   title: "Rebuild the Models screen",
   priority: 6,
   tags: ("android", "ui", "stt"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[rebuilding the Models screen],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]

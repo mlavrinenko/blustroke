@@ -4,7 +4,7 @@
   title: "Type the recognised text in natural case",
   priority: 8,
   tags: ("android", "stt"),
-  status: wip(2026, 9, 12)[adding the case normaliser],
+  status: done(2026, 9, 12)[sentence-case normaliser applied at the source],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[quality]
@@ -45,8 +45,23 @@
 + Unit tests cover the rules, and `just android-test` and `just check` are
   green.
 
-== Non-goals
 
+== Outcome
+
+- Commits 647dcb6 (normaliser) and 1d07595 (apply it at the source).
+- `CaseNormalizer` is a pure Kotlin object: locale-invariant lowercase, then
+  capitalise the first letter, after `.`/`?`/`!`/newline, and standalone `i`
+  with `i'm`/`i've`/`i'll`/`i'd` (straight and curly apostrophes). Only case
+  changes; spacing and length are preserved, and it is idempotent.
+- Applied once in `SherpaSession`: `display()` normalises the joined text and
+  `currentSegment()` is the normalised full text minus the normalised committed
+  prefix, so the transcript and the wire agree by construction.
+- `CaseNormalizerTest` tables the rules; `just android-test`, `just
+  android-build` and `just check` are green. The on-device install and the
+  spoken host check are the maintainer's.
+
+
+== Non-goals
 - Punctuation restoration, inverse text normalisation or number formatting.
 - A per-user case setting (lowercase or as-is); that can follow later.
 
