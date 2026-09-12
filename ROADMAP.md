@@ -121,6 +121,27 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    paces at audio rate (RTF ≈ 1.0) and captured silence while the screen was
    locked, so its transcript was empty; the WAV path is the deterministic
    measurement.
+   Moonshine Voice is the second engine, as its own application module
+   (`android/moonshine/`, `com.blustroke.moonshine`) against
+   `ai.moonshine:moonshine-voice:0.1.5` (MIT, Maven Central). It is a separate
+   APK, not a product flavor, because both engines package a `libonnxruntime.so`;
+   one module per engine sidesteps the duplicate-native-library clash without
+   `pickFirsts`. The tiny streaming English set (nine quantized `.ort` files,
+   ~74 MiB, `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21`)
+   is fetched by `just android-moonshine-models` and pushed to the device. Over
+   the same 7.12 s sample, fed as fast as it consumes it: RTF 0.435–0.451
+   (≈2.2× realtime), mean partial-update latency ~190 ms over 14 updates, peak
+   RSS 377–443 MB (`VmHWM`), transcriber init ~0.17 s. The mic path paced at
+   audio rate (RTF 1.035) and the quiet room gave no speech, so its live
+   partials are unconfirmed. Both engines mis-transcribe the synthetic espeak-ng
+   sample (robotic TTS is out of domain): sherpa "BROWN FOX JUMPS OVER THE LANEY
+   KNOG…", Moonshine "The quick round fox stumps over the lane…"; the timing
+   numbers, not the words, are the measurement.
+
+   | Engine | Model | RTF | Realtime | Partial | Peak RSS | Init | APK |
+   | --- | --- | --- | --- | --- | --- | --- | --- |
+   | sherpa-onnx | zipformer en 2023-06-26 int8 | 0.086–0.089 | ≈11.5× | 28.5–29.1 ms (n=18) | 318–319 MB | ≈3.0 s | 34 MB |
+   | Moonshine Voice | tiny streaming q8 `.ort` | 0.435–0.451 | ≈2.2× | 187–194 ms (n=14) | 377–443 MB | ≈0.17 s | 23 MB |
 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
    instructions. Sideload, no GMS.

@@ -50,19 +50,24 @@
 
 ## Android
 
-`android/` is a minimal Kotlin Gradle app (`com.blustroke.app`) targeting the
-Honor, kept out of the Rust workspace. `just android-build` assembles the debug
-APK and `just android-install` pushes it to the attached device over adb; both
-enter the separate `android` dev shell, so the Rust shell never carries the
-unfree Android SDK. It is now the phase-4 STT probe: a streaming zipformer
-transducer fed from `AudioRecord` or a WAV, with live partials and per-run RTF,
-partial latency and peak RSS logged under `BlustrokeProbe`. Assets are fetched
-by pinned, idempotent recipes and never committed: `just android-sherpa` (the
-sherpa-onnx v1.13.8 `.so` files into `app/src/main/jniLibs/` and the vendored
-Kotlin API), `just android-models` (the 2023-06-26 int8 model + a generated
-`sample.wav` into `models/`), `just android-push-models` (adb push to the app's
-external files dir) and `just android-probe` (all of it plus install). See
-[android/README.md](android/README.md). That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
+`android/` holds the phase-4 STT probes, kept out of the Rust workspace. `app`
+(`com.blustroke.app`) is the sherpa-onnx probe: a streaming zipformer transducer
+fed from `AudioRecord` or a WAV, with live partials and per-run RTF, partial
+latency and peak RSS logged under `BlustrokeProbe`. `moonshine`
+(`com.blustroke.moonshine`) is the Moonshine Voice probe
+(`ai.moonshine:moonshine-voice:0.1.5`, MIT) with the same UI, metric line and
+extras. It is a separate application module, not a product flavor, because both
+engines package a `libonnxruntime.so`; one module per engine avoids the
+duplicate-native-library clash without `pickFirsts`. `just android-build`
+assembles both debug APKs, and `just android-install` /
+`android-install-moonshine` push one over adb. Assets are fetched by pinned,
+idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx
+v1.13.8 `.so` files into `app/src/main/jniLibs/` and the vendored Kotlin API),
+`just android-models` (the 2023-06-26 int8 model + a generated `sample.wav` into
+`models/`), `just android-moonshine-models` (the nine-file tiny streaming
+English `.ort` set into `models/`), and the `android-push-*` pushes to each
+app's external files dir; `android-probe` / `android-moonshine-probe` chain
+fetch, install and push. See [android/README.md](android/README.md). That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
 with `androidenv.composeAndroidPackages` — build-tools 36.0.0 and platform 36
 only, not `androidenv.androidPkgs`, whose defaults add the emulator, NDK, CMake
 and five platforms. `nix build .#androidSdk` keeps the realized SDK from being

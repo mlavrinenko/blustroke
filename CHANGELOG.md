@@ -29,6 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the vendored Kotlin API and the model are fetched by pinned, idempotent
   `just android-sherpa` / `android-models` / `android-push-models` recipes into
   gitignored paths; the model is pushed to the device, never bundled.
+- Android Moonshine probe: a second application module
+  (`com.blustroke.moonshine`) against `ai.moonshine:moonshine-voice:0.1.5`
+  (MIT), running the tiny streaming English `.ort` set from a WAV or the mic
+  with the same metric line and `BlustrokeProbe` tag as the sherpa probe. It is
+  a separate APK rather than a product flavor so the two engines' bundled
+  `libonnxruntime.so` cannot clash. The nine-file model is fetched by
+  `just android-moonshine-models` and pushed by
+  `android-push-moonshine-models`; `android-install-moonshine` and
+  `android-moonshine-probe` build, install and run it.
 
 ### Fixed
 

@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 5c7728b0cf74c652cdb1993b161b21859cf2ad97a9dbbc8f895301c5fb3e84ad
+      android/README.md: 36e0428f71e30197fdd694a5b9e3bea67eda19f0bb3cf53800fc4ec24bd35a7b
       android/app/build.gradle.kts: b6d23c9821d2f7ab37034fc5e757a896a5eb9fdf80179862f891ad598c31423a
       android/app/src/main/AndroidManifest.xml: 3a68d7cebe0816b769309e16d9d84217bcfb28bb5ba1d3fd235c8afaba4ff0b0
       android/app/src/main/java/com/blustroke/app/MainActivity.kt: ad05964dfdc57f44e84332722fd79f818c1e05d3530b11142988b1041502ed42
@@ -36,12 +36,17 @@ groups:
       android/gradle/wrapper/gradle-wrapper.properties: 12e15fd105021e2f05d686c0d6a25ebe87f204ff2da743271652cb761f329baf
       android/gradlew: a203ef7cb16fe93f6243321219f87b72518defa4b29bb03b44eb8c8cabc47158
       android/gradlew.bat: 8fe9ba4e1105cbe318557c081a45e8d6a2031d3f36a9aef9f0f93636477fb553
-      android/settings.gradle.kts: 5567a36127f90cad2d7877fa1bc094f04ee7bb141c7d04d380d8eb20e392961e
+      android/moonshine/build.gradle.kts: 282968cf307d05f8120acc1f5766170b1fdafe17e292f8eb9385bd28f433fb4d
+      android/moonshine/src/main/AndroidManifest.xml: 3a68d7cebe0816b769309e16d9d84217bcfb28bb5ba1d3fd235c8afaba4ff0b0
+      android/moonshine/src/main/java/com/blustroke/moonshine/MainActivity.kt: b796caea30ec96cc32b7d3bfde27bb90a8c54344e4361d47e6f631baab6cf464
+      android/moonshine/src/main/res/values/strings.xml: 44eacba2fe6c1aa08774f050822eee36dfdbfd7f2db480aa497cbd26e801fb49
+      android/settings.gradle.kts: e433b7bde98e5bbc1aa664ba55b07d5f39a1baed9a1160dc92c6cbdf55fb6505
+      android/third_party/moonshine/README.md: 8f3f6d5b6149e3f2355b6ee168fd502f5dfa497f130c6dd48cd13460d1d3e55a
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
-      ROADMAP.md: b189bf9825e59040cf8c0dce6c4c392b3430aade4f77128ade40942a2524da16
+      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
+      ROADMAP.md: dc6016d336a458cc07027d045e4978b2dc668755aa7cb63de2d83d8f83f861b5
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -53,10 +58,10 @@ groups:
   dev-docs:
     source:
       .mmz/config.yaml: 95a86c562c6734a5053898180e02f85bc3386736756a3484a8c52a6400dd1ffd
-      Justfile: 0b23170909e9025f76e52b3d468aaec35577271c153b2d760f86682bc79e735d
+      Justfile: 5ced64368ec2b0fd34c161273bfd5164b18821fd1323564cb8df8cf8e0a904a4
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
+      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   firmware-build:
     source:
@@ -70,7 +75,7 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
+      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   proto-docs:
     source:
@@ -80,9 +85,9 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: b189bf9825e59040cf8c0dce6c4c392b3430aade4f77128ade40942a2524da16
+      ROADMAP.md: dc6016d336a458cc07027d045e4978b2dc668755aa7cb63de2d83d8f83f861b5
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 04b3621e5a690222eb3e7f40ba415dbe6bc7550e7ff074dbcdff2e26f9572fc8
+      CHANGELOG.md: c958618385995ad10bc759524e2563616919794e3b28a924059def5e20627e42

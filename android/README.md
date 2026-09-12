@@ -1,9 +1,18 @@
-# blustroke Android probe
+# blustroke Android probes
 
-`com.blustroke.app` is a throwaway probe for the phase-4 STT spike: it feeds a
-sherpa-onnx streaming zipformer transducer from the microphone (or a bundled-
-on-device WAV) and shows live partials, audio seconds, wall clock, real-time
-factor, partial-update latency and peak RSS. It is not the shipping app.
+`android/` holds two throwaway probe APKs for the phase-4 STT spike. Both feed a
+streaming engine from the microphone (or an on-device WAV) and show live
+partials, audio seconds, wall clock, real-time factor, partial-update latency
+and peak RSS under the same `BlustrokeProbe` log tag. They are not the shipping
+app.
+
+- `app` (`com.blustroke.app`) runs **sherpa-onnx**, the vendored Kotlin API over
+  native `.so` files.
+- `moonshine` (`com.blustroke.moonshine`) runs **Moonshine Voice** from Maven
+  (`ai.moonshine:moonshine-voice:0.1.5`, MIT). It is a separate application
+  module, not a product flavor, because both engines package a
+  `libonnxruntime.so`; keeping one engine per module avoids a duplicate-native-
+  library clash without `pickFirsts`. It is `arm64-v8a` only.
 
 ## Fetch the assets
 
@@ -28,9 +37,18 @@ alone.
   loads them from `getExternalFilesDir(null)`. They are never in the APK.
 - `just android-probe` runs all of the above plus `android-install`.
 
+- `just android-moonshine-models` downloads the Moonshine tiny streaming English
+  set (nine quantized `.ort` files, ~74 MiB) from
+  `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21` into the
+  gitignored `models/moonshine-tiny-streaming-en/`.
+- `just android-push-moonshine-models` copies that set and `sample.wav` to the
+  moonshine app's external files dir; `android-install-moonshine` pushes and
+  installs its APK (`just android-build` builds both modules), and
+  `android-moonshine-probe` chains the three.
+
 ## Run
 
-Open the app and tap **Start WAV** for the deterministic sample, or **Start
+Open either app and tap **Start WAV** for the deterministic sample, or **Start
 mic** (which requests `RECORD_AUDIO`). Every run logs one line under the
 `BlustrokeProbe` tag:
 
@@ -39,10 +57,13 @@ adb logcat -s BlustrokeProbe
 ```
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
-on open:
+on open. The two application modules have the same extras (`autorun`, `mic`,
+`seconds`), only the package differs:
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
+adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
+adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time, the
@@ -54,3 +75,9 @@ The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored
 from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) at tag
 `v1.13.8`, Apache-2.0. The license is kept at
 [third_party/sherpa-onnx/LICENSE](third_party/sherpa-onnx/LICENSE).
+
+The `moonshine` module depends on
+[`ai.moonshine:moonshine-voice`](https://central.sonatype.com/artifact/ai.moonshine/moonshine-voice)
+0.1.5 from Maven Central, MIT. Nothing is vendored there; the coordinates are
+recorded under [third_party/moonshine/](third_party/moonshine/).
+
