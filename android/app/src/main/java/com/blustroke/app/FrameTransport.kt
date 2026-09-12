@@ -150,6 +150,22 @@ class LinkSession(
     }
 
     /**
+     * Abandons the current segment for the Clear control: releases every held
+     * key and then resets the shadow, so a half-typed utterance is dropped
+     * without stopping dictation. Keeps the session open when it was, so later
+     * [update]s type from scratch. Works before [start] too, for the screen's
+     * own transient session while the service is idle.
+     */
+    fun clear() {
+        sender.send(Frame.ReleaseAll)
+        sender.send(Frame.Reset)
+        if (open) {
+            shadow = ""
+            committedHead = ""
+        }
+    }
+
+    /**
      * Sends one key chord: `mods` held while `scancode` is pressed. The dongle
      * presses and releases it without changing its typing shadow, so this never
      * disturbs the current segment. Returns false, without sending, when no

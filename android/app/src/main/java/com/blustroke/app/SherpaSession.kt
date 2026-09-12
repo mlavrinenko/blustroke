@@ -151,6 +151,17 @@ class SherpaSession private constructor(
         else -> "$committed $partial"
     }
 
+    /**
+     * Forgets every recognized word and resets the stream, so the next feed
+     * starts a new session at an empty transcript. Called by the Clear control,
+     * which abandons the current utterance without stopping dictation.
+     */
+    fun reset() {
+        recognizer.reset(stream)
+        committed = ""
+        partial = ""
+    }
+
     /** Flushes the stream and returns the final text. */
     fun finish(): String {
         stream.inputFinished()

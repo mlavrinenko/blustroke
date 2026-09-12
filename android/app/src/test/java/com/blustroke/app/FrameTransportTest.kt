@@ -164,6 +164,31 @@ class FrameTransportTest {
     }
 
     @Test
+    fun clear_releases_then_resets_and_keeps_the_session_open() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+        session.update("abandoned utterance")
+        sender.frames.clear()
+
+        session.clear()
+        session.update("fresh")
+
+        assertEquals(
+            listOf(Frame.ReleaseAll, Frame.Reset, Frame.Text("fresh")),
+            sender.frames,
+        )
+    }
+
+    @Test
+    fun clear_before_start_still_releases_and_resets() {
+        val sender = FrameRecorder()
+        LinkSession(sender).clear()
+
+        assertEquals(listOf(Frame.ReleaseAll, Frame.Reset), sender.frames)
+    }
+
+    @Test
     fun ignores_updates_before_start_and_after_stop() {
         val sender = FrameRecorder()
         val session = LinkSession(sender)

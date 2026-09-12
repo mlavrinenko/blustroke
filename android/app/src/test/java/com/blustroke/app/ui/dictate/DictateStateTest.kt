@@ -98,6 +98,40 @@ class DictateStateTest {
     }
 
     @Test
+    fun `scrolling away stops the follow and resets unseen at the bottom`() {
+        val reading = onTranscriptScroll(TranscriptFollow(), distanceToBottomPx = 400)
+        assertFalse(reading.following)
+        assertEquals(0, reading.unseen)
+
+        val back = onTranscriptScroll(reading.copy(unseen = 7), distanceToBottomPx = 20)
+        assertTrue(back.following)
+        assertEquals(0, back.unseen)
+    }
+
+    @Test
+    fun `reading grows the unseen count while following never does`() {
+        val reading = TranscriptFollow(following = false, previous = "hello")
+        val first = onTranscriptText(reading, "hello world")
+        assertEquals(1, first.unseen)
+        assertEquals("hello world", first.previous)
+        val second = onTranscriptText(first, "hello world again")
+        assertEquals(2, second.unseen)
+
+        val following = onTranscriptText(TranscriptFollow(previous = "hello"), "hello world")
+        assertTrue(following.following)
+        assertEquals(0, following.unseen)
+    }
+
+    @Test
+    fun `clearing the transcript resets the follow and the unseen counter`() {
+        val pill = TranscriptFollow(following = false, unseen = 9, previous = "hello world")
+        val cleared = onTranscriptText(pill, "")
+        assertTrue(cleared.following)
+        assertEquals(0, cleared.unseen)
+        assertEquals("", cleared.previous)
+    }
+
+    @Test
     fun `copy toast is skipped from android 13 up`() {
         assertTrue(copyNeedsToast(32))
         assertFalse(copyNeedsToast(33))

@@ -119,6 +119,47 @@ fun addedWords(before: String, after: String): Int =
 private fun wordCount(text: String): Int =
     text.split(' ', '\n', '\t').count { it.isNotBlank() }
 
+/**
+ * The transcript's follow state: whether it sticks to the bottom, how many
+ * words arrived while the user was reading and the last text seen. Serializable
+ * so Compose can `rememberSaveable` it across a configuration change.
+ */
+data class TranscriptFollow(
+    val following: Boolean = true,
+    val unseen: Int = 0,
+    val previous: String = "",
+) : java.io.Serializable
+
+/**
+ * Applies a scroll position: within [bufferPx] of the bottom the follow resumes
+ * and the unseen count clears, otherwise the follow stops.
+ */
+fun onTranscriptScroll(
+    state: TranscriptFollow,
+    distanceToBottomPx: Int,
+    bufferPx: Int = FOLLOW_BUFFER_PX,
+): TranscriptFollow = if (isFollowing(distanceToBottomPx, bufferPx)) {
+    state.copy(following = true, unseen = 0)
+} else {
+    state.copy(following = false)
+}
+
+/**
+ * Applies a new transcript snapshot. A clear (non-empty to empty) re-follows,
+ * drops the unseen count and forgets the old text, so the jump pill cannot
+ * linger with a stale count after the Clear control. Otherwise it adds the
+ * growth to the unseen count only while the user is reading.
+ */
+fun onTranscriptText(state: TranscriptFollow, text: String): TranscriptFollow {
+    if (text.isEmpty() && state.previous.isNotEmpty()) {
+        return TranscriptFollow(following = true, unseen = 0, previous = "")
+    }
+    return state.copy(
+        previous = text,
+        unseen = if (state.following) 0 else state.unseen + addedWords(state.previous, text),
+    )
+}
+
 /** Android 13+ shows its own clipboard confirmation; older releases do not. */
 const val COPY_SYSTEM_CONFIRMATION_API: Int = 33
 
