@@ -4,7 +4,7 @@
   title: "Rebuild the Models screen",
   priority: 6,
   tags: ("android", "ui", "stt"),
-  status: wip(2026, 9, 12)[rebuilding the Models screen],
+  status: done(2026, 9, 12)[Models screen rebuilt on the pure state holder],
   links: related(
     "redesign-the-phone-app.typ",
   )[implements]
@@ -36,8 +36,26 @@
 + Progress, verification, error and retry are visible.
 + `just android-test` and `just check` are green.
 
-== Non-goals
 
+== Outcome
+
+- Commits 1ad5114 (download progress and verify state), 76e5929 (pure holder),
+  0cca9a3 (screen), acf2b6e (docs).
+- `ui/models/ModelsState.kt`: `modelRow(entry, installed, active, download,
+  error)` with the state precedence verifying → downloading → error → ready →
+  missing, a label/glyph/tone, percent and bytes, the offered actions (the
+  default never deletes; an in-flight row offers none) and
+  `deleteMessage(name)`; plus `modelsNote`/`modelMeta`. 10 JVM tests.
+- Reused `ModelCatalog`/`ModelStore`/`ModelDownloader`/`ModelPrefs`/
+  `ModelSelection` and the `ModelPhase` gate; the only downloader change is an
+  optional `onVerifying` hook, with the `.part`-then-rename and sha256 path
+  untouched. `just android-test`, `just android-build` and `just check` are
+  green.
+- The `pm clear` fresh-install check on the Honor waits on the maintainer's
+  install tap.
+
+
+== Non-goals
 - New models, a language picker or a second engine.
 
 == Files
