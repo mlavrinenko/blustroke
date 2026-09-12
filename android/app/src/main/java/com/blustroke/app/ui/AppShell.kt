@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.blustroke.app.DictationController
 import com.blustroke.app.ui.dictate.DictateScreen
+import com.blustroke.app.ui.models.ModelsScreen
 
 /** The three bottom-bar destinations. */
 enum class Destination(val label: String) {

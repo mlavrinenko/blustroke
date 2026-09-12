@@ -20,13 +20,6 @@
     <string name="model_download_failed">Download failed: %1$s. Check the connection and retry.</string>
     <string name="model_progress">Downloading %1$s… %2$d%% (%3$s/%4$s MB)</string>
     <string name="model_progress_unknown">Downloading %1$s… %2$s MB</string>
-    <string name="models_label">Models — download, then activate. The active model must verify before Listen.</string>
-    <string name="model_row_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB RAM</string>
-    <string name="model_row_downloading">downloading…</string>
-    <string name="model_row_active">active</string>
-    <string name="model_row_active_missing">active — files missing</string>
-    <string name="model_row_installed">downloaded</string>
-    <string name="model_row_available">not downloaded</string>
     <string name="step_plug">Getting started: plug in the dongle, hold its button (SW1) until the blue LED blinks, then press Listen.</string>
     <string name="step_searching">Looking for the dongle…</string>
     <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
