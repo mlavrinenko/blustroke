@@ -1,0 +1,537 @@
+package com.blustroke.app
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.blustroke.proto.ENTER
+import com.blustroke.proto.Frame
+import com.blustroke.proto.Mods
+import com.blustroke.proto.isChordKey
+import java.io.File
+import kotlin.math.min
+
+/** Where the active-model check/download state machine currently is. */
+enum class ModelPhase { CHECKING, MISSING, DOWNLOADING, READY, ERROR }
+
+/**
+ * Everything the Dictate, Models and Settings destinations render and do.
+ *
+ * This is the old `MainActivity` behaviour lifted out of the view tree: the
+ * service/link wiring, the model readiness gate, the download/activate/delete
+ * machine, the chord path and the WAV probe are unchanged; only the rendering
+ * moved to Compose. [DictationBus] remains the single source of truth for live
+ * dictation state, and the controller mirrors it into snapshot state.
+ */
+class DictationController(private val activity: ComponentActivity) {
+
+    companion object {
+        const val TAG = "BlustrokeProbe"
+        const val PERMISSION_REQUEST = 1
+        const val CONNECT_REQUEST = 2
+        const val ENGINE = "sherpa-onnx"
+        private const val WAV = "sample.wav"
+        private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+    }
+
+    // --- observable state -------------------------------------------------
+
+    var dictation by mutableStateOf(DictationBus.state)
+        private set
+
+    var modelPhase by mutableStateOf(ModelPhase.CHECKING)
+        private set
+
+    var catalog by mutableStateOf<List<ModelEntry>>(emptyList())
+        private set
+
+    var active by mutableStateOf<ModelEntry?>(null)
+        private set
+
+    var installed by mutableStateOf<Map<String, Boolean>>(emptyMap())
+        private set
+
+    var activeMissing by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    var activeError by mutableStateOf("")
+        private set
+
+    var downloading by mutableStateOf<ModelEntry?>(null)
+        private set
+
+    var downloadMessage by mutableStateOf("")
+        private set
+
+    var logs by mutableStateOf("")
+        private set
+
+    // --- private machinery ------------------------------------------------
+
+    private val prefs = ModelPrefs(activity)
+    private var link: DongleLink? = null
+    private var pendingAction: (() -> Unit)? = null
+    private var lastMessage = ""
+
+    private var worker: Thread? = null
+    private var modelThread: Thread? = null
+    private var modelGeneration = 0
+
+    @Volatile
+    private var running = false
+
+    /** Set by the `autolisten` extra; fires once verification reports ready. */
+    private var autoListen = false
+
+    private val busListener: (DictationBus.State) -> Unit = { dictation = it }
+
+    /** Registers the bus listener; call from the host's `onResume`. */
+    fun attach() {
+        dictation = DictationBus.addListener(busListener)
+    }
+
+    /** Unregisters the bus listener; call from the host's `onPause`. */
+    fun detach() {
+        DictationBus.removeListener(busListener)
+    }
+
+    /** Handles the launch extras (`autolisten`, `autorun`, `download`, …). */
+    fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.getBooleanExtra("selftest", false)) {
+            appendLog("selftest: connecting to the dongle")
+            connectAndSend("hello from the app")
+        }
+        if (intent.getBooleanExtra("autolisten", false)) {
+            autoListen = true
+        }
+        if (intent.getBooleanExtra("autorun", false)) {
+            startWav()
+        }
+        if (intent.getBooleanExtra("download", false)) {
+            active?.let { startDownload(it) }
+        }
+        // Headless test hook: `--ez sendchord enter` or `--ez sendchord ctrl+enter`
+        when (intent.getStringExtra("sendchord")) {
+            null -> Unit
+            "enter" -> sendChord("Enter", Mods.NONE, ENTER)
+            "ctrl+enter" -> sendChord("Ctrl+Enter", Mods.CTRL, ENTER)
+            else -> appendLog("sendchord: unknown chord")
+        }
+    }
+
+    // --- model check and download -----------------------------------------
+
+    /** Loads the catalog, migrates a legacy install and verifies every entry. */
+    fun refreshModel() {
+        val generation = ++modelGeneration
+        modelPhase = ModelPhase.CHECKING
+        activeError = ""
+        activeMissing = emptyList()
+        val entries = loadCatalog()
+        catalog = entries
+        if (entries.isEmpty()) {
+            modelPhase = ModelPhase.ERROR
+            activeError = activity.getString(R.string.model_catalog_error)
+            return
+        }
+        active = ModelSelection.resolve(entries, prefs.activeId())
+        val base = modelDir()
+        modelThread = Thread {
+            ModelSelection.migrateLegacy(base, entries)
+            val missing = entries.associate { it.id to ModelSelection.missing(base, it) }
+            activity.runOnUiThread {
+                if (generation != modelGeneration) return@runOnUiThread
+                applyStatus(missing)
+            }
+        }.also { it.start() }
+    }
+
+    /** Applies a fresh per-entry missing map. Main thread only. */
+    private fun applyStatus(missing: Map<String, List<ModelFile>>) {
+        installed = missing.mapValues { it.value.isEmpty() }
+        val entry = active
+        activeMissing = if (entry == null) emptyList() else missing[entry.id].orEmpty().map { it.name }
+        modelPhase = if (entry != null && installed[entry.id] == true) ModelPhase.READY else ModelPhase.MISSING
+        if (modelPhase == ModelPhase.READY) startAutoListen()
+    }
+
+    private fun startAutoListen() {
+        if (!autoListen) return
+        autoListen = false
+        toggleListen()
+    }
+
+    private fun loadCatalog(): List<ModelEntry> = runCatching {
+        ModelCatalog.load(activity.assets)
+    }.getOrElse {
+        Log.e(TAG, "cannot load ${ModelCatalog.ASSET}", it)
+        emptyList()
+    }
+
+    /** Fetches every missing file of [entry], then re-verifies all entries. */
+    fun startDownload(entry: ModelEntry) {
+        if (downloading != null) {
+            appendLog("a download is already running")
+            return
+        }
+        val generation = ++modelGeneration
+        val base = modelDir()
+        downloading = entry
+        downloadMessage = activity.getString(R.string.model_download_named, entry.name)
+        activeError = ""
+        modelThread = Thread {
+            try {
+                val dir = ModelSelection.modelDir(base, entry.id)
+                ModelDownloader.download(dir, entry.files, HttpFetcher) { file, done, total ->
+                    val line = progressLine(file.name, done, total)
+                    activity.runOnUiThread {
+                        if (generation != modelGeneration) return@runOnUiThread
+                        downloadMessage = line
+                    }
+                }
+                val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
+                activity.runOnUiThread {
+                    if (generation != modelGeneration) return@runOnUiThread
+                    downloading = null
+                    downloadMessage = ""
+                    applyStatus(missing)
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "model download failed", t)
+                activity.runOnUiThread {
+                    if (generation != modelGeneration) return@runOnUiThread
+                    downloading = null
+                    activeError = activity.getString(
+                        R.string.model_download_failed,
+                        t.message ?: t.javaClass.simpleName,
+                    )
+                    modelPhase = ModelPhase.ERROR
+                }
+            }
+        }.also { it.start() }
+    }
+
+    fun activate(entry: ModelEntry) {
+        if (installed[entry.id] != true) {
+            appendLog("download ${entry.name} before activating it")
+            return
+        }
+        prefs.setActiveId(entry.id)
+        appendLog("active model: ${entry.name}")
+        refreshModel()
+    }
+
+    /** Deletes a non-default entry; an active one falls back to the default. */
+    fun delete(entry: ModelEntry) {
+        if (entry.isDefault) return
+        val dir = ModelSelection.modelDir(modelDir(), entry.id)
+        for (file in entry.files) {
+            File(dir, file.name).delete()
+        }
+        dir.delete()
+        if (active?.id == entry.id) {
+            val fallback = catalog.first { it.isDefault }
+            prefs.setActiveId(fallback.id)
+            appendLog("active model deleted; falling back to ${fallback.name}")
+        } else {
+            appendLog("deleted model ${entry.name}")
+        }
+        refreshModel()
+    }
+
+    private fun progressLine(name: String, done: Long, total: Long): String =
+        if (total > 0) {
+            activity.getString(R.string.model_progress, name, done * 100 / total, mb(done), mb(total))
+        } else {
+            activity.getString(R.string.model_progress_unknown, name, mb(done))
+        }
+
+    private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_000_000.0)
+
+    /** Invalidates any in-flight model task so its result is ignored. */
+    fun stopModelWork() {
+        modelGeneration++
+        modelThread?.join(500)
+        modelThread = null
+    }
+
+    fun modelDir(): File = activity.getExternalFilesDir(null) ?: activity.filesDir
+
+    // --- dictation toggle -------------------------------------------------
+
+    fun toggleListen() {
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+            )
+            return
+        }
+        if (modelPhase != ModelPhase.READY) {
+            appendLog("model not ready")
+            return
+        }
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = true)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { startListening() }
+            activity.requestPermissions(missing.toTypedArray(), PERMISSION_REQUEST)
+            return
+        }
+        startListening()
+    }
+
+    private fun startListening() {
+        activity.startForegroundService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
+        )
+    }
+
+    // --- chord send -------------------------------------------------------
+
+    /**
+     * Sends one allowlisted chord. While the service is listening it goes
+     * through the service's live link; otherwise the screen connects its own.
+     * Any failure is a logged line, never a crash.
+     */
+    fun sendChord(name: String, mods: Mods, scancode: Int) {
+        if (!isChordKey(scancode)) {
+            appendLog("refusing $name: not on the chord allowlist")
+            return
+        }
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java)
+                    .setAction(DictationService.ACTION_SEND_KEY)
+                    .putExtra(DictationService.EXTRA_MODS, mods.bits)
+                    .putExtra(DictationService.EXTRA_SCANCODE, scancode),
+            )
+            appendLog("send: $name")
+            return
+        }
+        sendChordDirect(name, mods, scancode)
+    }
+
+    private fun sendChordDirect(name: String, mods: Mods, scancode: Int) {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { sendChordDirect(name, mods, scancode) }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            val current = screenLink()
+            if (!current.connect()) {
+                appendLog("send $name failed: no link")
+                return@Thread
+            }
+            runCatching { current.send(Frame.Key(mods, scancode)) }
+                .onSuccess { appendLog("sent $name") }
+                .onFailure { appendLog("send $name failed: ${it.message}") }
+        }.start()
+    }
+
+    /** Routes the host's permission result to the pending action. */
+    fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
+        val action = pendingAction
+        pendingAction = null
+        val granted = grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        when (requestCode) {
+            PERMISSION_REQUEST -> if (granted) {
+                action?.invoke()
+            } else {
+                appendLog("permission denied; dictation needs the microphone")
+            }
+
+            CONNECT_REQUEST -> if (granted) {
+                action?.invoke()
+            } else {
+                appendLog("Bluetooth/location permission denied")
+            }
+        }
+    }
+
+    // --- task-1 selftest --------------------------------------------------
+
+    private fun connectAndSend(text: String) {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { doConnectAndSend(text) }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        doConnectAndSend(text)
+    }
+
+    private fun doConnectAndSend(text: String) {
+        Thread {
+            val current = screenLink()
+            if (!current.connect()) {
+                appendLog("selftest: connect failed")
+                return@Thread
+            }
+            runCatching { current.send(Frame.Text(text)) }
+                .onSuccess { appendLog("selftest: sent \"$text\"") }
+                .onFailure { appendLog("selftest: send failed: ${it.message}") }
+        }.start()
+    }
+
+    /**
+     * The screen's own link for a chord or selftest while the service is not
+     * listening. It feeds [DictationBus] too, so the version it reads reaches
+     * the chord controls and the compatibility line.
+     */
+    private fun screenLink(): DongleLink = link ?: DongleLink(
+        activity,
+        { state ->
+            appendLog("link: $state")
+            DictationBus.update { it.copy(link = state) }
+        },
+    ).also { link = it }
+
+    // --- WAV probe (measurement path) -------------------------------------
+
+    fun startWav() {
+        if (running) {
+            appendLog("already running")
+            return
+        }
+        running = true
+        worker = Thread {
+            try {
+                runWav()
+            } catch (t: Throwable) {
+                Log.e(TAG, "run failed", t)
+                appendLog("run failed: ${t.message}")
+            } finally {
+                running = false
+            }
+        }.also { it.start() }
+    }
+
+    fun stopProbe() {
+        running = false
+        worker?.join(2_000)
+        worker = null
+    }
+
+    private fun runWav() {
+        val entry = active
+        if (entry == null) {
+            appendLog("model catalog unavailable")
+            return
+        }
+        val base = modelDir()
+        val file = File(base, WAV)
+        if (!file.isFile) {
+            appendLog("missing ${file.absolutePath}; download or push models first")
+            return
+        }
+        val missing = ModelSelection.missing(base, entry)
+        if (missing.isNotEmpty()) {
+            appendLog("missing model file(s): ${missing.joinToString { it.name }}")
+            return
+        }
+        val (pcm, rate) = WavAudio.read(file)
+        val samples = WavAudio.resample(pcm, rate, SherpaSession.SAMPLE_RATE)
+        appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
+        appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB)")
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val session = SherpaSession.build(dir, entry.files) { appendLog(it) }
+        try {
+            val started = SystemClock.elapsedRealtimeNanos()
+            var audioSamples = 0L
+            var i = 0
+            while (running && i < samples.size) {
+                val n = min(CHUNK_SAMPLES, samples.size - i)
+                session.feed(samples.copyOfRange(i, i + n))
+                audioSamples += n
+                i += n
+            }
+            if (running) {
+                session.finish()
+            }
+            val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
+            val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
+            val rtf = if (audioSec > 0) wallSec / audioSec else 0.0
+            appendLog(
+                "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
+                    .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, session.display()),
+            )
+        } finally {
+            session.release()
+        }
+    }
+
+    private fun peakRssKb(): Long = runCatching {
+        File("/proc/self/status").readLines()
+            .firstOrNull { it.startsWith("VmHWM:") }
+            ?.split(Regex("\\s+"))
+            ?.getOrNull(1)
+            ?.toLongOrNull() ?: 0L
+    }.getOrDefault(0L)
+
+    // --- status text ------------------------------------------------------
+
+    /** The one-line engine/model/link/bond status the Dictate screen shows. */
+    fun statusLine(): String {
+        val modelStatus = when {
+            downloading != null -> "downloading ${downloading?.id}"
+            modelPhase == ModelPhase.READY -> "model ready"
+            modelPhase == ModelPhase.CHECKING -> "model checking"
+            else -> "model missing"
+        }
+        return "engine $ENGINE · $modelStatus · ${describeLink(dictation.link)} · ${describeBond(dictation.link)}"
+    }
+
+    fun nextStep(): String = when (val linkState = dictation.link) {
+        LinkState.Idle -> activity.getString(R.string.step_plug)
+        LinkState.Scanning, LinkState.Connecting -> activity.getString(R.string.step_searching)
+        is LinkState.Linked -> if (chordSupported(linkState.protocolVersion)) {
+            activity.getString(R.string.step_linked)
+        } else {
+            activity.getString(R.string.step_firmware_old)
+        }
+        is LinkState.Pairing -> linkState.detail
+        is LinkState.Failed -> linkState.message
+    }
+
+    fun appendLog(line: String) {
+        Log.i(TAG, line)
+        activity.runOnUiThread {
+            logs = if (logs.isEmpty()) line else "$logs\n$line"
+        }
+    }
+
+    /** Invalidates and releases every background task; call from `onDestroy`. */
+    fun shutdown() {
+        stopProbe()
+        stopModelWork()
+    }
+}
+
+/** The Dictate status line's link half. */
+fun describeLink(state: LinkState): String = when (state) {
+    LinkState.Idle -> "link idle"
+    LinkState.Scanning -> "link scanning"
+    LinkState.Connecting -> "link connecting"
+    is LinkState.Linked -> "link linked"
+    is LinkState.Pairing -> "link pairing"
+    is LinkState.Failed -> "link failed"
+}
+
+/** The Dictate status line's bond half. */
+fun describeBond(state: LinkState): String = when (state) {
+    is LinkState.Linked -> if (state.bonded) "bond yes" else "bond no"
+    is LinkState.Pairing -> "bond needed"
+    else -> "bond unknown"
+}
