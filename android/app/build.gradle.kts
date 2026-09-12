@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -14,6 +15,10 @@ android {
         versionName = "0.1.0"
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -23,6 +28,17 @@ android {
 dependencies {
     // The Kotlin mirror of the wire codec; carries no Android dependency.
     implementation(project(":proto"))
+
+    // Compose shell. The BOM pins the Compose artifact versions; the compiler
+    // plugin is pinned to the Kotlin version in the root build.
+    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 
     // JVM unit tests for the pure chunking and session logic. No device, no
     // Robolectric: only classes that avoid the Android framework are tested.
