@@ -125,9 +125,16 @@ generated, not recorded. Models and native libraries stay in gitignored
 directories, fetched by pinned URL and hash. Anything captured on a device
 lives under the app's external files dir and is never copied into the tree.
 `just privacy-check` (an arm of `just check`, so it runs pre-commit and in CI)
-enforces this: it fails on a tracked audio/capture file, or a tracked text file
-carrying a Bluetooth address, an ADB/USB serial, or a Nordic device id. Its
-allowlist of obviously synthetic values (the all-zero MAC, example serials)
-lives in `scripts/privacy-check.sh`.
+enforces the identifiers and containers: it fails on a tracked audio/capture
+file, or a tracked text file carrying a Bluetooth address, an ADB/USB serial,
+or a Nordic device id, with a documented allowlist of obviously synthetic
+values (the all-zero MAC, example serials) in `scripts/privacy-check.sh`.
+`just secrets-check` (also a `just check` arm) runs gitleaks' default ruleset
+over the working tree; gitleaks is fully local — regex and entropy, no network
+and no telemetry — so a finding never leaves the host. Its one deviation from
+the default is the path allowlist for the content-addressed `outdatty.lock` in
+`.gitleaks.toml`. `just secrets-history` audits the whole git history out of
+band: run it before publishing and after any history rewrite, never as a
+per-commit gate.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.

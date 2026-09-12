@@ -103,6 +103,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   id. The scan lives in `scripts/privacy-check.sh` with a documented allowlist
   of obviously synthetic values, and a `tests/` integration test exercises it
   against a throwaway repo.
+- Secret gate: `just secrets-check` (an arm of `just check`) runs gitleaks
+  8.30.1's default ruleset — local regex and entropy, no network and no
+  telemetry, so a finding never leaves the host — over the working tree,
+  mirrored off gitignored build output by `scripts/secrets-check.sh`, with the
+  content-addressed `outdatty.lock` allowlisted by path in `.gitleaks.toml`.
+  The separate `just secrets-history` audits the whole git history and is
+  deliberately left out of the per-commit gate. `gitleaks` joins the dev shell.
 
 ### Fixed
 
