@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -39,6 +40,17 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         controller.detach()
         super.onPause()
+    }
+
+    /**
+     * Re-fires the launch extras while the activity stays on top, so an adb
+     * `--ez autolisten true` / `--es sendchord …` / `--ez selftest true` no
+     * longer needs a force-stop. Requires `singleTop` in the manifest.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        controller.handleIntent(intent)
     }
 
     override fun onDestroy() {
