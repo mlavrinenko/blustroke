@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Unconditional dark theme: no -night/-notnight qualifier, so the system's
+      day/night setting cannot lighten it. The window background is pure black
+      so the launching preview is black (no white flash) and the OLED pixels
+      stay off. Both the probe UI and the Moonshine screen inherit this.
+    -->
+    <style name="Theme.Blustroke" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/oled_black</item>
+        <item name="android:colorBackground">@color/oled_black</item>
+        <item name="android:statusBarColor">@color/oled_black</item>
+        <item name="android:navigationBarColor">@color/oled_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+</resources>

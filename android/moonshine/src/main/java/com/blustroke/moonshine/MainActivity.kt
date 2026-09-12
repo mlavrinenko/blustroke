@@ -69,8 +69,14 @@ class MainActivity : Activity() {
         val startWav = Button(this).apply { text = "Start WAV" }
         val stop = Button(this).apply { text = "Stop" }
 
-        partialView = TextView(this).apply { textSize = 20f }
-        metricsView = TextView(this).apply { textSize = 12f }
+        partialView = TextView(this).apply {
+            textSize = 20f
+            setTextColor(getColor(R.color.oled_text))
+        }
+        metricsView = TextView(this).apply {
+            textSize = 12f
+            setTextColor(getColor(R.color.oled_text_dim))
+        }
 
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

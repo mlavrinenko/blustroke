@@ -69,6 +69,17 @@ adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time, the
 conventional definition); the parenthetical is the reciprocal realtime factor.
 
+## Theme
+
+Both apps use one unconditional dark theme, `Theme.Blustroke`
+(`android:Theme.Material.NoActionBar`, no AppCompat/Material style). Its
+`windowBackground` and bars are pure black (`#FF000000`), and
+`android:forceDarkAllowed` is false, so the launch preview has no white flash
+and the Honor's OLED pixels stay off. There is no `-night` qualifier: the theme
+is dark whatever the phone's own day/night setting is. Partial text is
+`#FFEDEDED` and metric text `#FF9E9E9E`, set in the activity so both stay
+readable on black.
+
 ## Licensing
 
 The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored

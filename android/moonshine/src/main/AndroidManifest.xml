@@ -5,7 +5,7 @@
 
     <application
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.Material.Light">
+        android:theme="@style/Theme.Blustroke">
         <activity
             android:name=".MainActivity"
             android:exported="true">

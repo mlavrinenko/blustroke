@@ -37,7 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `libonnxruntime.so` cannot clash. The nine-file model is fetched by
   `just android-moonshine-models` and pushed by
   `android-push-moonshine-models`; `android-install-moonshine` and
-  `android-moonshine-probe` build, install and run it.
+  `android-moonshine-probe` build,   install and run it.
+- Android probes: an unconditional dark theme (`Theme.Blustroke`,
+  `android:Theme.Material.NoActionBar`) with a pure-black `windowBackground`,
+  black status/navigation bars and `forceDarkAllowed=false`, so both probes
+  launch with no white flash and no lit OLED pixels; the partial and metric
+  text is explicitly light on black.
 
 ### Fixed
 

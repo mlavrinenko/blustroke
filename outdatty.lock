@@ -3,10 +3,10 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 36e0428f71e30197fdd694a5b9e3bea67eda19f0bb3cf53800fc4ec24bd35a7b
+      android/README.md: d3c3781ebe010a7129804eece58bbd0e3d32c2ce5b7981a58a6821c4e76f5337
       android/app/build.gradle.kts: b6d23c9821d2f7ab37034fc5e757a896a5eb9fdf80179862f891ad598c31423a
-      android/app/src/main/AndroidManifest.xml: 3a68d7cebe0816b769309e16d9d84217bcfb28bb5ba1d3fd235c8afaba4ff0b0
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: ad05964dfdc57f44e84332722fd79f818c1e05d3530b11142988b1041502ed42
+      android/app/src/main/AndroidManifest.xml: 62768ead9fd2fff328e884a1e1f3a8315811de917c0019b19d4bbdb6a19324a3
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 8e7a3bc080593e0e1db4a69222ff4c7f30ae4b5d6b64926dd441938599d18803
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
       android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c
       android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt: d08caa7f7097ce0980408fae34b9c2aa9dc68ca7ee9200f9f67ac160a0ef9868
@@ -29,7 +29,9 @@ groups:
       android/app/src/main/java/com/k2fsa/sherpa/onnx/Vad.kt: 5ea8e01904065a067993d90ff6dfcc30326bfd729c9addcc450a455ac3ff1371
       android/app/src/main/java/com/k2fsa/sherpa/onnx/VersionInfo.kt: 95b443d4276b2d9f4ed999c4448b2d9e9ddf2d8f8816e0f866dff741cc21b9c6
       android/app/src/main/java/com/k2fsa/sherpa/onnx/WaveReader.kt: 51406b7ae6bacdee88c723084106f4bc08a56d5bd233d59f640f44146fd5446a
+      android/app/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
       android/app/src/main/res/values/strings.xml: 396fa47f5382fe914f3be217b4d78bb7a5b066022136ea35c097570a502707eb
+      android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/build.gradle.kts: 3f2d039ed0412d17eac1cbf3643a0b5de4427b0c59aec408559e0749273f030a
       android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
       android/gradle/wrapper/gradle-wrapper.jar: 23ab1faadacfb64cadc484debd2da699df01ecef760d39a5e94856b994521d14
@@ -37,9 +39,11 @@ groups:
       android/gradlew: a203ef7cb16fe93f6243321219f87b72518defa4b29bb03b44eb8c8cabc47158
       android/gradlew.bat: 8fe9ba4e1105cbe318557c081a45e8d6a2031d3f36a9aef9f0f93636477fb553
       android/moonshine/build.gradle.kts: 282968cf307d05f8120acc1f5766170b1fdafe17e292f8eb9385bd28f433fb4d
-      android/moonshine/src/main/AndroidManifest.xml: 3a68d7cebe0816b769309e16d9d84217bcfb28bb5ba1d3fd235c8afaba4ff0b0
-      android/moonshine/src/main/java/com/blustroke/moonshine/MainActivity.kt: b796caea30ec96cc32b7d3bfde27bb90a8c54344e4361d47e6f631baab6cf464
+      android/moonshine/src/main/AndroidManifest.xml: 62768ead9fd2fff328e884a1e1f3a8315811de917c0019b19d4bbdb6a19324a3
+      android/moonshine/src/main/java/com/blustroke/moonshine/MainActivity.kt: 75836ff568de3515bbc64d7e3a321d583470ccee0b3eaad26b0a75953d95fe55
+      android/moonshine/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
       android/moonshine/src/main/res/values/strings.xml: 44eacba2fe6c1aa08774f050822eee36dfdbfd7f2db480aa497cbd26e801fb49
+      android/moonshine/src/main/res/values/themes.xml: 7c7df55e1a0b21b82533258bd5e4b6584af05a602a252599b039eaf7944ac5ff
       android/settings.gradle.kts: e433b7bde98e5bbc1aa664ba55b07d5f39a1baed9a1160dc92c6cbdf55fb6505
       android/third_party/moonshine/README.md: 8f3f6d5b6149e3f2355b6ee168fd502f5dfa497f130c6dd48cd13460d1d3e55a
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
@@ -90,4 +94,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: c958618385995ad10bc759524e2563616919794e3b28a924059def5e20627e42
+      CHANGELOG.md: d26b84fc9d89ff253166aa6b3d2dbe4cad7a9c49050a0bd4df19999cdaaa7fbc
