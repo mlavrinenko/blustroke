@@ -19,3 +19,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // The Kotlin mirror of the wire codec; carries no Android dependency.
+    implementation(project(":proto"))
+
+    // JVM unit tests for the pure chunking and session logic. No device, no
+    // Robolectric: only classes that avoid the Android framework are tested.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.2.10")
+}

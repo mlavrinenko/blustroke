@@ -160,6 +160,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
    mirror is already in `android/proto`, tested against the Rust golden vectors
    by `just android-test`; the BLE central and service still land here.
+   The BLE central has landed: `android/app`'s `DongleLink` scans for the
+   dongle's service, connects with autoConnect off, discovers the RX
+   characteristic and writes frames in 20-byte ATT chunks behind a blocking
+   `write(bytes)` seam, with a "hold SW1" pairing state and one retry after the
+   OS bond. The foreground service and the final screen are the remaining work.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks

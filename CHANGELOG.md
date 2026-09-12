@@ -48,6 +48,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   JVM tests, which read the same `proto/testdata/vectors.txt` golden corpus as
   the Rust suite so the two implementations cannot drift; the module needs no
   Android SDK and no device.
+- Android BLE transport: an app-side central to the dongle's RX characteristic
+  (`DongleLink`) that scans for the service UUID, connects with autoConnect off,
+  discovers the RX characteristic and writes frames in 20-byte ATT chunks through
+  a blocking `write(bytes)` seam. `FrameTransport`/`LinkSession` hold the pure
+  chunking and shadow logic and are covered by JVM unit tests; `just android-test`
+  now runs `:app:testDebugUnitTest` as well. A write refused for lack of a bond
+  surfaces a "hold SW1" pairing state and retries once after the OS bond. BLE
+  permissions are declared for API 29-30 and 31+ and requested at runtime;
+  `--ez selftest true` connects and writes one fixed snapshot for a hardware
+  smoke test.
 
 ### Fixed
 

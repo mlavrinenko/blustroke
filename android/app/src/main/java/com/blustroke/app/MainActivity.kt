@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -19,6 +20,7 @@ import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
+import com.blustroke.proto.Frame
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -31,6 +33,7 @@ class MainActivity : Activity() {
         const val SAMPLE_RATE = 16000
         const val CHUNK_SAMPLES = SAMPLE_RATE / 10
         const val RECORD_REQUEST = 1
+        const val CONNECT_REQUEST = 2
         const val ENCODER = "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
         const val DECODER = "decoder-epoch-99-avg-1-chunk-16-left-64.onnx"
         const val JOINER = "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
@@ -41,6 +44,8 @@ class MainActivity : Activity() {
     private lateinit var partialView: TextView
     private lateinit var metricsView: TextView
     private var worker: Thread? = null
+    private var link: DongleLink? = null
+    private var pendingText: String? = null
 
     @Volatile
     private var running = false
@@ -51,6 +56,7 @@ class MainActivity : Activity() {
         val startMic = Button(this).apply { text = "Start mic" }
         val startWav = Button(this).apply { text = "Start WAV" }
         val stop = Button(this).apply { text = "Stop" }
+        val connect = Button(this).apply { text = "Connect" }
 
         partialView = TextView(this).apply {
             textSize = 20f
@@ -66,6 +72,7 @@ class MainActivity : Activity() {
             addView(startMic)
             addView(startWav)
             addView(stop)
+            addView(connect)
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -79,11 +86,42 @@ class MainActivity : Activity() {
         startMic.setOnClickListener { requestMic() }
         startWav.setOnClickListener { start(mic = false) }
         stop.setOnClickListener { stopProbe() }
+        connect.setOnClickListener { connectAndSend("hello from the app") }
 
         appendLog("assets in ${modelDir().absolutePath}")
+        if (intent?.getBooleanExtra("selftest", false) == true) {
+            appendLog("selftest: connecting to the dongle")
+            connectAndSend("hello from the app")
+        }
         if (intent?.getBooleanExtra("autorun", false) == true) {
             start(mic = intent.getBooleanExtra("mic", false))
         }
+    }
+
+    /** Task-1 selftest: connect and write one fixed snapshot once linked. */
+    private fun connectAndSend(text: String) {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(this, needed)
+        if (missing.isNotEmpty()) {
+            pendingText = text
+            requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        doConnectAndSend(text)
+    }
+
+    private fun doConnectAndSend(text: String) {
+        Thread {
+            val current = link ?: DongleLink(this, { state -> appendLog("link: $state") })
+                .also { link = it }
+            if (!current.connect()) {
+                appendLog("selftest: connect failed")
+                return@Thread
+            }
+            runCatching { current.send(Frame.Text(text)) }
+                .onSuccess { appendLog("selftest: sent \"$text\"") }
+                .onFailure { appendLog("selftest: send failed: ${it.message}") }
+        }.start()
     }
 
     override fun onDestroy() {
@@ -112,6 +150,15 @@ class MainActivity : Activity() {
                 start(mic = true)
             } else {
                 appendLog("RECORD_AUDIO denied; use Start WAV")
+            }
+        }
+        if (requestCode == CONNECT_REQUEST) {
+            val text = pendingText
+            pendingText = null
+            if (grantResults.all { it == PackageManager.PERMISSION_GRANTED } && text != null) {
+                doConnectAndSend(text)
+            } else {
+                appendLog("Bluetooth/location permission denied")
             }
         }
     }

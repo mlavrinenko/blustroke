@@ -337,13 +337,15 @@ android-moonshine-probe: android-moonshine-models android-install-moonshine andr
 android-build:
     nix develop .#android -c bash -c 'cd android && ./gradlew assembleDebug'
 
-# Run the Kotlin proto codec's JVM tests. `:proto` is a plain `kotlin("jvm")`
-# module — no Android plugin, no SDK, no device — and its test resources point
-# at `proto/testdata/vectors.txt`, the same golden vectors the Rust `proto`
-# suite reads, so the two codecs cannot drift. The wrapper still lives under
+# Run the Kotlin proto codec's and app's JVM tests. `:proto` is a plain
+# `kotlin("jvm")` module — no Android plugin, no SDK, no device — and its test
+# resources point at `proto/testdata/vectors.txt`, the same golden vectors the
+# Rust `proto` suite reads, so the two codecs cannot drift. `:app`'s unit tests
+# cover the pure BLE chunking and session logic; the test task compiles the app
+# module but needs no device or emulator. The wrapper still lives under
 # `android/`, and the android shell supplies JDK 17 and Gradle 9.7.1.
 android-test:
-    nix develop .#android -c bash -c 'cd android && ./gradlew :proto:test'
+    nix develop .#android -c bash -c 'cd android && ./gradlew :proto:test :app:testDebugUnitTest'
 
 # Install the debug APK on the device `adb devices` reports. Builds first; the
 # android shell carries adb, so no extra `nix shell` hop is needed. Push then

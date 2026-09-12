@@ -1,0 +1,378 @@
+package com.blustroke.app
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Build
+import android.os.ParcelUuid
+import android.os.SystemClock
+import android.util.Log
+import com.blustroke.proto.Frame
+import java.io.IOException
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * The BLE central to the dongle.
+ *
+ * Scans for [SERVICE_UUID], connects with autoConnect off, discovers the RX
+ * characteristic and writes encoded frames through [FrameTransport], which
+ * blocks on each write-with-response so the payloads arrive in order. A write
+ * refused for lack of a bond triggers the SW1 pairing flow and one retry.
+ *
+ * All blocking methods are meant to be called off the main thread.
+ */
+@SuppressLint("MissingPermission")
+class DongleLink(
+    context: Context,
+    private val onState: (LinkState) -> Unit,
+    private val onLog: (String) -> Unit = {},
+) : RawTransport {
+
+    private companion object {
+        const val TAG = "BlustrokeLink"
+        const val SCAN_TIMEOUT_MS = 15_000L
+        const val CONNECT_TIMEOUT_MS = 15_000L
+        const val WRITE_TIMEOUT_MS = 5_000L
+
+        /** How long to let the OS and the held SW1 finish pairing. */
+        const val BOND_TIMEOUT_MS = 45_000L
+
+        val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
+        val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
+    }
+
+    private val appContext: Context = context.applicationContext
+    private val manager: BluetoothManager? =
+        appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+    private val adapter: BluetoothAdapter? = manager?.adapter
+    private val transport = FrameTransport(this)
+
+    @Volatile
+    private var gatt: BluetoothGatt? = null
+
+    @Volatile
+    private var rx: BluetoothGattCharacteristic? = null
+
+    @Volatile
+    private var device: BluetoothDevice? = null
+
+    @Volatile
+    private var connectedOk = false
+
+    @Volatile
+    var state: LinkState = LinkState.Idle
+        private set
+
+    private val scanning = AtomicBoolean(false)
+    private val connectLock = Any()
+    private var connectLatch: CountDownLatch? = null
+
+    private val writeLock = Any()
+    private var writeLatch: CountDownLatch? = null
+    private var writeStatus = BluetoothGatt.GATT_SUCCESS
+
+    /** Whether the connected peer is bonded; false when not connected. */
+    val isBonded: Boolean
+        get() = device?.bondState == BluetoothDevice.BOND_BONDED
+
+    /** Whether the RX characteristic was discovered and can be written. */
+    fun isLinked(): Boolean = gatt != null && rx != null
+
+    /**
+     * Scans for the dongle and connects to it, blocking until the link is
+     * ready to write or the attempt fails.
+     */
+    fun connect(): Boolean {
+        val bluetooth = adapter
+        if (bluetooth == null) {
+            return fail("no Bluetooth adapter")
+        }
+        if (!bluetooth.isEnabled) {
+            return fail("Bluetooth is off")
+        }
+        device?.let { return connectTo(it) }
+        publish(LinkState.Scanning)
+        val found = scanForDongle(bluetooth)
+        if (found == null) {
+            return fail("no blustroke dongle found; is it powered?")
+        }
+        return connectTo(found)
+    }
+
+    /** Encodes [frame] and writes it, pairing and retrying once if refused. */
+    fun send(frame: Frame) {
+        if (!isLinked()) {
+            throw IOException("not linked to the dongle")
+        }
+        try {
+            transport.send(frame)
+        } catch (refused: AuthRequiredException) {
+            onLog("write refused; pairing window may be closed")
+            if (!requestPairing()) {
+                throw refused
+            }
+            transport.send(frame)
+        }
+    }
+
+    /** Drops the GATT link and returns to [LinkState.Idle]. */
+    fun close() {
+        closeGatt()
+        device = null
+        publish(LinkState.Idle)
+    }
+
+    // --- RawTransport -----------------------------------------------------
+
+    override fun write(bytes: ByteArray) {
+        val connection = gatt ?: throw IOException("not connected")
+        val characteristic = rx ?: throw IOException("RX characteristic missing")
+        val latch = CountDownLatch(1)
+        synchronized(writeLock) {
+            writeLatch = latch
+            writeStatus = BluetoothGatt.GATT_SUCCESS
+        }
+        val started = startWrite(connection, characteristic, bytes)
+        if (!started) {
+            synchronized(writeLock) { writeLatch = null }
+            throw IOException("writeCharacteristic did not start")
+        }
+        if (!latch.await(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            synchronized(writeLock) { writeLatch = null }
+            throw IOException("write timed out")
+        }
+        val status = synchronized(writeLock) {
+            writeLatch = null
+            writeStatus
+        }
+        when {
+            status == BluetoothGatt.GATT_SUCCESS -> Unit
+            isAuthStatus(status) -> throw AuthRequiredException()
+            connection.device.bondState != BluetoothDevice.BOND_BONDED ->
+                throw AuthRequiredException()
+            else -> throw IOException("write failed with status $status")
+        }
+    }
+
+    private fun startWrite(
+        connection: BluetoothGatt,
+        characteristic: BluetoothGattCharacteristic,
+        bytes: ByteArray,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val result = connection.writeCharacteristic(
+                characteristic,
+                bytes,
+                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+            )
+            return result == BluetoothStatusCodes.SUCCESS
+        }
+        @Suppress("DEPRECATION")
+        characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        @Suppress("DEPRECATION")
+        characteristic.value = bytes
+        @Suppress("DEPRECATION")
+        return connection.writeCharacteristic(characteristic)
+    }
+
+    // --- GATT callbacks ---------------------------------------------------
+
+    private val gattCallback = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(
+            connection: BluetoothGatt,
+            status: Int,
+            newState: Int,
+        ) {
+            when (newState) {
+                BluetoothProfile.STATE_CONNECTED -> {
+                    onLog("connected; discovering services")
+                    connection.discoverServices()
+                }
+
+                BluetoothProfile.STATE_DISCONNECTED -> {
+                    onLog("disconnected (status $status)")
+                    synchronized(writeLock) {
+                        if (writeLatch != null && status != BluetoothGatt.GATT_SUCCESS) {
+                            writeStatus = status
+                        }
+                        writeLatch?.countDown()
+                    }
+                    if (gatt === connection) {
+                        gatt = null
+                        rx = null
+                    }
+                    connectedOk = false
+                    synchronized(connectLock) { connectLatch?.countDown() }
+                    if (state is LinkState.Linked || state is LinkState.Connecting) {
+                        publish(LinkState.Idle)
+                    }
+                }
+            }
+        }
+
+        override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
+            val characteristic = connection
+                .getService(SERVICE_UUID)
+                ?.getCharacteristic(RX_UUID)
+            if (status != BluetoothGatt.GATT_SUCCESS || characteristic == null) {
+                onLog("service discovery failed (status $status)")
+                connectedOk = false
+                publish(LinkState.Failed("dongle has no RX characteristic"))
+                synchronized(connectLock) { connectLatch?.countDown() }
+                return
+            }
+            rx = characteristic
+            connectedOk = true
+            publish(LinkState.Linked(connection.device.bondState == BluetoothDevice.BOND_BONDED))
+            synchronized(connectLock) { connectLatch?.countDown() }
+        }
+
+        override fun onCharacteristicWrite(
+            connection: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            synchronized(writeLock) {
+                writeStatus = status
+                writeLatch?.countDown()
+            }
+        }
+    }
+
+    // --- internals --------------------------------------------------------
+
+    private fun scanForDongle(bluetooth: BluetoothAdapter): BluetoothDevice? {
+        val scanner = bluetooth.bluetoothLeScanner ?: run {
+            fail("no BLE scanner on this adapter")
+            return null
+        }
+        if (!scanning.compareAndSet(false, true)) {
+            return null
+        }
+        val latch = CountDownLatch(1)
+        var found: BluetoothDevice? = null
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                if (found == null) {
+                    found = result.device
+                    latch.countDown()
+                }
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                onLog("scan failed with error $errorCode")
+                latch.countDown()
+            }
+        }
+        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()
+        val settings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
+        try {
+            scanner.startScan(listOf(filter), settings, callback)
+            latch.await(SCAN_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (denied: SecurityException) {
+            fail("Bluetooth scan permission denied")
+        } finally {
+            runCatching { scanner.stopScan(callback) }
+            scanning.set(false)
+        }
+        return found
+    }
+
+    private fun connectTo(target: BluetoothDevice): Boolean {
+        device = target
+        publish(LinkState.Connecting)
+        closeGatt()
+        connectedOk = false
+        val latch = CountDownLatch(1)
+        synchronized(connectLock) { connectLatch = latch }
+        val connection = target.connectGatt(
+            appContext,
+            false,
+            gattCallback,
+            BluetoothDevice.TRANSPORT_LE,
+        )
+        if (connection == null) {
+            return fail("connectGatt returned null")
+        }
+        gatt = connection
+        val ready = latch.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS) && connectedOk
+        if (!ready) {
+            if (state !is LinkState.Failed) {
+                publish(LinkState.Failed("connection timed out"))
+            }
+            closeGatt()
+        }
+        return ready
+    }
+
+    /**
+     * Opens the pairing window: the dongle is bondable only while SW1 is held,
+     * so ask the OS to bond, wait, then reconnect (the dongle drops a link it
+     * refused) and let the caller retry.
+     */
+    private fun requestPairing(): Boolean {
+        val target = device ?: return false
+        onLog("pairing required; hold SW1")
+        publish(LinkState.Pairing("Hold the dongle's button (SW1) until it pairs"))
+        if (target.bondState != BluetoothDevice.BOND_BONDED) {
+            target.createBond()
+        }
+        if (!awaitBond(target)) {
+            publish(LinkState.Failed("pairing not complete; hold SW1 and retry"))
+            return false
+        }
+        onLog("bonded; reconnecting")
+        return connectTo(target)
+    }
+
+    private fun awaitBond(target: BluetoothDevice): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + BOND_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (target.bondState == BluetoothDevice.BOND_BONDED) {
+                return true
+            }
+            SystemClock.sleep(200)
+        }
+        return target.bondState == BluetoothDevice.BOND_BONDED
+    }
+
+    private fun closeGatt() {
+        val connection = gatt ?: return
+        runCatching { connection.disconnect() }
+        runCatching { connection.close() }
+        gatt = null
+        rx = null
+    }
+
+    private fun isAuthStatus(status: Int): Boolean =
+        status == BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION ||
+            status == BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION ||
+            status == 0x89
+
+    private fun fail(message: String): Boolean {
+        Log.w(TAG, message)
+        publish(LinkState.Failed(message))
+        return false
+    }
+
+    private fun publish(next: LinkState) {
+        state = next
+        onState(next)
+    }
+}

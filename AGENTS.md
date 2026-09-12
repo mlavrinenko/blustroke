@@ -62,7 +62,15 @@ duplicate-native-library clash without `pickFirsts`. `proto` is a plain
 `kotlin("jvm")` module (no Android plugin, no SDK, no device) that mirrors the
 Rust `proto` crate's frame, layout and diff; `just android-test` runs its JVM
 tests, which read the same `proto/testdata/vectors.txt` golden corpus the Rust
-suite reads, so the two codecs cannot drift. `just android-build`
+suite reads, so the two codecs cannot drift. That recipe also runs `:app`'s JVM
+tests for the BLE chunking and session logic, which need no device: `app` carries
+the BLE central (`DongleLink`) that scans for the dongle's service UUID,
+connects with autoConnect off, discovers the RX characteristic and writes proto
+frames as 20-byte ATT chunks behind a blocking `write(bytes)` seam. BLE
+permissions are declared for API 29-30 (`BLUETOOTH`/`BLUETOOTH_ADMIN`,
+`ACCESS_FINE_LOCATION`) and 31+ (`BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`) and
+requested at runtime; scanning on API 29 also needs the system location toggle
+on. `just android-build`
 assembles both debug APKs, and `just android-install` /
 `android-install-moonshine` push one over adb. Assets are fetched by pinned,
 idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx
