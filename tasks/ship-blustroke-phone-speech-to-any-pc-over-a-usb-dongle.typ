@@ -4,7 +4,7 @@
   title: "ship blustroke: phone speech to any PC over a USB dongle",
   priority: 9,
   tags: ("roadmap",),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 13)[v1 shipped and verified end to end],
   links: depends-on(
     "stand-up-the-firmware-workspace-for-thumbv7em-none-eabi.typ",
     "build-nrfdfu-from-source-and-add-a-just-flash-recipe.typ",
@@ -53,6 +53,20 @@ ROADMAP.md stays the durable map; the tasks are the push list.
 + The next startable task is reachable from `mt ls @next` with no
   hand-maintained ordering.
 + Every phase in ROADMAP.md has a task or a recorded reason it is deferred.
+
+
+== Outcome
+
+- v1 is shipped and hardware-verified end to end: phone speech → BLE → dongle
+  → USB HID on the host, with corrected text, key chords, configurable
+  commands, a model catalog, pairing and bond persistence.
+- The tracker ran 43 tasks across phases 0-5 and the follow-ups filed along
+  the way: the privacy and secrets gates, the protocol version handshake, the
+  model catalog and picker, the redesign, Clear, custom keys and commands, and
+  the firmware boot indication.
+- ROADMAP.md holds the durable map, the pins and the standing risks. Deferred:
+  Windows and macOS layouts, a 2-pass STT rewrite, the Moonshine engine
+  (cancelled as ~5x slower), and the enclosure.
 
 
 == Non-goals
