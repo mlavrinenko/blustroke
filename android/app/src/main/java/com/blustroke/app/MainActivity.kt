@@ -209,7 +209,6 @@ class MainActivity : Activity() {
         }
         nextStepView.text = nextStep(state)
         renderModel()
-        renderPicker()
         if (state.message.isNotEmpty() && state.message != lastMessage) {
             lastMessage = state.message
             appendLog(state.message)

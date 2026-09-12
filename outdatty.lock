@@ -12,7 +12,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: ab1597ae88bec319524fd4b3cfb00360bc9479979d9a5078ef4da5970611e579
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 69ba05ff997d181a42acfa5cef9d4ca984f432bc5cce6bcd28b7e7ac6f36b059
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 72f4e3f796487a1efa62de524e975da54c7acad2855c066c8dfc74e2b0bab6e1
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 027d600f17aa801df179053fae3e6de9162acf4ce677055bd7ae84d238805a4e
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 21d066c4add74e94b80781bc8e6b3ed6a4d59e60fbc06eb5d7417e9991031478
       android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: a5afb40c7f309308e90cfae8dc58192b646a139f847aaa89d4397203ccfc12c9
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: da75afe81c78697f3ba60397c9bfd576b25f8e1c642ac2e167826839e656d032
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: dd47c6af30a944488b89f2796b33e1e1d24b405ad409909b442e2317a13f891f
