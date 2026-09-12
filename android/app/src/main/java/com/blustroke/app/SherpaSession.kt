@@ -25,32 +25,32 @@ class SherpaSession private constructor(
     companion object {
         const val SAMPLE_RATE: Int = 16000
 
-        const val ENCODER: String = "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
-        const val DECODER: String = "decoder-epoch-99-avg-1-chunk-16-left-64.onnx"
-        const val JOINER: String = "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
-        const val TOKENS: String = "tokens.txt"
-
-        /** The four files `just android-push-models` puts in the files dir. */
-        val MODEL_FILES: List<String> = listOf(ENCODER, DECODER, JOINER, TOKENS)
-
-        /** Which of [MODEL_FILES] are absent from [modelDir]. */
-        fun missing(modelDir: File): List<String> =
-            MODEL_FILES.filterNot { File(modelDir, it).isFile }
-
-        /** Builds the recognizer; blocks for a few seconds. */
-        fun build(modelDir: File, onLog: (String) -> Unit = {}): SherpaSession {
-            val dir = modelDir.absolutePath
-            val missing = missing(modelDir)
-            require(missing.isEmpty()) { "missing model file(s): ${missing.joinToString()}" }
+        /**
+         * Builds the recognizer; blocks for a few seconds. The on-device file
+         * names come from [catalog], the single tracked source, rather than
+         * being repeated here.
+         */
+        fun build(
+            modelDir: File,
+            catalog: List<ModelFile>,
+            onLog: (String) -> Unit = {},
+        ): SherpaSession {
+            val byRole = catalog.associateBy { it.role }
+            fun path(role: String): String {
+                val entry = byRole[role] ?: error("model catalog has no $role entry")
+                val file = File(modelDir, entry.name)
+                require(file.isFile) { "missing model file: ${entry.name}" }
+                return file.absolutePath
+            }
             val config = OnlineRecognizerConfig(
                 featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
                 modelConfig = OnlineModelConfig(
                     transducer = OnlineTransducerModelConfig(
-                        encoder = "$dir/$ENCODER",
-                        decoder = "$dir/$DECODER",
-                        joiner = "$dir/$JOINER",
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        joiner = path("joiner"),
                     ),
-                    tokens = "$dir/$TOKENS",
+                    tokens = path("tokens"),
                     numThreads = 2,
                     debug = false,
                     provider = "cpu",

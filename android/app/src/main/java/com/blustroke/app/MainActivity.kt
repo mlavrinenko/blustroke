@@ -33,6 +33,9 @@ class MainActivity : Activity() {
         const val WAV = "sample.wav"
         const val ENGINE = "sherpa-onnx"
         const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+
+        /** Where the model check/download state machine currently is. */
+        enum class ModelPhase { CHECKING, MISSING, DOWNLOADING, READY, ERROR }
     }
 
     private lateinit var listenButton: Button
@@ -40,12 +43,29 @@ class MainActivity : Activity() {
     private lateinit var nextStepView: TextView
     private lateinit var partialView: TextView
     private lateinit var modelWarning: TextView
+    private lateinit var downloadButton: Button
     private lateinit var metricsView: TextView
 
     private var worker: Thread? = null
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
     private var lastMessage = ""
+
+    private var catalog: List<ModelFile> = emptyList()
+    private var modelPhase = ModelPhase.CHECKING
+    private var modelMessage = ""
+    private var modelMissing: List<String> = emptyList()
+    private var modelThread: Thread? = null
+
+    /** Set by the `autolisten` extra; fires once verification reports ready. */
+    private var autoListen = false
+
+    /**
+     * Bumped whenever a new model task starts or the screen dies. A worker
+     * posts its result on the main thread and drops it if the id moved on, so
+     * a stale verification or download can never overwrite newer state.
+     */
+    private var modelGeneration = 0
 
     @Volatile
     private var running = false
@@ -58,16 +78,21 @@ class MainActivity : Activity() {
         render(DictationBus.state)
 
         listenButton.setOnClickListener { toggleListen() }
+        downloadButton.setOnClickListener { startDownload() }
+        refreshModel()
 
         if (intent?.getBooleanExtra("selftest", false) == true) {
             appendLog("selftest: connecting to the dongle")
             connectAndSend("hello from the app")
         }
         if (intent?.getBooleanExtra("autolisten", false) == true) {
-            listenButton.post { toggleListen() }
+            autoListen = true
         }
         if (intent?.getBooleanExtra("autorun", false) == true) {
             startWav()
+        }
+        if (intent?.getBooleanExtra("download", false) == true) {
+            downloadButton.post { startDownload() }
         }
     }
 
@@ -83,6 +108,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopProbe()
+        stopModelWork()
         super.onDestroy()
     }
 
@@ -115,6 +141,10 @@ class MainActivity : Activity() {
             setTextColor(getColor(R.color.oled_warn))
             visibility = View.GONE
         }
+        downloadButton = Button(this).apply {
+            text = getString(R.string.model_download)
+            visibility = View.GONE
+        }
         val instructions = TextView(this).apply {
             text = getString(R.string.instructions)
             textSize = 13f
@@ -143,6 +173,7 @@ class MainActivity : Activity() {
             addView(listenButton)
             addView(partialView)
             addView(modelWarning)
+            addView(downloadButton)
             addView(instructions)
             addView(debugLabel)
             addView(wavButton)
@@ -157,23 +188,164 @@ class MainActivity : Activity() {
             DictationBus.Phase.LISTENING, DictationBus.Phase.STARTING -> "Stop listening"
             else -> "Listen"
         }
-        val model = if (modelFilesPresent()) "model present" else "model missing"
-        statusView.text = "engine $ENGINE · $model · ${describeLink(state.link)} · ${describeBond(state.link)}"
         nextStepView.text = nextStep(state)
-        val missing = SherpaSession.missing(modelDir())
-        if (missing.isEmpty()) {
-            modelWarning.visibility = View.GONE
-        } else {
-            modelWarning.visibility = View.VISIBLE
-            modelWarning.text = getString(R.string.model_missing, missing.joinToString(), modelDir().absolutePath)
-        }
+        renderModel()
         if (state.message.isNotEmpty() && state.message != lastMessage) {
             lastMessage = state.message
             appendLog(state.message)
         }
     }
 
-    private fun modelFilesPresent(): Boolean = SherpaSession.missing(modelDir()).isEmpty()
+    // --- model check and download -----------------------------------------
+
+    private fun modelStatus(): String = when (modelPhase) {
+        ModelPhase.READY -> "model ready"
+        ModelPhase.CHECKING -> "model checking"
+        ModelPhase.DOWNLOADING -> "model downloading"
+        ModelPhase.MISSING, ModelPhase.ERROR -> "model missing"
+    }
+
+    /** Renders the status line and the warning/progress area, gating Listen. */
+    private fun renderModel() {
+        val link = DictationBus.state.link
+        statusView.text =
+            "engine $ENGINE · ${modelStatus()} · ${describeLink(link)} · ${describeBond(link)}"
+        listenButton.isEnabled = modelPhase == ModelPhase.READY
+        downloadButton.text = getString(R.string.model_download)
+        when (modelPhase) {
+            ModelPhase.READY -> {
+                modelWarning.visibility = View.GONE
+                downloadButton.visibility = View.GONE
+            }
+
+            ModelPhase.CHECKING -> {
+                modelWarning.visibility = View.VISIBLE
+                modelWarning.text = getString(R.string.model_checking)
+                downloadButton.visibility = View.GONE
+            }
+
+            ModelPhase.MISSING, ModelPhase.ERROR -> {
+                modelWarning.visibility = View.VISIBLE
+                val missing = getString(
+                    R.string.model_missing,
+                    modelMissing.joinToString(),
+                    modelDir().absolutePath,
+                )
+                modelWarning.text = if (modelMessage.isEmpty()) missing else "$missing\n$modelMessage"
+                downloadButton.visibility = View.VISIBLE
+                if (modelPhase == ModelPhase.ERROR) {
+                    downloadButton.text = getString(R.string.model_retry)
+                }
+            }
+
+            ModelPhase.DOWNLOADING -> {
+                modelWarning.visibility = View.VISIBLE
+                modelWarning.text = modelMessage
+                downloadButton.visibility = View.GONE
+            }
+        }
+    }
+
+    /** Verifies the catalog against the files dir on a worker thread. */
+    private fun refreshModel() {
+        val generation = ++modelGeneration
+        modelPhase = ModelPhase.CHECKING
+        modelMessage = ""
+        modelMissing = emptyList()
+        renderModel()
+        val entries = loadCatalog()
+        catalog = entries
+        if (entries.isEmpty()) {
+            modelPhase = ModelPhase.ERROR
+            modelMessage = getString(R.string.model_catalog_error)
+            renderModel()
+            return
+        }
+        val dir = modelDir()
+        modelThread = Thread {
+            val missing = ModelStore.missing(dir, entries)
+            runOnUiThread {
+                if (generation != modelGeneration) return@runOnUiThread
+                modelMissing = missing.map { it.name }
+                val ready = missing.isEmpty()
+                modelPhase = if (ready) ModelPhase.READY else ModelPhase.MISSING
+                renderModel()
+                if (ready) startAutoListen()
+            }
+        }.also { it.start() }
+    }
+
+    private fun startAutoListen() {
+        if (!autoListen) return
+        autoListen = false
+        toggleListen()
+    }
+
+    private fun loadCatalog(): List<ModelFile> = runCatching {
+        ModelCatalog.load(assets)
+    }.getOrElse {
+        Log.e(TAG, "cannot load ${ModelCatalog.ASSET}", it)
+        emptyList()
+    }
+
+    /** Fetches every missing catalog file, then re-verifies. */
+    private fun startDownload() {
+        if (catalog.isEmpty()) {
+            refreshModel()
+            return
+        }
+        val generation = ++modelGeneration
+        val dir = modelDir()
+        modelPhase = ModelPhase.DOWNLOADING
+        modelMessage = getString(R.string.model_downloading)
+        renderModel()
+        modelThread = Thread {
+            try {
+                ModelDownloader.download(dir, catalog, HttpFetcher) { entry, done, total ->
+                    val line = progressLine(entry.name, done, total)
+                    runOnUiThread {
+                        if (generation != modelGeneration) return@runOnUiThread
+                        modelMessage = line
+                        renderModel()
+                    }
+                }
+                runOnUiThread {
+                    if (generation != modelGeneration) return@runOnUiThread
+                    modelPhase = ModelPhase.READY
+                    modelMissing = emptyList()
+                    modelMessage = ""
+                    renderModel()
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "model download failed", t)
+                runOnUiThread {
+                    if (generation != modelGeneration) return@runOnUiThread
+                    modelPhase = ModelPhase.ERROR
+                    modelMessage = getString(
+                        R.string.model_download_failed,
+                        t.message ?: t.javaClass.simpleName,
+                    )
+                    renderModel()
+                }
+            }
+        }.also { it.start() }
+    }
+
+    private fun progressLine(name: String, done: Long, total: Long): String =
+        if (total > 0) {
+            getString(R.string.model_progress, name, done * 100 / total, mb(done), mb(total))
+        } else {
+            getString(R.string.model_progress_unknown, name, mb(done))
+        }
+
+    private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_000_000.0)
+
+    /** Invalidates any in-flight model task so its result is ignored. */
+    private fun stopModelWork() {
+        modelGeneration++
+        modelThread?.join(500)
+        modelThread = null
+    }
 
     private fun describeLink(state: LinkState): String = when (state) {
         LinkState.Idle -> "link idle"
@@ -206,6 +378,10 @@ class MainActivity : Activity() {
             startService(
                 Intent(this, DictationService::class.java).setAction(DictationService.ACTION_STOP),
             )
+            return
+        }
+        if (modelPhase != ModelPhase.READY) {
+            appendLog("model not ready")
             return
         }
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = true)
@@ -302,20 +478,24 @@ class MainActivity : Activity() {
     }
 
     private fun runWav() {
-        val file = File(modelDir(), WAV)
-        if (!file.isFile) {
-            appendLog("missing ${file.absolutePath}; push models first")
+        if (catalog.isEmpty()) {
+            appendLog("model catalog unavailable")
             return
         }
-        val missing = SherpaSession.missing(modelDir())
+        val file = File(modelDir(), WAV)
+        if (!file.isFile) {
+            appendLog("missing ${file.absolutePath}; download or push models first")
+            return
+        }
+        val missing = ModelStore.missing(modelDir(), catalog)
         if (missing.isNotEmpty()) {
-            appendLog("missing model file(s): ${missing.joinToString()}")
+            appendLog("missing model file(s): ${missing.joinToString { it.name }}")
             return
         }
         val (pcm, rate) = WavAudio.read(file)
         val samples = WavAudio.resample(pcm, rate, SherpaSession.SAMPLE_RATE)
         appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
-        val session = SherpaSession.build(modelDir()) { appendLog(it) }
+        val session = SherpaSession.build(modelDir(), catalog) { appendLog(it) }
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L

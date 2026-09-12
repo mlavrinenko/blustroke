@@ -151,12 +151,13 @@ class DictationService : Service() {
         try {
             connectLink()
             val dir = getExternalFilesDir(null) ?: filesDir
-            val missing = SherpaSession.missing(dir)
+            val catalog = ModelCatalog.load(assets)
+            val missing = ModelStore.absent(dir, catalog)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir) { Log.i(TAG, it) }
+            val session = SherpaSession.build(dir, catalog) { Log.i(TAG, it) }
             sherpa = session
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
