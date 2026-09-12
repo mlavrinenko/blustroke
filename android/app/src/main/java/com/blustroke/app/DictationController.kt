@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
@@ -91,6 +92,10 @@ class DictationController(private val activity: ComponentActivity) {
     // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
+
+    /** The user's chord keys; the keybar and the send path read it. */
+    val keyRegistry = KeyRegistryController(activity)
+
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
     private var lastMessage = ""
