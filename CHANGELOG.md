@@ -82,6 +82,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `INTERNET` permission is the only addition, and the Listen toggle stays
   disabled until the model is ready, so a fresh install with network and no adb
   can dictate. `just android-push-models` remains the development path.
+- Android multi-model STT catalog: the single tracked catalog generalises to
+  `[model <id>]` entries, each with a display name, size, mode (streaming or
+  2-pass), language, measured RTF/RSS and its own `file <role> <name> <sha256>
+  <url>` lines. The app parses it with `ModelCatalog`, keeps one model per
+  `getExternalFilesDir(null)/models/<id>` directory, migrates the old flat
+  single-model install into the default entry's directory, and verifies each
+  entry by sha256. A picker on the dictation screen lists every entry with its
+  size and mode, marks the active one, and offers Download / Activate / Delete;
+  the active choice survives a restart in SharedPreferences, and deleting the
+  active entry falls back to the bundled default. The default stays the
+  2023-06-26 int8 streaming transducer; the new higher-accuracy option is the
+  same model's fp32 encoder (~265 MB, measured RTF 0.14 and peak RSS 548 MB on
+  the Honor against 0.09 / 253 MB for int8). `just android-models` fetches the
+  default, `just android-model <id>` any other entry, and
+  `android-push-models` pushes every fetched entry to the device.
 
 ### Fixed
 
