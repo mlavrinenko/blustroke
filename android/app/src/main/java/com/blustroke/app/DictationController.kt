@@ -88,9 +88,6 @@ class DictationController(private val activity: ComponentActivity) {
     var downloadFailure by mutableStateOf<DownloadFailure?>(null)
         private set
 
-    var logs by mutableStateOf("")
-        private set
-
     // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
@@ -193,6 +190,7 @@ class DictationController(private val activity: ComponentActivity) {
         ModelCatalog.load(activity.assets)
     }.getOrElse {
         Log.e(TAG, "cannot load ${ModelCatalog.ASSET}", it)
+        LogBus.log(LogLevel.ERROR, "cannot load ${ModelCatalog.ASSET}: ${reason(it)}")
         emptyList()
     }
 
@@ -248,6 +246,7 @@ class DictationController(private val activity: ComponentActivity) {
                     downloading = null
                     downloadState = null
                     val message = t.message ?: t.javaClass.simpleName
+                    LogBus.log(LogLevel.ERROR, "download failed for ${entry.id}: $message")
                     downloadFailure = DownloadFailure(entry.id, message)
                     activeError = activity.getString(R.string.model_download_failed, message)
                     modelPhase = ModelPhase.ERROR
@@ -356,6 +355,54 @@ class DictationController(private val activity: ComponentActivity) {
         }.start()
     }
 
+    /**
+     * Starts the first pairing scan. While the service is dictating it is
+     * restarted, which rebuilds the service link; otherwise the screen's own
+     * link scans and, on a refused write, runs the SW1 pairing flow.
+     */
+    fun pair() {
+        appendLog("pairing: scanning for the dongle")
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            reconnect()
+            return
+        }
+        Thread {
+            if (!screenLink().connect()) {
+                appendLog("pairing failed; hold SW1 and retry")
+            }
+        }.start()
+    }
+
+    /**
+     * Drops the link and opens the system Bluetooth settings so the user can
+     * unpair the dongle. Android exposes no public API for an app to remove a
+     * bond, so the removal itself stays a user action; the app only stops using
+     * it. While the service is dictating it is stopped first, since its link
+     * owns the radio.
+     */
+    fun forget() {
+        appendLog("forgetting the dongle; opening Bluetooth settings")
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+            )
+        }
+        Thread {
+            link?.close()
+            link = null
+            activity.runOnUiThread {
+                val opened = runCatching {
+                    activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                }.isSuccess
+                if (!opened) {
+                    appendLog("no Bluetooth settings screen on this device")
+                }
+            }
+        }.start()
+    }
+
     // --- chord send -------------------------------------------------------
 
     /**
@@ -443,8 +490,8 @@ class DictationController(private val activity: ComponentActivity) {
                 return@Thread
             }
             runCatching { current.send(Frame.Text(text)) }
-                .onSuccess { appendLog("selftest: sent \"$text\"") }
-                .onFailure { appendLog("selftest: send failed: ${it.message}") }
+                .onSuccess { appendLog("selftest: sent one fixed snapshot") }
+                .onFailure { appendLog("selftest: send failed: ${reason(it)}") }
         }.start()
     }
 
@@ -459,6 +506,7 @@ class DictationController(private val activity: ComponentActivity) {
             appendLog("link: $state")
             DictationBus.update { it.copy(link = state) }
         },
+        { message -> appendLog(message) },
     ).also { link = it }
 
     // --- WAV probe (measurement path) -------------------------------------
@@ -474,7 +522,7 @@ class DictationController(private val activity: ComponentActivity) {
                 runWav()
             } catch (t: Throwable) {
                 Log.e(TAG, "run failed", t)
-                appendLog("run failed: ${t.message}")
+                LogBus.log(LogLevel.ERROR, "WAV probe failed: ${reason(t)}")
             } finally {
                 running = false
             }
@@ -570,9 +618,7 @@ class DictationController(private val activity: ComponentActivity) {
 
     fun appendLog(line: String) {
         Log.i(TAG, line)
-        activity.runOnUiThread {
-            logs = if (logs.isEmpty()) line else "$logs\n$line"
-        }
+        LogBus.log(LogLevel.INFO, line)
     }
 
     /** Invalidates and releases every background task; call from `onDestroy`. */
@@ -598,3 +644,6 @@ fun describeBond(state: LinkState): String = when (state) {
     is LinkState.Pairing -> "bond needed"
     else -> "bond unknown"
 }
+
+/** A throwable's message, or its class name when it carries none. */
+private fun reason(t: Throwable): String = t.message ?: t.javaClass.simpleName

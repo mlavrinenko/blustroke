@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -149,7 +148,6 @@ fun DictateScreen(controller: DictationController) {
 
         ModelGate(controller)
         FirmwareWarning(state.link)
-        DebugControl(controller)
         KeycapToolbar(
             state = keybar,
             onState = { keybar = it },
@@ -540,17 +538,6 @@ private fun FirmwareWarning(link: LinkState) {
             color = colors.warning,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-    }
-}
-
-/** The WAV probe stays reachable for measurements until the toolbar lands. */
-@Composable
-private fun DebugControl(controller: DictationController) {
-    TextButton(
-        onClick = { controller.startWav() },
-        modifier = Modifier.padding(start = 8.dp),
-    ) {
-        Text("Run WAV probe")
     }
 }
 

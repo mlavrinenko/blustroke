@@ -180,13 +180,13 @@ class DictationService : Service() {
             ModelSelection.migrateLegacy(base, catalog)
             val active = ModelSelection.resolve(catalog, ModelPrefs(this).activeId())
             val dir = ModelSelection.modelDir(base, active.id)
-            Log.i(TAG, "model ${active.id} (${active.mode.label})")
+            logInfo("model ${active.id} (${active.mode.label})")
             val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir, active.files) { Log.i(TAG, it) }
+            val session = SherpaSession.build(dir, active.files) { logInfo(it) }
             sherpa = session
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
@@ -197,7 +197,7 @@ class DictationService : Service() {
             }
             record = audio
             audio.startRecording()
-            Log.i(TAG, "mic capture started")
+            logInfo("mic capture started")
             val metrics = SessionMetrics()
             var lastRssNanos = 0L
             val shorts = ShortArray(CHUNK_SAMPLES)
@@ -222,6 +222,7 @@ class DictationService : Service() {
             }
         } catch (t: Throwable) {
             Log.e(TAG, "session failed", t)
+            LogBus.log(LogLevel.ERROR, "session failed: ${t.message ?: t.javaClass.simpleName}")
             fail(t.message ?: "dictation failed")
         } finally {
             releaseSession()
@@ -241,7 +242,7 @@ class DictationService : Service() {
         val current = DongleLink(
             this,
             { state -> onLinkState(state) },
-            { message -> Log.i(TAG, message) },
+            { message -> logInfo(message) },
         )
         link = current
         current.connect()
@@ -326,7 +327,7 @@ class DictationService : Service() {
                 session.commit()
             }
             session.update(latestSegment)
-        }.onFailure { Log.w(TAG, "segment send failed", it) }
+        }.onFailure { logWarn("segment send failed", it) }
     }
 
     /**
@@ -340,20 +341,20 @@ class DictationService : Service() {
         val scancode = intent.getIntExtra(EXTRA_SCANCODE, -1)
         val mods = Mods.fromBits(bits)
         if (mods == null || !isChordKey(scancode)) {
-            Log.w(TAG, "chord refused: mods=$bits scancode=$scancode")
+            logWarn("chord refused: mods=$bits scancode=$scancode")
             return
         }
         val handler = sender ?: run {
-            Log.w(TAG, "chord dropped: sender thread is not up")
+            logWarn("chord dropped: sender thread is not up")
             return
         }
         handler.post {
             val session = ensureSession() ?: run {
-                Log.w(TAG, "chord dropped: link is not ready")
+                logWarn("chord dropped: link is not ready")
                 return@post
             }
             runCatching { session.sendChord(mods, scancode) }
-                .onFailure { Log.w(TAG, "chord send failed", it) }
+                .onFailure { logWarn("chord send failed", it) }
         }
     }
 
@@ -364,7 +365,7 @@ class DictationService : Service() {
         }
         var session = linkSession
         if (session == null) {
-            session = LinkSession(current) { message -> Log.e(TAG, message) }
+            session = LinkSession(current) { message -> logError(message) }
             linkSession = session
         }
         if (!sessionStarted) {
@@ -434,12 +435,30 @@ class DictationService : Service() {
     }
 
     private fun fail(message: String) {
-        Log.e(TAG, message)
+        logError(message)
         listening = false
         DictationBus.update {
             it.copy(phase = DictationBus.Phase.ERROR, message = message)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    // --- logging ----------------------------------------------------------
+
+    /** Mirrors one line to logcat and the in-app [LogBus]; never any text. */
+    private fun logInfo(message: String) {
+        Log.i(TAG, message)
+        LogBus.log(LogLevel.INFO, message)
+    }
+
+    private fun logWarn(message: String, t: Throwable? = null) {
+        if (t != null) Log.w(TAG, message, t) else Log.w(TAG, message)
+        LogBus.log(LogLevel.WARN, message)
+    }
+
+    private fun logError(message: String) {
+        Log.e(TAG, message)
+        LogBus.log(LogLevel.ERROR, message)
     }
 }

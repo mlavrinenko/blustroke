@@ -450,6 +450,7 @@ class DongleLink(
 
     private fun fail(message: String): Boolean {
         Log.w(TAG, message)
+        LogBus.log(LogLevel.WARN, message)
         publish(LinkState.Failed(message))
         return false
     }
