@@ -4,7 +4,7 @@
   title: "Chunk long proto frames across ATT writes",
   priority: 8,
   tags: ("cli", "ble"),
-  status: wip(2026, 9, 12),
+  status: done(2026, 9, 12),
 )
 
 == AS-IS
@@ -63,4 +63,13 @@ the firmware needs no change unless MTU handling demands one.
 - BlueZ long-write behaviour can differ by adapter and kernel.
 - A rejected middle chunk leaves the dongle's accumulator out of sync until
   the next decode error clears it; failing fast ends the session cleanly.
+
+
+== Outcome
+
+Verified on the dongle 2026-09-12: an ~810-character snapshot (the
+quick-brown-fox sentence 18 times) typed in full over one connection, and
+short snapshots behave as before. The CLI sends 20-byte ATT payloads because
+`Peripheral::mtu()` can panic on BlueZ (`btleplug-0.13.0/src/bluez/peripheral.rs:145`).
+Committed `f6b37df`; `just fix-check` green.
 
