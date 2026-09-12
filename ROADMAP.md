@@ -156,7 +156,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    ~3 s model init must happen off the main thread behind a visible "starting"
    state, and the bundled model is the measured 2023-06-26 int8. The second
    phone is ruled out for now — the Honor is the target.
- 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
+5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
    mirror is already in `android/proto`, tested against the Rust golden vectors
    by `just android-test`; the BLE central and service still land here.
@@ -177,7 +177,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    The final screen is one OLED-safe page with the Listen toggle, the live
    transcript, a status line (engine/model/link/bond), pairing steps that follow
    the link state and the Download/Retry model warning, with the WAV probe kept
-   under a Debug control.
+   under a Debug control. The screen is a functional, temporary design, not the
+   product's; the redesign is its own milestone (`redesign-the-phone-app`) and
+   starts only after the features freeze.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks
