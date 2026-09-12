@@ -102,7 +102,13 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    (`chunk-long-proto-frames-across-att-writes`).
 4. **STT spike.** Probe app on the actual Honor: sherpa-onnx real-time factor and
    memory, Moonshine comparison, foreground-service behavior. Pick the default
-   model from measurements, not specs.
+   model from measurements, not specs. The toolchain is stood up: a separate
+   `android` dev shell (`nix develop .#android`) pins JDK 17 and Gradle 9.7.1
+   and composes an Android SDK with build-tools 36.0.0 and platform 36 only via
+   `androidenv.composeAndroidPackages` (not `androidenv.androidPkgs`, whose
+   defaults add the emulator, NDK, CMake and five platforms); `android/` is a
+   minimal Kotlin module built by AGP 9.4.0 with its built-in Kotlin support,
+   and `just android-build` / `just android-install` produce and push the APK.
 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
    instructions. Sideload, no GMS.

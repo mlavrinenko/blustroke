@@ -48,4 +48,21 @@
   `firmware-clippy`, `firmware-machete`); `just deny` covers both workspaces.
 - Eating your own dog food: the tool should use itself if applicable.
 
+## Android
+
+`android/` is a minimal Kotlin Gradle app (`com.blustroke.app`) targeting the
+Honor, kept out of the Rust workspace. `just android-build` assembles the debug
+APK and `just android-install` pushes it to the attached device over adb; both
+enter the separate `android` dev shell, so the Rust shell never carries the
+unfree Android SDK. That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
+with `androidenv.composeAndroidPackages` — build-tools 36.0.0 and platform 36
+only, not `androidenv.androidPkgs`, whose defaults add the emulator, NDK, CMake
+and five platforms. `nix build .#androidSdk` keeps the realized SDK from being
+garbage-collected, and the shell sets `GRADLE_OPTS` with
+`android.aapt2FromMavenOverride` pointing at the SDK's `build-tools/36.0.0/aapt2`
+because AGP's Maven aapt2 is glibc-linked and cannot exec on NixOS. Android is
+deliberately not an arm of `just check` (the SDK is large and Gradle needs the
+network); the `android` mmz scope exists only so a source-only edit still busts
+`just outdatty-check`, which pairs `android/` with this file and `ROADMAP.md`.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.

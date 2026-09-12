@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `0x04 Reset`: a payload-less frame that clears the dongle's typing shadow,
   so a repeated snapshot types again; `blustroke type` sends it before each
   typing session.
+- Android toolchain: a separate `android` dev shell (JDK 17, Gradle 9.7.1, SDK
+  build-tools 36.0.0 / platform 36) and a minimal Kotlin `android/` module built
+  by AGP 9.4.0; `just android-build` assembles the debug APK and
+  `just android-install` pushes it over adb.
 
 ### Fixed
 
