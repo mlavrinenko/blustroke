@@ -69,6 +69,9 @@ class DictationService : Service() {
     /** The registry the send path checks; read fresh so an edit is never stale. */
     private val registryPrefs by lazy { KeyRegistryPrefs(this) }
 
+    /** The user's text commands; read fresh so an edit is never stale. */
+    private val commandPrefs by lazy { CommandPrefs(this) }
+
     @Volatile
     private var link: DongleLink? = null
 
@@ -99,6 +102,14 @@ class DictationService : Service() {
 
     /** The last clear epoch the worker has applied; worker thread only. */
     private var appliedClearEpoch = 0
+
+    /**
+     * The fire-once latch for the current segment. Re-armed at an endpoint, a
+     * Clear or a new session; read and written on the worker thread, with the
+     * resets from the sender/main threads landing on the same fresh value.
+     */
+    @Volatile
+    private var commandState = CommandState()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -136,6 +147,7 @@ class DictationService : Service() {
             return
         }
         listening = true
+        commandState = CommandState()
         startForegroundCompat(getString(R.string.notification_starting))
         DictationBus.update {
             it.copy(
@@ -166,6 +178,7 @@ class DictationService : Service() {
         }
         linkSession = null
         sessionStarted = false
+        commandState = CommandState()
         link?.close()
         link = null
         senderThread?.quitSafely()
@@ -205,6 +218,7 @@ class DictationService : Service() {
         handler.post {
             latestSegment = ""
             finalizedSegments.clear()
+            commandState = CommandState()
             val current = ensureSession()
             if (current == null) {
                 logWarn("clear: link is not ready")
@@ -256,6 +270,7 @@ class DictationService : Service() {
                     session.reset()
                     latestSegment = ""
                     finalizedSegments.clear()
+                    commandState = CommandState()
                     DictationBus.update { it.copy(text = "") }
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
@@ -270,10 +285,10 @@ class DictationService : Service() {
                 // A clear that landed mid-chunk wins: its stale words are not
                 // published and the next chunk starts from the reset stream.
                 if (clearEpoch.get() == appliedClearEpoch) {
+                    val display = publishRecognition(recognition)
                     DictationBus.update {
-                        it.copy(text = recognition.display, metrics = metrics.snapshot(feedEnd))
+                        it.copy(text = display, metrics = metrics.snapshot(feedEnd))
                     }
-                    publishRecognition(recognition)
                 }
             }
         } catch (t: Throwable) {
@@ -346,21 +361,66 @@ class DictationService : Service() {
 
     /**
      * Records the recognizer's current segment, queues a closed one for a
-     * reset, and schedules at most one in-flight send.
+     * reset, and schedules at most one in-flight send. The text commands run
+     * here too: a trailing trigger is removed from the segment and, on its
+     * first occurrence in this segment, its steps are queued on the sender.
      *
      * On an endpoint the closed segment is queued before [latestSegment] is
      * cleared, so a send that runs after the endpoint types the segment and
-     * resets the shadow before it types anything newer.
+     * resets the shadow before it types anything newer; the command latch is
+     * re-armed there, so the next utterance can fire again. Returns the text
+     * the screen should show, with any removed trigger stripped.
      */
-    private fun publishRecognition(recognition: Recognition) {
-        latestSegment = recognition.segment
+    private fun publishRecognition(recognition: Recognition): String {
+        val tick = commandState.tick(commandPrefs.load().commands, recognition.segment)
+        commandState = tick.state
+        latestSegment = tick.segment
         if (recognition.endpoint) {
-            if (recognition.segment.isNotEmpty()) {
-                finalizedSegments.add(recognition.segment)
+            if (tick.segment.isNotEmpty()) {
+                finalizedSegments.add(tick.segment)
             }
             latestSegment = ""
+            commandState = CommandState()
         }
         scheduleSend()
+        tick.match?.let { scheduleCommand(it.command) }
+        return replaceTail(recognition.display, recognition.segment, tick.segment)
+    }
+
+    /**
+     * Queues one command's steps behind the corrected snapshot on the sender
+     * thread: [drain] types the segment (a no-op when it already landed), so
+     * the dongle's diff backspaces the trigger before the first chord. The
+     * steps then run in order, each as one atomic `0x05` chord — the firmware
+     * presses and releases it, so no modifier survives a step — with its own
+     * pause between them. Stop aborts the remaining steps.
+     *
+     * The command id is logged, never its trigger or the dictated text.
+     */
+    private fun scheduleCommand(command: Command) {
+        val handler = sender ?: run {
+            logWarn("command ${command.id} dropped: sender thread is not up")
+            return
+        }
+        handler.post {
+            drain()
+            val session = ensureSession() ?: run {
+                logWarn("command ${command.id} dropped: link is not ready")
+                return@post
+            }
+            val steps = planSteps(command, registryPrefs.load())
+            logInfo("command ${command.id}: playing ${steps.size} step(s)")
+            for (step in steps) {
+                if (!listening) {
+                    return@post
+                }
+                runCatching { session.sendChord(step.mods, step.scancode) }
+                    .onFailure { logWarn("command ${command.id} step failed", it) }
+                if (step.pauseMs > 0) {
+                    Thread.sleep(step.pauseMs)
+                }
+            }
+        }
     }
 
     private fun scheduleSend() {

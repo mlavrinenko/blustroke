@@ -95,6 +95,9 @@ class DictationController(private val activity: ComponentActivity) {
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
+    /** The user's text commands; Settings edits them and the plan reads them. */
+    val commands = CommandController(activity) { keyRegistry.registry }
+
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
     private var lastMessage = ""
@@ -145,6 +148,9 @@ class DictationController(private val activity: ComponentActivity) {
             "ctrl+enter" -> sendChord("Ctrl+Enter", Mods.CTRL, ENTER)
             else -> appendLog("sendchord: unknown chord")
         }
+        // Headless test hook: `--es sendcommand "do send now"` types the phrase
+        // as a normal snapshot, then runs the same command path a partial would.
+        intent.getStringExtra("sendcommand")?.let { sendCommandProbe(it) }
     }
 
     // --- model check and download -----------------------------------------
@@ -537,6 +543,52 @@ class DictationController(private val activity: ComponentActivity) {
             runCatching { current.send(Frame.Text(text)) }
                 .onSuccess { appendLog("selftest: sent one fixed snapshot") }
                 .onFailure { appendLog("selftest: send failed: ${reason(it)}") }
+        }.start()
+    }
+
+    /**
+     * Headless test hook for the full command path: types the phrase as a
+     * normal `Text` snapshot, then runs the same matching and plan a live
+     * partial would — the corrected snapshot that backspaces the trigger, then
+     * the steps as `0x05` chords in the same session. The phrase itself is
+     * never logged; only the command id and failures.
+     */
+    private fun sendCommandProbe(phrase: String) {
+        if (phrase.isBlank()) {
+            appendLog("sendcommand: empty phrase")
+            return
+        }
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { sendCommandProbe(phrase) }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            val current = screenLink()
+            if (!current.connect()) {
+                appendLog("sendcommand: no link")
+                return@Thread
+            }
+            val session = LinkSession(current, { keyRegistry.registry.containsUsage(it) }) {
+                appendLog(it)
+            }
+            val tick = CommandState().tick(commands.store.commands, phrase)
+            runCatching {
+                session.start()
+                session.update(phrase)
+                session.update(tick.segment)
+                tick.match?.let { match ->
+                    for (step in planSteps(match.command, keyRegistry.registry)) {
+                        session.sendChord(step.mods, step.scancode)
+                        if (step.pauseMs > 0) Thread.sleep(step.pauseMs)
+                    }
+                }
+                session.stop()
+            }.onSuccess {
+                appendLog("sendcommand: ${tick.match?.command?.id ?: "no match"}")
+            }.onFailure { appendLog("sendcommand failed: ${reason(it)}") }
         }.start()
     }
 
