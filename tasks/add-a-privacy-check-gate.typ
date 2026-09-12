@@ -4,7 +4,7 @@
   title: "Add a privacy check gate",
   priority: 6,
   tags: ("tooling",),
-  status: proposed(2026, 9, 12),
+  status: done(2026, 9, 12)[gitleaks + privacy arms green, history audit clean],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[repo hygiene],
@@ -41,8 +41,29 @@
   gate fail with the offending path.
 + `AGENTS.md` names the gate as the enforced part of the privacy policy.
 
-== Non-goals
 
+== Outcome
+
+- `just privacy-check` (`scripts/privacy-check.sh`) rejects tracked audio and
+  capture containers, and greps tracked text for Bluetooth MAC, Nordic device
+  id and ADB/USB serial patterns, with a documented allowlist of synthetic
+  values so the current tree passes.
+- `just secrets-check` (`scripts/secrets-check.sh`) runs gitleaks 8.30.1 from
+  nixpkgs, local-only, over a mirror of exactly the files git carries;
+  `just secrets-history` audits the whole history. Both are arms of
+  `just check` except the history audit, which is run before publishing.
+- `.gitleaks.toml` extends the default ruleset with one path allowlist for the
+  content-addressed `outdatty.lock`; `.gitleaksignore` pins the single
+  historical false positive (a model checksum beside the `tokens` keyword), so
+  `just secrets-history` scans 113 commits and exits 0.
+- `tests/gates.rs` drives both scripts against throwaway git repos: a planted
+  recording, Bluetooth address, Nordic id, ADB serial and GitHub token each
+  fail, and clean repos pass.
+- Commits a78eea9, 4c284cb, 8c2ac26, 39b01ed, 27dcd64, a2b7b73, 85a2c3f;
+  `AGENTS.md` names the gates as the enforced privacy policy.
+
+
+== Non-goals
 - Scanning history; this guards what is committed from now on.
 - Detecting personal data in binary blobs beyond their extension.
 
