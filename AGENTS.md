@@ -79,16 +79,23 @@ UI is a Jetpack Compose shell (`ui/`, `BlustrokeTheme`) with a three-destination
 bottom bar — Dictate, Models, Settings — over the prototype's semantic tokens in
 one Kotlin file (`ui/DesignTokens.kt`): dark is the default, with light and a
 persisted custom palette read synchronously so the first frame has no white
-flash. Dictate keeps the toggle, **Send Enter** / **Ctrl+Enter (submit)** chord
-buttons, the live transcript, a status line (engine/model/link/bond), pairing
-steps that follow the link state, a missing-model warning with the expected
-path, and the WAV probe under a Debug control; the model picker lives on Models.
-A chord is a `0x05`
-frame through the service's live link while listening (else the screen's own
-link); decode or send failures are logged, never a crash. On discovery the app
+flash. The Dictate screen is one controls row — the status chip (the link/health
+noun: Linked / Searching / No dongle / No link / Old firmware / No model, its
+dot pulsing only while audio is live), the labeled Listen control (the verb:
+Listen / Listening / Starting) and an icon-only Copy — over a full-height
+transcript that follows the bottom only while the user is already within ~150px
+of it, showing a "Jump to latest (n)" pill otherwise; tapping the chip opens a
+half-height, internally scrollable metrics sheet (link, bond, engine/model,
+firmware protocol, RTF, peak RSS, partial latency, Reconnect) fed from the same
+`DictationBus`, whose `State` now carries the live metrics the service measures.
+The keycap toolbar, Models and Settings are their own tasks; the WAV probe stays
+under a Debug control. Creating the activity with `singleTop` and handling
+`onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
+a force-stop. A chord is a `0x05` frame through the service's live link while
+listening (else the screen's own link). On discovery the app
 reads the dongle's read-only `0x06` version characteristic (`…b7e3`, no bond
 needed) once per connection: `0` (missing/short/undecodable, i.e. old firmware)
-disables the chord controls with a `just flash` line but keeps link, text and
+shows the `just flash` warning line but keeps link, text and
 dictation working, while `>= 1` changes nothing. The models are pinned
 by sha256 in one tracked catalog
 (`android/app/src/main/assets/model-catalog.txt`): `[model <id>]` sections carry

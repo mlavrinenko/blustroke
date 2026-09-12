@@ -145,6 +145,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `lifecycle-runtime-compose` 2.9.4 against `compileSdk` 36.
 - Android design-token tests: `DesignTokensTest` pins the dark and light palette
   values, custom overrides, hex parsing/formatting and mode resolution.
+- Android Dictate screen: the controls row is the status chip (the link/health
+  noun only — Linked / Searching / No dongle / No link / Old firmware / No
+  model, with a shape+glyph dot that pulses only while audio is live), the
+  labeled Listen control (the verb — Listen / Listening / Starting) and an
+  icon-only Copy whose app confirmation is skipped on API 33+, where the
+  platform shows its own. A full-height transcript follows the bottom only
+  while the user is already within ~150px of it and otherwise shows a "Jump to
+  latest (n)" pill; tapping the chip opens a half-height, internally scrollable
+  metrics sheet (link, bond, engine/model, firmware protocol, RTF, peak RSS,
+  partial latency and Reconnect). The mapping (chip noun, Listen verb,
+  follow-bottom decision, word delta, copy rule) is pure and covered by `:app`
+  JVM tests. `singleTop` plus `onNewIntent` re-fire the `autolisten`,
+  `sendchord` and `selftest` extras without a force-stop.
+- Android dictation metrics: `DictationBus.State` carries the live RTF, peak
+  RSS and mean partial-update latency that `DictationService` measures per
+  chunk (a 1 s `VmHWM` sample), so the status sheet reads the same values the
+  probe logged instead of a second source of truth.
 
 ### Fixed
 

@@ -178,9 +178,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    active entry.    The default is the 2023-06-26 int8 transducer; the higher-accuracy option
    is its fp32 encoder. The screen is now a Compose shell: a
    three-destination bottom bar (Dictate/Models/Settings) over one token file
-   for dark/light/custom with a persisted mode; Dictate keeps the toggle,
-   transcript, status, pairing, warning, chords and WAV probe, and the picker
-   is on Models. The redesign continues in `redesign-the-phone-app`.
+   for dark/light/custom with a persisted mode; the Dictate screen carries the
+   status chip, Listen, Copy, the follow/jump transcript and the metrics sheet;
+   the keycap toolbar, Models and Settings are still to come in `redesign-the-phone-app`.
 6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).
 
 ## Standing risks
