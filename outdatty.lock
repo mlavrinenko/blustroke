@@ -32,6 +32,8 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/ThemePrefs.kt: ae9a38f44518b8c45a190ccefafc06eeede8c83b88ba8b87c69074f0533b9012
       android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt: 708b4078735bb2c2a2c16dab56cc439809e0437c162684bbeece908164a7fd41
       android/app/src/main/java/com/blustroke/app/ui/dictate/DictateState.kt: 15a568bc153d6419dd558df345ab2d868f30aadf968747ed93d7c90e6c894e2e
+      android/app/src/main/java/com/blustroke/app/ui/keys/KeybarState.kt: 907fa6c58ffb36954ac5039c79e7a58cf238e05e52d6a33b31a89f9f0c177b12
+      android/app/src/main/java/com/blustroke/app/ui/keys/KeycapPrefs.kt: 52c1d4bb77489e4957ae05385a056911a7861deb3380ab14fca08c875e416e7e
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
       android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c
       android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt: d08caa7f7097ce0980408fae34b9c2aa9dc68ca7ee9200f9f67ac160a0ef9868
@@ -66,6 +68,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/SessionMetricsTest.kt: 9857bb55cd0241dfe45ef3e613865c855e06e523867e4b327c6ee8d020fcc309
       android/app/src/test/java/com/blustroke/app/ui/DesignTokensTest.kt: 97eae79aece31cdacd757973fc591c2c8e308afc8d2f21c1762bda292356762a
       android/app/src/test/java/com/blustroke/app/ui/dictate/DictateStateTest.kt: c4ccbc7a0a9719da91ffa111a6b037196c359b40d77e0a2b2f2f82b9eefc7154
+      android/app/src/test/java/com/blustroke/app/ui/keys/KeybarStateTest.kt: 7f50a12b03c3c6ecea6ca5d03b8a05adeb622f9021dcfd6b5b70f793229e4e2a
       android/build.gradle.kts: e1f563363799fe4f3b1cdfd4ff15b2c9600410792a8b9a62360ec1cae201f79a
       android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
       android/gradle/wrapper/gradle-wrapper.jar: 23ab1faadacfb64cadc484debd2da699df01ecef760d39a5e94856b994521d14
@@ -89,7 +92,7 @@ groups:
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
       AGENTS.md: ba3cda7caa670d8742a42d7e980fdb3a38471ab826a4bdc8d516e8d648468c07
-      ROADMAP.md: e71d58aff3c8c7a623ece21a87a30c0d76acd9ca439371fde2eebc29df33edfb
+      ROADMAP.md: eed96249a83b5b74a62426b4a167b8d6bac5bb9140599a719ee5a3ace0ed9c02
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -138,7 +141,7 @@ groups:
       proto/testdata/vectors.txt: 9ee44298c57aba9a5602b014a1669c05b20c4829f80da66a6a150f4e6c5510a7
       proto/tests/golden.rs: 2d7bf6f5edaf11890048b0e034ebf8be48fcc6c0e455ccb448f888bbdff8ff05
     dependents:
-      ROADMAP.md: e71d58aff3c8c7a623ece21a87a30c0d76acd9ca439371fde2eebc29df33edfb
+      ROADMAP.md: eed96249a83b5b74a62426b4a167b8d6bac5bb9140599a719ee5a3ace0ed9c02
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
