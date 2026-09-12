@@ -19,8 +19,8 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import com.blustroke.app.ui.keys.KeyRegistryPrefs
 import com.blustroke.proto.Mods
-import com.blustroke.proto.isChordKey
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,7 +46,7 @@ class DictationService : Service() {
         const val ACTION_START = "com.blustroke.app.action.START"
         const val ACTION_STOP = "com.blustroke.app.action.STOP"
 
-        /** Sends one allowlisted chord through the live link, instead of typing. */
+        /** Sends one registry chord through the live link, instead of typing. */
         const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
         const val EXTRA_MODS = "mods"
         const val EXTRA_SCANCODE = "scancode"
@@ -65,6 +65,9 @@ class DictationService : Service() {
     private var worker: Thread? = null
     private var senderThread: HandlerThread? = null
     private var sender: Handler? = null
+
+    /** The registry the send path checks; read fresh so an edit is never stale. */
+    private val registryPrefs by lazy { KeyRegistryPrefs(this) }
 
     @Volatile
     private var link: DongleLink? = null
@@ -384,16 +387,16 @@ class DictationService : Service() {
     }
 
     /**
-     * Sends one chord through the live session. Called on the service's main
-     * thread; the blocking write goes on the sender thread so it serializes
-     * with the segment sends. A reject or a dropped link is logged, never
-     * thrown at the caller.
+     * Sends one registry chord through the live session. Called on the
+     * service's main thread; the blocking write goes on the sender thread so it
+     * serializes with the segment sends. A reject or a dropped link is logged,
+     * never thrown at the caller.
      */
     private fun sendChord(intent: Intent) {
         val bits = intent.getIntExtra(EXTRA_MODS, 0)
         val scancode = intent.getIntExtra(EXTRA_SCANCODE, -1)
         val mods = Mods.fromBits(bits)
-        if (mods == null || !isChordKey(scancode)) {
+        if (mods == null || !registryPrefs.load().containsUsage(scancode)) {
             logWarn("chord refused: mods=$bits scancode=$scancode")
             return
         }
@@ -418,7 +421,10 @@ class DictationService : Service() {
         }
         var session = linkSession
         if (session == null) {
-            session = LinkSession(current) { message -> logError(message) }
+            session = LinkSession(
+                current,
+                { registryPrefs.load().containsUsage(it) },
+            ) { message -> logError(message) }
             linkSession = session
         }
         if (!sessionStarted) {

@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.keys
 
 import com.blustroke.proto.ENTER
+import com.blustroke.proto.Mods
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,6 +15,7 @@ class KeybarStateTest {
     private val enter = DEFAULT_KEYS.first { it.id == "enter" }
     private val shift = DEFAULT_KEYS.first { it.id == "shift" }
     private val caps = DEFAULT_KEYS.first { it.id == "caps" }
+    private val catalog = registryCatalog(KeyRegistry())
 
     @Test
     fun `the default bar is enter tab shift ctrl caps`() {
@@ -133,20 +135,55 @@ class KeybarStateTest {
 
     @Test
     fun `addable keys exclude the visible ones`() {
-        val addable = KeybarState().addableKeys().map { it.id }
+        val addable = KeybarState().addableKeys(catalog).map { it.id }
         assertTrue(addable.contains("escape"))
         assertFalse(addable.contains("enter"))
-        assertTrue(KeybarState().removeKey("caps").addableKeys().map { it.id }.contains("caps"))
+        assertTrue(KeybarState().removeKey("caps").addableKeys(catalog).map { it.id }.contains("caps"))
+    }
+
+    @Test
+    fun `a custom registry key joins the catalog and sends as a chord`() {
+        val registry = KeyRegistry().add("F5", 0x3e, 0)
+        val custom = registryCatalog(registry).first { it.id == "custom-1" }
+        assertEquals(KeyKind.SEND, custom.kind)
+        assertEquals(0x3e, custom.scancode)
+        assertTrue(KeybarState().addableKeys(registryCatalog(registry)).contains(custom))
+
+        val chord = requireNotNull(KeybarState().addKey(custom).chord(custom))
+        assertEquals(0x3e, chord.scancode)
+        assertEquals(0, chord.mods.bits)
+    }
+
+    @Test
+    fun `a key's own modifiers combine with the sticky ones`() {
+        val registry = KeyRegistry().add("Ctrl+F5", 0x3e, Mods.CTRL.bits)
+        val custom = registryCatalog(registry).first { it.id == "custom-1" }
+        val chord = requireNotNull(KeybarState().tapModifier("shift", 1000L).chord(custom))
+        assertEquals(0x03, chord.mods.bits)
+        assertEquals(0x3e, chord.scancode)
     }
 
     @Test
     fun `key ids round trip and unknown ids drop`() {
-        val keys = listOf(DEFAULT_KEYS[0], KEY_CATALOG.first { it.id == "home" })
-        assertEquals(keys, decodeKeyIds(encodeKeyIds(keys)))
-        assertEquals(listOf("enter", "home"), decodeKeyIds("enter,gone,home").map { it.id })
-        assertEquals(DEFAULT_KEYS, decodeKeyIds(null))
-        assertEquals(DEFAULT_KEYS, decodeKeyIds(""))
-        assertEquals(DEFAULT_KEYS, decodeKeyIds("nope,also-nope"))
-        assertEquals(listOf("enter"), decodeKeyIds("enter,enter").map { it.id })
+        val keys = listOf(DEFAULT_KEYS[0], catalog.first { it.id == "home" })
+        assertEquals(keys, decodeKeyIds(encodeKeyIds(keys), catalog))
+        assertEquals(listOf("enter", "home"), decodeKeyIds("enter,gone,home", catalog).map { it.id })
+        assertEquals(DEFAULT_KEYS, decodeKeyIds(null, catalog))
+        assertEquals(DEFAULT_KEYS, decodeKeyIds("", catalog))
+        assertEquals(DEFAULT_KEYS, decodeKeyIds("nope,also-nope", catalog))
+        assertEquals(listOf("enter"), decodeKeyIds("enter,enter", catalog).map { it.id })
+    }
+
+    @Test
+    fun `a custom key id round trips with its registry catalog`() {
+        val registry = KeyRegistry().add("F5", 0x3e, 0)
+        val customCatalog = registryCatalog(registry)
+        val custom = customCatalog.first { it.id == "custom-1" }
+        val keys = listOf(DEFAULT_KEYS[0], custom)
+        assertEquals(keys, decodeKeyIds(encodeKeyIds(keys), customCatalog))
+        assertEquals(
+            listOf("enter"),
+            decodeKeyIds("enter,custom-1", registryCatalog(KeyRegistry())).map { it.id },
+        )
     }
 }

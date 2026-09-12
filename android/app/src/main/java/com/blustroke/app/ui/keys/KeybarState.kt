@@ -1,20 +1,7 @@
 package com.blustroke.app.ui.keys
 
-import com.blustroke.proto.ARROW_DOWN
-import com.blustroke.proto.ARROW_LEFT
-import com.blustroke.proto.ARROW_RIGHT
-import com.blustroke.proto.ARROW_UP
-import com.blustroke.proto.BACKSPACE
 import com.blustroke.proto.CAPS_LOCK
-import com.blustroke.proto.DELETE
-import com.blustroke.proto.END
-import com.blustroke.proto.ENTER
-import com.blustroke.proto.ESCAPE
-import com.blustroke.proto.HOME
 import com.blustroke.proto.Mods
-import com.blustroke.proto.PAGE_DOWN
-import com.blustroke.proto.PAGE_UP
-import com.blustroke.proto.TAB
 
 /**
  * The keycap toolbar's pure state: the visible keys and their order, the
@@ -30,8 +17,18 @@ import com.blustroke.proto.TAB
 /** What a keycap does when tapped. */
 enum class KeyKind { SEND, MOD, CAPS }
 
-/** A keycap the toolbar can show and send. Modifier keys carry no scancode. */
-data class Keycap(val id: String, val label: String, val kind: KeyKind, val scancode: Int = 0)
+/**
+ * A keycap the toolbar can show and send. Modifier keys carry no scancode;
+ * [mods] is the entry's fixed left-hand modifier mask, so a custom Ctrl+F5
+ * sends Ctrl even with no sticky modifier held.
+ */
+data class Keycap(
+    val id: String,
+    val label: String,
+    val kind: KeyKind,
+    val scancode: Int = 0,
+    val mods: Int = 0,
+)
 
 /** A modifier in plain terms: off, applies to the next key, or stays on. */
 enum class ModState { OFF, ONCE, LOCKED }
@@ -39,37 +36,32 @@ enum class ModState { OFF, ONCE, LOCKED }
 /** Two taps on a modifier within this window count as a double tap. */
 const val DOUBLE_TAP_MS: Long = 320L
 
-/** The keys the toolbar starts with, in order. */
-val DEFAULT_KEYS: List<Keycap> = listOf(
-    Keycap("enter", "Enter", KeyKind.SEND, ENTER),
-    Keycap("tab", "Tab", KeyKind.SEND, TAB),
+/** The sticky modifier keycaps; they carry no chord of their own. */
+val MODIFIER_KEYS: List<Keycap> = listOf(
     Keycap("shift", "Shift", KeyKind.MOD),
     Keycap("ctrl", "Ctrl", KeyKind.MOD),
-    Keycap("caps", "Caps", KeyKind.CAPS, CAPS_LOCK),
 )
 
-/**
- * The other allowlisted chord keys edit mode can add. There are no arbitrary
- * labels: a key the phone cannot encode is not offered.
- */
-val ADDABLE_KEYS: List<Keycap> = listOf(
-    Keycap("escape", "Esc", KeyKind.SEND, ESCAPE),
-    Keycap("backspace", "Backspace", KeyKind.SEND, BACKSPACE),
-    Keycap("delete", "Del", KeyKind.SEND, DELETE),
-    Keycap("home", "Home", KeyKind.SEND, HOME),
-    Keycap("end", "End", KeyKind.SEND, END),
-    Keycap("pageup", "PgUp", KeyKind.SEND, PAGE_UP),
-    Keycap("pagedown", "PgDn", KeyKind.SEND, PAGE_DOWN),
-    Keycap("arrowleft", "←", KeyKind.SEND, ARROW_LEFT),
-    Keycap("arrowright", "→", KeyKind.SEND, ARROW_RIGHT),
-    Keycap("arrowup", "↑", KeyKind.SEND, ARROW_UP),
-    Keycap("arrowdown", "↓", KeyKind.SEND, ARROW_DOWN),
+/** The registry entry as a toolbar keycap; Caps Lock keeps its toggle role. */
+fun RegistryKey.toKeycap(): Keycap =
+    if (usageId == CAPS_LOCK && modifiers == 0) {
+        Keycap(id, label, KeyKind.CAPS, usageId)
+    } else {
+        Keycap(id, label, KeyKind.SEND, usageId, modifiers)
+    }
+
+/** Every keycap the toolbar knows: the registry, then Shift and Ctrl. */
+fun registryCatalog(registry: KeyRegistry): List<Keycap> =
+    registry.entries.map { it.toKeycap() } + MODIFIER_KEYS
+
+/** The keys the toolbar starts with, in order. */
+val DEFAULT_KEYS: List<Keycap> = listOf(
+    DEFAULT_REGISTRY_KEYS.first { it.id == "enter" }.toKeycap(),
+    DEFAULT_REGISTRY_KEYS.first { it.id == "tab" }.toKeycap(),
+    MODIFIER_KEYS.first { it.id == "shift" },
+    MODIFIER_KEYS.first { it.id == "ctrl" },
+    DEFAULT_REGISTRY_KEYS.first { it.id == "caps" }.toKeycap(),
 )
-
-/** Every key the toolbar knows, defaults first then the addable ones. */
-val KEY_CATALOG: List<Keycap> = DEFAULT_KEYS + ADDABLE_KEYS
-
-private val CATALOG_BY_ID: Map<String, Keycap> = KEY_CATALOG.associateBy { it.id }
 
 /** The editor's state. [lastTap] is timing bookkeeping for the double-tap rule. */
 data class KeybarState(
@@ -114,7 +106,9 @@ data class KeyChord(val label: String, val mods: Mods, val scancode: Int, val st
 /** Builds the chord a send key produces, or null for a modifier or Caps. */
 fun KeybarState.chord(key: Keycap): KeyChord? {
     if (key.kind != KeyKind.SEND) return null
-    return KeyChord(key.label, activeMods(), key.scancode, clearOneShot())
+    val active = activeMods()
+    val mods = Mods.fromBits(active.bits or key.mods) ?: active
+    return KeyChord(key.label, mods, key.scancode, clearOneShot())
 }
 
 /** A one-shot modifier is spent by the next key; a locked one stays on. */
@@ -154,20 +148,22 @@ fun KeybarState.addKey(key: Keycap): KeybarState =
     if (keys.any { it.id == key.id }) this else copy(keys = keys + key)
 
 /** The catalog keys not currently shown, in catalog order. */
-fun KeybarState.addableKeys(): List<Keycap> =
-    KEY_CATALOG.filter { candidate -> keys.none { it.id == candidate.id } }
+fun KeybarState.addableKeys(catalog: List<Keycap>): List<Keycap> =
+    catalog.filter { candidate -> keys.none { it.id == candidate.id } }
 
 /** The visible key ids, comma-separated, for persistence. */
 fun encodeKeyIds(keys: List<Keycap>): String = keys.joinToString(",") { it.id }
 
 /**
  * Maps a persisted id list back to catalog keys, dropping unknown ids (a key
- * this build no longer offers) and falling back to the defaults when nothing
- * maps, so a fresh or damaged store still renders a usable bar.
+ * this build no longer offers, or a registry entry the user deleted) and
+ * falling back to the defaults when nothing maps, so a fresh or damaged store
+ * still renders a usable bar.
  */
-fun decodeKeyIds(stored: String?): List<Keycap> {
+fun decodeKeyIds(stored: String?, catalog: List<Keycap>): List<Keycap> {
     val ids = stored?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
     if (ids.isNullOrEmpty()) return DEFAULT_KEYS
-    val keys = ids.mapNotNull { CATALOG_BY_ID[it] }.distinctBy { it.id }
+    val byId = catalog.associateBy { it.id }
+    val keys = ids.mapNotNull { byId[it] }.distinctBy { it.id }
     return keys.ifEmpty { DEFAULT_KEYS }
 }

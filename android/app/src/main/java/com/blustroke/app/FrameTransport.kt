@@ -3,7 +3,6 @@ package com.blustroke.app
 import com.blustroke.proto.Frame
 import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
-import com.blustroke.proto.isChordKey
 
 /**
  * One ATT write target. [write] must block until the peer acknowledges the
@@ -72,6 +71,7 @@ class FrameTransport(private val raw: RawTransport) : FrameSender {
  */
 class LinkSession(
     private val sender: FrameSender,
+    private val knownKey: (Int) -> Boolean,
     private val onError: (String) -> Unit = {},
 ) {
     private var open = false
@@ -169,14 +169,14 @@ class LinkSession(
      * Sends one key chord: `mods` held while `scancode` is pressed. The dongle
      * presses and releases it without changing its typing shadow, so this never
      * disturbs the current segment. Returns false, without sending, when no
-     * session is open or `scancode` is outside the chord allowlist.
+     * session is open or [knownKey] refuses the usage.
      */
     fun sendChord(mods: Mods, scancode: Int): Boolean {
         if (!open) {
             return false
         }
-        if (!isChordKey(scancode)) {
-            onError("refusing key 0x${scancode.toString(16)}: not on the chord allowlist")
+        if (!knownKey(scancode)) {
+            onError("refusing key 0x${scancode.toString(16)}: not in the key registry")
             return false
         }
         sender.send(Frame.Key(mods, scancode))

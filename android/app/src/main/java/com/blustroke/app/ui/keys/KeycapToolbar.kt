@@ -67,6 +67,7 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 @Composable
 fun KeycapToolbar(
     state: KeybarState,
+    catalog: List<Keycap>,
     onState: (KeybarState) -> Unit,
     onSend: (KeyChord) -> Unit,
     onCaps: (Boolean) -> Unit,
@@ -111,7 +112,7 @@ fun KeycapToolbar(
             }
             KeyRow(state, onState, onSend, onCaps, showHelp) { showHelp = it }
             if (state.editing) {
-                AddRow(state, onState)
+                AddRow(state, catalog, onState)
             }
         }
     }
@@ -341,9 +342,9 @@ private fun MiniButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** The keycaps edit mode can still add, as one tap targets. */
 @Composable
-private fun AddRow(state: KeybarState, onState: (KeybarState) -> Unit) {
+private fun AddRow(state: KeybarState, catalog: List<Keycap>, onState: (KeybarState) -> Unit) {
     val colors = LocalBlustrokeColors.current
-    val addable = state.addableKeys()
+    val addable = state.addableKeys(catalog)
     if (addable.isEmpty()) return
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

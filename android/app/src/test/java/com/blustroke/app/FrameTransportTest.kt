@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.MAX_TEXT_LEN
@@ -100,7 +101,7 @@ class FrameTransportTest {
     @Test
     fun send_chord_sends_a_key_frame_and_leaves_the_shadow_alone() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, KeyRegistry()::containsUsage)
         session.start()
         session.update("hello")
         assertTrue(session.sendChord(Mods.CTRL, ENTER))
@@ -113,29 +114,31 @@ class FrameTransportTest {
     }
 
     @Test
-    fun send_chord_refuses_a_reserved_or_modifier_usage() {
+    fun send_chord_refuses_a_key_outside_the_registry() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender) { errors.add(it) }
+        val session = LinkSession(sender, KeyRegistry()::containsUsage) { errors.add(it) }
         session.start()
 
         assertFalse(session.sendChord(Mods.NONE, 0x00))
         assertFalse(session.sendChord(Mods.NONE, 0xe0))
+        assertFalse(session.sendChord(Mods.NONE, 0x3e))
 
         assertEquals(listOf<Frame>(Frame.Reset), sender.frames)
-        assertEquals(2, errors.size)
+        assertEquals(3, errors.size)
     }
 
     @Test
-    fun send_chord_accepts_an_off_default_key() {
+    fun send_chord_accepts_a_registry_entry() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val registry = KeyRegistry().add("F5", 0x3e, Mods.CTRL.bits)
+        val session = LinkSession(sender, registry::containsUsage)
         session.start()
 
-        assertTrue(session.sendChord(Mods.NONE, 0x3e))
+        assertTrue(session.sendChord(Mods.CTRL, 0x3e))
 
         assertEquals(
-            listOf(Frame.Reset, Frame.Key(Mods.NONE, 0x3e)),
+            listOf(Frame.Reset, Frame.Key(Mods.CTRL, 0x3e)),
             sender.frames,
         )
     }
@@ -143,7 +146,7 @@ class FrameTransportTest {
     @Test
     fun start_sends_one_reset() {
         val sender = FrameRecorder()
-        LinkSession(sender).start()
+        LinkSession(sender, { true }).start()
 
         assertEquals(listOf<Frame>(Frame.Reset), sender.frames)
     }
@@ -151,7 +154,7 @@ class FrameTransportTest {
     @Test
     fun update_sends_text_only_when_the_segment_changes() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         session.update("hello")
         session.update("hello")
@@ -166,7 +169,7 @@ class FrameTransportTest {
     @Test
     fun commit_sends_reset_and_clears_the_shadow() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         session.update("hello")
         session.commit()
@@ -181,7 +184,7 @@ class FrameTransportTest {
     @Test
     fun clear_releases_then_resets_and_keeps_the_session_open() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         session.update("abandoned utterance")
         sender.frames.clear()
@@ -198,7 +201,7 @@ class FrameTransportTest {
     @Test
     fun clear_before_start_still_releases_and_resets() {
         val sender = FrameRecorder()
-        LinkSession(sender).clear()
+        LinkSession(sender, { true }).clear()
 
         assertEquals(listOf(Frame.ReleaseAll, Frame.Reset), sender.frames)
     }
@@ -206,7 +209,7 @@ class FrameTransportTest {
     @Test
     fun ignores_updates_before_start_and_after_stop() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.update("before")
         session.start()
         session.stop()
@@ -218,7 +221,7 @@ class FrameTransportTest {
     @Test
     fun a_long_transcript_types_forward_without_dropping_a_sent_prefix() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         val segments = (1..40).map { "segment$it lorem ipsum dolor sit amet" }
         for ((i, segment) in segments.withIndex()) {
@@ -250,7 +253,7 @@ class FrameTransportTest {
     fun an_oversized_segment_is_split_at_a_word_boundary_not_truncated() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender) { errors.add(it) }
+        val session = LinkSession(sender, { true }) { errors.add(it) }
         session.start()
         val segment = "alpha ".repeat(200).trim()
         assertTrue(segment.toByteArray(Charsets.UTF_8).size > MAX_TEXT_LEN)
@@ -270,7 +273,7 @@ class FrameTransportTest {
     @Test
     fun an_oversized_segment_over_two_frames_still_fits_every_frame() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         val segment = "alpha ".repeat(700).trim()
         assertTrue(segment.toByteArray(Charsets.UTF_8).size > 2 * MAX_TEXT_LEN)
@@ -287,7 +290,7 @@ class FrameTransportTest {
     @Test
     fun a_revised_oversized_segment_does_not_retype_its_committed_head() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender)
+        val session = LinkSession(sender, { true })
         session.start()
         val segment = "alpha ".repeat(200).trim()
         session.update(segment)

@@ -13,7 +13,6 @@ import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
-import com.blustroke.proto.isChordKey
 import java.io.File
 import kotlin.math.min
 
@@ -411,13 +410,13 @@ class DictationController(private val activity: ComponentActivity) {
     // --- chord send -------------------------------------------------------
 
     /**
-     * Sends one allowlisted chord. While the service is listening it goes
-     * through the service's live link; otherwise the screen connects its own.
-     * Any failure is a logged line, never a crash.
+     * Sends one chord the registry knows. While the service is listening it
+     * goes through the service's live link; otherwise the screen connects its
+     * own. Any failure is a logged line, never a crash.
      */
     fun sendChord(name: String, mods: Mods, scancode: Int) {
-        if (!isChordKey(scancode)) {
-            appendLog("refusing $name: not on the chord allowlist")
+        if (!keyRegistry.registry.containsUsage(scancode)) {
+            appendLog("refusing $name: not in the key registry")
             return
         }
         val phase = dictation.phase
@@ -489,7 +488,7 @@ class DictationController(private val activity: ComponentActivity) {
                 appendLog("clear failed: no link")
                 return@Thread
             }
-            runCatching { LinkSession(current).clear() }
+            runCatching { LinkSession(current, { keyRegistry.registry.containsUsage(it) }).clear() }
                 .onSuccess { appendLog("cleared the dongle shadow") }
                 .onFailure { appendLog("clear failed: ${it.message}") }
         }.start()
