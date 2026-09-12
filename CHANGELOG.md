@@ -97,6 +97,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Honor against 0.09 / 253 MB for int8). `just android-models` fetches the
   default, `just android-model <id>` any other entry, and
   `android-push-models` pushes every fetched entry to the device.
+- Privacy gate: `just privacy-check` (an arm of `just check`, so it runs in the
+  pre-commit hook and CI) fails on a tracked audio/capture file or a tracked
+  text file carrying a Bluetooth address, an ADB/USB serial, or a Nordic device
+  id. The scan lives in `scripts/privacy-check.sh` with a documented allowlist
+  of obviously synthetic values, and a `tests/` integration test exercises it
+  against a throwaway repo.
 
 ### Fixed
 

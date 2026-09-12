@@ -124,5 +124,10 @@ reproducible from a recipe; the `sample.wav` under `android/models/` is
 generated, not recorded. Models and native libraries stay in gitignored
 directories, fetched by pinned URL and hash. Anything captured on a device
 lives under the app's external files dir and is never copied into the tree.
+`just privacy-check` (an arm of `just check`, so it runs pre-commit and in CI)
+enforces this: it fails on a tracked audio/capture file, or a tracked text file
+carrying a Bluetooth address, an ADB/USB serial, or a Nordic device id. Its
+allowlist of obviously synthetic values (the all-zero MAC, example serials)
+lives in `scripts/privacy-check.sh`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.
