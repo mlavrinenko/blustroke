@@ -205,6 +205,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   persistence lives beside the registry, a damaged store is dropped rather
   than crashing, and the `sendcommand` extra types a phrase and runs the same
   path screen-less for an adb test.
+- Android keybar commands: the keybar editor's add list offers each configured
+  text command beside the registry keys, and a command item renders as a
+  labelled, secondary-tinted keycap. Tapping it plays the command's steps
+  through the same path the spoken trigger uses — the atomic `0x05` chords
+  with their pauses, no trigger text typed and the dictation shadow untouched —
+  over the service's live link while listening, else a transient session on the
+  screen's own link, so the release guarantees are shared. The persisted bar
+  list carries a command as an `@command-N` reference: an older build drops
+  just the command items, and a reference whose command was deleted is dropped
+  at load without breaking the rest of the bar. The item model, editor catalog,
+  resolution and codec are `:app` JVM-tested.
 
 ### Changed
 

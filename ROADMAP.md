@@ -187,7 +187,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    trailing words as they arrive and played as `0x05` chords once the trigger
    has been backspaced — once per completed trigger (an extension fires, a
    revision does not), with the matcher, plan and store
-   pure and JVM-tested. The proto chord check is now
+   pure and JVM-tested. Commands then joined the keybar: a labelled,
+   secondary-tinted command keycap plays its steps directly, no trigger text
+   typed and the dictation shadow untouched, kept as an `@command-N` reference
+   that drops at load when its command is deleted. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Windows/macOS layouts, more engines, enclosure; protocol-version negotiation on connect is closed (read-only `0x06` on `…b7e3`, old firmware warns instead of dropping Send).

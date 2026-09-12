@@ -117,7 +117,13 @@ plain words; holding it about half a second enters edit mode — reorder, add
 from the key registry, remove — left through Done, the scrim, Escape or another
 hold, with the visible key set and order persisted in `SharedPreferences`. The
 add list offers every registry entry, so a custom key joins the bar and sends
-its chord, its fixed modifiers folded into the sticky bits. The
+its chord, its fixed modifiers folded into the sticky bits. A configured
+command joins the add list too and renders as a labelled, secondary-tinted
+keycap: tapping it plays the command's steps — no trigger text, the dictation
+shadow untouched, the same atomic chords and release rules — over the service's
+live link while listening, else the screen's own transient session. The list
+persists a command as an `@command-N` reference, dropped at load when its
+command was deleted without breaking the remaining items. The
 modifier rules and edit order are pure functions over a `KeybarState`, covered
 by `:app` JVM tests. The Models destination lists each catalog entry with its
 live state (not downloaded / downloading with percent and bytes / verifying /

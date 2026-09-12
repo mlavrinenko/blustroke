@@ -158,9 +158,13 @@ the set persists). The add list offers every key registry entry, so a custom
 key added under Settings -> Keys joins the bar and sends its chord with its
 fixed modifiers folded into the sticky bits; the send path admits a usage only
 when the registry names it, and the dongle must be reflashed (`just flash`)
-before it accepts an off-default usage. A chord goes through the service's live
-link while listening, else the screen's own; a send or decode failure is a
-logged line.
+before it accepts an off-default usage. The add list also offers each
+configured text command as a labelled, secondary-tinted keycap; tapping it
+plays the command's steps with no trigger text and without touching the
+dictation shadow, and the persisted order keeps it as an `@command-N`
+reference that is dropped at load when the command was deleted. A chord or
+command goes through the service's live link while listening, else the
+screen's own; a send or decode failure is a logged line.
 
 ## Accuracy A/B (maintainer)
 
