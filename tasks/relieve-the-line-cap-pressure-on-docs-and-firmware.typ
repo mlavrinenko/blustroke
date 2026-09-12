@@ -4,7 +4,7 @@
   title: "Relieve the line-cap pressure on docs and firmware",
   priority: 3,
   tags: ("tooling", "docs", "firmware"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[measuring and relieving the line caps],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[repo hygiene],
