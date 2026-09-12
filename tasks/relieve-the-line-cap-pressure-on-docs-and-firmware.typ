@@ -4,7 +4,7 @@
   title: "Relieve the line-cap pressure on docs and firmware",
   priority: 3,
   tags: ("tooling", "docs", "firmware"),
-  status: wip(2026, 9, 12)[measuring and relieving the line caps],
+  status: done(2026, 9, 12)[firmware split and per-path doc caps recorded],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[repo hygiene],
@@ -44,8 +44,26 @@
 + `just check`, `just firmware` and `just android-build` are green after the move.
 + The chosen policy is written down next to the limit it describes.
 
-== Non-goals
 
+== Outcome
+
+- Commits d764e4a (firmware split) and 01ae9b5 (docs policy).
+- `firmware/src/ble.rs` split by seam into `ble/mod.rs` (143), `pairing.rs`
+  (182), `frames.rs` (121) and `gatt.rs` (94); only `pub(super)` visibility and
+  namespacing were added, checked with a line-set diff, and the firmware gates
+  pass. The release image moved 211,632 → 211,528 bytes (codegen layout); not
+  reflashed.
+- The caps live in `.linecop.yaml`, not `flake.nix`. A recorded 300-line
+  override now covers `android/README.md`, `CHANGELOG.md`, `ROADMAP.md` and
+  `AGENTS.md`, each with its reason inline; the default 200 still applies
+  everywhere else and `CONTRIBUTING.md` is deliberately not listed.
+- The policy is written in `.linecop.yaml`, `CONTRIBUTING.md`'s File Size
+  Limits, `AGENTS.md` and the CHANGELOG.
+- `just check`, `just firmware`, `just firmware-release`, `just fix-check` and
+  `just android-build` are green.
+
+
+== Non-goals
 - Removing the caps outright; unbounded files lose the signal they provide.
 - Reformatting unrelated code while splitting.
 
