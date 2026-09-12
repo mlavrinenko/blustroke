@@ -28,9 +28,31 @@ class FrameTransportTest {
         }
     }
 
+    /** A sender that records whole frames, without the ATT chunking. */
+    private class FrameRecorder : FrameSender {
+        val frames = mutableListOf<Frame>()
+
+        override fun send(frame: Frame) {
+            frames.add(frame)
+        }
+    }
+
     private fun encode(frame: Frame): ByteArray {
         val out = ByteArray(frame.encodedLength())
         frame.encode(out)
+        return out
+    }
+
+    /** Decodes every frame from a transport's raw payload stream, in order. */
+    private fun framesOf(recording: Recording): List<Frame> {
+        val joined = recording.joined()
+        val out = mutableListOf<Frame>()
+        var offset = 0
+        while (offset < joined.size) {
+            val (frame, consumed) = Frame.decode(joined.copyOfRange(offset, joined.size))
+            out.add(frame)
+            offset += consumed
+        }
         return out
     }
 
@@ -62,49 +84,176 @@ class FrameTransportTest {
     }
 
     @Test
-    fun only_sends_text_when_the_snapshot_changes() {
-        val recording = Recording()
-        val session = LinkSession(FrameTransport(recording))
+    fun start_sends_one_reset() {
+        val sender = FrameRecorder()
+        LinkSession(sender).start()
+
+        assertEquals(listOf<Frame>(Frame.Reset), sender.frames)
+    }
+
+    @Test
+    fun update_sends_text_only_when_the_segment_changes() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
         session.start()
         session.update("hello")
         session.update("hello")
         session.update("hello world")
-        session.stop()
 
-        val decoded = recording.writes.map { Frame.decode(it).first }
         assertEquals(
-            listOf(Frame.Reset, Frame.Text("hello"), Frame.Text("hello world"), Frame.ReleaseAll),
-            decoded,
+            listOf(Frame.Reset, Frame.Text("hello"), Frame.Text("hello world")),
+            sender.frames,
+        )
+    }
+
+    @Test
+    fun commit_sends_reset_and_clears_the_shadow() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+        session.update("hello")
+        session.commit()
+        session.update("hello")
+
+        assertEquals(
+            listOf(Frame.Reset, Frame.Text("hello"), Frame.Reset, Frame.Text("hello")),
+            sender.frames,
         )
     }
 
     @Test
     fun ignores_updates_before_start_and_after_stop() {
-        val recording = Recording()
-        val session = LinkSession(FrameTransport(recording))
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
         session.update("before")
         session.start()
         session.stop()
         session.update("after")
 
-        assertEquals(listOf(Frame.Reset, Frame.ReleaseAll), recording.writes.map { Frame.decode(it).first })
+        assertEquals(listOf(Frame.Reset, Frame.ReleaseAll), sender.frames)
     }
 
     @Test
-    fun truncates_an_oversized_snapshot_to_a_character_boundary() {
-        val text = "é".repeat(600)
-        val recording = Recording()
-        val session = LinkSession(FrameTransport(recording))
+    fun a_long_transcript_types_forward_without_dropping_a_sent_prefix() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
         session.start()
-        session.update(text)
+        val segments = (1..40).map { "segment$it lorem ipsum dolor sit amet" }
+        for ((i, segment) in segments.withIndex()) {
+            // Grow the partial within the segment as the recognizer revises it,
+            // with the space that separates it from the committed text.
+            val typed = if (i == 0) segment else " $segment"
+            for (end in 1..typed.length) {
+                session.update(typed.substring(0, end))
+            }
+            session.commit()
+        }
+        session.stop()
 
-        assertTrue(session.truncated)
-        assertEquals(Frame.Reset, Frame.decode(recording.writes.first()).first)
-        val textFrame = recording.writes.drop(1).fold(ByteArray(0)) { acc, chunk -> acc + chunk }
-        assertTrue(textFrame.size <= 3 + MAX_TEXT_LEN)
-        val decoded = Frame.decode(textFrame).first as Frame.Text
-        assertTrue(decoded.text.isNotEmpty())
-        assertTrue(text.endsWith(decoded.text))
-        assertTrue(decoded.text.toByteArray(Charsets.UTF_8).size <= MAX_TEXT_LEN)
+        val transcript = segments.joinToString(" ")
+        assertTrue(transcript.toByteArray(Charsets.UTF_8).size > MAX_TEXT_LEN)
+
+        val texts = sender.frames.filterIsInstance<Frame.Text>()
+        assertTrue(texts.isNotEmpty())
+        assertTrue(texts.all { it.text.toByteArray(Charsets.UTF_8).size <= MAX_TEXT_LEN })
+        // A Reset closes every segment and the only opening Reset; nothing else.
+        assertEquals(segments.size + 1, sender.frames.count { it == Frame.Reset })
+        assertEquals(Frame.ReleaseAll, sender.frames.last())
+        // The dongle's shadow is never handed a tail window: replaying the diff
+        // types exactly the transcript and never drops a committed prefix.
+        assertEquals(transcript, simulate(sender.frames, transcript))
+    }
+
+    @Test
+    fun an_oversized_segment_is_split_at_a_word_boundary_not_truncated() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val session = LinkSession(sender) { errors.add(it) }
+        session.start()
+        val segment = "alpha ".repeat(200).trim()
+        assertTrue(segment.toByteArray(Charsets.UTF_8).size > MAX_TEXT_LEN)
+
+        session.update(segment)
+
+        assertEquals(1, errors.size)
+        val texts = sender.frames.filterIsInstance<Frame.Text>()
+        assertEquals(2, texts.size)
+        assertTrue(texts[0].text.toByteArray(Charsets.UTF_8).size <= MAX_TEXT_LEN)
+        assertEquals(segment, texts.joinToString("") { it.text })
+        // The two halves are separated by a Reset so neither overruns a frame.
+        assertEquals(Frame.Reset, sender.frames[sender.frames.size - 2])
+        assertEquals(segment, simulate(sender.frames, segment))
+    }
+
+    @Test
+    fun an_oversized_segment_over_two_frames_still_fits_every_frame() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+        val segment = "alpha ".repeat(700).trim()
+        assertTrue(segment.toByteArray(Charsets.UTF_8).size > 2 * MAX_TEXT_LEN)
+
+        session.update(segment)
+
+        val texts = sender.frames.filterIsInstance<Frame.Text>()
+        assertTrue(texts.size >= 3)
+        assertTrue(texts.all { it.text.toByteArray(Charsets.UTF_8).size <= MAX_TEXT_LEN })
+        assertEquals(segment, texts.joinToString("") { it.text })
+        assertEquals(segment, simulate(sender.frames, segment))
+    }
+
+    @Test
+    fun a_revised_oversized_segment_does_not_retype_its_committed_head() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender)
+        session.start()
+        val segment = "alpha ".repeat(200).trim()
+        session.update(segment)
+        val revised = "$segment beta"
+        session.update(revised)
+
+        // The recognizer's revision only corrects the remainder; the head is
+        // typed once and the host holds exactly the revised utterance.
+        assertEquals(3, sender.frames.filterIsInstance<Frame.Text>().size)
+        assertEquals(revised, simulate(sender.frames, revised))
+    }
+
+    /**
+     * Replays [frames] the way the dongle does: a `Reset` forgets its shadow, a
+     * `Text` keeps the common prefix, backspaces the rest of the shadow and
+     * types the rest of the new text. Asserts the host never loses text it
+     * already committed and never diverges from [transcript].
+     */
+    private fun simulate(frames: List<Frame>, transcript: String): String {
+        var shadow = ""
+        var host = ""
+        var committed = ""
+        for (frame in frames) {
+            when (frame) {
+                is Frame.Reset -> {
+                    shadow = ""
+                    committed = host
+                }
+
+                is Frame.Text -> {
+                    val common = commonPrefixLength(shadow, frame.text)
+                    host = host.dropLast(shadow.length - common) + frame.text.substring(common)
+                    shadow = frame.text
+                }
+
+                else -> {}
+            }
+            assertTrue(host.startsWith(committed), "a frame dropped committed text: '$host'")
+            assertTrue(transcript.startsWith(host), "a frame diverged from the transcript: '$host'")
+        }
+        return host
+    }
+
+    private fun commonPrefixLength(a: String, b: String): Int {
+        var i = 0
+        while (i < a.length && i < b.length && a[i] == b[i]) {
+            i++
+        }
+        return i
     }
 }

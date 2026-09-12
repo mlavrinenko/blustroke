@@ -2,6 +2,7 @@ package com.blustroke.app
 
 import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.EndpointConfig
+import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
@@ -9,6 +10,23 @@ import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.File
 import kotlin.math.min
+
+/**
+ * One recognition step: what the screen shows and what the dongle has not yet
+ * typed.
+ *
+ * [display] is the whole transcript for the UI; [segment] is the text since the
+ * last endpoint (a leading space carries the separator once the transcript is
+ * under way), which is the only text a frame carries, so no snapshot is ever a
+ * tail window of a longer transcript. [endpoint] is true on the chunk that
+ * closes a segment, when the segment must be typed and then the dongle's shadow
+ * reset.
+ */
+data class Recognition(
+    val display: String,
+    val segment: String,
+    val endpoint: Boolean,
+)
 
 /**
  * One streaming sherpa-onnx zipformer transducer session.
@@ -24,6 +42,15 @@ class SherpaSession private constructor(
 ) {
     companion object {
         const val SAMPLE_RATE: Int = 16000
+
+        /**
+         * Longest a single segment may run before the recognizer must close it.
+         * rule3 fires an endpoint after this many seconds even with no silence,
+         * so a segment stays a small fraction of [com.blustroke.proto.MAX_TEXT_LEN]
+         * at any realistic speaking rate; an unbroken sentence can no longer
+         * grow into the frame limit.
+         */
+        const val MAX_SEGMENT_SECONDS: Float = 10.0f
 
         /**
          * Builds the recognizer from one entry's [files]; blocks for a few
@@ -55,7 +82,9 @@ class SherpaSession private constructor(
                     debug = false,
                     provider = "cpu",
                 ),
-                endpointConfig = EndpointConfig(),
+                endpointConfig = EndpointConfig(
+                    rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
+                ),
                 enableEndpoint = true,
                 decodingMethod = "greedy_search",
             )
@@ -70,8 +99,8 @@ class SherpaSession private constructor(
     private var committed = ""
     private var partial = ""
 
-    /** Feeds one 16 kHz mono chunk and returns the current display text. */
-    fun feed(chunk: FloatArray): String {
+    /** Feeds one 16 kHz mono chunk and returns the current recognition step. */
+    fun feed(chunk: FloatArray): Recognition {
         stream.acceptWaveform(chunk, SAMPLE_RATE)
         var text = partial
         while (recognizer.isReady(stream)) {
@@ -82,17 +111,38 @@ class SherpaSession private constructor(
             partial = text
         }
         if (recognizer.isEndpoint(stream)) {
-            if (partial.isNotEmpty()) {
-                committed = (committed + " " + partial).trim()
-            }
+            val segment = currentSegment()
+            committed = joined(committed, partial).trim()
             recognizer.reset(stream)
             partial = ""
+            return Recognition(display(), segment, endpoint = true)
         }
-        return display()
+        return Recognition(display(), currentSegment(), endpoint = false)
     }
 
-    /** The committed text plus the in-progress partial. */
-    fun display(): String = (committed + " " + partial).trim()
+    /** The committed text plus the in-progress partial, one space between. */
+    fun display(): String = joined(committed, partial).trim()
+
+    /**
+     * The text since the last endpoint, including the space that separates it
+     * from the committed text, so concatenating segments rebuilds the display.
+     */
+    private fun currentSegment(): String = if (committed.isEmpty()) {
+        partial.trim()
+    } else {
+        joined(committed, partial).removePrefix(committed)
+    }
+
+    /**
+     * Joins [committed] and [partial] with exactly one separating space, whether
+     * or not the recognizer already opens its partial with one.
+     */
+    private fun joined(committed: String, partial: String): String = when {
+        committed.isEmpty() -> partial
+        partial.isEmpty() -> committed
+        partial.startsWith(" ") -> committed + partial
+        else -> "$committed $partial"
+    }
 
     /** Flushes the stream and returns the final text. */
     fun finish(): String {

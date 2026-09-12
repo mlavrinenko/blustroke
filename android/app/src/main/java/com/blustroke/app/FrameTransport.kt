@@ -57,19 +57,31 @@ class FrameTransport(private val raw: RawTransport) : FrameSender {
 /**
  * The typing shadow for one dictation session.
  *
- * The dongle holds the full text and types the correction to each snapshot the
- * phone sends: [start] clears that shadow with one Reset, [update] sends a Text
- * frame whenever the displayed text changes, and [stop] releases every key.
- * Snapshots longer than [MAX_TEXT_LEN] are cut to their tail on a character
- * boundary, because the protocol carries one frame per shadow.
+ * Segments, not whole transcripts, flow through here. The dongle holds one
+ * segment and types the correction to each [update]; [start] and [commit] clear
+ * that shadow with a `Reset` without touching text already on the host, so a
+ * later segment is typed forward instead of replacing an earlier one. [stop]
+ * releases every key.
+ *
+ * A segment is one recognizer utterance, kept well under [MAX_TEXT_LEN] by the
+ * endpoint config. If a pathological one still overruns a frame, [update]
+ * commits the longest fitting word-aligned prefix and keeps revising only the
+ * remainder — never truncates — and reports it through [onError].
  */
-class LinkSession(private val sender: FrameSender) {
+class LinkSession(
+    private val sender: FrameSender,
+    private val onError: (String) -> Unit = {},
+) {
     private var open = false
     private var shadow: String? = null
 
-    /** Whether the last snapshot had to be cut to fit a frame. */
-    var truncated: Boolean = false
-        private set
+    /**
+     * The already-typed prefix of the current recognizer utterance, non-empty
+     * only after an oversized segment was split. Later [update]s of the same
+     * utterance strip it, so the head is typed once and only the remainder is
+     * revised.
+     */
+    private var committedHead = ""
 
     /** Opens a session: clears the dongle's shadow and sends no text yet. */
     fun start() {
@@ -79,20 +91,60 @@ class LinkSession(private val sender: FrameSender) {
         sender.send(Frame.Reset)
         open = true
         shadow = ""
-        truncated = false
+        committedHead = ""
     }
 
-    /** Sends [text] as a snapshot when it differs from the last one sent. */
-    fun update(text: String) {
+    /** Sends [segment] as the current shadow when it differs from the last one. */
+    fun update(segment: String) {
         if (!open) {
             return
         }
-        val snapshot = fit(text)
-        if (snapshot == shadow) {
+        val effective = if (committedHead.isNotEmpty() && segment.startsWith(committedHead)) {
+            segment.substring(committedHead.length)
+        } else {
+            // The recognizer rewrote text already committed; start a fresh
+            // shadow rather than diffing an unrelated one.
+            if (committedHead.isNotEmpty()) {
+                onError("segment no longer starts with the committed prefix; resending it")
+                committedHead = ""
+            }
+            segment
+        }
+        if (effective == shadow) {
             return
         }
-        sender.send(Frame.Text(snapshot))
-        shadow = snapshot
+        val bytes = effective.toByteArray(Charsets.UTF_8).size
+        if (bytes <= MAX_TEXT_LEN) {
+            sender.send(Frame.Text(effective))
+            shadow = effective
+            return
+        }
+        onError("segment of $bytes bytes exceeds $MAX_TEXT_LEN; splitting at word boundaries")
+        var remaining = effective
+        while (remaining.toByteArray(Charsets.UTF_8).size > MAX_TEXT_LEN) {
+            val head = headWithinLimit(remaining)
+            sender.send(Frame.Text(head))
+            sender.send(Frame.Reset)
+            committedHead += head
+            remaining = remaining.substring(head.length)
+        }
+        if (remaining.isNotEmpty()) {
+            sender.send(Frame.Text(remaining))
+        }
+        shadow = remaining
+    }
+
+    /**
+     * Closes the current segment: clears the dongle's shadow so the next
+     * [update] types from scratch, while the host keeps what was typed.
+     */
+    fun commit() {
+        if (!open) {
+            return
+        }
+        sender.send(Frame.Reset)
+        shadow = ""
+        committedHead = ""
     }
 
     /** Closes the session, releasing every key the dongle holds. */
@@ -103,11 +155,11 @@ class LinkSession(private val sender: FrameSender) {
         sender.send(Frame.ReleaseAll)
         open = false
         shadow = null
-        truncated = false
+        committedHead = ""
     }
 
     /**
-     * Forgets the last snapshot without touching the dongle, so the next
+     * Forgets the last segment without touching the dongle, so the next
      * [update] resends the current text. Call when the link dropped: the
      * dongle's shadow survives in RAM, but the phone cannot know how much of
      * the last frame landed.
@@ -116,19 +168,37 @@ class LinkSession(private val sender: FrameSender) {
         shadow = null
     }
 
-    private fun fit(text: String): String {
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        if (bytes.size <= MAX_TEXT_LEN) {
-            truncated = false
-            return text
+    private companion object {
+        /**
+         * The longest prefix of [segment] that fits one frame, cut back to the
+         * last space so a word is not split. Falls back to the last whole
+         * character boundary when there is no space.
+         */
+        fun headWithinLimit(segment: String): String {
+            var used = 0
+            var end = 0
+            for (ch in segment) {
+                val n = utf8Length(ch)
+                if (used + n > MAX_TEXT_LEN) {
+                    break
+                }
+                used += n
+                end++
+            }
+            if (end in 1 until segment.length && Character.isHighSurrogate(segment[end - 1])) {
+                end--
+            }
+            val prefix = segment.substring(0, end)
+            val space = prefix.lastIndexOf(' ')
+            return if (space > 0) prefix.substring(0, space + 1) else prefix
         }
-        val tail = bytes.copyOfRange(bytes.size - MAX_TEXT_LEN, bytes.size)
-        var start = 0
-        while (start < tail.size && (tail[start].toInt() and 0xC0) == 0x80) {
-            start++
+
+        /** UTF-8 length of [ch], over-counting a surrogate pair at worst. */
+        fun utf8Length(ch: Char): Int = when {
+            ch.code < 0x80 -> 1
+            ch.code < 0x800 -> 2
+            else -> 3
         }
-        truncated = true
-        return String(tail, start, tail.size - start, Charsets.UTF_8)
     }
 }
 

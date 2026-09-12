@@ -100,6 +100,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Android dictation: send the current recognizer segment — `Reset` at each
+  segment boundary, `Text` for the segment — instead of a whole-transcript
+  snapshot, so dictating past `MAX_TEXT_LEN` no longer makes the dongle
+  backspace and retype the line. Segments are bounded by a 10 s endpoint rule
+  (`SherpaSession.MAX_SEGMENT_SECONDS`) and a pathological overrun is split at a
+  word boundary with a logged error, never truncated to a tail window; a link
+  drop resends the current segment.
 - `blustroke type`: frames longer than one ATT write are now sent in 20-byte
   chunks, so a snapshot of several sentences reaches the dongle instead of
   failing with `Operation is not supported`.

@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.Log
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
@@ -26,9 +27,11 @@ import kotlin.math.max
  *
  * Starting posts a persistent notification and loads the recognizer on a
  * worker thread behind a "starting" state. Recognized text is coalesced and
- * sent to the dongle as snapshots on a dedicated sender thread (so a blocking
- * write never stalls audio capture) until Listen is toggled off, which releases
- * the microphone and recognizer, releases every dongle key and drops the
+ * sent to the dongle as the current segment on a dedicated sender thread (so a
+ * blocking write never stalls audio capture); a recognizer endpoint types the
+ * closed segment and then resets the dongle's shadow, so a long dictation types
+ * forward instead of replacing earlier text. Listen toggled off releases the
+ * microphone and recognizer, releases every dongle key and drops the
  * notification.
  */
 class DictationService : Service() {
@@ -63,8 +66,12 @@ class DictationService : Service() {
     @Volatile
     private var listening = false
 
+    /** The in-progress segment, updated by the recognizer and typed on send. */
     @Volatile
-    private var latestText = ""
+    private var latestSegment = ""
+
+    /** Segments the recognizer already closed, waiting to be typed and reset. */
+    private val finalizedSegments = ConcurrentLinkedQueue<String>()
 
     private var sessionStarted = false
     private val sendPending = AtomicBoolean(false)
@@ -180,9 +187,9 @@ class DictationService : Service() {
                     continue
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
-                val text = session.feed(chunk)
-                DictationBus.update { it.copy(text = text) }
-                publishText(text)
+                val recognition = session.feed(chunk)
+                DictationBus.update { it.copy(text = recognition.display) }
+                publishRecognition(recognition)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "session failed", t)
@@ -214,11 +221,11 @@ class DictationService : Service() {
     private fun onLinkState(state: LinkState) {
         DictationBus.update { it.copy(link = state) }
         if (state is LinkState.Linked) {
-            // A late or restored link should catch up with the transcript.
+            // A late or restored link should catch up with the current segment.
             scheduleSend()
         } else {
             // The dongle releases held keys on its own when the link drops;
-            // forget the last snapshot so a reconnect resends the current text.
+            // forget the current segment so a reconnect resends it.
             linkSession?.invalidate()
         }
     }
@@ -251,9 +258,22 @@ class DictationService : Service() {
 
     // --- sending ----------------------------------------------------------
 
-    /** Records the latest text and schedules at most one in-flight snapshot. */
-    private fun publishText(text: String) {
-        latestText = text
+    /**
+     * Records the recognizer's current segment, queues a closed one for a
+     * reset, and schedules at most one in-flight send.
+     *
+     * On an endpoint the closed segment is queued before [latestSegment] is
+     * cleared, so a send that runs after the endpoint types the segment and
+     * resets the shadow before it types anything newer.
+     */
+    private fun publishRecognition(recognition: Recognition) {
+        latestSegment = recognition.segment
+        if (recognition.endpoint) {
+            if (recognition.segment.isNotEmpty()) {
+                finalizedSegments.add(recognition.segment)
+            }
+            latestSegment = ""
+        }
         scheduleSend()
     }
 
@@ -270,9 +290,14 @@ class DictationService : Service() {
     private fun drain() {
         sendPending.set(false)
         val session = ensureSession() ?: return
-        val text = latestText
-        runCatching { session.update(text) }
-            .onFailure { Log.w(TAG, "snapshot send failed", it) }
+        runCatching {
+            while (true) {
+                val segment = finalizedSegments.poll() ?: break
+                session.update(segment)
+                session.commit()
+            }
+            session.update(latestSegment)
+        }.onFailure { Log.w(TAG, "segment send failed", it) }
     }
 
     private fun ensureSession(): LinkSession? {
@@ -282,7 +307,7 @@ class DictationService : Service() {
         }
         var session = linkSession
         if (session == null) {
-            session = LinkSession(current)
+            session = LinkSession(current) { message -> Log.e(TAG, message) }
             linkSession = session
         }
         if (!sessionStarted) {

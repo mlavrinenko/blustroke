@@ -113,16 +113,20 @@ adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 
 ## Dictation service
 
-`DictationService` runs the microphone and the sherpa recognizer as a
-`microphone` foreground service. Tapping **Listen** starts it (requesting
-`RECORD_AUDIO` and, from API 33, `POST_NOTIFICATIONS`) and shows a persistent
-notification with a Stop action; the recognizer takes about three seconds to
-load behind a "starting" state and off the main thread. Live text is coalesced
-to at most about ten `Text` snapshots a second, one `Reset` opens the session and
-`ReleaseAll` closes it. Tapping **Stop listening** (or the notification action)
-releases the mic and recognizer, releases every dongle key and removes the
-notification. The service needs the model files in `getExternalFilesDir(null)`
-and reports a clear error when they are missing.
+`DictationService` runs the microphone and recognizer as a `microphone`
+foreground service behind a persistent Stop notification (requesting
+`RECORD_AUDIO` and, from API 33, `POST_NOTIFICATIONS`). Sending is per segment,
+not per transcript: the recognizer closes an utterance on trailing silence or
+after `SherpaSession.MAX_SEGMENT_SECONDS` (10 s), and the service types that
+segment then sends `Reset`, which clears the dongle's shadow without touching
+host text, so a long dictation types forward and only the current segment
+corrects itself. A segment stays far under the 1023-byte frame limit; a
+pathological overrun is split at a word boundary (logged), never truncated.
+**Stop listening** releases the mic, recognizer and every dongle key.
+
+On a link drop the service resends the current segment on reconnect; the
+dongle's shadow survives a drop in RAM (an unchanged resend is a no-op) but not
+a dongle reboot, so a mid-session reset can retype the current segment.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory, and migrates the old flat
