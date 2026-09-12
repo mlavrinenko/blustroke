@@ -58,6 +58,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permissions are declared for API 29-30 and 31+ and requested at runtime;
   `--ez selftest true` connects and writes one fixed snapshot for a hardware
   smoke test.
+- Android foreground dictation service: `DictationService` owns the microphone
+  and the sherpa recognizer with `foregroundServiceType="microphone"` and a
+  persistent notification with a Stop action. It loads the recognizer off the
+  main thread behind a "starting" state, coalesces partials to at most about ten
+  snapshots a second, sends one `Reset` when a session opens and a `Text` per
+  change, and releases the mic and recognizer with a `ReleaseAll` on stop. The
+  screen's Listen toggle starts and stops it and renders the live text and link
+  state through a process-local `DictationBus`; the WAV measurement path stays
+  in the activity.
 
 ### Fixed
 

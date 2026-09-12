@@ -19,6 +19,15 @@ fun interface RawTransport {
 }
 
 /**
+ * Sends whole encoded proto frames somewhere; the pairing-aware link implements
+ * this so a session frames through one place.
+ */
+fun interface FrameSender {
+    /** Encodes and sends [frame]. */
+    fun send(frame: Frame)
+}
+
+/**
  * Splits encoded proto frames into ATT-sized payloads and writes them in order
  * through a [RawTransport].
  *
@@ -26,9 +35,9 @@ fun interface RawTransport {
  * several. The size is the ATT default MTU (23) less the write-request header
  * (3); no MTU exchange is negotiated. This mirrors the Rust CLI's transport.
  */
-class FrameTransport(private val raw: RawTransport) {
+class FrameTransport(private val raw: RawTransport) : FrameSender {
     /** Encodes [frame] and writes it as one or more payloads, in order. */
-    fun send(frame: Frame) {
+    override fun send(frame: Frame) {
         val encoded = ByteArray(frame.encodedLength())
         frame.encode(encoded)
         var offset = 0
@@ -54,7 +63,7 @@ class FrameTransport(private val raw: RawTransport) {
  * Snapshots longer than [MAX_TEXT_LEN] are cut to their tail on a character
  * boundary, because the protocol carries one frame per shadow.
  */
-class LinkSession(private val transport: FrameTransport) {
+class LinkSession(private val sender: FrameSender) {
     private var open = false
     private var shadow: String? = null
 
@@ -67,7 +76,7 @@ class LinkSession(private val transport: FrameTransport) {
         if (open) {
             return
         }
-        transport.send(Frame.Reset)
+        sender.send(Frame.Reset)
         open = true
         shadow = ""
         truncated = false
@@ -82,8 +91,8 @@ class LinkSession(private val transport: FrameTransport) {
         if (snapshot == shadow) {
             return
         }
+        sender.send(Frame.Text(snapshot))
         shadow = snapshot
-        transport.send(Frame.Text(snapshot))
     }
 
     /** Closes the session, releasing every key the dongle holds. */
@@ -91,10 +100,20 @@ class LinkSession(private val transport: FrameTransport) {
         if (!open) {
             return
         }
-        transport.send(Frame.ReleaseAll)
+        sender.send(Frame.ReleaseAll)
         open = false
         shadow = null
         truncated = false
+    }
+
+    /**
+     * Forgets the last snapshot without touching the dongle, so the next
+     * [update] resends the current text. Call when the link dropped: the
+     * dongle's shadow survives in RAM, but the phone cannot know how much of
+     * the last frame landed.
+     */
+    fun invalidate() {
+        shadow = null
     }
 
     private fun fit(text: String): String {

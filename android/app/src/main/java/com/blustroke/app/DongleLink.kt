@@ -40,7 +40,7 @@ class DongleLink(
     context: Context,
     private val onState: (LinkState) -> Unit,
     private val onLog: (String) -> Unit = {},
-) : RawTransport {
+) : RawTransport, FrameSender {
 
     private companion object {
         const val TAG = "BlustrokeLink"
@@ -114,7 +114,7 @@ class DongleLink(
     }
 
     /** Encodes [frame] and writes it, pairing and retrying once if refused. */
-    fun send(frame: Frame) {
+    override fun send(frame: Frame) {
         if (!isLinked()) {
             throw IOException("not linked to the dongle")
         }

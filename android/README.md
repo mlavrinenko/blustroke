@@ -92,6 +92,21 @@ connects and writes one fixed `hello from the app` snapshot once linked:
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 ```
 
+## Dictation service
+
+`DictationService` runs the microphone and the sherpa recognizer as a
+`microphone` foreground service. Tapping **Listen** starts it (requesting
+`RECORD_AUDIO` and, from API 33, `POST_NOTIFICATIONS`) and shows a persistent
+notification with a Stop action; the recognizer takes about three seconds to
+load behind a "starting" state and off the main thread. Live text is coalesced
+to at most about ten `Text` snapshots a second, one `Reset` opens the session and
+`ReleaseAll` closes it. Tapping **Stop listening** (or the notification action)
+releases the mic and recognizer, releases every dongle key and removes the
+notification. The service needs the model files in `getExternalFilesDir(null)`
+(push them with `just android-push-models`); it reports a clear error when they
+are missing. `--ez autolisten true` starts it from launch for a screen-less
+smoke test, and **Start WAV** keeps the deterministic measurement path.
+
 ## Theme
 
 Both apps use one unconditional dark theme, `Theme.Blustroke`

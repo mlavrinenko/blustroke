@@ -3,14 +3,17 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 0a9cf558227aed2f267aa07385a25015e76408d8b5deea9396e051aa967d5524
+      android/README.md: 50ac8b9a69436a7fdefc2beeee0a6239f257d78139d3b19ae60e6840dd71dd7e
       android/app/build.gradle.kts: 15d41c3cef8157852f159417e60704fd885828e4db7261f804e61f10e16d2a3f
-      android/app/src/main/AndroidManifest.xml: a0e755a549aea0982c341af032450980a6aa750e2b43e18135d3c4f5094913f1
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 27449904e79713d863923505b22208586e747db833f800c68975f2d3881b795a
-      android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 1b6403b358581907d6df416da13aec158c4ab0f01015fc56afb230d2d0f456cd
+      android/app/src/main/AndroidManifest.xml: 02751af98e9239f3a2f946a9660aa1caf6df348f19041bead4efde72ca8bb210
+      android/app/src/main/java/com/blustroke/app/DictationBus.kt: 69f9c6702c67fc9310f6f41a37c0620635c67e119d0feb71c936cea086078178
+      android/app/src/main/java/com/blustroke/app/DictationService.kt: 783ebae6693ed186e285a44c9dbe46ff35f5b480a639ee1e1f4196fb308d919e
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: ab1597ae88bec319524fd4b3cfb00360bc9479979d9a5078ef4da5970611e579
+      android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 69ba05ff997d181a42acfa5cef9d4ca984f432bc5cce6bcd28b7e7ac6f36b059
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 72f4e3f796487a1efa62de524e975da54c7acad2855c066c8dfc74e2b0bab6e1
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: ad95291b012c6bde87f40fc828756c2a8325d13312540cfa128132d5cd3dd655
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 73c518fe0a8087432d1401d98f109356124f86c18e467801b53083906de1d4de
       android/app/src/main/java/com/blustroke/app/Permissions.kt: 35bcd281f33d9c6137b91f1ca054c3d112dbc9e281143071eb752181a37d882e
+      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: db1358882fade0e5165b1a5e1b43d8f3255d412d8957dea9e12e579835d54d6d
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
       android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c
       android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt: d08caa7f7097ce0980408fae34b9c2aa9dc68ca7ee9200f9f67ac160a0ef9868
@@ -33,8 +36,9 @@ groups:
       android/app/src/main/java/com/k2fsa/sherpa/onnx/Vad.kt: 5ea8e01904065a067993d90ff6dfcc30326bfd729c9addcc450a455ac3ff1371
       android/app/src/main/java/com/k2fsa/sherpa/onnx/VersionInfo.kt: 95b443d4276b2d9f4ed999c4448b2d9e9ddf2d8f8816e0f866dff741cc21b9c6
       android/app/src/main/java/com/k2fsa/sherpa/onnx/WaveReader.kt: 51406b7ae6bacdee88c723084106f4bc08a56d5bd233d59f640f44146fd5446a
+      android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
-      android/app/src/main/res/values/strings.xml: 396fa47f5382fe914f3be217b4d78bb7a5b066022136ea35c097570a502707eb
+      android/app/src/main/res/values/strings.xml: b013a6d851b5f9aa2a85c7133655095bfec1daa266a3c93ddb42ad4c67fd49a5
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt: 25e2b52b1d6448328338e7b90eb87db7205bc29415ea0c465ecc8c938b60974e
       android/build.gradle.kts: 6fb6152aad680bfa42df62e2a81be9d977f3edd101311763d85f2dcd525c370f
@@ -59,8 +63,8 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: f5acedd88ce2e80d7bfdc809a82b9ff72b28e5723cfaa34a4b1aa6894f7f68e2
-      ROADMAP.md: 6dbd46c205dfc3d8a38f9bc038f0ef156227bab9ccf069412a76d0f105926464
+      AGENTS.md: d13e285954b6b4ba5051654265893e723f472562415d4a5b526dde4868b16213
+      ROADMAP.md: d5bda80f2cb53bee6a4a8e9c444f7ed71f284b7c0a18ed7a778294fad89398cd
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -75,7 +79,7 @@ groups:
       Justfile: 3b99553812c7fb58b6f4429bfcd4913c058a9a254ec787830e63db047c3f6a3e
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: f5acedd88ce2e80d7bfdc809a82b9ff72b28e5723cfaa34a4b1aa6894f7f68e2
+      AGENTS.md: d13e285954b6b4ba5051654265893e723f472562415d4a5b526dde4868b16213
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   firmware-build:
     source:
@@ -89,7 +93,7 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: f5acedd88ce2e80d7bfdc809a82b9ff72b28e5723cfaa34a4b1aa6894f7f68e2
+      AGENTS.md: d13e285954b6b4ba5051654265893e723f472562415d4a5b526dde4868b16213
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   proto-docs:
     source:
@@ -101,9 +105,9 @@ groups:
       proto/testdata/vectors.txt: d2aca2351784c22091e0eaa671d4c35eaf26a8cae521225a03c8a24d0ec8a9df
       proto/tests/golden.rs: b95f26c009d9d10e24b5544b25c8aaf5ef71d0f49fc080afec95fcbdd4fd697e
     dependents:
-      ROADMAP.md: 6dbd46c205dfc3d8a38f9bc038f0ef156227bab9ccf069412a76d0f105926464
+      ROADMAP.md: d5bda80f2cb53bee6a4a8e9c444f7ed71f284b7c0a18ed7a778294fad89398cd
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 6bd6d2e70f33f946d9b1bdaaf67ca86b9ca7f1253c1c60cec8ad1a0eaa473a1e
+      CHANGELOG.md: 27ea926d9da0d52a9569cee86d495acfbd3924e0b144a4a2135408f184f24bcb

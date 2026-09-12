@@ -1,0 +1,67 @@
+package com.blustroke.app
+
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Observable dictation state shared by [DictationService] and the screen.
+ *
+ * Updates are posted to the main thread and listeners are invoked there, so a
+ * listener can touch views directly. This is the whole glue: no AndroidX, no
+ * binder, no state library.
+ */
+object DictationBus {
+
+    /** What the service is doing. */
+    enum class Phase {
+        /** Not listening. */
+        IDLE,
+
+        /** Starting: the service is up, the recognizer is still loading. */
+        STARTING,
+
+        /** Microphone and recognizer are running. */
+        LISTENING,
+
+        /** The service failed to start (e.g. missing model). */
+        ERROR,
+    }
+
+    /** A snapshot of everything the screen renders. */
+    data class State(
+        val phase: Phase = Phase.IDLE,
+        val text: String = "",
+        val link: LinkState = LinkState.Idle,
+        val message: String = "",
+    )
+
+    private val main = Handler(Looper.getMainLooper())
+    private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
+
+    @Volatile
+    var state: State = State()
+        private set
+
+    /** Registers [listener], returning the current state for the first render. */
+    fun addListener(listener: (State) -> Unit): State {
+        listeners.add(listener)
+        return state
+    }
+
+    /** Unregisters [listener]. */
+    fun removeListener(listener: (State) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    /** Applies [block] to the state on the main thread and notifies listeners. */
+    fun update(block: (State) -> State) {
+        main.post {
+            val next = block(state)
+            state = next
+            for (listener in listeners) {
+                listener(next)
+            }
+        }
+    }
+}

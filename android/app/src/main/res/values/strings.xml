@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
+    <string name="stop">Stop</string>
+    <string name="channel_dictation">Dictation</string>
+    <string name="notification_starting">Starting…</string>
+    <string name="notification_listening">Listening</string>
 </resources>

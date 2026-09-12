@@ -70,7 +70,12 @@ frames as 20-byte ATT chunks behind a blocking `write(bytes)` seam. BLE
 permissions are declared for API 29-30 (`BLUETOOTH`/`BLUETOOTH_ADMIN`,
 `ACCESS_FINE_LOCATION`) and 31+ (`BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`) and
 requested at runtime; scanning on API 29 also needs the system location toggle
-on. `just android-build`
+on. `DictationService` owns the mic and recognizer as a `microphone` foreground
+service with a Stop notification: it loads the recognizer off the main thread
+behind a "starting" state, coalesces partials to about ten snapshots a second,
+and releases the keys on stop; the screen's Listen toggle drives it and renders
+live text and link state through a process-local `DictationBus`.
+`just android-build`
 assembles both debug APKs, and `just android-install` /
 `android-install-moonshine` push one over adb. Assets are fetched by pinned,
 idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx

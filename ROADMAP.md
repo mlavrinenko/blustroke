@@ -165,6 +165,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    characteristic and writes frames in 20-byte ATT chunks behind a blocking
    `write(bytes)` seam, with a "hold SW1" pairing state and one retry after the
    OS bond. The foreground service and the final screen are the remaining work.
+   The service has landed: `DictationService` owns the mic and the recognizer
+   with `foregroundServiceType="microphone"` and a Stop notification, loads the
+   recognizer off the main thread, coalesces snapshots to about ten writes a
+   second and releases the keys on stop, driven by the screen's Listen toggle
+   through a process-local `DictationBus`. Only the final screen is left.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks
