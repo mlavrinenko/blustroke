@@ -1,6 +1,25 @@
+# The Rust cap is the split signal: a module past 500 lines is doing too much,
+# and `firmware/src/ble/` is a directory of modules for exactly that reason.
 limits:
   Rust: 500
   Markdown: 200
+
+# The living documents — the changelog, the roadmap, the agent instructions and
+# the Android guide — grow by appending a real entry, phase or capability and
+# read as one page. Splitting them by topic would scatter the single place a
+# reader looks, so each gets its own ceiling: 300, still bounded, past which the
+# answer is to split rather than append. CONTRIBUTING.md is deliberately not
+# listed — it documents this policy and stays the tight one at 200. Patterns are
+# matched against the `./`-prefixed path, hence the leading `**/`.
+overrides:
+  - pattern: "**/CHANGELOG.md"
+    limit: 300
+  - pattern: "**/ROADMAP.md"
+    limit: 300
+  - pattern: "**/AGENTS.md"
+    limit: 300
+  - pattern: "**/android/README.md"
+    limit: 300
 
 count_mode: total
 

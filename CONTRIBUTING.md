@@ -79,6 +79,12 @@ branching. Tune the threshold per repo via `--threshold` or `.cargo-crap.toml`.
 - Markdown files: 200 lines max
 
 When a file exceeds the limit, split it into modules or separate documents.
+The four living documents — `CHANGELOG.md`, `ROADMAP.md`, `AGENTS.md` and
+`android/README.md` — carry a recorded 300-line ceiling in
+[.linecop.yaml](.linecop.yaml): they grow by appending a real entry, phase or
+capability and read as one page, so splitting them by topic scatters the place
+a reader looks. `CONTRIBUTING.md` itself stays at 200. `just check-file-size`
+(linecop) enforces both, and the limits are deliberately not raised wholesale.
 
 ## Dependency Drift
 

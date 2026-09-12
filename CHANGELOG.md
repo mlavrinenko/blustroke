@@ -182,6 +182,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   queued segment and the dongle's shadow (`ReleaseAll` + `Reset`) without
   stopping dictation or touching host text; the follow/jump state is pure.
 
+### Changed
+
+- Repo hygiene: `firmware/src/ble` is a module directory (GATT table, pairing
+  window, frame drain) instead of one file, and the Markdown cap carries a
+  recorded 300-line ceiling for the living docs — changelog, roadmap, agent
+  instructions and Android README — so appending to them needs no shaving.
+
 ### Fixed
 
 - Android dictation: send the current recognizer segment — `Reset` at each

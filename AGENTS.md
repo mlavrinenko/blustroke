@@ -27,6 +27,12 @@
 - `just check-dry` (jscpd) flags duplicated Rust blocks of >=70 tokens. Fix
   a finding by extracting a shared helper — never by shuffling tokens until
   the detector loses the scent.
+- `just check-file-size` (linecop) caps Rust at 500 and Markdown at 200. A
+  module at the cap splits along its real seams — `firmware/src/ble/` is one —
+  instead of shaving; the living docs (CHANGELOG, ROADMAP, AGENTS, the Android
+  README) carry a recorded 300-line override in
+  [.linecop.yaml](.linecop.yaml), with the policy spelled out in
+  CONTRIBUTING.md's File Size Limits section.
 - `just deny` (cargo-deny: advisories, licenses, bans) is not in `just check` —
   it needs network. Run it after touching dependencies. Widen `deny.toml`'s
   allow-list deliberately; never to silence a finding. `just outdated`
