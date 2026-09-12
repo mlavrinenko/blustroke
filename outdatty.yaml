@@ -21,6 +21,7 @@ require_tracked:
   - "Cargo.toml"
   - "Justfile"
   - "flake.nix"
+  - "scripts/**"
   - "firmware/**"
   - "android/**"
 groups:
@@ -55,6 +56,14 @@ groups:
       - .mmz/config.yaml
     dependents:
       - CONTRIBUTING.md
+      - AGENTS.md
+
+  # The privacy gate's script is the enforced half of the privacy policy, and
+  # AGENTS.md names it as the enforced half; an edit to either moves the other.
+  - name: privacy-gate
+    source:
+      - scripts/privacy-check.sh
+    dependents:
       - AGENTS.md
 
   # The wire protocol is the shared contract between phone, host CLI and

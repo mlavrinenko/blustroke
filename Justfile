@@ -94,15 +94,16 @@ cut +snapshots:
 fix-check: eject clippy-fix fmt check
 
 # Run all checks in parallel (fmt + clippy + tests + unused deps + file size +
-# drift + copy-paste, each also for the separate firmware workspace). Each arm
-# is `just mmz <subgate>` — mmz wraps it, so a no-op `just check` re-run skips
-# every arm whose declared inputs are unchanged, and `mmz --is-fresh --tag gate`
-# asserts they all passed without running any. Per-rule scopes and the `gate`
-# tag live in .mmz/config.yaml.
+# drift + copy-paste + privacy, each also for the separate firmware workspace).
+# Each arm is `just mmz <subgate>` — mmz wraps it, so a no-op `just check` re-run
+# skips every arm whose declared inputs are unchanged, and `mmz --is-fresh --tag
+# gate` asserts they all passed without running any. Per-rule scopes and the
+# `gate` tag live in .mmz/config.yaml.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
-       (mmz "check-file-size") (mmz "check-dry") (mmz "outdatty-check") \
-       (mmz "firmware-fmt") (mmz "firmware-clippy") (mmz "firmware-machete")
+       (mmz "check-file-size") (mmz "check-dry") (mmz "privacy-check") \
+       (mmz "outdatty-check") (mmz "firmware-fmt") (mmz "firmware-clippy") \
+       (mmz "firmware-machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
@@ -501,6 +502,13 @@ check-dry:
     # `--exit-code 1` is spelled with its value: bare `--exit-code` would
     # swallow the following path argument as its optional code.
     jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
+
+# Privacy gate: fail on a tracked recording or a tracked text file carrying a
+# live Bluetooth address, ADB/USB serial, or Nordic device id. The scan and its
+# allowlist of obvious synthetic values live in scripts/privacy-check.sh; the
+# policy it enforces is in AGENTS.md.
+privacy-check:
+    scripts/privacy-check.sh
 
 # Dependency audit: advisories, license policy, and dependency bans, over both
 # workspaces. Kept out of `just check` on purpose — it fetches the advisory

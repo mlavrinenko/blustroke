@@ -71,7 +71,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: 77ed45ff0e7741ae3388b903b2b1c8f63dfc10fac943c9f0a711fc049a8e73f4
+      AGENTS.md: 197a0160a244842455d28b3c7773498ad2e69a4287f38a7e8c878c945a2d7d0c
       ROADMAP.md: eb5663ca28501911ebba0260ac92336c3c69fdfd26dc22c5ca20d1fa11389baa
   cli-docs:
     source:
@@ -83,11 +83,11 @@ groups:
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
-      .mmz/config.yaml: 95a86c562c6734a5053898180e02f85bc3386736756a3484a8c52a6400dd1ffd
-      Justfile: 311e1f7ada81bd71b613b31441203c048ff399763b497473ee31dd6ae458e230
+      .mmz/config.yaml: 1dafe099d0678c2dd202ba126dda05123306878963a6787d1084dfef5b6c9177
+      Justfile: 688befa0fdce1f6e23512e0491d23455c80109c857c48826cdfd5133a0bbd965
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: 77ed45ff0e7741ae3388b903b2b1c8f63dfc10fac943c9f0a711fc049a8e73f4
+      AGENTS.md: 197a0160a244842455d28b3c7773498ad2e69a4287f38a7e8c878c945a2d7d0c
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   firmware-build:
     source:
@@ -101,8 +101,13 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: 77ed45ff0e7741ae3388b903b2b1c8f63dfc10fac943c9f0a711fc049a8e73f4
+      AGENTS.md: 197a0160a244842455d28b3c7773498ad2e69a4287f38a7e8c878c945a2d7d0c
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
+  privacy-gate:
+    source:
+      scripts/privacy-check.sh: 2e214212dc08162e5dae2c1d36c050e04789fa49f0c89ca0cdbec33a30c0d8f3
+    dependents:
+      AGENTS.md: 197a0160a244842455d28b3c7773498ad2e69a4287f38a7e8c878c945a2d7d0c
   proto-docs:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
@@ -118,4 +123,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 17ab7dea29623572b4cbcab763de75dab780217cd5a48570a444f6e41afd1cd5
+      CHANGELOG.md: c84f2b61ef337cd9171f1e33cf36b5ffb333d34481029bade5c3e77d49d924ab
