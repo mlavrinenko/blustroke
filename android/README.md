@@ -79,13 +79,15 @@ adb logcat -s BlustrokeProbe
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
 on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest`, `autolisten` and `download`: the packages differ.
+screen adds `selftest`, `autolisten`, `download` and `sendchord`: the packages
+differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 adb shell am start -n com.blustroke.app/.MainActivity --ez download true
+adb shell am start -n com.blustroke.app/.MainActivity --ez sendchord ctrl+enter
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```

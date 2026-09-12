@@ -111,6 +111,14 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("download", false) == true) {
             downloadButton.post { active?.let { startDownload(it) } }
         }
+        // Headless test hook: `--ez sendchord enter` or `--ez sendchord ctrl+enter`
+        // connects and presses the chord without a tap, mirroring `selftest`.
+        when (intent?.getStringExtra("sendchord")) {
+            null -> Unit
+            "enter" -> sendChord("Enter", Mods.NONE, ENTER)
+            "ctrl+enter" -> sendChord("Ctrl+Enter", Mods.CTRL, ENTER)
+            else -> appendLog("sendchord: unknown chord")
+        }
     }
 
     override fun onResume() {

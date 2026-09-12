@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 248407a44d4d823f944370877d298a790978a30b54859187114b5690aab263a3
+      android/README.md: fe0a1dfa13dfbcfc6c2e7657a87aa5fc48883a245d2daef850e44dd01a340d14
       android/app/build.gradle.kts: 15d41c3cef8157852f159417e60704fd885828e4db7261f804e61f10e16d2a3f
       android/app/src/main/AndroidManifest.xml: 41fcf790e0b29fd16adaaa956a0da9503ac15c649a8502b7fa98f1608060a43b
       android/app/src/main/assets/model-catalog.txt: 3716b897c0195146fa34c5f15b935d5485f64b327328a31f755c9f5871a6c0b9
@@ -12,7 +12,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: ab1597ae88bec319524fd4b3cfb00360bc9479979d9a5078ef4da5970611e579
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 0470d06df88fa140861f242336b9d4d8cbcb15f51facd3996c051d54c2550cf4
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 72f4e3f796487a1efa62de524e975da54c7acad2855c066c8dfc74e2b0bab6e1
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 7cec6921a24511868908bdfcfd83dc2aac96cf79b1add902a09ce75649509b38
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: b12d82453cae0251f040c02df490897ea5150d2fcde16b78ecf3ecace044fadb
       android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: a5afb40c7f309308e90cfae8dc58192b646a139f847aaa89d4397203ccfc12c9
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: da75afe81c78697f3ba60397c9bfd576b25f8e1c642ac2e167826839e656d032
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: dd47c6af30a944488b89f2796b33e1e1d24b405ad409909b442e2317a13f891f
