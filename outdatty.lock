@@ -106,6 +106,7 @@ groups:
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
+      .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
       scripts/privacy-check.sh: 2e214212dc08162e5dae2c1d36c050e04789fa49f0c89ca0cdbec33a30c0d8f3
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:

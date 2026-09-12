@@ -1,0 +1,11 @@
+# gitleaks fingerprints that are known false positives. One fingerprint per
+# line; `#` starts a comment. Keep this list surgical: a fingerprint pins one
+# finding in one commit, unlike a rule allowlist which weakens the rule for
+# every future file.
+#
+# fdbfa06 ("feat(android): vendor sherpa-onnx and fetch the probe assets") held
+# `zipformer_tokens_sha256 := "<64 hex>"`. The `tokens` keyword beside a model
+# checksum reads to `generic-api-key` (entropy 3.8). The line is gone from the
+# tree; this pins the single historical occurrence so `just secrets-history`
+# can be trusted to exit 0 before publishing. Any other secret still fails.
+fdbfa0670a33e14e37ca3118f18ae0fd3b24f72f:Justfile:generic-api-key:200
