@@ -1,0 +1,80 @@
+# The dongle firmware
+
+Board: Nordic PCA10059 (nRF52840 Dongle). The factory Open Bootloader stays and
+the app is linked at `0x1000`.
+
+## Memory map
+
+| Range | Use |
+| --- | --- |
+| `0x000000..0x001000` | MBR |
+| `0x001000..0x0DE000` | application (this firmware) |
+| `0x0DE000..0x0E0000` | bond store (two 4 KiB pages) |
+| `0x0E0000..0x100000` | Open Bootloader |
+
+`firmware/memory.x` and `firmware/src/store.rs` are one decision in two files:
+the linker length ends where the store begins.
+
+## Stack
+
+`embassy-nrf` + `nrf-mpsl` + `nrf-sdc` (Nordic's prequalified SoftDevice
+Controller, linked in as a blob — no separate SoftDevice image) + `trouble-host`
+peripheral + `embassy-usb` HID. Features and versions: `firmware/Cargo.toml`;
+the pins and their rationale: ROADMAP.md.
+
+## Board facts
+
+- SW1 is `P1.06`, active low, with no external pull-up — the internal one is
+  required for a defined level when released.
+- The reset button is `P0.18`, also wired to `P0.19`/`P0.21`/`P0.23`/`P0.25`;
+  leave those pins alone.
+- LEDs are active low: LD1 green `P0.06`; LD2 RGB red `P0.08`, green `P1.09`,
+  blue `P0.12`. The blue channel reads greenish-yellow on this board.
+
+## Boot
+
+1. `VTOR = 0x1000` and PRIMASK cleared before `embassy_nrf::init`: the Open
+   Bootloader does not relocate the vector table, so interrupts would otherwise
+   vector through the MBR and the first timer await would hang.
+2. MPSL is taken `with_timeslots` (bond-store flash writes run in a timeslot so
+   the controller keeps running), then the SDC is built.
+3. USB uses `SoftwareVbusDetect`: MPSL owns `POWER`, so the hardware VBUS
+   detector never reports ready and the pull-up would never rise.
+4. Two green blips (40 ms on / 60 ms off) fire once the security RNG is seeded
+   and advertising is about to start. If the seed is still failing 12 s in, the
+   red channel pulses (three 300 ms pulses per retry) while the probe retries.
+5. `just firmware-release --features stage-blink` replaces the blip with the
+   diagnostic ladder: green 1-3 after embassy init / MPSL init / the SDC build,
+   green 4-5 around the bond-store read, red 1 entering the GATT loop, red 2
+   after the seed; 150 ms pulses with a 1.2 s gap between groups. A production
+   image carries none of it.
+
+## Security model
+
+- LESC Just Works; `set_bondable(true)` only while SW1 is held.
+- A write requires `is_bonded_peer() && security_level()?.encrypted()`; anything
+  else is disconnected with ATT `0x0e`.
+- One bond. It persists in the store pages, survives an app-only DFU update, and
+  a long SW1 press (3 s or more) clears RAM and flash and confirms with three
+  green blinks. A chip erase clears it.
+- The control runner must seed the security RNG before advertising;
+  `wait_for_seeded` is that guarantee, and it is what the red pattern reports.
+- Never log a bond: `LongTermKey` and `BondInformation` format their keys.
+
+## Flashing and diagnosing
+
+- `just flash` builds the release image and writes it through the Open
+  Bootloader; put the dongle in DFU first (hold RESET, replug). `just
+  firmware-release` builds without flashing, and `just flash ELF=<path>` flashes
+  another image, such as the `stage-blink` build.
+- `just dongle-state` shows the USB presence and this host's Bluetooth view;
+  `just dongle-scan` says whether the dongle advertises; `just dongle-forget`
+  removes this host's stale bond.
+- A connected phone stops the dongle advertising, and a stale host-side bond
+  hides it from discovery. Rule both out before blaming the firmware.
+
+## Field notes
+
+- A panic or hard fault resets the chip; DFU entry is always physical.
+- The firmware types nothing at boot: the USB task blocks on the keyboard
+  channel until a frame arrives.

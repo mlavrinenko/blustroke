@@ -14,6 +14,7 @@ require_tracked:
   - "src/**"
   - "proto/**"
   - "www/**"
+  - "docs/**"
   - "README.md"
   - "CHANGELOG.md"
   - "CONTRIBUTING.md"
@@ -96,6 +97,7 @@ groups:
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
+      - docs/firmware.md
 
   # The Android app project: the Gradle build contract (manifests, wrapper,
   # module files) and the Kotlin sources. AGENTS.md documents the recipes and
