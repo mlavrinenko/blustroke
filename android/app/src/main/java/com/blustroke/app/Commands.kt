@@ -204,6 +204,32 @@ fun planSteps(command: Command, registry: KeyRegistry): List<PlannedStep> =
         )
     }
 
+/**
+ * Plays [steps] through [session] in order — one atomic `0x05` chord each, its
+ * pause after it — until the plan ends or [active] turns false, so a dictation
+ * stop abandons the rest. The chord frame never touches the dongle's typing
+ * shadow, so this types no text; a failing step is reported through [onError]
+ * and the next one is still attempted, matching the spoken path. Returns the
+ * number of chords the session accepted.
+ */
+fun playSteps(
+    session: LinkSession,
+    steps: List<PlannedStep>,
+    onError: (String, Throwable) -> Unit = { _, _ -> },
+    active: () -> Boolean = { true },
+): Int {
+    var sent = 0
+    for (step in steps) {
+        if (!active()) break
+        val accepted = runCatching { session.sendChord(step.mods, step.scancode) }
+            .onFailure { onError("step ${step.label} failed", it) }
+            .getOrDefault(false)
+        if (accepted) sent++
+        if (step.pauseMs > 0) Thread.sleep(step.pauseMs)
+    }
+    return sent
+}
+
 /** The command list with its edit rules, mirroring [KeyRegistry]'s shape. */
 data class CommandStore(val commands: List<Command> = emptyList()) {
 

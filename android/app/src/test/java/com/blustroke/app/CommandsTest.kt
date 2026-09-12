@@ -2,7 +2,9 @@ package com.blustroke.app
 
 import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.proto.ENTER
+import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
+import com.blustroke.proto.TAB
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -219,6 +221,48 @@ class CommandsTest {
         )
         val steps = planSteps(command, registry)
         assertEquals(listOf("Enter"), steps.map { it.label })
+    }
+
+    @Test
+    fun `play steps sends one chord per step in order and stops when inactive`() {
+        val sent = mutableListOf<Frame>()
+        val session = LinkSession({ sent.add(it) }, { true })
+        session.start()
+        val steps = listOf(
+            PlannedStep("Enter", Mods.CTRL, ENTER, 0),
+            PlannedStep("Tab", Mods.NONE, TAB, 0),
+        )
+        var active = true
+        assertEquals(2, playSteps(session, steps, active = { active }))
+        assertEquals(
+            listOf(Frame.Reset, Frame.Key(Mods.CTRL, ENTER), Frame.Key(Mods.NONE, TAB)),
+            sent,
+        )
+        sent.clear()
+        active = false
+        assertEquals(0, playSteps(session, steps, active = { active }))
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun `a failing step is reported and the next one still plays`() {
+        val sent = mutableListOf<Frame>()
+        val failures = mutableListOf<String>()
+        val session = LinkSession(
+            { frame ->
+                if (frame == Frame.Key(Mods.NONE, ENTER)) throw IllegalStateException("down")
+                sent.add(frame)
+            },
+            { true },
+        )
+        session.start()
+        val steps = listOf(
+            PlannedStep("Enter", Mods.NONE, ENTER, 0),
+            PlannedStep("Tab", Mods.NONE, TAB, 0),
+        )
+        assertEquals(1, playSteps(session, steps, onError = { message, _ -> failures.add(message) }))
+        assertEquals(listOf(Frame.Reset, Frame.Key(Mods.NONE, TAB)), sent)
+        assertEquals(1, failures.size)
     }
 
     @Test

@@ -460,6 +460,63 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     /**
+     * Plays one configured command from a keybar tap: no trigger text is typed,
+     * so the dictation shadow is untouched. While the service is listening the
+     * steps go through its live link, so they serialize with the segment sends;
+     * otherwise the screen opens a transient session on its own link. A command
+     * deleted or disabled since the bar was drawn is refused with a log line.
+     */
+    fun sendCommand(id: String) {
+        val command = commands.store.commands.firstOrNull { it.id == id }
+        if (command == null) {
+            appendLog("command $id dropped: it was deleted")
+            return
+        }
+        if (!command.enabled) {
+            appendLog("command $id dropped: it is disabled")
+            return
+        }
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java)
+                    .setAction(DictationService.ACTION_SEND_COMMAND)
+                    .putExtra(DictationService.EXTRA_COMMAND_ID, id),
+            )
+            appendLog("send command: $id")
+            return
+        }
+        sendCommandDirect(command)
+    }
+
+    private fun sendCommandDirect(command: Command) {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { sendCommandDirect(command) }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            val current = screenLink()
+            if (!current.connect()) {
+                appendLog("command ${command.id} failed: no link")
+                return@Thread
+            }
+            val session = LinkSession(current, { keyRegistry.registry.containsUsage(it) }) {
+                appendLog(it)
+            }
+            runCatching {
+                session.start()
+                playSteps(session, planSteps(command, keyRegistry.registry))
+                session.stop()
+            }.onSuccess {
+                appendLog("command ${command.id}: done")
+            }.onFailure { appendLog("command ${command.id} failed: ${reason(it)}") }
+        }.start()
+    }
+
+    /**
      * Clears the app transcript and the dongle's typing shadow without stopping
      * dictation. While the service is dictating it routes the clear through the
      * service so the recognizer, the queued segment and the live link reset
@@ -585,10 +642,11 @@ class DictationController(private val activity: ComponentActivity) {
                 session.update(phrase)
                 session.update(tick.segment)
                 tick.match?.let { match ->
-                    for (step in planSteps(match.command, keyRegistry.registry)) {
-                        session.sendChord(step.mods, step.scancode)
-                        if (step.pauseMs > 0) Thread.sleep(step.pauseMs)
-                    }
+                    playSteps(
+                        session,
+                        planSteps(match.command, keyRegistry.registry),
+                        onError = { message, _ -> appendLog("sendcommand: $message") },
+                    )
                 }
                 session.stop()
             }.onSuccess {

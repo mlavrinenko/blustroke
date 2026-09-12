@@ -51,6 +51,10 @@ class DictationService : Service() {
         const val EXTRA_MODS = "mods"
         const val EXTRA_SCANCODE = "scancode"
 
+        /** Plays one configured command's steps through the live link, no text. */
+        const val ACTION_SEND_COMMAND = "com.blustroke.app.action.SEND_COMMAND"
+        const val EXTRA_COMMAND_ID = "command_id"
+
         /** Clears the app transcript and the dongle's shadow, without stopping. */
         const val ACTION_CLEAR = "com.blustroke.app.action.CLEAR"
 
@@ -123,6 +127,7 @@ class DictationService : Service() {
             ACTION_STOP -> stopListening()
             ACTION_CLEAR -> clearSession()
             ACTION_SEND_KEY -> sendChord(intent)
+            ACTION_SEND_COMMAND -> sendCommand(intent)
             else -> startListening()
         }
         return START_NOT_STICKY
@@ -388,12 +393,10 @@ class DictationService : Service() {
     }
 
     /**
-     * Queues one command's steps behind the corrected snapshot on the sender
-     * thread: [drain] types the segment (a no-op when it already landed), so
-     * the dongle's diff backspaces the trigger before the first chord. The
-     * steps then run in order, each as one atomic `0x05` chord — the firmware
-     * presses and releases it, so no modifier survives a step — with its own
-     * pause between them. Stop aborts the remaining steps.
+     * Queues one spoken command's steps behind the corrected snapshot on the
+     * sender thread: [drain] types the segment (a no-op when it already
+     * landed), so the dongle's diff backspaces the trigger before the first
+     * chord. The steps then run as [play] does.
      *
      * The command id is logged, never its trigger or the dictated text.
      */
@@ -404,23 +407,43 @@ class DictationService : Service() {
         }
         handler.post {
             drain()
-            val session = ensureSession() ?: run {
-                logWarn("command ${command.id} dropped: link is not ready")
-                return@post
-            }
-            val steps = planSteps(command, registryPrefs.load())
-            logInfo("command ${command.id}: playing ${steps.size} step(s)")
-            for (step in steps) {
-                if (!listening) {
-                    return@post
-                }
-                runCatching { session.sendChord(step.mods, step.scancode) }
-                    .onFailure { logWarn("command ${command.id} step failed", it) }
-                if (step.pauseMs > 0) {
-                    Thread.sleep(step.pauseMs)
-                }
-            }
+            play(command)
         }
+    }
+
+    /**
+     * Plays one keybar command's steps on the sender thread, with no typed
+     * text: the chords do not touch the dongle's typing shadow, so an active
+     * dictation segment stays put. A command deleted or disabled since the bar
+     * was drawn is dropped with a log line.
+     */
+    private fun sendCommand(intent: Intent) {
+        val id = intent.getStringExtra(EXTRA_COMMAND_ID) ?: return
+        val command = commandPrefs.load().commands.firstOrNull { it.id == id && it.enabled }
+        if (command == null) {
+            logWarn("command $id dropped: no such enabled command")
+            return
+        }
+        val handler = sender ?: run {
+            logWarn("command $id dropped: sender thread is not up")
+            return
+        }
+        handler.post { play(command) }
+    }
+
+    private fun play(command: Command) {
+        val session = ensureSession() ?: run {
+            logWarn("command ${command.id} dropped: link is not ready")
+            return
+        }
+        val steps = planSteps(command, registryPrefs.load())
+        logInfo("command ${command.id}: playing ${steps.size} step(s)")
+        playSteps(
+            session = session,
+            steps = steps,
+            onError = { message, t -> logWarn("command ${command.id}: $message", t) },
+            active = { listening },
+        )
     }
 
     private fun scheduleSend() {
