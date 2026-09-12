@@ -43,16 +43,36 @@
 - Dictate: the full transcript is visible and scrolls, with a small
   always-present Listen control and a copy button beside it; the transcript is
   not editable, corrections remain the dongle's job.
-- Controls: a configurable bar of key actions beyond Enter and Ctrl+Enter
-  (Shift, Tab, Caps Lock, ...), with the visible set chosen by the user.
+- Controls: a configurable bar of key actions, default Enter, Tab, Shift,
+  Ctrl and Caps Lock, with the visible set chosen by the user. There is no
+  combined Ctrl+Enter button: Ctrl and Shift latch (one shot, double tap to
+  lock) and combine with the next key into one `0x05` chord, while Caps Lock is
+  a host toggle with a durable badge, not a local latch.
+- Logs: Settings opens a simple full-screen app log (recent link, service,
+  frame and download events) with a copy action, for debugging on the phone.
 - Status: a compact visual language (dot, pulse) that opens a verbose popup on
   click; raw metrics (RTF, RSS, latency) live in that popup.
 - Notification: the persistent foreground notification keeps a Stop action.
 - Themes: dark and light ship from day one, and a user can define their own by
   setting each colour in the UI kit. Identity: heart and pulse, keycaps,
-  medical; the logo idea is an ECG trace on a keycap.
+  medical. Primary is the cool pulse teal `#5BD8C7` in dark and `#00695F` in
+  light, and the logo is the pulse trace used as the keycap legend.
 - Language: English only now; design for future auto-detection and mixed
   languages without shipping any of it.
+
+
+== Design rules (from the platform research)
+
+- Every interactive target is at least 48x48 dp with 8 dp gaps, and the
+  primary controls sit in the bottom third.
+- Three destinations means a bottom navigation bar, not tabs.
+- The verbose status is a modal bottom sheet capped at half the height and
+  scrollable inside.
+- The transcript pins to the bottom only while the user is already there, and
+  offers a jump-to-latest control otherwise.
+- Text contrast is 4.5:1 and non-text UI 3:1; status never relies on colour
+  alone, and any colour the user sets is validated live with a derived
+  on-colour.
 
 
 == Non-goals
