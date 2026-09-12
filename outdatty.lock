@@ -37,10 +37,10 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/keys/KeybarState.kt: 907fa6c58ffb36954ac5039c79e7a58cf238e05e52d6a33b31a89f9f0c177b12
       android/app/src/main/java/com/blustroke/app/ui/keys/KeycapPrefs.kt: 52c1d4bb77489e4957ae05385a056911a7861deb3380ab14fca08c875e416e7e
       android/app/src/main/java/com/blustroke/app/ui/keys/KeycapToolbar.kt: 7e0c5e3563acb714b27d125f5701908e7ae51152b2bdbfb1514bed27c74b3dc7
-      android/app/src/main/java/com/blustroke/app/ui/logs/LogsScreen.kt: 8cae8555584bbe228bf67bfc674910b14d186597342922c98606802939cc6ff3
+      android/app/src/main/java/com/blustroke/app/ui/logs/LogsScreen.kt: 08e654309560cf94147c7b5a249367ad5dfc3814e90746f047a0fe685a7808e0
       android/app/src/main/java/com/blustroke/app/ui/models/ModelsScreen.kt: edc2e5e5d93004fc64405550d6088624064df4e13f3e7a521a1c2c9214b4a6d8
       android/app/src/main/java/com/blustroke/app/ui/models/ModelsState.kt: f61dfab8e6e8f7883ff17463eb9405c6393aade4dd2a27aa13fb7a492b1a5b9b
-      android/app/src/main/java/com/blustroke/app/ui/settings/Pairing.kt: aef1f24e7d46c68e05e3c39344d8bc51b33319122897b32e61fc82ebd8a80525
+      android/app/src/main/java/com/blustroke/app/ui/settings/Pairing.kt: 90a9a70bed4ebdb43fc05ba72aee0b5552c082f82570e6f1527aacb6ee13ca64
       android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt: 1ea14496b194d0ee435dd4efd83b019b1be7b00ff796834c851a47db77f4ae1a
       android/app/src/main/java/com/blustroke/app/ui/settings/TokenRules.kt: 81b1ed109196443cc50ee8110b47c7e6614ed714c4fc31e197539c6e626139b3
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
