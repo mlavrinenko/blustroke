@@ -216,6 +216,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   just the command items, and a reference whose command was deleted is dropped
   at load without breaking the rest of the bar. The item model, editor catalog,
   resolution and codec are `:app` JVM-tested.
+- Firmware: the boot is visible. The moment the host stack is seeded and about
+  to advertise, LD1 green gives a short, fast double blip (40 ms on, 60 ms
+  off), sharing the pin with the clear confirmation through a lock held only
+  for one pin write. If the seed handshake is still failing 12 s in, the
+  otherwise unused red channel (`P0.08`) pulses slowly (300 ms on/off, three
+  pulses) while the probe keeps retrying, so a stalled radio shows itself
+  instead of waiting silently forever. The `stage-blink` Cargo feature (off by
+  default) rebuilds the diagnostic ladder used on the dead-radio boot: longer
+  150 ms pulses with green 1-3 after embassy init / MPSL init / the SDC build,
+  green 4-5 around the bond-store read, red 1 entering the GATT loop and red 2
+  after the seed, groups separated by a 1.2 s gap.
+  `just firmware-release --features stage-blink` builds it.
 
 ### Changed
 

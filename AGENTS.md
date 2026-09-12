@@ -50,8 +50,18 @@
   builds and writes the release image. `memory.x` reserves the PCA10059 Open
   Bootloader (app at `0x1000`, ending `0xDE000`) and the two pages below it
   (`0xDE000..0xE0000`) for the persisted bond. Flash with `just flash` while the
-  dongle is in DFU mode. Its gates are separate `just check` arms (`firmware-fmt`,
-  `firmware-clippy`, `firmware-machete`); `just deny` covers both workspaces.
+  dongle is in DFU mode. On boot the firmware blips LD1 green twice (40 ms on,
+  60 ms off) the moment the host stack is seeded and about to advertise, shared
+  with the SW1 clear confirmation through a lock held only for one pin write;
+  if `wait_for_seeded` is still failing 12 s in, the unused red channel
+  (`P0.08`) pulses slowly (300 ms on/off, three pulses) while the seed probe
+  keeps retrying. `just firmware-release --features stage-blink` swaps the blip
+  for the diagnostic ladder — green 1-3 after embassy init / MPSL init / the
+  SDC build, green 4-5 around the bond-store read, red 1 entering the GATT
+  loop, red 2 after the seed, 150 ms pulses and a 1.2 s gap between groups;
+  the production image carries none of it. Its gates are separate `just check`
+  arms (`firmware-fmt`, `firmware-clippy`, `firmware-machete`); `just deny`
+  covers both workspaces.
 - Eating your own dog food: the tool should use itself if applicable.
 
 ## Android
