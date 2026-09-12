@@ -140,6 +140,12 @@
             # a new upstream release is not a reason for a gate to go red.
             cargo-nextest
             cargo-outdated
+            # Secret scanning for `just secrets-check` (working tree, a gate)
+            # and `just secrets-history` (whole history, a one-off audit).
+            # Gitleaks is fully local — regex plus entropy, no network and no
+            # telemetry — so a finding never leaves the host, unlike verifiers
+            # that call provider APIs. Its default ruleset is used as-is.
+            gitleaks
             just
             nixd
             rust-analyzer

@@ -21,6 +21,7 @@ require_tracked:
   - "Cargo.toml"
   - "Justfile"
   - "flake.nix"
+  - ".gitleaks.toml"
   - "scripts/**"
   - "firmware/**"
   - "android/**"
@@ -58,11 +59,14 @@ groups:
       - CONTRIBUTING.md
       - AGENTS.md
 
-  # The privacy gate's script is the enforced half of the privacy policy, and
-  # AGENTS.md names it as the enforced half; an edit to either moves the other.
-  - name: privacy-gate
+  # The privacy and secret gate scripts and the gitleaks config are the
+  # enforced half of the privacy policy, and AGENTS.md names them as such; an
+  # edit to either side moves the other. `scripts/**` so a new gate script has
+  # to be coupled here too.
+  - name: gate-scripts
     source:
-      - scripts/privacy-check.sh
+      - scripts/**
+      - .gitleaks.toml
     dependents:
       - AGENTS.md
 

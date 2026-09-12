@@ -94,16 +94,16 @@ cut +snapshots:
 fix-check: eject clippy-fix fmt check
 
 # Run all checks in parallel (fmt + clippy + tests + unused deps + file size +
-# drift + copy-paste + privacy, each also for the separate firmware workspace).
-# Each arm is `just mmz <subgate>` — mmz wraps it, so a no-op `just check` re-run
-# skips every arm whose declared inputs are unchanged, and `mmz --is-fresh --tag
-# gate` asserts they all passed without running any. Per-rule scopes and the
-# `gate` tag live in .mmz/config.yaml.
+# drift + copy-paste + privacy + secrets, each also for the separate firmware
+# workspace). Each arm is `just mmz <subgate>` — mmz wraps it, so a no-op
+# `just check` re-run skips every arm whose declared inputs are unchanged, and
+# `mmz --is-fresh --tag gate` asserts they all passed without running any.
+# Per-rule scopes and the `gate` tag live in .mmz/config.yaml.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
        (mmz "check-file-size") (mmz "check-dry") (mmz "privacy-check") \
-       (mmz "outdatty-check") (mmz "firmware-fmt") (mmz "firmware-clippy") \
-       (mmz "firmware-machete")
+       (mmz "secrets-check") (mmz "outdatty-check") (mmz "firmware-fmt") \
+       (mmz "firmware-clippy") (mmz "firmware-machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
@@ -509,6 +509,22 @@ check-dry:
 # policy it enforces is in AGENTS.md.
 privacy-check:
     scripts/privacy-check.sh
+
+# Secret gate: gitleaks with its default ruleset over the working tree (tracked
+# plus untracked-but-not-ignored), so a key is caught as it is written rather
+# than only once it reaches history. Gitleaks is local (regex + entropy, no
+# network, no telemetry); the mirroring that keeps it off build output lives in
+# scripts/secrets-check.sh. An arm of `just check`.
+secrets-check:
+    scripts/secrets-check.sh
+
+# Audit the whole git history for committed secrets. Deliberately NOT an arm of
+# `just check`: a secret removed from the tree still lives in history, so a
+# failing scan would block every commit until that history is rewritten. Run it
+# once before publishing, and again after any history rewrite. `--redact` keeps
+# findings off the terminal. Not memoized — history is not a file scope.
+secrets-history:
+    gitleaks git . --log-opts=--all --no-banner --redact
 
 # Dependency audit: advisories, license policy, and dependency bans, over both
 # workspaces. Kept out of `just check` on purpose — it fetches the advisory

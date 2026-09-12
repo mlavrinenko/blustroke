@@ -1,0 +1,14 @@
+# Gitleaks config: the built-in ruleset, plus one path allowlist.
+#
+# `outdatty.lock` is a content-addressed manifest — every line is
+# `<path>: <blake3>`. A path whose name contains "secret" (the gate script
+# itself) reads to the generic-api-key rule as a keyword sitting next to a
+# high-entropy value. The file is machine-generated and carries no credentials,
+# so it is allowlisted by path; every other file still gets the full default
+# ruleset. This mirrors the default config's own allowlist of other lockfiles.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Machine-generated content-addressed lockfile, not a secret store."
+paths = ['''outdatty\.lock$''']

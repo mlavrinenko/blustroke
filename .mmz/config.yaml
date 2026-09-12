@@ -73,11 +73,12 @@ scopes:
   file-size-config:
     - ".linecop.yaml"
 
-  # The privacy check reads every tracked file, so its scope is the whole
-  # worktree: `**` expands to every path (dotfiles included), filtered only by
-  # git's ignore rules, so build output stays out. A narrower scope would let
-  # an identifier committed to an uncovered file ride a cached pass.
-  privacy:
+  # The repo-wide privacy and secret gates read every file git would carry, so
+  # their scope is the whole worktree: `**` expands to every path (dotfiles
+  # included), filtered only by git's ignore rules, so build output stays out.
+  # A narrower scope would let an identifier or a key committed to an
+  # uncovered file ride a cached pass. Shared by both arms below.
+  worktree:
     - "**"
 
   # outdatty's own config + lock. Every dependent outdatty re-reads is covered
@@ -181,11 +182,18 @@ commands:
 
   # `just privacy-check` greps every tracked text file for device identifiers
   # and fails on any tracked audio container. Unlike the file-set arms above it
-  # reads the whole worktree, so `privacy` (`**`) is its only scope — that
+  # reads the whole worktree, so `worktree` (`**`) is its only scope — that
   # already covers Justfile and this manifest, making `gates-meta` redundant.
   - name: just privacy-check
     tags: [gate]
-    inputs: [privacy]
+    inputs: [worktree]
+
+  # `just secrets-check` runs gitleaks' default ruleset over the working tree
+  # (mirrored off build output, see scripts/secrets-check.sh). Same whole-
+  # worktree scope; the recipe body is covered through `worktree`/`gates-meta`.
+  - name: just secrets-check
+    tags: [gate]
+    inputs: [worktree]
 
   # outdatty re-reads every dependent's current content and compares it to the
   # lock; `outdatty-config` covers the lock and the group definitions directly,
