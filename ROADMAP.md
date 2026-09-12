@@ -207,6 +207,12 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
    typer resets its own protocol state on re-enumeration.
 - Recognition is weak on non-native, accented English with the bundled small
-  int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
-  picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
-  maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.
+   int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
+   picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
+   maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.
+- The radio start once died silently on a shipped image and the cause was never
+   isolated: USB and the button worked, nothing advertised. The boot blip, the
+   bounded seed wait (red after 12 s) and the `stage-blink` ladder make a
+   recurrence visible and localizable, and five power cycles each came up after
+   the fix. `just dongle-scan` only sees the dongle while no phone is
+   connected.
