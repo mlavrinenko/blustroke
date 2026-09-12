@@ -189,15 +189,13 @@ sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 
 # Streaming zipformer English 2023-06-26, chunk-16-left-64 int8 transducer
 # (encoder + joiner int8, decoder float32). The repo's canonical int8 export.
-zipformer_base := "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main"
+# The file names, URLs and sha256 pins live in the tracked asset the app also
+# reads (android/app/src/main/assets/model-catalog.txt), so this recipe and the
+# in-app download cannot drift. The format is `role name sha256 url` per line;
+# reading it in bash needs no new dependency. `android-fetch` still does the
+# idempotent pinned fetch.
+model_catalog := "android/app/src/main/assets/model-catalog.txt"
 zipformer_dir := "android/models/sherpa-onnx-streaming-zipformer-en-2023-06-26"
-zipformer_encoder := "encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
-zipformer_decoder := "decoder-epoch-99-avg-1-chunk-16-left-64.onnx"
-zipformer_joiner := "joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx"
-zipformer_encoder_sha256 := "0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187"
-zipformer_decoder_sha256 := "7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef"
-zipformer_joiner_sha256 := "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297"
-zipformer_tokens_sha256 := "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb"
 
 # Fetch a pinned artifact to DEST unless its sha256 already matches. Shared by
 # the two asset recipes below; not a user-facing command.
@@ -254,10 +252,10 @@ android-sherpa:
 android-models:
     #!/usr/bin/env bash
     set -euo pipefail
-    just android-fetch "{{ zipformer_base }}/{{ zipformer_encoder }}" "{{ zipformer_dir }}/{{ zipformer_encoder }}" "{{ zipformer_encoder_sha256 }}"
-    just android-fetch "{{ zipformer_base }}/{{ zipformer_decoder }}" "{{ zipformer_dir }}/{{ zipformer_decoder }}" "{{ zipformer_decoder_sha256 }}"
-    just android-fetch "{{ zipformer_base }}/{{ zipformer_joiner }}" "{{ zipformer_dir }}/{{ zipformer_joiner }}" "{{ zipformer_joiner_sha256 }}"
-    just android-fetch "{{ zipformer_base }}/tokens.txt" "{{ zipformer_dir }}/tokens.txt" "{{ zipformer_tokens_sha256 }}"
+    while read -r role name sha url; do
+        case "$role" in ''|'#'*) continue;; esac
+        just android-fetch "$url" "{{ zipformer_dir }}/$name" "$sha"
+    done < "{{ model_catalog }}"
     if [ ! -f android/models/sample.wav ]; then
         mkdir -p android/models
         nix shell nixpkgs#espeak-ng nixpkgs#sox -c bash -c \

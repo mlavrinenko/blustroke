@@ -1,0 +1,14 @@
+# The blustroke STT model catalog: the single tracked source for the sherpa
+# model file names, URLs and sha256 pins. The app parses this from assets (see
+# ModelCatalog.kt) to detect, download and verify the model; `just
+# android-models`/`android-push-models` read the same file, so the recipe and
+# the app cannot drift.
+#
+# One entry per line, whitespace-separated, blank lines and `#` comments
+# skipped. `role` is how the recognizer names the file (encoder, decoder,
+# joiner, tokens), `name` is the on-device file name, `sha256` is the pinned
+# digest, and `url` is the HTTPS source.
+encoder encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx 0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx
+decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
+joiner joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx
+tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/tokens.txt
