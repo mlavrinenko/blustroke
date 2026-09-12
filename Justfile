@@ -337,6 +337,14 @@ android-moonshine-probe: android-moonshine-models android-install-moonshine andr
 android-build:
     nix develop .#android -c bash -c 'cd android && ./gradlew assembleDebug'
 
+# Run the Kotlin proto codec's JVM tests. `:proto` is a plain `kotlin("jvm")`
+# module — no Android plugin, no SDK, no device — and its test resources point
+# at `proto/testdata/vectors.txt`, the same golden vectors the Rust `proto`
+# suite reads, so the two codecs cannot drift. The wrapper still lives under
+# `android/`, and the android shell supplies JDK 17 and Gradle 9.7.1.
+android-test:
+    nix develop .#android -c bash -c 'cd android && ./gradlew :proto:test'
+
 # Install the debug APK on the device `adb devices` reports. Builds first; the
 # android shell carries adb, so no extra `nix shell` hop is needed. Push then
 # `pm install` rather than `adb install`: the Honor (BMH-AN10) asks for an
