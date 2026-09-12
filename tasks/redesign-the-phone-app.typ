@@ -30,8 +30,30 @@
 + agreed.
 
 == Acceptance
-
 + A design agreed with the maintainer and implemented across the app's screens.
+
+
+== Decisions (2026-09-12)
+
+- Prototype: one self-contained `index.html` that fakes every state, kept
+  uncommitted and gitignored under `var/prototype/`; deleted once the design
+  lands in the app.
+- Screens: a Dictate main screen plus Models and Settings from a bottom bar,
+  with Pairing as an onboarding step and a link from Dictate.
+- Dictate: the full transcript is visible and scrolls, with a small
+  always-present Listen control and a copy button beside it; the transcript is
+  not editable, corrections remain the dongle's job.
+- Controls: a configurable bar of key actions beyond Enter and Ctrl+Enter
+  (Shift, Tab, Caps Lock, ...), with the visible set chosen by the user.
+- Status: a compact visual language (dot, pulse) that opens a verbose popup on
+  click; raw metrics (RTF, RSS, latency) live in that popup.
+- Notification: the persistent foreground notification keeps a Stop action.
+- Themes: dark and light ship from day one, and a user can define their own by
+  setting each colour in the UI kit. Identity: heart and pulse, keycaps,
+  medical; the logo idea is an ECG trace on a keycap.
+- Language: English only now; design for future auto-detection and mixed
+  languages without shipping any of it.
+
 
 == Non-goals
 
