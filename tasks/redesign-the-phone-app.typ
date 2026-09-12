@@ -4,7 +4,11 @@
   title: "Redesign the phone app",
   priority: 4,
   tags: ("android", "design"),
-  status: proposed(2026, 9, 12),
+  status: done(
+    2026,
+    9,
+    12,
+  )[design frozen; implementation split into five tasks],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[milestone],
@@ -73,6 +77,20 @@
 - Text contrast is 4.5:1 and non-text UI 3:1; status never relies on colour
   alone, and any colour the user sets is validated live with a derived
   on-colour.
+
+
+== Outcome
+
+- Design settled 2026-09-12 with an interactive prototype at
+  `var/prototype/index.html` (single file, gitignored, throw-away). The
+  Decisions and Design rules above are the frozen spec; the prototype is
+  deleted once the app matches.
+- Implementation is split into five tasks: stand up the Compose shell and
+  design tokens, rebuild the Dictate screen, rebuild the keycap toolbar,
+  rebuild the Models screen, and rebuild Settings, Logs and pairing.
+- Framework decision delegated to the shell task: Compose preferred, with
+  Views plus Material Components as the documented fallback if AGP 9.4's
+  built-in Kotlin cannot attach the Compose compiler plugin.
 
 
 == Non-goals
