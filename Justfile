@@ -181,9 +181,13 @@ android-build:
     nix develop .#android -c bash -c 'cd android && ./gradlew assembleDebug'
 
 # Install the debug APK on the device `adb devices` reports. Builds first; the
-# android shell carries adb, so no extra `nix shell` hop is needed.
+# android shell carries adb, so no extra `nix shell` hop is needed. Push then
+# `pm install` rather than `adb install`: the Honor (BMH-AN10) asks for an
+# on-device confirmation, and the streaming form waited without returning.
 android-install: android-build
-    nix develop .#android -c adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+    nix develop .#android -c adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
+    nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke.apk
+    nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke.apk
 
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
