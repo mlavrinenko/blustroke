@@ -145,6 +145,14 @@ impl FrameReceiver {
                 Frame::Reset => self.shadow.clear(),
                 Frame::ReleaseAll => release_all().await,
                 Frame::Ping => {}
+                // One allowlisted key or chord. Awaiting room keeps it in
+                // order behind any plan already typing; the USB task presses,
+                // holds, then releases it (and always releases the modifier).
+                Frame::Key { mods, scancode } => {
+                    STROKES
+                        .send(KeyboardCommand::Stroke(Stroke::Key { scancode, mods }))
+                        .await;
+                }
             }
             self.buffer.drain(..consumed);
         }

@@ -33,7 +33,7 @@ use embassy_usb::control::OutResponse;
 use embassy_usb::{Builder, Config as UsbConfig};
 use nrf_mpsl::MultiprotocolServiceLayer;
 use nrf_sdc::{self as sdc, mpsl};
-use proto::Stroke;
+use proto::{RELEASE_REPORT, Stroke, press_report};
 use static_cell::StaticCell;
 use trouble_host::prelude::*;
 use usbd_hid::descriptor::{KeyboardReport, SerializedDescriptor};
@@ -116,16 +116,17 @@ async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
     loop {
         match commands.receive().await {
             ble::KeyboardCommand::Stroke(Stroke::Key { scancode, mods }) => {
-                let report = [mods.bits(), 0, scancode, 0, 0, 0, 0, 0];
-                let _ = writer.write(&report).await;
+                // The release report always follows the press, so even a chord
+                // that holds Ctrl cannot leave the modifier down.
+                let _ = writer.write(&press_report(mods, scancode)).await;
                 Timer::after_millis(8).await;
-                let _ = writer.write(&[0; 8]).await;
+                let _ = writer.write(&RELEASE_REPORT).await;
                 Timer::after_millis(8).await;
             }
             // The only layout this gate ships never plans a layout switch.
             ble::KeyboardCommand::Stroke(Stroke::SwitchLayout { .. }) => {}
             ble::KeyboardCommand::ReleaseAll => {
-                let _ = writer.write(&[0; 8]).await;
+                let _ = writer.write(&RELEASE_REPORT).await;
             }
         }
     }
