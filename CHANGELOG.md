@@ -34,13 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   encryption, so the app can read it before bonding. The app reads it once per
   connection and, on firmware older than the version handshake (a missing,
   short or undecodable value, mapped to `0`), keeps the link, text and
-  dictation working but disables **Send Enter** / **Ctrl+Enter** and shows
+  dictation working but disables key sending and shows
   "Dongle firmware is older; run `just flash` to enable Send." `PROTOCOL_VERSION`
   is `1`, on both the Rust and Kotlin sides, and a shared golden vector pins the
   frame.
-- Android: **Send Enter** and **Ctrl+Enter (submit)** on the dictation screen
-  send a `0x05` chord through the live link (or a fresh one while stopped), so
-  a dictated message can be submitted without touching the PC.
+- Android: the dictation screen sends a `0x05` chord through the live link (or
+  a fresh one while stopped), so a dictated message can be submitted without
+  touching the PC.
 - Android toolchain: a separate `android` dev shell (JDK 17, Gradle 9.7.1, SDK
   build-tools 36.0.0 / platform 36) and a minimal Kotlin `android/` module built
   by AGP 9.4.0; `just android-build` assembles the debug APK and
@@ -166,6 +166,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Kotlin mirror, pinned by a shared golden vector (`0300050039`). Caps Lock
   is a host toggle pressed as a one-shot chord, not a held modifier; the dongle
   must be reflashed — an older image ignores `0x39` at decode.
+- Android keycap toolbar: a horizontally scrollable row (Enter, Tab, Shift,
+  Ctrl, Caps) with the `i` help button last, sticky Shift/Ctrl (one tap for the
+  next key, double tap to lock behind a LOCKED tag), a host Caps Lock toggle
+  with a best-effort CAPS ON badge and send-off, and an `i`-held edit mode that
+  reorders, adds from the allowlist and removes keys, persisted in
+  `SharedPreferences`. The modifier rules and the edit order are pure,
+  JVM-tested functions over a `KeybarState`.
 
 ### Fixed
 

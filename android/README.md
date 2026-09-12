@@ -143,14 +143,14 @@ active entry verifies, so a fresh install with network needs no adb
 `--ez download true` drives the active entry's flow screen-less for testing, and
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
-the deterministic measurement path. The screen itself is one OLED-safe page: the
-Listen toggle, **Send Enter** and **Ctrl+Enter (submit)** chord buttons, the
-live transcript, a status line (engine/model/link/bond), pairing steps that
-follow the link state, the model picker with its Download/Activate/Delete
-actions and the missing-model warning; the WAV probe sits under a Debug
-control. A chord goes through the service's live link while listening, or the
-screen's own link while stopped; a send or decode failure is a logged line,
-never a crash.
+the deterministic measurement path. The Dictate screen is a Compose page with
+the status chip, Listen, Copy, the follow/jump transcript, the metrics sheet
+and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
+and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
+Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose
+`i` button opens a tooltip and, on hold, an edit mode (reorder, add, remove;
+the set persists). A chord goes through the service's live link while
+listening, else the screen's own; a send or decode failure is a logged line.
 
 ## Accuracy A/B (maintainer)
 

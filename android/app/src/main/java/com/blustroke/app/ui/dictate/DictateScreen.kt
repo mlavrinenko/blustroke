@@ -75,6 +75,12 @@ import com.blustroke.app.R
 import com.blustroke.app.chordSupported
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
+import com.blustroke.app.ui.keys.KeybarState
+import com.blustroke.app.ui.keys.KeycapPrefs
+import com.blustroke.app.ui.keys.KeycapToolbar
+import com.blustroke.app.ui.keys.stopEditing
+import com.blustroke.proto.CAPS_LOCK
+import com.blustroke.proto.Mods
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -110,13 +116,26 @@ fun DictateScreen(controller: DictationController) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var showSheet by remember { mutableStateOf(false) }
+    val keybarPrefs = remember { KeycapPrefs(context) }
+    var keybar by remember { mutableStateOf(KeybarState(keys = keybarPrefs.load())) }
+    LaunchedEffect(keybar.keys) { keybarPrefs.save(keybar.keys) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Transcript(
-            text = state.text,
-            live = live,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Transcript(
+                text = state.text,
+                live = live,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (keybar.editing) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .clickable { keybar = keybar.stopEditing() },
+                )
+            }
+        }
 
         ControlsRow(
             chip = chip,
@@ -131,6 +150,18 @@ fun DictateScreen(controller: DictationController) {
         ModelGate(controller)
         FirmwareWarning(state.link)
         DebugControl(controller)
+        KeycapToolbar(
+            state = keybar,
+            onState = { keybar = it },
+            onSend = { chord -> controller.sendChord(chord.label, chord.mods, chord.scancode) },
+            onCaps = { on ->
+                controller.sendChord(
+                    if (on) "Caps Lock on" else "Caps Lock off",
+                    Mods.NONE,
+                    CAPS_LOCK,
+                )
+            },
+        )
     }
 
     if (showSheet) {

@@ -88,8 +88,20 @@ of it, showing a "Jump to latest (n)" pill otherwise; tapping the chip opens a
 half-height, internally scrollable metrics sheet (link, bond, engine/model,
 firmware protocol, RTF, peak RSS, partial latency, Reconnect) fed from the same
 `DictationBus`, whose `State` now carries the live metrics the service measures.
-The keycap toolbar, Models and Settings are their own tasks; the WAV probe stays
-under a Debug control. Creating the activity with `singleTop` and handling
+The keycap toolbar is a horizontally scrollable row — Enter, Tab, Shift, Ctrl
+and Caps by default, with the `i` button last so it scrolls off a full bar.
+Shift and Ctrl are sticky: one tap applies the modifier to the next key only (a
+subtle highlight), a double tap keeps it on (a LOCKED tag), and the active bits
+fold into the same `0x05` chord, a locked modifier surviving one key. Caps is a
+host toggle, not a local latch: a tap sends `0x39` and shows a durable CAPS ON
+badge whose send-off action flips it back, a best-effort belief because the
+phone cannot read the host state. Tapping `i` opens a three-line tooltip in
+plain words; holding it about half a second enters edit mode — reorder, add
+from the allowlist, remove — left through Done, the scrim, Escape or another
+hold, with the visible key set and order persisted in `SharedPreferences`. The
+modifier rules and edit order are pure functions over a `KeybarState`, covered
+by `:app` JVM tests. Models and Settings are their own tasks; the WAV probe
+stays under a Debug control. Creating the activity with `singleTop` and handling
 `onNewIntent` re-fires the `autolisten` / `sendchord` / `selftest` extras without
 a force-stop. A chord is a `0x05` frame through the service's live link while
 listening (else the screen's own link). On discovery the app
