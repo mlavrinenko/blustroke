@@ -4,7 +4,7 @@
   title: "Define custom keys for the keybar",
   priority: 6,
   tags: ("android", "proto", "ui"),
-  status: wip(2026, 9, 12)[opening the key registry],
+  status: done(2026, 9, 12)[key registry landed and verified on the Honor],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6],
@@ -50,6 +50,26 @@
 + modifier bit) is still rejected.
 + `just check`, `just android-test` and `just firmware-release` are green, and
 + the Outcome states that a reflash is required.
+
+
+== Outcome
+
+- Commits 3a5c348 (proto range), c21a633 (registry), 848caee (Settings),
+  02c4441 (keybar), 8afc426 (docs).
+- Both codecs accept usage `0x01..=0xFF` except `0xE0..=0xE7`, keep the
+  left-hand modifier mask `0x07` and the exact 2-byte payload; the 14 named
+  defaults remain for grouping. Golden vector `chord 00 3e 030005003e` (F5),
+  with malformed vectors still failing.
+- `KeyRegistry` + `KeyRegistryPrefs` + `KeyRegistryController` (17 tests) reject
+  blank labels, usage 0x00, modifier usages and right-hand modifier bits, and
+  drop a damaged store. The send path validates against the registry, so the
+  app stays the only writer; no firmware gate was added.
+- Verified on the Honor: Setting -> Keys added `F5 · usage 0x3E`, the keybar
+  editor offered `+ F5`, tapping logged `send: F5`, and it survived a restart.
+  The dongle still runs the old image, so the frame was dropped and host F5 is
+  unverified.
+- Reflash required: `just flash` before any off-default usage is accepted on
+  hardware.
 
 
 == Non-goals

@@ -4,7 +4,7 @@
   title: "Run user-configured text commands",
   priority: 6,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[building the command matcher and editor],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]
