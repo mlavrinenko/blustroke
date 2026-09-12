@@ -54,7 +54,15 @@
 Honor, kept out of the Rust workspace. `just android-build` assembles the debug
 APK and `just android-install` pushes it to the attached device over adb; both
 enter the separate `android` dev shell, so the Rust shell never carries the
-unfree Android SDK. That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
+unfree Android SDK. It is now the phase-4 STT probe: a streaming zipformer
+transducer fed from `AudioRecord` or a WAV, with live partials and per-run RTF,
+partial latency and peak RSS logged under `BlustrokeProbe`. Assets are fetched
+by pinned, idempotent recipes and never committed: `just android-sherpa` (the
+sherpa-onnx v1.13.8 `.so` files into `app/src/main/jniLibs/` and the vendored
+Kotlin API), `just android-models` (the 2023-06-26 int8 model + a generated
+`sample.wav` into `models/`), `just android-push-models` (adb push to the app's
+external files dir) and `just android-probe` (all of it plus install). See
+[android/README.md](android/README.md). That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
 with `androidenv.composeAndroidPackages` — build-tools 36.0.0 and platform 36
 only, not `androidenv.androidPkgs`, whose defaults add the emulator, NDK, CMake
 and five platforms. `nix build .#androidSdk` keeps the realized SDK from being

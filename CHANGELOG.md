@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   build-tools 36.0.0 / platform 36) and a minimal Kotlin `android/` module built
   by AGP 9.4.0; `just android-build` assembles the debug APK and
   `just android-install` pushes it over adb.
+- Android STT probe: a streaming sherpa-onnx zipformer transducer fed from
+  `AudioRecord` or a WAV, with live partials and per-run RTF, partial-update
+  latency and peak RSS under the `BlustrokeProbe` log tag. Native `.so` files,
+  the vendored Kotlin API and the model are fetched by pinned, idempotent
+  `just android-sherpa` / `android-models` / `android-push-models` recipes into
+  gitignored paths; the model is pushed to the device, never bundled.
 
 ### Fixed
 

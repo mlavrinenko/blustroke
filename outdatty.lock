@@ -3,9 +3,32 @@ algorithm: blake3
 groups:
   android-build:
     source:
+      android/README.md: 5c7728b0cf74c652cdb1993b161b21859cf2ad97a9dbbc8f895301c5fb3e84ad
       android/app/build.gradle.kts: b6d23c9821d2f7ab37034fc5e757a896a5eb9fdf80179862f891ad598c31423a
-      android/app/src/main/AndroidManifest.xml: 95b25ec34eb251d9a9b045f8b72bb88c0d0beadd1bb2dd7b2272a7b96a44703a
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: f4e5ef2cc0d9bf6d9d101ecac98980fb181d7dfac5c7cb7c58fafae20366cc8e
+      android/app/src/main/AndroidManifest.xml: 3a68d7cebe0816b769309e16d9d84217bcfb28bb5ba1d3fd235c8afaba4ff0b0
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: ad05964dfdc57f44e84332722fd79f818c1e05d3530b11142988b1041502ed42
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt: d08caa7f7097ce0980408fae34b9c2aa9dc68ca7ee9200f9f67ac160a0ef9868
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/HomophoneReplacerConfig.kt: 6ec6740cf400c22fd0e0036fc75d9ff3327063a414b2f2d6dc4683be4051c593
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/KeywordSpotter.kt: 1747f6c9da07a3c5ca8da53c472ad3328d393f50b8579b89fc52b84bf5cfc3bd
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflinePunctuation.kt: b69a5d0805fa7a3c860121c5ee2d7e84fc792704202c8aab8f488da85f0d857a
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt: 170c8802e0cef33402b07366ae7971e99059cc01458b3b2975ae4d863155d337
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineSpeakerDiarization.kt: a403abb95b8f0e17b4c5f8225b1775c8ba7719df8f6c7ab15795f9986d29bc34
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineSpeechDenoiser.kt: fa7b57c7d2fffb3a5d370b83c05460e3947e7d9599115707425078428aef39c1
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineStream.kt: 310c3bc25a94fcb19e44af340d2bde35ac5c97c82024c40fefbf1e814b16e3b9
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OnlinePunctuation.kt: 87e7b26529366ce19040aadd2d587591808f35ee23126480de1d5dbffe70962d
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OnlineRecognizer.kt: cf3db79061ce30f0a2e1c1f2255fc9dcea93b7484de2b6ed5bfa057735f6d9f1
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OnlineSpeechDenoiser.kt: fddd76661c1a06199aebefc390c29e56c16e4531eea7ed29f0bc9e06b99f7742
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/OnlineStream.kt: f7bc4d49c8072c07f422f50db0c2762cf741821ba9d04512a2942312ff7b6d31
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/QnnConfig.kt: 9bacdcd65f42eb9789546455ccf23cea435b480f5ed751e6aebd068efbea1799
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/Speaker.kt: 36ea6536d4921ff64a226a134ed1d307fcc8dd40f3294f54cc69ab4c785c2a8a
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/SpeakerEmbeddingExtractorConfig.kt: e2ab7ae0dc53328d5427a73b164b2a302401329ef1ddc216b8c307e50f223ca8
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/SpokenLanguageIdentification.kt: 9909ec42c65a132729320972601b20e759150d07a553477f72a866b88d233dfe
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/Tts.kt: fdd2d4bd77252252255628d4e9661b8b4c92963a628f28bb13e75749eb639ba5
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/Vad.kt: 5ea8e01904065a067993d90ff6dfcc30326bfd729c9addcc450a455ac3ff1371
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/VersionInfo.kt: 95b443d4276b2d9f4ed999c4448b2d9e9ddf2d8f8816e0f866dff741cc21b9c6
+      android/app/src/main/java/com/k2fsa/sherpa/onnx/WaveReader.kt: 51406b7ae6bacdee88c723084106f4bc08a56d5bd233d59f640f44146fd5446a
       android/app/src/main/res/values/strings.xml: 396fa47f5382fe914f3be217b4d78bb7a5b066022136ea35c097570a502707eb
       android/build.gradle.kts: 3f2d039ed0412d17eac1cbf3643a0b5de4427b0c59aec408559e0749273f030a
       android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
@@ -14,9 +37,11 @@ groups:
       android/gradlew: a203ef7cb16fe93f6243321219f87b72518defa4b29bb03b44eb8c8cabc47158
       android/gradlew.bat: 8fe9ba4e1105cbe318557c081a45e8d6a2031d3f36a9aef9f0f93636477fb553
       android/settings.gradle.kts: 5567a36127f90cad2d7877fa1bc094f04ee7bb141c7d04d380d8eb20e392961e
+      android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
+      android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
-      ROADMAP.md: 7d1b78ed0e2c4b09c9a2e15797af70f364870f335788f451ac1f9e65b9e082fb
+      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
+      ROADMAP.md: b189bf9825e59040cf8c0dce6c4c392b3430aade4f77128ade40942a2524da16
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -28,10 +53,10 @@ groups:
   dev-docs:
     source:
       .mmz/config.yaml: 95a86c562c6734a5053898180e02f85bc3386736756a3484a8c52a6400dd1ffd
-      Justfile: 9bed70da1b8c40a077773951413d19064479341ba268876d4f37079e83f86ab5
+      Justfile: 0b23170909e9025f76e52b3d468aaec35577271c153b2d760f86682bc79e735d
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
+      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   firmware-build:
     source:
@@ -45,7 +70,7 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
+      AGENTS.md: 0c1d801922f3e6c28e1bd4f68cb5532cb71682b0a57575ed25275e6c9345cf9d
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   proto-docs:
     source:
@@ -55,9 +80,9 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: 7d1b78ed0e2c4b09c9a2e15797af70f364870f335788f451ac1f9e65b9e082fb
+      ROADMAP.md: b189bf9825e59040cf8c0dce6c4c392b3430aade4f77128ade40942a2524da16
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 6a07a5335c39a6c9a39a35d6677b9dd177f95e3ce1bed51e081fb77794a78890
+      CHANGELOG.md: 04b3621e5a690222eb3e7f40ba415dbe6bc7550e7ff074dbcdff2e26f9572fc8

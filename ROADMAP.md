@@ -109,6 +109,18 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    defaults add the emulator, NDK, CMake and five platforms); `android/` is a
    minimal Kotlin module built by AGP 9.4.0 with its built-in Kotlin support,
    and `just android-build` / `just android-install` produce and push the APK.
+   The streaming probe now runs the pinned zipformer transducer from a WAV or
+   the mic and logs audio seconds, wall clock, RTF, partial-update latency and
+   peak RSS per run under `BlustrokeProbe`; the assets come from `just
+   android-sherpa` / `android-models` into gitignored paths, with the model
+   pushed to the device rather than bundled. Measured on the Honor (BMH-AN10,
+   Android 10, arm64-v8a) with the 2023-06-26 chunk-16-left-64 int8 model over
+   the 7.12 s sample, fed as fast as the engine consumes it: RTF 0.089–0.093
+   (wall 0.63–0.66 s, ≈11× realtime), mean partial-update latency ~30 ms over
+   18 updates, peak RSS ~320 MB (`VmHWM`), recognizer init ~3.2 s. The mic path
+   paces at audio rate (RTF ≈ 1.0) and captured silence while the screen was
+   locked, so its transcript was empty; the WAV path is the deterministic
+   measurement.
 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
    instructions. Sideload, no GMS.
