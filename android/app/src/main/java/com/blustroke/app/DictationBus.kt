@@ -28,12 +28,23 @@ object DictationBus {
         ERROR,
     }
 
+    /**
+     * Live engine metrics published by [DictationService] while a session is
+     * running. Zero means "not measured yet"; the screen renders those as "—".
+     */
+    data class Metrics(
+        val rtf: Double = 0.0,
+        val peakRssMb: Double = 0.0,
+        val partialLatencyMs: Double = 0.0,
+    )
+
     /** A snapshot of everything the screen renders. */
     data class State(
         val phase: Phase = Phase.IDLE,
         val text: String = "",
         val link: LinkState = LinkState.Idle,
         val message: String = "",
+        val metrics: Metrics = Metrics(),
     )
 
     private val main = Handler(Looper.getMainLooper())

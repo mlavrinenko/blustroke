@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import com.blustroke.proto.Mods
 import com.blustroke.proto.isChordKey
@@ -52,6 +53,9 @@ class DictationService : Service() {
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+
+        /** How often to sample peak RSS; a file read per chunk would be waste. */
+        private const val RSS_INTERVAL_NANOS = 1_000_000_000L
     }
 
     private var worker: Thread? = null
@@ -120,7 +124,12 @@ class DictationService : Service() {
         listening = true
         startForegroundCompat(getString(R.string.notification_starting))
         DictationBus.update {
-            it.copy(phase = DictationBus.Phase.STARTING, text = "", message = "")
+            it.copy(
+                phase = DictationBus.Phase.STARTING,
+                text = "",
+                message = "",
+                metrics = DictationBus.Metrics(),
+            )
         }
         val thread = HandlerThread("blustroke-sender").also { it.start() }
         senderThread = thread
@@ -154,6 +163,7 @@ class DictationService : Service() {
                 text = "",
                 link = LinkState.Idle,
                 message = "",
+                metrics = DictationBus.Metrics(),
             )
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -188,6 +198,8 @@ class DictationService : Service() {
             record = audio
             audio.startRecording()
             Log.i(TAG, "mic capture started")
+            val metrics = SessionMetrics()
+            var lastRssNanos = 0L
             val shorts = ShortArray(CHUNK_SAMPLES)
             while (listening) {
                 val read = audio.read(shorts, 0, shorts.size)
@@ -195,8 +207,17 @@ class DictationService : Service() {
                     continue
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
+                val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
-                DictationBus.update { it.copy(text = recognition.display) }
+                val feedEnd = SystemClock.elapsedRealtimeNanos()
+                metrics.record(read, feedStart, feedEnd, recognition.display)
+                if (feedEnd - lastRssNanos >= RSS_INTERVAL_NANOS) {
+                    lastRssNanos = feedEnd
+                    metrics.observeRss(peakRssMb())
+                }
+                DictationBus.update {
+                    it.copy(text = recognition.display, metrics = metrics.snapshot(feedEnd))
+                }
                 publishRecognition(recognition)
             }
         } catch (t: Throwable) {
