@@ -1,10 +1,10 @@
-# blustroke Android probes
+# blustroke Android
 
-`android/` holds two throwaway probe APKs for the phase-4 STT spike. Both feed a
-streaming engine from the microphone (or an on-device WAV) and show live
-partials, audio seconds, wall clock, real-time factor, partial-update latency
-and peak RSS under the same `BlustrokeProbe` log tag. They are not the shipping
-app.
+`android/app` (`com.blustroke.app`) is the shipping app: offline streaming
+sherpa-onnx, a `microphone` foreground service, model catalog with in-app
+download, BLE link and pairing help, and Send controls. `android/moonshine`
+(`com.blustroke.moonshine`) is the phase-4 Moonshine probe, a separate module
+because both engines bundle a `libonnxruntime.so`.
 
 - `app` (`com.blustroke.app`) runs **sherpa-onnx**, the vendored Kotlin API over
   native `.so` files.
