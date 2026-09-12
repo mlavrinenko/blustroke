@@ -449,6 +449,47 @@ class DictationController(private val activity: ComponentActivity) {
         }.start()
     }
 
+    /**
+     * Clears the app transcript and the dongle's typing shadow without stopping
+     * dictation. While the service is dictating it routes the clear through the
+     * service so the recognizer, the queued segment and the live link reset
+     * together; otherwise it sends `ReleaseAll` + `Reset` over the screen's own
+     * link. Text already typed on the host is left alone — `Reset` clears only
+     * the dongle's shadow, and backspacing the host could delete the wrong text.
+     */
+    fun clearTranscript() {
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_CLEAR),
+            )
+            appendLog("clear: transcript and dongle shadow reset")
+            return
+        }
+        DictationBus.update { it.copy(text = "") }
+        clearDirect()
+    }
+
+    private fun clearDirect() {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { clearDirect() }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            val current = screenLink()
+            if (!current.connect()) {
+                appendLog("clear failed: no link")
+                return@Thread
+            }
+            runCatching { LinkSession(current).clear() }
+                .onSuccess { appendLog("cleared the dongle shadow") }
+                .onFailure { appendLog("clear failed: ${it.message}") }
+        }.start()
+    }
+
     /** Routes the host's permission result to the pending action. */
     fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
         val action = pendingAction

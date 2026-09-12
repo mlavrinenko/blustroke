@@ -26,4 +26,6 @@
     <string name="step_firmware_old">Dongle firmware is older; run `just flash` to enable Send.</string>
     <string name="copy_transcript">Copy transcript</string>
     <string name="transcript_copied">Transcript copied</string>
+    <string name="clear_transcript">Clear transcript</string>
+    <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
 </resources>

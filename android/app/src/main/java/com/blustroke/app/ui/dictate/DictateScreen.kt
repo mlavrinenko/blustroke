@@ -39,7 +39,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -98,11 +97,26 @@ private val CopyIcon: ImageVector = ImageVector.Builder(
     fill = SolidColor(Color.Black),
 ).build()
 
+/** The icon-only Clear control, drawn from Material's Clear path. */
+private val ClearIcon: ImageVector = ImageVector.Builder(
+    name = "Clear",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).addPath(
+    pathData = addPathNodes(
+        "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 " +
+            "17.59,19 19,17.59 13.41,12z",
+    ),
+    fill = SolidColor(Color.Black),
+).build()
+
 /**
- * Dictate: one controls row (status chip, Listen, Copy) over a full-height
- * transcript that sticks to the bottom while the user is there, plus the
- * model-readiness gate and the firmware warning. Tapping the chip opens the
- * live metrics sheet. The keycap toolbar is a separate task.
+ * Dictate: one controls row (status chip, Listen, Clear, Copy) over a
+ * full-height transcript that sticks to the bottom while the user is there,
+ * plus the model-readiness gate and the firmware warning. Tapping the chip
+ * opens the live metrics sheet. The keycap toolbar is a separate task.
  */
 @Composable
 fun DictateScreen(controller: DictationController) {
@@ -143,6 +157,7 @@ fun DictateScreen(controller: DictationController) {
             modelReady = modelReady,
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
+            onClear = { clearTranscript(context, controller) },
             onCopy = { copyTranscript(context, clipboard, controller) },
         )
 
@@ -174,7 +189,7 @@ fun DictateScreen(controller: DictationController) {
     }
 }
 
-/** The three controls in the prototype's order: noun chip, Listen verb, Copy. */
+/** The four controls: noun chip, Listen verb, Clear, then Copy. */
 @Composable
 private fun ControlsRow(
     chip: ChipState,
@@ -183,6 +198,7 @@ private fun ControlsRow(
     modelReady: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
+    onClear: () -> Unit,
     onCopy: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -202,6 +218,13 @@ private fun ControlsRow(
         ) {
             Text(listenLabel(verb), fontWeight = FontWeight.Bold)
         }
+        IconButton(onClick = onClear) {
+            Icon(
+                imageVector = ClearIcon,
+                contentDescription = stringResource(R.string.clear_transcript),
+                tint = colors.onSurface,
+            )
+        }
         IconButton(onClick = onCopy) {
             Icon(
                 imageVector = CopyIcon,
@@ -210,6 +233,12 @@ private fun ControlsRow(
             )
         }
     }
+}
+
+/** Clears the transcript and the dongle shadow, and says where host text lives. */
+private fun clearTranscript(context: android.content.Context, controller: DictationController) {
+    controller.clearTranscript()
+    Toast.makeText(context, R.string.clear_transcript_note, Toast.LENGTH_SHORT).show()
 }
 
 /** Copies the transcript and confirms only where the platform does not. */
@@ -325,7 +354,9 @@ private fun PulseRing(color: Color) {
 /**
  * The full-height transcript. It follows the bottom only while the user is
  * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
- * shows the jump pill, whose count is the words added since.
+ * shows the jump pill, whose count is the words added since. A Clear resets
+ * the follow and the count through [onTranscriptText], so the pill cannot
+ * linger over an empty transcript.
  */
 @Composable
 private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifier) {
@@ -333,30 +364,19 @@ private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifie
     val scroll = rememberScrollState()
     val bufferPx = with(LocalDensity.current) { FOLLOW_BUFFER_PX.dp.roundToPx() }
     val scope = rememberCoroutineScope()
-    var following by rememberSaveable { mutableStateOf(true) }
-    var unseen by remember { mutableIntStateOf(0) }
-    var previous by remember { mutableStateOf(text) }
+    var follow by rememberSaveable { mutableStateOf(TranscriptFollow()) }
 
     LaunchedEffect(scroll, bufferPx) {
         snapshotFlow { scroll.maxValue - scroll.value }
             .distinctUntilChanged()
-            .collect { distance ->
-                if (isFollowing(distance, bufferPx)) {
-                    following = true
-                    unseen = 0
-                } else {
-                    following = false
-                }
-            }
+            .collect { distance -> follow = onTranscriptScroll(follow, distance, bufferPx) }
     }
 
     LaunchedEffect(text, scroll.maxValue) {
-        val delta = addedWords(previous, text)
-        previous = text
-        if (following) {
+        val next = onTranscriptText(follow, text)
+        follow = next
+        if (next.following) {
             scroll.scrollTo(scroll.maxValue)
-        } else if (delta > 0) {
-            unseen += delta
         }
     }
 
@@ -370,9 +390,9 @@ private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifie
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        if (!following && unseen > 0) {
+        if (!follow.following && follow.unseen > 0) {
             JumpPill(
-                count = unseen,
+                count = follow.unseen,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 12.dp),

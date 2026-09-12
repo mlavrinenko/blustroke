@@ -23,6 +23,7 @@ import com.blustroke.proto.Mods
 import com.blustroke.proto.isChordKey
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 
 /**
@@ -49,6 +50,9 @@ class DictationService : Service() {
         const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
         const val EXTRA_MODS = "mods"
         const val EXTRA_SCANCODE = "scancode"
+
+        /** Clears the app transcript and the dongle's shadow, without stopping. */
+        const val ACTION_CLEAR = "com.blustroke.app.action.CLEAR"
 
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
@@ -87,6 +91,12 @@ class DictationService : Service() {
     private var sessionStarted = false
     private val sendPending = AtomicBoolean(false)
 
+    /** Bumped by Clear; the worker resets the recognizer when it sees a new value. */
+    private val clearEpoch = AtomicInteger(0)
+
+    /** The last clear epoch the worker has applied; worker thread only. */
+    private var appliedClearEpoch = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -97,6 +107,7 @@ class DictationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> stopListening()
+            ACTION_CLEAR -> clearSession()
             ACTION_SEND_KEY -> sendChord(intent)
             else -> startListening()
         }
@@ -170,6 +181,36 @@ class DictationService : Service() {
         stopSelf()
     }
 
+    // --- clear ------------------------------------------------------------
+
+    /**
+     * Clears the app transcript and the dongle's typing shadow without stopping
+     * dictation. The recognizer is reset on the worker (via [clearEpoch]) so the
+     * next utterance starts at an empty transcript; the sender thread releases
+     * every held key, resets the shadow and drops a queued segment, so an
+     * abandoned utterance is never typed after the clear. Text already on the
+     * host is left alone: `Reset` clears only the dongle's shadow.
+     */
+    private fun clearSession() {
+        clearEpoch.incrementAndGet()
+        DictationBus.update { it.copy(text = "") }
+        val handler = sender
+        if (handler == null) {
+            if (!listening) stopSelf()
+            return
+        }
+        handler.post {
+            latestSegment = ""
+            finalizedSegments.clear()
+            val current = ensureSession()
+            if (current == null) {
+                logWarn("clear: link is not ready")
+            } else {
+                runCatching { current.clear() }.onFailure { logWarn("clear failed", it) }
+            }
+        }
+    }
+
     // --- worker -----------------------------------------------------------
 
     private fun runSession() {
@@ -206,6 +247,14 @@ class DictationService : Service() {
                 if (read <= 0) {
                     continue
                 }
+                val epoch = clearEpoch.get()
+                if (epoch != appliedClearEpoch) {
+                    appliedClearEpoch = epoch
+                    session.reset()
+                    latestSegment = ""
+                    finalizedSegments.clear()
+                    DictationBus.update { it.copy(text = "") }
+                }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
@@ -215,10 +264,14 @@ class DictationService : Service() {
                     lastRssNanos = feedEnd
                     metrics.observeRss(peakRssMb())
                 }
-                DictationBus.update {
-                    it.copy(text = recognition.display, metrics = metrics.snapshot(feedEnd))
+                // A clear that landed mid-chunk wins: its stale words are not
+                // published and the next chunk starts from the reset stream.
+                if (clearEpoch.get() == appliedClearEpoch) {
+                    DictationBus.update {
+                        it.copy(text = recognition.display, metrics = metrics.snapshot(feedEnd))
+                    }
+                    publishRecognition(recognition)
                 }
-                publishRecognition(recognition)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "session failed", t)
