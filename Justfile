@@ -404,6 +404,42 @@ android-install: android-build
     nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke.apk
     nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke.apk
 
+# Show the devices adb sees and whether each is authorized.
+android-devices:
+    nix develop .#android -c adb devices -l
+
+# Follow the app's logcat tags (link, service, probe). Ctrl-C to stop. Use this
+# when the app says "no dongle": the scan lines show whether the phone's radio
+# sees anything at all, before blaming the dongle.
+android-logs:
+    nix develop .#android -c adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
+
+# Scan from this host and say whether the dongle advertises. If this does not
+# see it either, the dongle is not advertising — busy, hung or out of range —
+# and it is not a phone problem.
+dongle-scan:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=$(bluetoothctl --timeout 10 scan on 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' || true)
+    if line=$(grep -i blustroke <<<"$out" | head -1) && [ -n "$line" ]; then
+        echo "advertising: $line"
+    else
+        echo "blustroke not seen in a 10s scan"
+        exit 1
+    fi
+
+# Print the dongle's USB presence and this host's Bluetooth view of it.
+dongle-state:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    lsusb | grep -i 4c4b || echo 'no blustroke USB device'
+    mac=$(bluetoothctl devices 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '/blustroke/ {print $2; exit}')
+    if [ -n "$mac" ]; then
+        bluetoothctl info "$mac" | grep -iE 'name|paired|bonded|connected' || true
+    else
+        echo 'no host bluetooth entry'
+    fi
+
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
 # /registry/src/ ignore keeps local and CI reporting the same set when
