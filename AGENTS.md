@@ -98,4 +98,14 @@ deliberately not an arm of `just check` (the SDK is large and Gradle needs the
 network); the `android` mmz scope exists only so a source-only edit still busts
 `just outdatty-check`, which pairs `android/` with this file and `ROADMAP.md`.
 
+## Privacy
+
+This repository is published. Never commit recordings of real speech,
+transcripts of real speech, voice samples, or device identifiers (phone ADB
+serials, Bluetooth addresses, USB serials). Test audio must be synthetic and
+reproducible from a recipe; the `sample.wav` under `android/models/` is
+generated, not recorded. Models and native libraries stay in gitignored
+directories, fetched by pinned URL and hash. Anything captured on a device
+lives under the app's external files dir and is never copied into the tree.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for project conventions and code standards.

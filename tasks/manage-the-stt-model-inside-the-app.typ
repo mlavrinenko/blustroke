@@ -4,7 +4,7 @@
   title: "Manage the STT model inside the app",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[building the in-app model download],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]

@@ -63,7 +63,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: c00a721ca2dd58f191451c7ecc0b4b7ce040b80bb5ed764cb210d9f04b97d2e5
+      AGENTS.md: bbfeaac97f045813c6d4e8f1aa494dc7c5f11e3559512eff69880ca98b52db15
       ROADMAP.md: b062ff4669dcb7689b13b3f9c56be9a5ab6c0b9404102436491be3fd07aac5c6
   cli-docs:
     source:
@@ -79,7 +79,7 @@ groups:
       Justfile: 3b99553812c7fb58b6f4429bfcd4913c058a9a254ec787830e63db047c3f6a3e
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: c00a721ca2dd58f191451c7ecc0b4b7ce040b80bb5ed764cb210d9f04b97d2e5
+      AGENTS.md: bbfeaac97f045813c6d4e8f1aa494dc7c5f11e3559512eff69880ca98b52db15
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   firmware-build:
     source:
@@ -93,7 +93,7 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: c00a721ca2dd58f191451c7ecc0b4b7ce040b80bb5ed764cb210d9f04b97d2e5
+      AGENTS.md: bbfeaac97f045813c6d4e8f1aa494dc7c5f11e3559512eff69880ca98b52db15
       CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   proto-docs:
     source:

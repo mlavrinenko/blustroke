@@ -24,3 +24,14 @@
 /android/.cache
 /android/models/
 /android/app/src/main/jniLibs/
+
+# Never commit real recordings, captured audio or transcripts. Test audio is
+# synthetic and reproducible from a recipe; these patterns are belt-and-braces.
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.aac
+*.pcm
+/recordings/
