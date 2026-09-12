@@ -4,7 +4,7 @@
   title: "Probe sherpa-onnx streaming on the Honor",
   priority: 7,
   tags: ("android", "stt"),
-  status: wip(2026, 9, 12),
+  status: done(2026, 9, 12),
 )
 
 == AS-IS
@@ -69,4 +69,17 @@
   fallback mirror.
 - Mic capture on a GMS-free Honor may misbehave; WAV playback is the fallback.
 - The sherpa Kotlin API is versioned and lightly documented; pin v1.13.8.
+
+
+== Outcome
+
+- On the Honor: the 7.12 s sample recogniser ran at **RTF 0.089-0.093** (~11x
+  real time), 29-30 ms partial latency, 319-321 MB peak RSS (`VmHWM`), with
+  recogniser init 3.1-3.4 s.
+- The mic path paced at audio rate (RTF 1.009) but captured silence while the
+  phone was PIN-locked, so real-speech partials are not yet confirmed.
+- APK 34.8 MB, mostly native libs; the model and WAV stay on the device. The
+  fetch recipes (`android-sherpa`, `android-models`) are pinned and idempotent;
+  no large binary is committed. `just check` green. Commits `fdbfa06`,
+  `4c94d53`, `0d2c665`.
 
