@@ -131,7 +131,10 @@ groups:
       firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
-      firmware/src/ble.rs: 9882284b5dc44c62674ef99c8fee9b8bed0c07e987cf2de8358c2c2795a180f7
+      firmware/src/ble/frames.rs: c2942add3df0e1fda7083f1887310d19af7f3348f8e4586282fa14f37fb1ba8b
+      firmware/src/ble/gatt.rs: 2e6f809dc76db96ee92dfa38996f065d0cb8aac4acea8c3b6eb1f6b7c7437cbd
+      firmware/src/ble/mod.rs: 8da074c6ea66876c69fa418b217795cb6d8a384f10e0b290d31d68598862a7ad
+      firmware/src/ble/pairing.rs: 9e3686a6c7ef5d74b3fc09d5fd1ddcb5f53a3d4f1931f8789201e034f9be8a72
       firmware/src/main.rs: b9a6b3174fcdb764a6e2508eafa5767a52d1ca320730db641b88edc7e4e9b1f1
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
