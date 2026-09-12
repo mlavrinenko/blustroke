@@ -13,6 +13,10 @@ keyboard; the phone does the speech-to-text and streams text to it.
   shadow text and types the minimal correction (longest common prefix, then
   backspaces, then the new tail). Snapshots heal packet loss and make the
   dongle testable from any BLE terminal.
+- The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
+  module mirroring the Rust frame codec, US layout and snapshot diff. Both
+  suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
+  for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
   English/US is the only impl in v1. HID scancodes are physical positions and the
   host layout decides the character, so arbitrary Unicode is a per-layout problem
@@ -153,8 +157,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    state, and the bundled model is the measured 2023-06-26 int8. The second
    phone is ruled out for now — the Honor is the target.
  5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
-   BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
-   instructions. Sideload, no GMS.
+   BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
+   mirror is already in `android/proto`, tested against the Rust golden vectors
+   by `just android-test`; the BLE central and service still land here.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks

@@ -13,6 +13,11 @@ app.
   module, not a product flavor, because both engines package a
   `libonnxruntime.so`; keeping one engine per module avoids a duplicate-native-
   library clash without `pickFirsts`. It is `arm64-v8a` only.
+- `proto` is not a probe: it is a plain `kotlin("jvm")` module mirroring the Rust
+  `proto` crate's frame codec, US layout and snapshot diff, so the phone can
+  build wire frames. It carries no Android plugin and no SDK dependency;
+  `just android-test` runs its JVM tests, which read `../proto/testdata/vectors.txt`,
+  the same golden corpus as the Rust suite.
 
 ## Fetch the assets
 

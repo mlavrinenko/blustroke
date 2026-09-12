@@ -43,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   black status/navigation bars and `forceDarkAllowed=false`, so both probes
   launch with no white flash and no lit OLED pixels; the partial and metric
   text is explicitly light on black.
+- Kotlin proto codec: `android/proto`, a plain `kotlin("jvm")` module mirroring
+  the Rust frame codec, US layout and snapshot diff. `just android-test` runs its
+  JVM tests, which read the same `proto/testdata/vectors.txt` golden corpus as
+  the Rust suite so the two implementations cannot drift; the module needs no
+  Android SDK and no device.
 
 ### Fixed
 

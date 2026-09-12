@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: d3c3781ebe010a7129804eece58bbd0e3d32c2ce5b7981a58a6821c4e76f5337
+      android/README.md: f7aea86c256471e6f2a51b6937eb9374b2888dfe3c5340d040e95330cd88f401
       android/app/build.gradle.kts: b6d23c9821d2f7ab37034fc5e757a896a5eb9fdf80179862f891ad598c31423a
       android/app/src/main/AndroidManifest.xml: 62768ead9fd2fff328e884a1e1f3a8315811de917c0019b19d4bbdb6a19324a3
       android/app/src/main/java/com/blustroke/app/MainActivity.kt: 8e7a3bc080593e0e1db4a69222ff4c7f30ae4b5d6b64926dd441938599d18803
@@ -32,7 +32,7 @@ groups:
       android/app/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
       android/app/src/main/res/values/strings.xml: 396fa47f5382fe914f3be217b4d78bb7a5b066022136ea35c097570a502707eb
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
-      android/build.gradle.kts: 3f2d039ed0412d17eac1cbf3643a0b5de4427b0c59aec408559e0749273f030a
+      android/build.gradle.kts: 6fb6152aad680bfa42df62e2a81be9d977f3edd101311763d85f2dcd525c370f
       android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
       android/gradle/wrapper/gradle-wrapper.jar: 23ab1faadacfb64cadc484debd2da699df01ecef760d39a5e94856b994521d14
       android/gradle/wrapper/gradle-wrapper.properties: 12e15fd105021e2f05d686c0d6a25ebe87f204ff2da743271652cb761f329baf
@@ -44,13 +44,18 @@ groups:
       android/moonshine/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
       android/moonshine/src/main/res/values/strings.xml: 44eacba2fe6c1aa08774f050822eee36dfdbfd7f2db480aa497cbd26e801fb49
       android/moonshine/src/main/res/values/themes.xml: 7c7df55e1a0b21b82533258bd5e4b6584af05a602a252599b039eaf7944ac5ff
-      android/settings.gradle.kts: e433b7bde98e5bbc1aa664ba55b07d5f39a1baed9a1160dc92c6cbdf55fb6505
+      android/proto/build.gradle.kts: 665eed222375c112308f9c9f5a2441e3560a2752d72b67cf4fd568422a9aa004
+      android/proto/src/main/kotlin/com/blustroke/proto/Diff.kt: 1f8b038bd9dc649d6fdee42ff089a48f048bc56f368ac566a195f3c09aade12a
+      android/proto/src/main/kotlin/com/blustroke/proto/Frame.kt: 7541392f33e8446a5a00d415970ae1905799d42ec65cff5b0ea4487d5246b4b5
+      android/proto/src/main/kotlin/com/blustroke/proto/Layout.kt: 6df253f8679b0e7f9c4eda0815c84ff00646009ba19bf0a2edc1b4faa4203ca4
+      android/proto/src/test/kotlin/com/blustroke/proto/GoldenVectorsTest.kt: ba7a9f4cf0a15d3dc0a5c291bbbb6629ecb838689db7857176d3c612be520080
+      android/settings.gradle.kts: cf4c63dcb1c6ea41e9b05e5262341a5c9fb72cc74acfce2b386e125b9bce0da6
       android/third_party/moonshine/README.md: 8f3f6d5b6149e3f2355b6ee168fd502f5dfa497f130c6dd48cd13460d1d3e55a
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
-      ROADMAP.md: 41a944b4017736371b05f7c41c31cf14fb106cedc17b12ede13582adb957ecd8
+      AGENTS.md: d24e777a5b1525263ccd75424456ce382e46f6c702fd01a0db281faf93e94a7e
+      ROADMAP.md: 4ad79f04ff6d7c6fe6dd7e8ec69826958c05fff145858f043b1013c2f4056273
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -62,11 +67,11 @@ groups:
   dev-docs:
     source:
       .mmz/config.yaml: 95a86c562c6734a5053898180e02f85bc3386736756a3484a8c52a6400dd1ffd
-      Justfile: 5ced64368ec2b0fd34c161273bfd5164b18821fd1323564cb8df8cf8e0a904a4
+      Justfile: 18c9eab4c5567e85b6abf2ade73aafbb80a1ae7f131c6f625162ef8e75922e23
       flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
-      CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
+      AGENTS.md: d24e777a5b1525263ccd75424456ce382e46f6c702fd01a0db281faf93e94a7e
+      CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -79,19 +84,21 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
-      CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
+      AGENTS.md: d24e777a5b1525263ccd75424456ce382e46f6c702fd01a0db281faf93e94a7e
+      CONTRIBUTING.md: 3ea7f666447f6fef16a8224d94668632abfabfab7b4e05c748744d270e9b1b9d
   proto-docs:
     source:
       proto/Cargo.toml: 0cd5ac1fee82c614ae0584eab7407c2762980698761447036e6dc71548930c88
-      proto/src/diff.rs: 45ef90369fcf7d0b9fb905431ebdd9031abc25380f9bf38e811095d1468a846b
-      proto/src/frame.rs: 2c120517c8e1540bc99ab2967990f17ed1f973e2aab73869d4438a38ab957164
-      proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
+      proto/src/diff.rs: 8104e02c112507467a3576724733fac393bb935f257b3b198aefee2d4449a13d
+      proto/src/frame.rs: 5b5280ab6a31287116e9744218a481419617265858f9be0d80e966066f04fd81
+      proto/src/layout.rs: 21007aa98a405e467f44b74535f316ad9982b69036dc23d646cb172f7b5b80cf
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
+      proto/testdata/vectors.txt: d2aca2351784c22091e0eaa671d4c35eaf26a8cae521225a03c8a24d0ec8a9df
+      proto/tests/golden.rs: b95f26c009d9d10e24b5544b25c8aaf5ef71d0f49fc080afec95fcbdd4fd697e
     dependents:
-      ROADMAP.md: 41a944b4017736371b05f7c41c31cf14fb106cedc17b12ede13582adb957ecd8
+      ROADMAP.md: 4ad79f04ff6d7c6fe6dd7e8ec69826958c05fff145858f043b1013c2f4056273
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: d26b84fc9d89ff253166aa6b3d2dbe4cad7a9c49050a0bd4df19999cdaaa7fbc
+      CHANGELOG.md: b92d1751226aa5ade108ff70db225b3e0c731bf4bc3d82c020afa2f6014a1a62
