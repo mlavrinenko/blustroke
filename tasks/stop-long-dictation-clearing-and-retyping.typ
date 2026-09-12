@@ -4,11 +4,11 @@
   title: "Stop long dictation clearing and retyping",
   priority: 9,
   tags: ("android", "proto", "bug"),
-  status: wip(
+  status: done(
     2026,
     9,
     12,
-  )[segment-based sending to stop the long-dictation loop],
+  )[segment-based sending; long spoken re-test is the maintainer's],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]
@@ -61,8 +61,33 @@
 + are green.
 + `android/README.md` records the segment limit and the reconnect caveat.
 
-== Non-goals
 
+== Outcome
+
+- `SherpaSession` returns one `Recognition(display, segment, endpoint)`; the
+  display stays the UI transcript, the segment is the current utterance, and
+  `endpoint` marks a closed one. `EndpointConfig(rule3 = EndpointRule(
+  minUtteranceLength = MAX_SEGMENT_SECONDS))` with `MAX_SEGMENT_SECONDS = 10.0f`
+  bounds a segment.
+- `DictationService` publishes the display and sends the segment; on an
+  endpoint it sends the finalized segment then `commit()`; a reconnect resends
+  the current segment.
+- `LinkSession` no longer truncates: `start()` and `commit()` send `Reset` and
+  clear the shadow, `update(segment)` sends `Text` on change, and an oversized
+  segment is split at a word boundary (logged), never cut to a tail.
+- Tests in `FrameTransportTest.kt`: one Reset at start, Text only on change,
+  commit clears the shadow, a transcript past `MAX_TEXT_LEN` never drops a sent
+  prefix (concat == transcript), an oversized segment splits rather than
+  truncates, two-frame segments still fit, and a revised oversized segment does
+  not retype its committed head.
+- On device: built and installed, the deterministic `sample.wav` path ran, and
+  `autolisten` showed the initial `Reset` then coalesced `Text` writes with no
+  errors. The long spoken run is the maintainer's; a mid-session dongle reboot
+  is the only case that can retype the current segment.
+- Commit c1f8e65; `just fix-check` and `just android-test` green.
+
+
+== Non-goals
 - New opcodes; `Reset` and `Text` are enough.
 - Editing or in-place correction of already committed text.
 
