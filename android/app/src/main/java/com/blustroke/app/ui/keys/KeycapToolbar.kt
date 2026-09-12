@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +48,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +74,7 @@ fun KeycapToolbar(
     onState: (KeybarState) -> Unit,
     onSend: (KeyChord) -> Unit,
     onCaps: (Boolean) -> Unit,
+    onCommand: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -110,7 +114,7 @@ fun KeycapToolbar(
             if (state.capsOn || state.editing) {
                 Banner(state, onState, onCaps)
             }
-            KeyRow(state, onState, onSend, onCaps, showHelp) { showHelp = it }
+            KeyRow(state, onState, onSend, onCaps, onCommand, showHelp) { showHelp = it }
             if (state.editing) {
                 AddRow(state, catalog, onState)
             }
@@ -185,6 +189,7 @@ private fun KeyRow(
     onState: (KeybarState) -> Unit,
     onSend: (KeyChord) -> Unit,
     onCaps: (Boolean) -> Unit,
+    onCommand: (String) -> Unit,
     helpShown: Boolean,
     onHelp: (Boolean) -> Unit,
 ) {
@@ -195,7 +200,7 @@ private fun KeyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.keys.forEachIndexed { index, key ->
-            KeycapButton(key, state, index, onState, onSend, onCaps)
+            KeycapButton(key, state, index, onState, onSend, onCaps, onCommand)
         }
         Box(
             modifier = Modifier
@@ -231,10 +236,12 @@ private fun KeycapButton(
     onState: (KeybarState) -> Unit,
     onSend: (KeyChord) -> Unit,
     onCaps: (Boolean) -> Unit,
+    onCommand: (String) -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     val mode = state.mods[key.id] ?: ModState.OFF
     val tint = keycapTint(key, mode, state.capsOn, colors)
+    val command = key.kind == KeyKind.COMMAND
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -242,15 +249,24 @@ private fun KeycapButton(
         Box(
             modifier = Modifier
                 .height(48.dp)
-                .widthIn(min = 48.dp)
+                .widthIn(min = 48.dp, max = if (command) 160.dp else Dp.Unspecified)
                 .clip(RoundedCornerShape(12.dp))
                 .background(tint.background)
                 .border(1.dp, tint.border, RoundedCornerShape(12.dp))
-                .clickable(enabled = !state.editing) { onKeycap(key, state, onState, onSend, onCaps) }
+                .clickable(enabled = !state.editing) {
+                    onKeycap(key, state, onState, onSend, onCaps, onCommand)
+                }
                 .padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(key.label, color = tint.content, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = if (command) "▶ ${key.label}" else key.label,
+                color = tint.content,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (mode == ModState.LOCKED) {
                 Text(
                     "LOCKED",
@@ -273,13 +289,14 @@ private fun KeycapButton(
     }
 }
 
-/** Routes a keycap tap to the modifier, Caps or chord rule. */
+/** Routes a keycap tap to the modifier, Caps, chord or command rule. */
 private fun onKeycap(
     key: Keycap,
     state: KeybarState,
     onState: (KeybarState) -> Unit,
     onSend: (KeyChord) -> Unit,
     onCaps: (Boolean) -> Unit,
+    onCommand: (String) -> Unit,
 ) {
     when (key.kind) {
         KeyKind.MOD -> onState(state.tapModifier(key.id, SystemClock.uptimeMillis()))
@@ -295,6 +312,8 @@ private fun onKeycap(
             onState(chord.state)
             onSend(chord)
         }
+
+        KeyKind.COMMAND -> onCommand(key.commandId)
     }
 }
 
@@ -307,6 +326,9 @@ private fun keycapTint(
     capsOn: Boolean,
     colors: BlustrokeColors,
 ): KeycapTint = when {
+    key.kind == KeyKind.COMMAND ->
+        KeycapTint(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+
     key.kind == KeyKind.CAPS && capsOn ->
         KeycapTint(colors.warning, colors.onWarning, colors.warning)
 
@@ -355,13 +377,18 @@ private fun AddRow(state: KeybarState, catalog: List<Keycap>, onState: (KeybarSt
         addable.forEach { key ->
             Box(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(colors.surfaceContainerHigh)
                     .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
                     .clickable { onState(state.addKey(key)) }
                     .padding(horizontal = 10.dp, vertical = 12.dp),
             ) {
-                Text("+ ${key.label}", color = colors.onSurface, fontSize = 13.sp)
+                Text(
+                    "+ ${if (key.kind == KeyKind.COMMAND) "▶ " else ""}${key.label}",
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                )
             }
         }
     }

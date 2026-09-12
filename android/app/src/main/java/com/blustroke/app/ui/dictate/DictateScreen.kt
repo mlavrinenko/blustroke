@@ -76,7 +76,7 @@ import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.keys.KeybarState
 import com.blustroke.app.ui.keys.KeycapPrefs
 import com.blustroke.app.ui.keys.KeycapToolbar
-import com.blustroke.app.ui.keys.registryCatalog
+import com.blustroke.app.ui.keys.keybarCatalog
 import com.blustroke.app.ui.keys.stopEditing
 import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
@@ -131,7 +131,8 @@ fun DictateScreen(controller: DictationController) {
     val clipboard = LocalClipboardManager.current
     var showSheet by remember { mutableStateOf(false) }
     val registry = controller.keyRegistry.registry
-    val catalog = remember(registry) { registryCatalog(registry) }
+    val commands = controller.commands.store.commands
+    val catalog = remember(registry, commands) { keybarCatalog(registry, commands) }
     val keybarPrefs = remember { KeycapPrefs(context) }
     var keybar by remember { mutableStateOf(KeybarState(keys = keybarPrefs.load(catalog))) }
     LaunchedEffect(keybar.keys) { keybarPrefs.save(keybar.keys) }
@@ -178,6 +179,7 @@ fun DictateScreen(controller: DictationController) {
                     CAPS_LOCK,
                 )
             },
+            onCommand = { controller.sendCommand(it) },
         )
     }
 
