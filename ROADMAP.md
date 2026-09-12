@@ -142,7 +142,17 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    | --- | --- | --- | --- | --- | --- | --- | --- |
    | sherpa-onnx | zipformer en 2023-06-26 int8 | 0.086–0.089 | ≈11.5× | 28.5–29.1 ms (n=18) | 318–319 MB | ≈3.0 s | 34 MB |
    | Moonshine Voice | tiny streaming q8 `.ort` | 0.435–0.451 | ≈2.2× | 187–194 ms (n=14) | 377–443 MB | ≈0.17 s | 23 MB |
-5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
+
+   Decision: **sherpa-onnx is the default engine.** It is ~5× faster in real
+   time, has ~6× lower partial latency and uses ~120 MB less peak RAM on the
+   target Honor, where the foreground service shares the phone with the BLE
+   link. Moonshine Voice stays behind the `SttEngine` seam for a fast-init,
+   low-footprint option and for engines on phones that can afford it; it ships
+   as its own APK and is not part of v1. Two consequences for the app: sherpa's
+   ~3 s model init must happen off the main thread behind a visible "starting"
+   state, and the bundled model is the measured 2023-06-26 int8. The second
+   phone is ruled out for now — the Honor is the target.
+ 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, `proto` in Kotlin against the Rust golden vectors, pairing
    instructions. Sideload, no GMS.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
@@ -154,6 +164,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - Raw `nrf_mpsl::Flash` is not cancel-safe; bonds go through a journaling layer
   and get a power-cut test.
 - sherpa-onnx has no Maven artifact and churns between releases: pin 1.13.8 and
-  vendor the AAR; real-time factor on the Honor is unproven until phase 4.
+   vendor the AAR. Its real-time factor on the Honor is measured (RTF ≈0.09)
+   and it is the default engine (phase 4).
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
   typer resets its own protocol state on re-enumeration.

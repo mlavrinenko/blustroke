@@ -50,7 +50,7 @@ groups:
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
       AGENTS.md: a3c1f9dc2c35e6ff3f62258516bd5e8ab93825a2367cc85d913957bd98a17644
-      ROADMAP.md: dc6016d336a458cc07027d045e4978b2dc668755aa7cb63de2d83d8f83f861b5
+      ROADMAP.md: 41a944b4017736371b05f7c41c31cf14fb106cedc17b12ede13582adb957ecd8
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -89,7 +89,7 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: dc6016d336a458cc07027d045e4978b2dc668755aa7cb63de2d83d8f83f861b5
+      ROADMAP.md: 41a944b4017736371b05f7c41c31cf14fb106cedc17b12ede13582adb957ecd8
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18

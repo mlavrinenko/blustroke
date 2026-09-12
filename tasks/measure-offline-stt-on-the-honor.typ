@@ -4,7 +4,7 @@
   title: "Measure offline STT on the Honor",
   priority: 7,
   tags: ("android", "stt", "spike"),
-  status: proposed(2026, 9, 11),
+  status: done(2026, 9, 12)[sherpa-onnx chosen as the default engine],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 4]
@@ -52,7 +52,19 @@ battery the foreground service costs.
 
 == Outcome
 
-- The decision, with the measurement behind it
+- Default engine is **sherpa-onnx** with the streaming zipformer English
+  2023-06-26 int8 model. On the Honor it beats Moonshine by ~5x in real time
+  (RTF 0.086-0.092 vs 0.437-0.451), ~6x in partial latency (28.5-30.0 ms vs
+  187-194 ms) and ~120 MB in peak RSS (315-319 MB vs 436-443 MB), at the cost
+  of a ~3 s init versus 0.17 s.
+- Moonshine Voice stays behind the `SttEngine` seam as the second engine and
+  ships as its own APK (duplicate `libonnxruntime.so`), not in v1.
+- The ~3 s sherpa init means the foreground service must load the model off
+  the main thread behind a "starting" state.
+- Live mic partial latency was not measured (silent room); the WAV path is the
+  deterministic measurement and the mic path paced at RTF ~1, so the feed keeps
+  up. The second phone is ruled out for now.
+- Recorded in ROADMAP.md phase 4.
 
 
 == Non-goals

@@ -4,7 +4,11 @@
   title: "Probe Moonshine streaming on the Honor",
   priority: 6,
   tags: ("android", "stt"),
-  status: wip(2026, 9, 12),
+  status: done(
+    2026,
+    9,
+    12,
+  )[Moonshine probe measured; numbers in ROADMAP phase 4],
 )
 
 == AS-IS
@@ -43,6 +47,21 @@
 + ROADMAP.md holds a sherpa-vs-Moonshine table with both sets of numbers.
 + No large binary is committed to git and no Play services are needed.
 + `just check` is green.
+
+
+== Outcome
+
+- Shipped as `android/moonshine/` (`com.blustroke.moonshine`), a separate APK
+  from the sherpa probe, because both bundle a `libonnxruntime.so`; one module
+  per engine avoids the duplicate-native clash without `pickFirsts`.
+- Model pinned to `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21`
+  (nine files, ~74 MiB); hashes live in the `android-moonshine-models` recipe.
+- On the Honor, 7.12 s sample: RTF 0.437-0.451 (~2.2x realtime), mean partial
+  latency 187-194 ms (n=14), peak RSS 436-443 MB, init 159-178 ms, APK 24 MB.
+  Live mic partial latency is unconfirmed (silent room, empty transcript).
+- Dark, OLED-safe theme added to both probes in the same run.
+- Commits c10d482 (probe), 5f691ea (docs and comparison), 9e319fd (dark theme);
+  numbers live in ROADMAP.md phase 4.
 
 
 == Non-goals
