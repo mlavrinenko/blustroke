@@ -67,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   screen's Listen toggle starts and stops it and renders the live text and link
   state through a process-local `DictationBus`; the WAV measurement path stays
   in the activity.
+- Android dictation screen: a single black, OLED-safe screen with the Listen
+  toggle, the live transcript, a status line (engine, model, link, bond),
+  on-screen pairing steps that follow the link state, and a clear warning with
+  the expected path when the four model files are missing. The WAV probe stays
+  reachable under a Debug control.
 
 ### Fixed
 

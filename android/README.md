@@ -53,8 +53,9 @@ alone.
 
 ## Run
 
-Open either app and tap **Start WAV** for the deterministic sample, or **Start
-mic** (which requests `RECORD_AUDIO`). Every run logs one line under the
+Open the Moonshine app and tap **Start WAV** for the deterministic sample, or
+**Start mic** (which requests `RECORD_AUDIO`); the blustroke screen's **Listen**
+toggle below runs live dictation. Every run logs one line under the
 `BlustrokeProbe` tag:
 
 ```
@@ -62,11 +63,13 @@ adb logcat -s BlustrokeProbe
 ```
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
-on open. The two application modules have the same extras (`autorun`, `mic`,
-`seconds`), only the package differs:
+on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
+screen adds `selftest` and `autolisten`: the packages differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
+adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
+adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
@@ -105,7 +108,11 @@ releases the mic and recognizer, releases every dongle key and removes the
 notification. The service needs the model files in `getExternalFilesDir(null)`
 (push them with `just android-push-models`); it reports a clear error when they
 are missing. `--ez autolisten true` starts it from launch for a screen-less
-smoke test, and **Start WAV** keeps the deterministic measurement path.
+smoke test, and **Start WAV** keeps the deterministic measurement path. The
+screen itself is one OLED-safe page: the Listen toggle, the live transcript, a
+status line (engine/model/link/bond), pairing steps that follow the link state
+and a missing-model warning with the expected path; the WAV probe sits under a
+Debug control.
 
 ## Theme
 
@@ -115,8 +122,8 @@ Both apps use one unconditional dark theme, `Theme.Blustroke`
 `android:forceDarkAllowed` is false, so the launch preview has no white flash
 and the Honor's OLED pixels stay off. There is no `-night` qualifier: the theme
 is dark whatever the phone's own day/night setting is. Partial text is
-`#FFEDEDED` and metric text `#FF9E9E9E`, set in the activity so both stay
-readable on black.
+`#FFEDEDED`, metric text `#FF9E9E9E` and the pairing/model warnings
+`#FFFFB74D`, set in the activity so all stay readable on black.
 
 ## Licensing
 

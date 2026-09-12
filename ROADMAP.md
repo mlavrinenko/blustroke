@@ -169,7 +169,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    with `foregroundServiceType="microphone"` and a Stop notification, loads the
    recognizer off the main thread, coalesces snapshots to about ten writes a
    second and releases the keys on stop, driven by the screen's Listen toggle
-   through a process-local `DictationBus`. Only the final screen is left.
+   through a process-local `DictationBus`. The final screen has landed too: one
+   OLED-safe page with the Listen toggle, the live transcript, a status line
+   (engine/model/link/bond), pairing steps that follow the link state and a
+   clear missing-model warning, with the WAV probe kept under a Debug control.
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks

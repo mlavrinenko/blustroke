@@ -74,8 +74,11 @@ on. `DictationService` owns the mic and recognizer as a `microphone` foreground
 service with a Stop notification: it loads the recognizer off the main thread
 behind a "starting" state, coalesces partials to about ten snapshots a second,
 and releases the keys on stop; the screen's Listen toggle drives it and renders
-live text and link state through a process-local `DictationBus`.
-`just android-build`
+live text and link state through a process-local `DictationBus`. That screen is
+one OLED-safe page: the toggle, the live transcript, a status line
+(engine/model/link/bond), pairing steps that follow the link state, a
+missing-model warning with the expected path, and the WAV probe under a Debug
+control. `just android-build`
 assembles both debug APKs, and `just android-install` /
 `android-install-moonshine` push one over adb. Assets are fetched by pinned,
 idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx

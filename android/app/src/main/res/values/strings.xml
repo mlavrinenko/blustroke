@@ -6,4 +6,9 @@
     <string name="channel_dictation">Dictation</string>
     <string name="notification_starting">Starting…</string>
     <string name="notification_listening">Listening</string>
+    <string name="instructions">1. Plug the dongle into the PC.\n2. Hold its button (SW1) until the blue LED blinks, then release.\n3. Press Listen and speak — your words type on the PC.</string>
+    <string name="model_missing">Model files missing (%1$s). Push them with “just android-push-models”; expected in %2$s.</string>
+    <string name="step_plug">Getting started: plug in the dongle, hold its button (SW1) until the blue LED blinks, then press Listen.</string>
+    <string name="step_searching">Looking for the dongle…</string>
+    <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
 </resources>

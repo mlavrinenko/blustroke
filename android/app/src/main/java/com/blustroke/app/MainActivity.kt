@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -15,6 +16,14 @@ import com.blustroke.proto.Frame
 import java.io.File
 import kotlin.math.min
 
+/**
+ * The single dictation screen.
+ *
+ * One black, OLED-safe screen: the Listen toggle, the live transcript, a
+ * status line (engine, model, link, bond), on-screen pairing steps that follow
+ * the link state, a clear warning when the model files are missing, and the
+ * WAV probe kept reachable for measurements.
+ */
 class MainActivity : Activity() {
 
     private companion object {
@@ -22,17 +31,21 @@ class MainActivity : Activity() {
         const val PERMISSION_REQUEST = 1
         const val CONNECT_REQUEST = 2
         const val WAV = "sample.wav"
+        const val ENGINE = "sherpa-onnx"
         const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
     }
 
-    private lateinit var partialView: TextView
-    private lateinit var statusView: TextView
-    private lateinit var metricsView: TextView
     private lateinit var listenButton: Button
+    private lateinit var statusView: TextView
+    private lateinit var nextStepView: TextView
+    private lateinit var partialView: TextView
+    private lateinit var modelWarning: TextView
+    private lateinit var metricsView: TextView
 
     private var worker: Thread? = null
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
+    private var lastMessage = ""
 
     @Volatile
     private var running = false
@@ -41,54 +54,20 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        listenButton = Button(this).apply { text = "Listen" }
-        val startWav = Button(this).apply { text = "Start WAV" }
-        val stop = Button(this).apply { text = "Stop" }
-
-        partialView = TextView(this).apply {
-            textSize = 22f
-            setTextColor(getColor(R.color.oled_text))
-        }
-        statusView = TextView(this).apply {
-            textSize = 13f
-            setTextColor(getColor(R.color.oled_text_dim))
-        }
-        metricsView = TextView(this).apply {
-            textSize = 12f
-            setTextColor(getColor(R.color.oled_text_dim))
-        }
-
-        val buttons = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(listenButton)
-            addView(startWav)
-            addView(stop)
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
-            addView(buttons)
-            addView(partialView)
-            addView(statusView)
-            addView(metricsView)
-        }
-        setContentView(ScrollView(this).apply { addView(content) })
+        setContentView(buildContent())
+        render(DictationBus.state)
 
         listenButton.setOnClickListener { toggleListen() }
-        startWav.setOnClickListener { startWav() }
-        stop.setOnClickListener { stopProbe() }
 
-        appendLog("assets in ${modelDir().absolutePath}")
         if (intent?.getBooleanExtra("selftest", false) == true) {
             appendLog("selftest: connecting to the dongle")
             connectAndSend("hello from the app")
         }
-        if (intent?.getBooleanExtra("autorun", false) == true) {
-            startWav()
-        }
         if (intent?.getBooleanExtra("autolisten", false) == true) {
             listenButton.post { toggleListen() }
+        }
+        if (intent?.getBooleanExtra("autorun", false) == true) {
+            startWav()
         }
     }
 
@@ -107,12 +86,123 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    // --- screen -----------------------------------------------------------
+
+    private fun buildContent(): View {
+        val header = TextView(this).apply {
+            text = ENGINE
+            textSize = 13f
+            setTextColor(getColor(R.color.oled_text_dim))
+            setPadding(0, 0, 0, 8)
+        }
+        statusView = TextView(this).apply {
+            textSize = 14f
+            setTextColor(getColor(R.color.oled_text))
+        }
+        nextStepView = TextView(this).apply {
+            textSize = 15f
+            setTextColor(getColor(R.color.oled_warn))
+            setPadding(0, 8, 0, 16)
+        }
+        listenButton = Button(this).apply { text = "Listen" }
+        partialView = TextView(this).apply {
+            textSize = 24f
+            setTextColor(getColor(R.color.oled_text))
+            setPadding(0, 24, 0, 24)
+        }
+        modelWarning = TextView(this).apply {
+            textSize = 14f
+            setTextColor(getColor(R.color.oled_warn))
+            visibility = View.GONE
+        }
+        val instructions = TextView(this).apply {
+            text = getString(R.string.instructions)
+            textSize = 13f
+            setTextColor(getColor(R.color.oled_text_dim))
+            setPadding(0, 24, 0, 24)
+        }
+        val debugLabel = TextView(this).apply {
+            text = "Debug"
+            textSize = 12f
+            setTextColor(getColor(R.color.oled_text_dim))
+        }
+        val wavButton = Button(this).apply { text = "Run WAV probe" }
+        wavButton.setOnClickListener { startWav() }
+        metricsView = TextView(this).apply {
+            textSize = 11f
+            setTextColor(getColor(R.color.oled_text_dim))
+            setPadding(0, 8, 0, 0)
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 32, 32, 32)
+            addView(header)
+            addView(statusView)
+            addView(nextStepView)
+            addView(listenButton)
+            addView(partialView)
+            addView(modelWarning)
+            addView(instructions)
+            addView(debugLabel)
+            addView(wavButton)
+            addView(metricsView)
+        }
+        return ScrollView(this).apply { addView(content) }
+    }
+
+    private fun render(state: DictationBus.State) {
+        partialView.text = if (state.text.isEmpty()) "…" else state.text
+        listenButton.text = when (state.phase) {
+            DictationBus.Phase.LISTENING, DictationBus.Phase.STARTING -> "Stop listening"
+            else -> "Listen"
+        }
+        val model = if (modelFilesPresent()) "model present" else "model missing"
+        statusView.text = "engine $ENGINE · $model · ${describeLink(state.link)} · ${describeBond(state.link)}"
+        nextStepView.text = nextStep(state)
+        val missing = SherpaSession.missing(modelDir())
+        if (missing.isEmpty()) {
+            modelWarning.visibility = View.GONE
+        } else {
+            modelWarning.visibility = View.VISIBLE
+            modelWarning.text = getString(R.string.model_missing, missing.joinToString(), modelDir().absolutePath)
+        }
+        if (state.message.isNotEmpty() && state.message != lastMessage) {
+            lastMessage = state.message
+            appendLog(state.message)
+        }
+    }
+
+    private fun modelFilesPresent(): Boolean = SherpaSession.missing(modelDir()).isEmpty()
+
+    private fun describeLink(state: LinkState): String = when (state) {
+        LinkState.Idle -> "link idle"
+        LinkState.Scanning -> "link scanning"
+        LinkState.Connecting -> "link connecting"
+        is LinkState.Linked -> "link linked"
+        is LinkState.Pairing -> "link pairing"
+        is LinkState.Failed -> "link failed"
+    }
+
+    private fun describeBond(state: LinkState): String = when (state) {
+        is LinkState.Linked -> if (state.bonded) "bond yes" else "bond no"
+        is LinkState.Pairing -> "bond needed"
+        else -> "bond unknown"
+    }
+
+    private fun nextStep(state: DictationBus.State): String = when (val linkState = state.link) {
+        LinkState.Idle -> getString(R.string.step_plug)
+        LinkState.Scanning, LinkState.Connecting -> getString(R.string.step_searching)
+        is LinkState.Linked -> getString(R.string.step_linked)
+        is LinkState.Pairing -> linkState.detail
+        is LinkState.Failed -> linkState.message
+    }
+
     // --- dictation toggle -------------------------------------------------
 
     private fun toggleListen() {
-        if (DictationBus.state.phase == DictationBus.Phase.LISTENING ||
-            DictationBus.state.phase == DictationBus.Phase.STARTING
-        ) {
+        val phase = DictationBus.state.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
             startService(
                 Intent(this, DictationService::class.java).setAction(DictationService.ACTION_STOP),
             )
@@ -142,44 +232,20 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val action = pendingAction
         pendingAction = null
+        val granted = grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         when (requestCode) {
-            PERMISSION_REQUEST -> if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            PERMISSION_REQUEST -> if (granted) {
                 action?.invoke()
             } else {
                 appendLog("permission denied; dictation needs the microphone")
             }
 
-            CONNECT_REQUEST -> if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            CONNECT_REQUEST -> if (granted) {
                 action?.invoke()
             } else {
                 appendLog("Bluetooth/location permission denied")
             }
         }
-    }
-
-    private fun render(state: DictationBus.State) {
-        partialView.text = if (state.text.isEmpty()) "…" else state.text
-        listenButton.text = when (state.phase) {
-            DictationBus.Phase.LISTENING, DictationBus.Phase.STARTING -> "Stop listening"
-            else -> "Listen"
-        }
-        val phase = when (state.phase) {
-            DictationBus.Phase.IDLE -> "idle"
-            DictationBus.Phase.STARTING -> "starting"
-            DictationBus.Phase.LISTENING -> "listening"
-            DictationBus.Phase.ERROR -> "error"
-        }
-        val link = describeLink(state.link)
-        statusView.text = if (state.message.isEmpty()) "$phase · $link" else "$phase · $link · ${state.message}"
-    }
-
-    private fun describeLink(state: LinkState): String = when (state) {
-        LinkState.Idle -> "link idle"
-        LinkState.Scanning -> "scanning"
-        LinkState.Connecting -> "connecting"
-        is LinkState.Linked -> if (state.bonded) "linked (bonded)" else "linked"
-        is LinkState.Pairing -> "pairing: ${state.detail}"
-        is LinkState.Failed -> "link failed: ${state.message}"
     }
 
     // --- task-1 selftest --------------------------------------------------

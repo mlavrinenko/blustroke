@@ -3,4 +3,5 @@
     <color name="oled_black">#FF000000</color>
     <color name="oled_text">#FFEDEDED</color>
     <color name="oled_text_dim">#FF9E9E9E</color>
+    <color name="oled_warn">#FFFFB74D</color>
 </resources>
