@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "blustroke"
 include(":app")
+include(":moonshine")
