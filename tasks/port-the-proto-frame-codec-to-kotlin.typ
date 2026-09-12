@@ -4,7 +4,7 @@
   title: "Port the proto frame codec to Kotlin",
   priority: 7,
   tags: ("android", "proto"),
-  status: proposed(2026, 9, 12),
+  status: wip(2026, 9, 12)[port delegated to a background worker],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5],

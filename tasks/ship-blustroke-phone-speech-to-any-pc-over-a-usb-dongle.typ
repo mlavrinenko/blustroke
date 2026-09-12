@@ -16,6 +16,10 @@
       "type-corrected-text-over-usb-hid.typ",
       "persist-and-clear-bonds-across-reboots.typ",
       "measure-offline-stt-on-the-honor.typ",
+      "port-the-proto-frame-codec-to-kotlin.typ",
+      "connect-the-app-to-the-dongle-over-ble.typ",
+      "dictate-through-a-foreground-service-with-a-toggle.typ",
+      "finish-the-dictation-screen-and-pairing-help.typ",
     ),
 )
 
