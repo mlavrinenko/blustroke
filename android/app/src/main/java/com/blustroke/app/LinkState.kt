@@ -18,7 +18,7 @@ sealed class LinkState {
     data object Connecting : LinkState()
 
     /** Connected and ready to write. [bonded] mirrors the OS bond state. */
-    data class Linked(val bonded: Boolean) : LinkState()
+    data class Linked(val bonded: Boolean, val protocolVersion: Int = 0) : LinkState()
 
     /** A write was refused; the pairing window is closed. */
     data class Pairing(val detail: String) : LinkState()

@@ -226,6 +226,11 @@ class MainActivity : Activity() {
             DictationBus.Phase.LISTENING, DictationBus.Phase.STARTING -> "Stop listening"
             else -> "Listen"
         }
+        val chordsOk = (state.link as? LinkState.Linked)?.let {
+            chordSupported(it.protocolVersion)
+        } ?: true
+        sendEnterButton.isEnabled = chordsOk
+        sendCtrlEnterButton.isEnabled = chordsOk
         nextStepView.text = nextStep(state)
         renderModel()
         if (state.message.isNotEmpty() && state.message != lastMessage) {
@@ -515,7 +520,11 @@ class MainActivity : Activity() {
     private fun nextStep(state: DictationBus.State): String = when (val linkState = state.link) {
         LinkState.Idle -> getString(R.string.step_plug)
         LinkState.Scanning, LinkState.Connecting -> getString(R.string.step_searching)
-        is LinkState.Linked -> getString(R.string.step_linked)
+        is LinkState.Linked -> if (chordSupported(linkState.protocolVersion)) {
+            getString(R.string.step_linked)
+        } else {
+            getString(R.string.step_firmware_old)
+        }
         is LinkState.Pairing -> linkState.detail
         is LinkState.Failed -> linkState.message
     }
@@ -585,8 +594,7 @@ class MainActivity : Activity() {
             return
         }
         Thread {
-            val current = link ?: DongleLink(this, { state -> appendLog("link: $state") })
-                .also { link = it }
+            val current = screenLink()
             if (!current.connect()) {
                 appendLog("send $name failed: no link")
                 return@Thread
@@ -636,8 +644,7 @@ class MainActivity : Activity() {
 
     private fun doConnectAndSend(text: String) {
         Thread {
-            val current = link ?: DongleLink(this, { state -> appendLog("link: $state") })
-                .also { link = it }
+            val current = screenLink()
             if (!current.connect()) {
                 appendLog("selftest: connect failed")
                 return@Thread
@@ -647,6 +654,19 @@ class MainActivity : Activity() {
                 .onFailure { appendLog("selftest: send failed: ${it.message}") }
         }.start()
     }
+
+    /**
+     * The screen's own link for a chord or selftest while the service is not
+     * listening. It feeds [DictationBus] too, so the version it reads reaches
+     * the chord controls and the compatibility line.
+     */
+    private fun screenLink(): DongleLink = link ?: DongleLink(
+        this,
+        { state ->
+            appendLog("link: $state")
+            DictationBus.update { it.copy(link = state) }
+        },
+    ).also { link = it }
 
     // --- WAV probe (measurement path) -------------------------------------
 

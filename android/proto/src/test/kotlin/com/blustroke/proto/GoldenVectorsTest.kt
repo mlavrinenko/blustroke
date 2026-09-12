@@ -56,6 +56,23 @@ class GoldenVectorsTest {
     }
 
     @Test
+    fun versionVectorsEncodeAndRoundTrip() {
+        for (record in records.filter { it.kind == "version" }) {
+            val version = field(record, 0).toInt()
+            val encoded = hexToBytes(field(record, 1))
+            val frame = Frame.Version(version)
+
+            val out = ByteArray(encoded.size)
+            assertEquals(encoded.size, frame.encode(out))
+            assertContentEquals(encoded, out, "encoding version $version")
+
+            val (decoded, consumed) = Frame.decode(encoded)
+            assertEquals(frame, decoded)
+            assertEquals(encoded.size, consumed)
+        }
+    }
+
+    @Test
     fun frameVectorsDecodeFromALongerBuffer() {
         for (record in records.filter { it.kind == "decode_front" }) {
             val buffer = hexToBytes(field(record, 0))

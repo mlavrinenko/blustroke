@@ -10,11 +10,15 @@ const val MAX_FRAME_LEN: Int = 1024
 /** Largest text payload a single frame can carry. */
 const val MAX_TEXT_LEN: Int = MAX_FRAME_LEN - 1
 
+/** The protocol version this build speaks; mirrors Rust `proto::PROTOCOL_VERSION`. */
+const val PROTOCOL_VERSION: Int = 1
+
 private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02
 private const val OPCODE_PING: Int = 0x03
 private const val OPCODE_RESET: Int = 0x04
 private const val OPCODE_KEY: Int = 0x05
+private const val OPCODE_VERSION: Int = 0x06
 
 /**
  * A decoded protocol frame.
@@ -41,10 +45,14 @@ sealed class Frame {
     /** Press one allowlisted key while holding [mods]. */
     data class Key(val mods: Mods, val scancode: Int) : Frame()
 
+    /** The dongle's protocol version, one byte. */
+    data class Version(val version: Int) : Frame()
+
     /** Returns the number of bytes [encode] writes. */
     fun encodedLength(): Int = when (this) {
         is Text -> 3 + text.toByteArray(Charsets.UTF_8).size
         is Key -> 5
+        is Version -> 4
         ReleaseAll, Ping, Reset -> 3
     }
 
@@ -58,6 +66,7 @@ sealed class Frame {
         val payload: ByteArray = when (this) {
             is Text -> text.toByteArray(Charsets.UTF_8)
             is Key -> byteArrayOf(mods.bits.toByte(), scancode.toByte())
+            is Version -> byteArrayOf(version.toByte())
             ReleaseAll, Ping, Reset -> EMPTY
         }
         if (this is Text && payload.size > MAX_TEXT_LEN) {
@@ -80,6 +89,7 @@ sealed class Frame {
     private fun opcode(): Int = when (this) {
         is Text -> OPCODE_TEXT
         is Key -> OPCODE_KEY
+        is Version -> OPCODE_VERSION
         ReleaseAll -> OPCODE_RELEASE_ALL
         Ping -> OPCODE_PING
         Reset -> OPCODE_RESET
@@ -121,9 +131,17 @@ sealed class Frame {
                 OPCODE_PING -> unit(body, Ping)
                 OPCODE_RESET -> unit(body, Reset)
                 OPCODE_KEY -> key(body)
+                OPCODE_VERSION -> version(body)
                 else -> throw DecodeException.UnknownOpcode(opcode)
             }
             return frame to frameEnd
+        }
+
+        private fun version(body: ByteArray): Frame {
+            if (body.size != 1) {
+                throw DecodeException.UnexpectedPayload
+            }
+            return Version(body[0].toInt() and 0xff)
         }
 
         private fun key(body: ByteArray): Frame {

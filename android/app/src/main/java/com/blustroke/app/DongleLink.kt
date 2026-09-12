@@ -53,6 +53,7 @@ class DongleLink(
 
         val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
         val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
+        val VERSION_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3")
     }
 
     private val appContext: Context = context.applicationContext
@@ -74,6 +75,12 @@ class DongleLink(
     private var connectedOk = false
 
     @Volatile
+    private var version = 0
+
+    /** Guards the one version read per connection; the read is best-effort. */
+    private val versionRead = AtomicBoolean(false)
+
+    @Volatile
     var state: LinkState = LinkState.Idle
         private set
 
@@ -91,6 +98,10 @@ class DongleLink(
 
     /** Whether the RX characteristic was discovered and can be written. */
     fun isLinked(): Boolean = gatt != null && rx != null
+
+    /** The protocol version read on this connection; 0 until it is known. */
+    val protocolVersion: Int
+        get() = version
 
     /**
      * Scans for the dongle and connects to it, blocking until the link is
@@ -215,6 +226,7 @@ class DongleLink(
                         gatt = null
                         rx = null
                     }
+                    version = 0
                     connectedOk = false
                     synchronized(connectLock) { connectLatch?.countDown() }
                     if (state is LinkState.Linked || state is LinkState.Connecting) {
@@ -225,10 +237,9 @@ class DongleLink(
         }
 
         override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
-            val characteristic = connection
-                .getService(SERVICE_UUID)
-                ?.getCharacteristic(RX_UUID)
-            if (status != BluetoothGatt.GATT_SUCCESS || characteristic == null) {
+            val service = connection.getService(SERVICE_UUID)
+            val characteristic = service?.getCharacteristic(RX_UUID)
+            if (status != BluetoothGatt.GATT_SUCCESS || service == null || characteristic == null) {
                 onLog("service discovery failed (status $status)")
                 connectedOk = false
                 publish(LinkState.Failed("dongle has no RX characteristic"))
@@ -236,9 +247,38 @@ class DongleLink(
                 return
             }
             rx = characteristic
-            connectedOk = true
-            publish(LinkState.Linked(connection.device.bondState == BluetoothDevice.BOND_BONDED))
-            synchronized(connectLock) { connectLatch?.countDown() }
+            val versionCharacteristic = service.getCharacteristic(VERSION_UUID)
+            if (versionCharacteristic == null) {
+                // Old firmware: no version characteristic at all.
+                version = 0
+                finishLink(connection)
+                return
+            }
+            @Suppress("DEPRECATION")
+            val started = connection.readCharacteristic(versionCharacteristic)
+            if (!started) {
+                onLog("version read did not start")
+                version = 0
+                finishLink(connection)
+            }
+        }
+
+        override fun onCharacteristicRead(
+            connection: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            @Suppress("DEPRECATION")
+            completeVersionRead(connection, characteristic, status, characteristic.value)
+        }
+
+        override fun onCharacteristicRead(
+            connection: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+            status: Int,
+        ) {
+            completeVersionRead(connection, characteristic, status, value)
         }
 
         override fun onCharacteristicWrite(
@@ -251,6 +291,45 @@ class DongleLink(
                 writeLatch?.countDown()
             }
         }
+    }
+
+    /**
+     * Records the version read once per connection and completes the link.
+     *
+     * Absent, short or undecodable counts as version 0, so an unreadable
+     * characteristic never blocks the link or throws.
+     */
+    private fun completeVersionRead(
+        connection: BluetoothGatt,
+        characteristic: BluetoothGattCharacteristic,
+        status: Int,
+        value: ByteArray?,
+    ) {
+        if (characteristic.uuid != VERSION_UUID) {
+            return
+        }
+        if (!versionRead.compareAndSet(false, true)) {
+            return
+        }
+        version = if (status == BluetoothGatt.GATT_SUCCESS) {
+            protocolVersionFrom(value)
+        } else {
+            0
+        }
+        onLog("dongle protocol version $version")
+        finishLink(connection)
+    }
+
+    /** Publishes the linked state with the read version and releases the connect wait. */
+    private fun finishLink(connection: BluetoothGatt) {
+        connectedOk = true
+        publish(
+            LinkState.Linked(
+                bonded = connection.device.bondState == BluetoothDevice.BOND_BONDED,
+                protocolVersion = version,
+            ),
+        )
+        synchronized(connectLock) { connectLatch?.countDown() }
     }
 
     // --- internals --------------------------------------------------------
@@ -299,6 +378,8 @@ class DongleLink(
         publish(LinkState.Connecting)
         closeGatt()
         connectedOk = false
+        version = 0
+        versionRead.set(false)
         val latch = CountDownLatch(1)
         synchronized(connectLock) { connectLatch = latch }
         val connection = target.connectGatt(
@@ -358,6 +439,8 @@ class DongleLink(
         runCatching { connection.close() }
         gatt = null
         rx = null
+        version = 0
+        versionRead.set(false)
     }
 
     private fun isAuthStatus(status: Int): Boolean =
