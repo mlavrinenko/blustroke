@@ -30,6 +30,7 @@ import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.app.ui.keys.KeyRegistryError
 import com.blustroke.app.ui.keys.RegistryKey
 import com.blustroke.app.ui.keys.description
+import com.blustroke.app.ui.keys.modifierPrefix
 import com.blustroke.proto.Mods
 
 /**
@@ -231,11 +232,6 @@ private fun Char.isHexDigit(): Boolean =
 
 /** `Ctrl+Alt+ usage 0x0D` for the row's second line. */
 private fun RegistryKey.chordDescription(): String {
-    val prefix = buildString {
-        if (modifiers and Mods.CTRL.bits != 0) append("Ctrl+")
-        if (modifiers and Mods.SHIFT.bits != 0) append("Shift+")
-        if (modifiers and Mods.ALT.bits != 0) append("Alt+")
-    }
     val hex = usageId.toString(16).uppercase().padStart(2, '0')
-    return "$prefix usage 0x$hex"
+    return "${modifierPrefix(modifiers)} usage 0x$hex"
 }

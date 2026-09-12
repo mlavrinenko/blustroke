@@ -39,6 +39,13 @@ data class RegistryKey(
     val modifiers: Int = 0,
 )
 
+/** `Ctrl+Alt+` for the left-hand bits, for display. */
+fun modifierPrefix(modifiers: Int): String = buildString {
+    if (modifiers and Mods.CTRL.bits != 0) append("Ctrl+")
+    if (modifiers and Mods.SHIFT.bits != 0) append("Shift+")
+    if (modifiers and Mods.ALT.bits != 0) append("Alt+")
+}
+
 /** Why a registry edit was refused. */
 enum class KeyRegistryError {
     /** The label is blank after trimming. */

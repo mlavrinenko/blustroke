@@ -150,6 +150,9 @@ fun SettingsScreen(
         SectionTitle("Keys")
         KeysSection(controller.keyRegistry)
 
+        SectionTitle("Commands")
+        CommandsSection(controller.commands, controller.keyRegistry)
+
         SectionTitle("Language")
         Card(modifier = Modifier.fillMaxWidth()) {
             Row(
