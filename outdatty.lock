@@ -1,6 +1,22 @@
 version: 1
 algorithm: blake3
 groups:
+  android-build:
+    source:
+      android/app/build.gradle.kts: b6d23c9821d2f7ab37034fc5e757a896a5eb9fdf80179862f891ad598c31423a
+      android/app/src/main/AndroidManifest.xml: 95b25ec34eb251d9a9b045f8b72bb88c0d0beadd1bb2dd7b2272a7b96a44703a
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: f4e5ef2cc0d9bf6d9d101ecac98980fb181d7dfac5c7cb7c58fafae20366cc8e
+      android/app/src/main/res/values/strings.xml: 396fa47f5382fe914f3be217b4d78bb7a5b066022136ea35c097570a502707eb
+      android/build.gradle.kts: 3f2d039ed0412d17eac1cbf3643a0b5de4427b0c59aec408559e0749273f030a
+      android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
+      android/gradle/wrapper/gradle-wrapper.jar: 23ab1faadacfb64cadc484debd2da699df01ecef760d39a5e94856b994521d14
+      android/gradle/wrapper/gradle-wrapper.properties: 12e15fd105021e2f05d686c0d6a25ebe87f204ff2da743271652cb761f329baf
+      android/gradlew: a203ef7cb16fe93f6243321219f87b72518defa4b29bb03b44eb8c8cabc47158
+      android/gradlew.bat: 8fe9ba4e1105cbe318557c081a45e8d6a2031d3f36a9aef9f0f93636477fb553
+      android/settings.gradle.kts: 5567a36127f90cad2d7877fa1bc094f04ee7bb141c7d04d380d8eb20e392961e
+    dependents:
+      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
+      ROADMAP.md: 7d1b78ed0e2c4b09c9a2e15797af70f364870f335788f451ac1f9e65b9e082fb
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -11,11 +27,11 @@ groups:
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
-      .mmz/config.yaml: 55e656ffcf123dfcc36da269eabdae05bcf4a2a4ce37007fff493b0c15574d29
-      Justfile: 01b3ca7cc7a068e60b6109b60c3b3df681740ffd81a9c8dfc0b971f11503fa94
-      flake.nix: df54e437852dec79d4524cf3a4fc332539190c90607b1f549f22a1423a0343fe
+      .mmz/config.yaml: 95a86c562c6734a5053898180e02f85bc3386736756a3484a8c52a6400dd1ffd
+      Justfile: d53740d14b1791152b74868791b7dfc6cb776b8a5fe4606a5d24961de98a850f
+      flake.nix: 1799de53266e444273a985fcc4c6b3782d68e87947829161491a5da23523d47d
     dependents:
-      AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
+      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   firmware-build:
     source:
@@ -29,7 +45,7 @@ groups:
       firmware/src/main.rs: f071acbdb7753d7f06d2ccabba0bff3675aee5ca5cde1886625597902812fc21
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: c1f954cdc356745e3e21fa1af47ca444113186d5c1d2982c2e0eb76cde991b5a
+      AGENTS.md: 2f68e5626e5e5c44f61573603faeccd716fb3b2d037a9500a447e94dff081bb7
       CONTRIBUTING.md: 18d6d0c0f1cd46454e5bc69bf2d2df3c9d2030f07ab4520b0e6bb710e3bed9a4
   proto-docs:
     source:
@@ -39,9 +55,9 @@ groups:
       proto/src/layout.rs: 4dfb5752a2912b5164e110561f389fa5fdecda995acef1ea37bdde26f863c5b0
       proto/src/lib.rs: e6369e5dfc7ab4ed131e8fcb12c4006a9746a9c9447fd285440dfb9a5a4ede86
     dependents:
-      ROADMAP.md: dffc1c6d5fd9b5d070484f390db977a7e1f3583acd836b09e830d28e869da9b7
+      ROADMAP.md: 7d1b78ed0e2c4b09c9a2e15797af70f364870f335788f451ac1f9e65b9e082fb
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: a07aa0cffec2402ede1a25679c6a71474c645f97ed2b69947e4f67872cbf6923
+      CHANGELOG.md: 6a07a5335c39a6c9a39a35d6677b9dd177f95e3ce1bed51e081fb77794a78890

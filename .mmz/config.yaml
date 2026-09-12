@@ -49,6 +49,13 @@ scopes:
     - "firmware/.cargo/config.toml"
     - "rust-toolchain.toml"
 
+  # The Android project. No `just check` arm builds it — the SDK is
+  # multi-hundred-MB and Gradle needs the network — but outdatty couples it to
+  # the docs that describe it, so a source-only edit must still bust
+  # `just outdatty-check`; that rule lists this scope for exactly that reason.
+  android:
+    - "android/**"
+
   # cargo fmt's config — edits change what "formatted" means.
   rust-fmt:
     - "rustfmt.toml"
@@ -167,11 +174,12 @@ commands:
 
   # outdatty re-reads every dependent's current content and compares it to the
   # lock; `outdatty-config` covers the lock and the group definitions directly,
-  # and all four source scopes (`rust`, `firmware`, `docs`, `gates-meta`) must
-  # be listed or a source-only edit silently skips the stale-lock check.
+  # and all five source scopes (`rust`, `firmware`, `android`, `docs`,
+  # `gates-meta`) must be listed or a source-only edit silently skips the
+  # stale-lock check.
   - name: just outdatty-check
     tags: [gate]
-    inputs: [outdatty-config, rust, firmware, docs, gates-meta]
+    inputs: [outdatty-config, rust, firmware, android, docs, gates-meta]
 
   # Untagged from here down: these run outside `just check` (CI runs them in
   # their own job), so they stay out of the gate set. Memoized only so a no-op

@@ -22,6 +22,7 @@ require_tracked:
   - "Justfile"
   - "flake.nix"
   - "firmware/**"
+  - "android/**"
 groups:
   # The public surface (CLI for a bin, the library API for a lib) is
   # documented by hand. Touching the code flags the user-facing docs as
@@ -79,3 +80,15 @@ groups:
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
+
+  # The Android app project: the Gradle build contract (manifests, wrapper,
+  # module files) and the Kotlin sources. AGENTS.md documents the recipes and
+  # the second dev shell, and ROADMAP.md pins the toolchain, so all three move
+  # together. The shell and recipes themselves live in flake.nix/Justfile,
+  # already coupled by dev-docs above.
+  - name: android-build
+    source:
+      - android/**
+    dependents:
+      - AGENTS.md
+      - ROADMAP.md
