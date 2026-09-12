@@ -170,16 +170,17 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    recognizer off the main thread, coalesces snapshots to about ten writes a
    second and releases the keys on stop, driven by the screen's Listen toggle
    through a process-local `DictationBus`. The in-app model manager has landed
-   too: the four files are pinned in one tracked catalog the app and
-   `just android-models` both read, verified by sha256 on launch, and
-   downloadable over HTTPS with progress, a `.part` rename after the hash
-   verifies and a retry path, with Listen disabled until the model is ready.
-   The final screen is one OLED-safe page with the Listen toggle, the live
-   transcript, a status line (engine/model/link/bond), pairing steps that follow
-   the link state and the Download/Retry model warning, with the WAV probe kept
-   under a Debug control. The screen is a functional, temporary design, not the
-   product's; the redesign is its own milestone (`redesign-the-phone-app`) and
-   starts only after the features freeze.
+   too: one tracked catalog pins each `[model <id>]` entry (size, mode,
+   language, measured RTF/RSS) and its files, now stored per `models/<id>`,
+   verified by sha256 and downloadable over HTTPS (progress, a `.part` rename
+   after the hash, retry). A picker downloads, activates and deletes entries;
+   the choice survives a restart, a deleted active entry falls back to the
+   default, the old flat install migrates into it, and Listen waits for the
+   active entry. The default is the 2023-06-26 int8 transducer; the
+   higher-accuracy option is its fp32 encoder (RTF 0.14 / 548 MB peak RSS vs
+   0.09 / 253 MB). The screen is one OLED-safe page with the toggle,
+   transcript, status line, pairing steps, picker, missing-model warning and
+   WAV probe; the redesign is its own milestone (`redesign-the-phone-app`).
 6. **Later.** Windows/macOS layouts, more engines, enclosure.
 
 ## Standing risks
@@ -194,6 +195,6 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
    typer resets its own protocol state on re-enumeration.
 - Recognition is weak on non-native, accented English with the bundled small
-  int8 model. The fix is model choice, not tuning: `download-and-select-better-stt-models`
-  adds a catalog with larger and 2-pass options, and `manage-the-stt-model-inside-the-app`
-  makes them installable without adb.
+  int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
+  picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
+  maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.

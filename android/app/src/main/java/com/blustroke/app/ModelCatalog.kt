@@ -3,7 +3,7 @@ package com.blustroke.app
 import android.content.res.AssetManager
 
 /**
- * One recognized file from the bundled model catalog.
+ * One recognized file from a catalog model entry.
  *
  * [role] is the recognizer's name for the slot (encoder, decoder, joiner,
  * tokens); sherpa-onnx needs to know which file plays which part. [name] is the
@@ -16,29 +16,117 @@ data class ModelFile(
     val url: String,
 )
 
+/** How the recognizer consumes the model: live streaming, or a 2-pass rewrite. */
+enum class ModelMode(val label: String) {
+    STREAMING("streaming"),
+    TWO_PASS("2-pass"),
+    ;
+
+    companion object {
+        /** Parses the catalog token; throws on an unknown mode. */
+        fun parse(token: String): ModelMode = when (token) {
+            "streaming" -> STREAMING
+            "2pass" -> TWO_PASS
+            else -> throw IllegalArgumentException("unknown model mode: $token")
+        }
+    }
+}
+
 /**
- * Parses the tracked catalog asset that both the app and `just android-models`
- * read, so the file names, URLs and hashes live in exactly one place.
+ * One selectable model from the tracked catalog: its identity, what it costs,
+ * the [files] to fetch, and whether it is the fallback default.
+ */
+data class ModelEntry(
+    val id: String,
+    val name: String,
+    val sizeMb: Int,
+    val mode: ModelMode,
+    val language: String,
+    val rtf: Double,
+    val memoryMb: Int,
+    val isDefault: Boolean,
+    val files: List<ModelFile>,
+)
+
+/**
+ * Parses the tracked catalog asset that both the app and the Android asset
+ * recipes read, so the file names, URLs and hashes live in exactly one place.
  *
- * The format is one entry per line, whitespace-separated: `role name sha256
- * url`. Blank lines and lines starting with `#` are ignored, so the catalog can
- * carry its own explanatory header.
+ * The format is `[model <id>]` sections with `key value` metadata lines and
+ * `file <role> <name> <sha256> <url>` lines. Blank lines and lines starting
+ * with `#` are ignored; a malformed or unknown line throws.
  */
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
 
-    /** Parses [text] into entries; throws if a non-comment line is malformed. */
-    fun parse(text: String): List<ModelFile> = text.lineSequence()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() && !it.startsWith("#") }
-        .map { line ->
-            val parts = line.split(Regex("\\s+"))
-            require(parts.size == 4) { "malformed model catalog line: $line" }
-            ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
+    private class Builder(val id: String) {
+        var name: String = id
+        var sizeMb: Int = 0
+        var mode: ModelMode = ModelMode.STREAMING
+        var language: String = ""
+        var rtf: Double = 0.0
+        var memoryMb: Int = 0
+        var isDefault: Boolean = false
+        val files: MutableList<ModelFile> = mutableListOf()
+
+        fun build() = ModelEntry(
+            id = id,
+            name = name,
+            sizeMb = sizeMb,
+            mode = mode,
+            language = language,
+            rtf = rtf,
+            memoryMb = memoryMb,
+            isDefault = isDefault,
+            files = files.toList(),
+        )
+    }
+
+    /** Parses [text] into entries; throws if any line is malformed. */
+    fun parse(text: String): List<ModelEntry> {
+        val entries = mutableListOf<ModelEntry>()
+        var current: Builder? = null
+        for (raw in text.lineSequence()) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.startsWith("[model ") && line.endsWith("]")) {
+                current?.let { entries.add(it.build()) }
+                val id = line.removePrefix("[model ").removeSuffix("]").trim()
+                require(id.isNotEmpty()) { "model section without id: $line" }
+                current = Builder(id)
+                continue
+            }
+            val builder = current ?: throw IllegalArgumentException("catalog line outside a model: $line")
+            val space = line.indexOf(' ')
+            require(space > 0) { "malformed model catalog line: $line" }
+            val key = line.substring(0, space)
+            val rest = line.substring(space + 1).trim()
+            when (key) {
+                "name" -> builder.name = rest
+                "size" -> builder.sizeMb = rest.toInt()
+                "mode" -> builder.mode = ModelMode.parse(rest)
+                "language" -> builder.language = rest
+                "rtf" -> builder.rtf = rest.toDouble()
+                "memory" -> builder.memoryMb = rest.toInt()
+                "default" -> builder.isDefault = rest.toBooleanStrict()
+                "file" -> builder.files.add(parseFile(rest, line))
+                else -> throw IllegalArgumentException("unknown model catalog key '$key': $line")
+            }
         }
-        .toList()
+        current?.let { entries.add(it.build()) }
+        require(entries.isNotEmpty()) { "model catalog has no entries" }
+        require(entries.map { it.id }.toSet().size == entries.size) { "duplicate model id" }
+        require(entries.count { it.isDefault } == 1) { "model catalog must mark exactly one default" }
+        return entries
+    }
+
+    private fun parseFile(rest: String, line: String): ModelFile {
+        val parts = rest.split(Regex("\\s+"))
+        require(parts.size == 4) { "malformed file line: $line" }
+        return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
+    }
 
     /** Loads [ASSET] and parses it. */
-    fun load(assets: AssetManager): List<ModelFile> =
+    fun load(assets: AssetManager): List<ModelEntry> =
         assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
 }

@@ -150,14 +150,18 @@ class DictationService : Service() {
     private fun runSession() {
         try {
             connectLink()
-            val dir = getExternalFilesDir(null) ?: filesDir
+            val base = getExternalFilesDir(null) ?: filesDir
             val catalog = ModelCatalog.load(assets)
-            val missing = ModelStore.absent(dir, catalog)
+            ModelSelection.migrateLegacy(base, catalog)
+            val active = ModelSelection.resolve(catalog, ModelPrefs(this).activeId())
+            val dir = ModelSelection.modelDir(base, active.id)
+            Log.i(TAG, "model ${active.id} (${active.mode.label})")
+            val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir, catalog) { Log.i(TAG, it) }
+            val session = SherpaSession.build(dir, active.files) { Log.i(TAG, it) }
             sherpa = session
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))

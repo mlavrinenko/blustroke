@@ -1,14 +1,49 @@
-# The blustroke STT model catalog: the single tracked source for the sherpa
-# model file names, URLs and sha256 pins. The app parses this from assets (see
-# ModelCatalog.kt) to detect, download and verify the model; `just
-# android-models`/`android-push-models` read the same file, so the recipe and
-# the app cannot drift.
+# The blustroke STT model catalog: the single tracked source for model file
+# names, URLs and sha256 pins. The app parses this from assets (see
+# ModelCatalog.kt) to detect, download and verify models; the Justfile's
+# `android-models`/`android-push-models` recipes read the same file, so the
+# recipe and the app cannot drift.
 #
-# One entry per line, whitespace-separated, blank lines and `#` comments
-# skipped. `role` is how the recognizer names the file (encoder, decoder,
-# joiner, tokens), `name` is the on-device file name, `sha256` is the pinned
-# digest, and `url` is the HTTPS source.
-encoder encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx 0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx
-decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
-joiner joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx
-tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/tokens.txt
+# A model is a `[model <id>]` section. Keys below the header:
+#   name      display name shown in the picker
+#   size      approximate download size in MB, summed over the files
+#   mode      `streaming` or `2pass`
+#   language  language tag
+#   rtf       measured real-time factor on the Honor (wall / audio)
+#   memory    measured peak RSS on the Honor, in MB
+#   default   `true` marks the entry the app falls back to; exactly one entry
+#   file <role> <name> <sha256> <url>
+#             one recognizer file: role is the slot the engine names (encoder,
+#             decoder, joiner, tokens), name the on-device file name, sha256
+#             the pinned digest and url the HTTPS source.
+#
+# Blank lines and `#` comments are skipped. A malformed line is an error.
+
+[model zipformer-en-int8]
+name Streaming English zipformer int8
+size 73
+mode streaming
+language en
+rtf 0.09
+memory 320
+default true
+file encoder encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx 0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx
+file decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
+file joiner joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx
+file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/tokens.txt
+
+# The full-precision export of the same 2023-06-26 streaming transducer: the
+# higher-accuracy option, pending an accented A/B. The encoder dominates both
+# the download and the resident set (measured on the Honor: RTF ~0.14,
+# peak RSS ~548 MB, init ~3.7 s on the synthetic sample).
+[model zipformer-en-fp32]
+name English zipformer fp32 encoder
+size 265
+mode streaming
+language en
+rtf 0.14
+memory 548
+file encoder encoder-epoch-99-avg-1-chunk-16-left-64.onnx b67600b0eaf19069867f109a5b6ad78db10efba67ec8e781ea719c956d20261f https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.onnx
+file decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
+file joiner joiner-epoch-99-avg-1-chunk-16-left-64.onnx 210591f72b3c56b8364f85f345dca240bc2b4c00632848f4aa923630d5639d3b https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.onnx
+file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/tokens.txt

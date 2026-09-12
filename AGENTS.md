@@ -76,27 +76,35 @@ behind a "starting" state, coalesces partials to about ten snapshots a second,
 and releases the keys on stop; the screen's Listen toggle drives it and renders
 live text and link state through a process-local `DictationBus`. That screen is
 one OLED-safe page: the toggle, the live transcript, a status line
-(engine/model/link/bond), pairing steps that follow the link state, a
-missing-model warning with the expected path, and the WAV probe under a Debug
-control. The four model files are pinned by sha256 in one tracked catalog
-(`android/app/src/main/assets/model-catalog.txt`) that the app parses and
-`just android-models` reads, so the recipe and the in-app download cannot
-drift; on launch the app verifies them and, when any is missing or corrupt,
-offers an in-app HTTPS download (progress, a `.part` renamed only after the
-hash verifies, retryable, `INTERNET` only) that keeps Listen disabled until the
-model is ready, so a fresh install with network and no adb can dictate. The
-`download` extra drives that flow screen-less for testing.
+(engine/model/link/bond), pairing steps that follow the link state, a model
+picker, a missing-model warning with the expected path, and the WAV probe under
+a Debug control. The models are pinned by sha256 in one tracked catalog
+(`android/app/src/main/assets/model-catalog.txt`): `[model <id>]` sections carry
+a display name, size, mode, language and measured RTF/RSS, and `file <role>
+<name> <sha256> <url>` lines; the app parses it and the Justfile's
+`android-catalog-files` / `android-models` / `android-model` recipes read it, so
+they cannot drift. Each entry's files live in
+`getExternalFilesDir(null)/models/<id>`; on launch the app migrates a legacy
+flat install into the default entry's directory, verifies every entry, and lets
+the user download, activate and delete through the picker. The active choice
+survives a restart in SharedPreferences, deleting the active entry falls back to
+the default, and Listen stays disabled until the active entry hashes clean; an
+in-app HTTPS download (progress, a `.part` renamed only after the hash verifies,
+retryable, `INTERNET` only) means a fresh install with network and no adb can
+dictate. The `download` extra drives the active entry's flow screen-less for
+testing. The default is the 2023-06-26 int8 transducer; the higher-accuracy
+option is its fp32 encoder.
 `just android-build`
 assembles both debug APKs, and `just android-install` /
 `android-install-moonshine` push one over adb. Assets are fetched by pinned,
 idempotent recipes and never committed: `just android-sherpa` (the sherpa-onnx
 v1.13.8 `.so` files into `app/src/main/jniLibs/` and the vendored Kotlin API),
-`just android-models` (the 2023-06-26 int8 model, read from the catalog, and a
-generated `sample.wav` into
-`models/`), `just android-moonshine-models` (the nine-file tiny streaming
-English `.ort` set into `models/`), and the `android-push-*` pushes to each
-app's external files dir; `android-probe` / `android-moonshine-probe` chain
-fetch, install and push. See [android/README.md](android/README.md). That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
+`just android-models` (the default catalog entry, read from the catalog, and a
+generated `sample.wav` into `models/sherpa/`), `just android-model <id>` (any
+other entry, `all` for every one), `just android-moonshine-models` (the
+nine-file tiny streaming English `.ort` set into `models/`), and the
+`android-push-*` pushes to each app's external files dir; `android-probe` /
+`android-moonshine-probe` chain fetch, install and push. See [android/README.md](android/README.md). That shell pins JDK 17 and Gradle 9.7.1 and composes the SDK
 with `androidenv.composeAndroidPackages` — build-tools 36.0.0 and platform 36
 only, not `androidenv.androidPkgs`, whose defaults add the emulator, NDK, CMake
 and five platforms. `nix build .#androidSdk` keeps the realized SDK from being

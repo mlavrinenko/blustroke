@@ -187,15 +187,46 @@ sherpa_android_sha256 := "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc
 sherpa_tag := "v1.13.8"
 sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 
-# Streaming zipformer English 2023-06-26, chunk-16-left-64 int8 transducer
-# (encoder + joiner int8, decoder float32). The repo's canonical int8 export.
-# The file names, URLs and sha256 pins live in the tracked asset the app also
-# reads (android/app/src/main/assets/model-catalog.txt), so this recipe and the
-# in-app download cannot drift. The format is `role name sha256 url` per line;
-# reading it in bash needs no new dependency. `android-fetch` still does the
+# Streaming zipformer English 2023-06-26 transducers: the int8 default and the
+# fp32 encoder variant. The file names, URLs and sha256 pins live in the tracked
+# asset the app also reads
+# (android/app/src/main/assets/model-catalog.txt), so this recipe and the
+# in-app download cannot drift. The format is `[model <id>]` sections with
+# `key value` metadata and `file <role> <name> <sha256> <url>` lines; the
+# parser lives in `android-catalog-files` below. `android-fetch` still does the
 # idempotent pinned fetch.
 model_catalog := "android/app/src/main/assets/model-catalog.txt"
-zipformer_dir := "android/models/sherpa-onnx-streaming-zipformer-en-2023-06-26"
+models_root := "android/models/sherpa"
+
+# Print the selected catalog models as `id role name sha256 url` lines.
+# MODEL is a model id, `all`, or the default `default` (the entry the app falls
+# back to). A helper for the model recipes, not a user-facing command.
+android-catalog-files MODEL='default':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    awk -v want='{{ MODEL }}' '
+        /^[[:space:]]*#/ { next }
+        /^[[:space:]]*$/ { next }
+        /^\[model / { id = $2; sub(/\]$/, "", id); next }
+        $1 == "default" && $2 == "true" { def = id; next }
+        $1 == "file" {
+            n[id]++
+            role[id, n[id]] = $2
+            name[id, n[id]] = $3
+            sha[id, n[id]] = $4
+            url[id, n[id]] = $5
+            present[id] = 1
+        }
+        END {
+            for (id in present) {
+                if (want == "default" && id != def) continue
+                if (want != "default" && want != "all" && want != id) continue
+                for (i = 1; i <= n[id]; i++) {
+                    print id, role[id, i], name[id, i], sha[id, i], url[id, i]
+                }
+            }
+        }
+    ' '{{ model_catalog }}'
 
 # Fetch a pinned artifact to DEST unless its sha256 already matches. Shared by
 # the two asset recipes below; not a user-facing command.
@@ -246,23 +277,35 @@ android-sherpa:
     cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
     echo "sherpa-onnx {{ sherpa_tag }}: $(ls "$jni"/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
 
-# Fetch the pinned streaming zipformer int8 model into the gitignored
+# Fetch the pinned streaming zipformer int8 default into the gitignored
 # android/models/, and generate the 16 kHz mono sample WAV with espeak-ng
-# (resampled with sox). Both are pushed to the device, never bundled.
+# (resampled with sox). Both are pushed to the device, never bundled. Fetch a
+# non-default entry with `just android-model <id>`; MODEL=all fetches every
+# entry (the fp32 encoder is ~262 MB on its own).
 android-models:
     #!/usr/bin/env bash
     set -euo pipefail
-    while read -r role name sha url; do
-        case "$role" in ''|'#'*) continue;; esac
-        just android-fetch "$url" "{{ zipformer_dir }}/$name" "$sha"
-    done < "{{ model_catalog }}"
+    while read -r id role name sha url; do
+        just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
+    done < <(just android-catalog-files default)
     if [ ! -f android/models/sample.wav ]; then
         mkdir -p android/models
         nix shell nixpkgs#espeak-ng nixpkgs#sox -c bash -c \
             'espeak-ng -w android/models/sample.raw.wav "$1" && sox android/models/sample.raw.wav -r 16000 -c 1 -b 16 android/models/sample.wav && rm -f android/models/sample.raw.wav' \
             bash "The quick brown fox jumps over the lazy dog. Blustroke measures speech recognition on the phone and types it on the computer."
     fi
-    ls -lh {{ zipformer_dir }} android/models/sample.wav
+    find {{ models_root }} -type f | sort
+    ls -lh android/models/sample.wav
+
+# Fetch one named catalog entry (or `all`) into the gitignored android/models/.
+# Separate from `android-models` so the default install stays small.
+android-model MODEL:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    while read -r id role name sha url; do
+        just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
+    done < <(just android-catalog-files '{{ MODEL }}')
+    find {{ models_root }} -type f | sort
 
 # Moonshine Voice tiny streaming English (34M params), the quantized ONNX
 # Runtime (.ort) set the 0.1.5 AAR's native catalog names. Nine files, ~74 MiB
@@ -292,16 +335,22 @@ android-moonshine-models:
     done
     ls -lh {{ moonshine_dir }}
 
-# Push the model and sample WAV to the app's external files dir. The app loads
-# them from getExternalFilesDir(null), so nothing is bundled in the APK.
+# Push every fetched catalog model, one directory per id, and the sample WAV to
+# the app's external files dir. The app loads them from
+# getExternalFilesDir(null)/models/<id>, so nothing is bundled in the APK.
 android-push-models: android-models
     #!/usr/bin/env bash
     set -euo pipefail
     dest=/sdcard/Android/data/com.blustroke.app/files
-    nix develop .#android -c adb shell mkdir -p "$dest"
-    nix develop .#android -c adb push "{{ zipformer_dir }}/." "$dest/"
+    nix develop .#android -c adb shell mkdir -p "$dest/models"
+    shopt -s nullglob
+    for dir in {{ models_root }}/*/; do
+        id="$(basename "$dir")"
+        nix develop .#android -c adb shell mkdir -p "$dest/models/$id"
+        nix develop .#android -c adb push "$dir." "$dest/models/$id/"
+    done
     nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
-    nix develop .#android -c adb shell ls -l "$dest"
+    nix develop .#android -c adb shell ls -l "$dest/models" "$dest/sample.wav"
 
 # Push the Moonshine model and sample WAV to the moonshine app's external files
 # dir. Same contract as `android-push-models`, different applicationId.

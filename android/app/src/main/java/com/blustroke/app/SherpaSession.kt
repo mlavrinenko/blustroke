@@ -26,16 +26,16 @@ class SherpaSession private constructor(
         const val SAMPLE_RATE: Int = 16000
 
         /**
-         * Builds the recognizer; blocks for a few seconds. The on-device file
-         * names come from [catalog], the single tracked source, rather than
-         * being repeated here.
+         * Builds the recognizer from one entry's [files]; blocks for a few
+         * seconds. The on-device file names come from the catalog, the single
+         * tracked source, rather than being repeated here.
          */
         fun build(
             modelDir: File,
-            catalog: List<ModelFile>,
+            files: List<ModelFile>,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
-            val byRole = catalog.associateBy { it.role }
+            val byRole = files.associateBy { it.role }
             fun path(role: String): String {
                 val entry = byRole[role] ?: error("model catalog has no $role entry")
                 val file = File(modelDir, entry.name)

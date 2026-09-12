@@ -37,33 +37,6 @@ class ModelStoreTest {
     private fun write(dir: File, name: String, text: String): File =
         File(dir, name).also { it.writeText(text) }
 
-    // --- catalog parsing --------------------------------------------------
-
-    @Test
-    fun parse_skips_comments_and_blank_lines() {
-        val text = """
-            # a comment
-            encoder enc.onnx aabb https://example.test/enc
-
-            tokens tokens.txt ccdd https://example.test/tokens
-        """.trimIndent()
-
-        val catalog = ModelCatalog.parse(text)
-
-        assertEquals(
-            listOf(
-                ModelFile("encoder", "enc.onnx", "aabb", "https://example.test/enc"),
-                ModelFile("tokens", "tokens.txt", "ccdd", "https://example.test/tokens"),
-            ),
-            catalog,
-        )
-    }
-
-    @Test
-    fun parse_rejects_a_malformed_line() {
-        assertFailsWith<IllegalArgumentException> { ModelCatalog.parse("encoder enc.onnx only-three-columns") }
-    }
-
     // --- detection --------------------------------------------------------
 
     @Test

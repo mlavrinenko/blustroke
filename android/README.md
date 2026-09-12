@@ -34,15 +34,27 @@ alone.
   directly; the `SherpaOnnxAar` module is not used because it pins an older
   AGP and the Kotlin Gradle plugin we deliberately do not carry.
 - `just android-models` reads the tracked catalog
-  (`app/src/main/assets/model-catalog.txt`) and downloads the streaming
-  zipformer English 2023-06-26 chunk-16-left-64 int8 transducer (encoder +
-  joiner int8, decoder float32) and `tokens.txt` into the gitignored `models/`,
-  then generates a 16 kHz mono `sample.wav` with espeak-ng + sox. The catalog is
-  the single source for the file names, URLs and sha256 pins, so the recipe and
-  the in-app download cannot drift; reading it in bash needs no new dependency.
-- `just android-push-models` copies the model and WAV to the app's external
-  files dir (`/sdcard/Android/data/com.blustroke.app/files/`), where the app
-  loads them from `getExternalFilesDir(null)`. They are never in the APK.
+  (`app/src/main/assets/model-catalog.txt`) and downloads the **default**
+  entry — the streaming zipformer English 2023-06-26 chunk-16-left-64 int8
+  transducer (encoder + joiner int8, decoder float32) and `tokens.txt` — into
+  the gitignored `models/sherpa/<id>/`, then generates a 16 kHz mono
+  `sample.wav` with espeak-ng + sox. The catalog is the single source for the
+  model ids, metadata, file names, URLs and sha256 pins, so the recipe and the
+  in-app download cannot drift. A `[model <id>]` section carries a display
+  name, size, mode, language and measured RTF/RSS plus `file <role> <name>
+  <sha256> <url>` lines; `just android-catalog-files` prints them for the
+  recipes. `just android-model <id>` fetches any other entry (`all` for every
+  one), e.g. the higher-accuracy fp32 encoder (`zipformer-en-fp32`, ~265 MB).
+- `just android-push-models` copies every fetched `models/sherpa/<id>/` and the
+  WAV to the app's external files dir
+  (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
+  loads them from `getExternalFilesDir(null)`. They are never in the APK. The
+  app migrates the old flat single-model layout into the default entry's
+  directory on first launch, so an upgrade keeps working.
+- The app's model picker lists every entry with its size and mode, marks the
+  active one, and offers Download / Activate / Delete. The active choice
+  survives a restart; deleting the active entry falls back to the bundled
+  default; Listen stays disabled until the active entry hashes clean.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English
@@ -112,21 +124,49 @@ releases the mic and recognizer, releases every dongle key and removes the
 notification. The service needs the model files in `getExternalFilesDir(null)`
 and reports a clear error when they are missing.
 
-On launch the app verifies each catalog file's sha256 there and treats a
-partial or corrupt file as missing. A **Download model** action on the warning
-area fetches the missing files over HTTPS with a progress line, writes each to
-a temporary `.part`, and renames it only after the pin verifies; a failure
-leaves a clear error with a **Retry download** action and never a partial file.
-The Listen toggle stays disabled until every file verifies, so a fresh install
+On launch the app verifies every catalog entry by sha256, one entry per
+`getExternalFilesDir(null)/models/<id>` directory, and migrates the old flat
+single-model layout into the default entry's directory. The **Models** picker
+lists each entry with its size and mode, marks the active one, and offers
+**Download**, **Activate** and **Delete**; the choice is stored in
+SharedPreferences and survives a restart, and deleting the active entry falls
+back to the default. Downloading fetches the missing files over HTTPS with a
+progress line, writes each to a temporary `.part`, and renames it only after the
+pin verifies; a failure leaves a clear error and never a partial file. The
+Listen toggle stays disabled until the active entry verifies, so a fresh install
 with network needs no adb (`INTERNET` is the only added permission).
-`--ez download true` drives that flow screen-less for testing, and
-`just android-push-models` remains the development path. `--ez autolisten
-true` starts the service from launch once the model is ready, and **Start WAV**
-keeps the deterministic measurement path. The screen itself is one OLED-safe
-page: the Listen toggle, the live transcript, a status line
-(engine/model/link/bond), pairing steps that follow the link state and the
-model warning with its Download/Retry button; the WAV probe sits under a Debug
-control.
+`--ez download true` drives the active entry's flow screen-less for testing, and
+`just android-push-models` remains the development path. `--ez autolisten true`
+starts the service from launch once the model is ready, and **Start WAV** keeps
+the deterministic measurement path. The screen itself is one OLED-safe page: the
+Listen toggle, the live transcript, a status line (engine/model/link/bond),
+pairing steps that follow the link state, the model picker with its
+Download/Activate/Delete actions and the missing-model warning; the WAV probe
+sits under a Debug control.
+
+## Accuracy A/B (maintainer)
+
+The bundled int8 model is weak on non-native, accented English; the fp32 encoder
+(`zipformer-en-fp32`) is the higher-accuracy option. The synthetic espeak-ng
+`sample.wav` is out of domain and does not separate the two, so the accented
+comparison is a maintainer step and the audio never leaves the device:
+
+1. Fetch and install both models: `just android-models`,
+   `just android-model zipformer-en-fp32`, `just android-install`,
+   `just android-push-models` (or download fp32 from the in-app picker).
+2. Push one accented clip over the existing WAV path, replacing `sample.wav` on
+   the device only — never copy it into the repo:
+   `adb push /tmp/accented.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`
+   (16 kHz mono PCM; the probe resamples linearly).
+3. Activate the int8 entry in the picker, run **Run WAV probe** (or
+   `--ez autorun true`), and record the transcript and the `BlustrokeProbe`
+   metric line.
+4. Activate `zipformer-en-fp32`, repeat, and compare the words. For reference,
+   the Honor's synthetic sample measured int8 RTF 0.09 / 253 MB peak RSS and
+   fp32 RTF 0.14 / 548 MB.
+5. Remove the clip from the device when done and re-push the generated sample
+   with `just android-push-models`.
+
 
 ## Theme
 

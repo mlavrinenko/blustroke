@@ -21,8 +21,9 @@ import kotlin.math.min
  *
  * One black, OLED-safe screen: the Listen toggle, the live transcript, a
  * status line (engine, model, link, bond), on-screen pairing steps that follow
- * the link state, a clear warning when the model files are missing, and the
- * WAV probe kept reachable for measurements.
+ * the link state, the model picker with download/activate/delete per entry, a
+ * clear warning when the active model is missing, and the WAV probe kept
+ * reachable for measurements.
  */
 class MainActivity : Activity() {
 
@@ -34,7 +35,7 @@ class MainActivity : Activity() {
         const val ENGINE = "sherpa-onnx"
         const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
 
-        /** Where the model check/download state machine currently is. */
+        /** Where the active-model check/download state machine currently is. */
         enum class ModelPhase { CHECKING, MISSING, DOWNLOADING, READY, ERROR }
     }
 
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var partialView: TextView
     private lateinit var modelWarning: TextView
     private lateinit var downloadButton: Button
+    private lateinit var pickerContainer: LinearLayout
     private lateinit var metricsView: TextView
 
     private var worker: Thread? = null
@@ -51,10 +53,17 @@ class MainActivity : Activity() {
     private var pendingAction: (() -> Unit)? = null
     private var lastMessage = ""
 
-    private var catalog: List<ModelFile> = emptyList()
+    private lateinit var prefs: ModelPrefs
+    private var catalog: List<ModelEntry> = emptyList()
+    private var active: ModelEntry? = null
+
+    /** Per-entry installed (all files present and hashed true) state. */
+    private var installed: Map<String, Boolean> = emptyMap()
+    private var activeMissing: List<String> = emptyList()
+    private var activeError = ""
     private var modelPhase = ModelPhase.CHECKING
-    private var modelMessage = ""
-    private var modelMissing: List<String> = emptyList()
+    private var downloading: ModelEntry? = null
+    private var downloadMessage = ""
     private var modelThread: Thread? = null
 
     /** Set by the `autolisten` extra; fires once verification reports ready. */
@@ -74,11 +83,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        prefs = ModelPrefs(this)
         setContentView(buildContent())
         render(DictationBus.state)
 
         listenButton.setOnClickListener { toggleListen() }
-        downloadButton.setOnClickListener { startDownload() }
+        downloadButton.setOnClickListener { active?.let { startDownload(it) } }
         refreshModel()
 
         if (intent?.getBooleanExtra("selftest", false) == true) {
@@ -92,7 +102,7 @@ class MainActivity : Activity() {
             startWav()
         }
         if (intent?.getBooleanExtra("download", false) == true) {
-            downloadButton.post { startDownload() }
+            downloadButton.post { active?.let { startDownload(it) } }
         }
     }
 
@@ -145,6 +155,13 @@ class MainActivity : Activity() {
             text = getString(R.string.model_download)
             visibility = View.GONE
         }
+        val modelLabel = TextView(this).apply {
+            text = getString(R.string.models_label)
+            textSize = 13f
+            setTextColor(getColor(R.color.oled_text_dim))
+            setPadding(0, 16, 0, 4)
+        }
+        pickerContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val instructions = TextView(this).apply {
             text = getString(R.string.instructions)
             textSize = 13f
@@ -174,6 +191,8 @@ class MainActivity : Activity() {
             addView(partialView)
             addView(modelWarning)
             addView(downloadButton)
+            addView(modelLabel)
+            addView(pickerContainer)
             addView(instructions)
             addView(debugLabel)
             addView(wavButton)
@@ -190,6 +209,7 @@ class MainActivity : Activity() {
         }
         nextStepView.text = nextStep(state)
         renderModel()
+        renderPicker()
         if (state.message.isNotEmpty() && state.message != lastMessage) {
             lastMessage = state.message
             appendLog(state.message)
@@ -198,81 +218,160 @@ class MainActivity : Activity() {
 
     // --- model check and download -----------------------------------------
 
-    private fun modelStatus(): String = when (modelPhase) {
-        ModelPhase.READY -> "model ready"
-        ModelPhase.CHECKING -> "model checking"
-        ModelPhase.DOWNLOADING -> "model downloading"
-        ModelPhase.MISSING, ModelPhase.ERROR -> "model missing"
-    }
-
     /** Renders the status line and the warning/progress area, gating Listen. */
     private fun renderModel() {
         val link = DictationBus.state.link
+        val modelStatus = when {
+            downloading != null -> "downloading ${downloading?.id}"
+            modelPhase == ModelPhase.READY -> "model ready"
+            modelPhase == ModelPhase.CHECKING -> "model checking"
+            else -> "model missing"
+        }
         statusView.text =
-            "engine $ENGINE · ${modelStatus()} · ${describeLink(link)} · ${describeBond(link)}"
+            "engine $ENGINE · $modelStatus · ${describeLink(link)} · ${describeBond(link)}"
         listenButton.isEnabled = modelPhase == ModelPhase.READY
         downloadButton.text = getString(R.string.model_download)
-        when (modelPhase) {
-            ModelPhase.READY -> {
-                modelWarning.visibility = View.GONE
+        when {
+            downloading != null -> {
+                modelWarning.visibility = View.VISIBLE
+                modelWarning.text = downloadMessage
                 downloadButton.visibility = View.GONE
             }
 
-            ModelPhase.CHECKING -> {
+            modelPhase == ModelPhase.CHECKING -> {
                 modelWarning.visibility = View.VISIBLE
                 modelWarning.text = getString(R.string.model_checking)
                 downloadButton.visibility = View.GONE
             }
 
-            ModelPhase.MISSING, ModelPhase.ERROR -> {
+            modelPhase == ModelPhase.READY -> {
+                modelWarning.visibility = View.GONE
+                downloadButton.visibility = View.GONE
+            }
+
+            else -> {
                 modelWarning.visibility = View.VISIBLE
+                val entry = active
                 val missing = getString(
                     R.string.model_missing,
-                    modelMissing.joinToString(),
+                    entry?.name ?: "?",
+                    activeMissing.joinToString(),
                     modelDir().absolutePath,
                 )
-                modelWarning.text = if (modelMessage.isEmpty()) missing else "$missing\n$modelMessage"
+                modelWarning.text = if (activeError.isEmpty()) missing else "$missing\n$activeError"
                 downloadButton.visibility = View.VISIBLE
                 if (modelPhase == ModelPhase.ERROR) {
                     downloadButton.text = getString(R.string.model_retry)
                 }
             }
-
-            ModelPhase.DOWNLOADING -> {
-                modelWarning.visibility = View.VISIBLE
-                modelWarning.text = modelMessage
-                downloadButton.visibility = View.GONE
-            }
         }
     }
 
-    /** Verifies the catalog against the files dir on a worker thread. */
+    /** Rebuilds the per-entry picker rows from the catalog and current state. */
+    private fun renderPicker() {
+        pickerContainer.removeAllViews()
+        for (entry in catalog) {
+            pickerContainer.addView(modelRow(entry))
+        }
+    }
+
+    private fun modelRow(entry: ModelEntry): View {
+        val isActive = active?.id == entry.id
+        val isInstalled = installed[entry.id] == true
+        val isDownloading = downloading?.id == entry.id
+
+        val title = TextView(this).apply {
+            text = entry.name
+            textSize = 15f
+            setTextColor(getColor(R.color.oled_text))
+            setPadding(0, 12, 0, 0)
+        }
+        val meta = TextView(this).apply {
+            text = getString(
+                R.string.model_row_meta,
+                entry.sizeMb,
+                entry.mode.label,
+                entry.language,
+                entry.rtf,
+                entry.memoryMb,
+            )
+            textSize = 12f
+            setTextColor(getColor(R.color.oled_text_dim))
+        }
+        val status = TextView(this).apply {
+            text = when {
+                isDownloading -> getString(R.string.model_row_downloading)
+                isActive && isInstalled -> getString(R.string.model_row_active)
+                isActive -> getString(R.string.model_row_active_missing)
+                isInstalled -> getString(R.string.model_row_installed)
+                else -> getString(R.string.model_row_available)
+            }
+            textSize = 12f
+            setTextColor(getColor(R.color.oled_warn))
+        }
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        if (!isInstalled && !isDownloading) {
+            actions.addView(rowButton(getString(R.string.model_download_short)) { startDownload(entry) })
+        }
+        if (isInstalled && !isActive) {
+            actions.addView(rowButton(getString(R.string.model_activate)) { activate(entry) })
+        }
+        if (isInstalled && !entry.isDefault) {
+            actions.addView(rowButton(getString(R.string.model_delete)) { delete(entry) })
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(title)
+            addView(meta)
+            addView(status)
+            addView(actions)
+        }
+    }
+
+    private fun rowButton(label: String, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            setOnClickListener { action() }
+        }
+
+    /** Loads the catalog, migrates a legacy install and verifies every entry. */
     private fun refreshModel() {
         val generation = ++modelGeneration
         modelPhase = ModelPhase.CHECKING
-        modelMessage = ""
-        modelMissing = emptyList()
+        activeError = ""
+        activeMissing = emptyList()
         renderModel()
+        renderPicker()
         val entries = loadCatalog()
         catalog = entries
         if (entries.isEmpty()) {
             modelPhase = ModelPhase.ERROR
-            modelMessage = getString(R.string.model_catalog_error)
+            activeError = getString(R.string.model_catalog_error)
             renderModel()
             return
         }
-        val dir = modelDir()
+        active = ModelSelection.resolve(entries, prefs.activeId())
+        val base = modelDir()
         modelThread = Thread {
-            val missing = ModelStore.missing(dir, entries)
+            ModelSelection.migrateLegacy(base, entries)
+            val missing = entries.associate { it.id to ModelSelection.missing(base, it) }
             runOnUiThread {
                 if (generation != modelGeneration) return@runOnUiThread
-                modelMissing = missing.map { it.name }
-                val ready = missing.isEmpty()
-                modelPhase = if (ready) ModelPhase.READY else ModelPhase.MISSING
-                renderModel()
-                if (ready) startAutoListen()
+                applyStatus(missing)
             }
         }.also { it.start() }
+    }
+
+    /** Applies a fresh per-entry missing map to the views. Main thread only. */
+    private fun applyStatus(missing: Map<String, List<ModelFile>>) {
+        installed = missing.mapValues { it.value.isEmpty() }
+        val entry = active
+        activeMissing = if (entry == null) emptyList() else missing[entry.id].orEmpty().map { it.name }
+        modelPhase = if (entry != null && installed[entry.id] == true) ModelPhase.READY else ModelPhase.MISSING
+        renderModel()
+        renderPicker()
+        if (modelPhase == ModelPhase.READY) startAutoListen()
     }
 
     private fun startAutoListen() {
@@ -281,54 +380,87 @@ class MainActivity : Activity() {
         toggleListen()
     }
 
-    private fun loadCatalog(): List<ModelFile> = runCatching {
+    private fun loadCatalog(): List<ModelEntry> = runCatching {
         ModelCatalog.load(assets)
     }.getOrElse {
         Log.e(TAG, "cannot load ${ModelCatalog.ASSET}", it)
         emptyList()
     }
 
-    /** Fetches every missing catalog file, then re-verifies. */
-    private fun startDownload() {
-        if (catalog.isEmpty()) {
-            refreshModel()
+    /** Fetches every missing file of [entry], then re-verifies all entries. */
+    private fun startDownload(entry: ModelEntry) {
+        if (downloading != null) {
+            appendLog("a download is already running")
             return
         }
         val generation = ++modelGeneration
-        val dir = modelDir()
-        modelPhase = ModelPhase.DOWNLOADING
-        modelMessage = getString(R.string.model_downloading)
+        val base = modelDir()
+        downloading = entry
+        downloadMessage = getString(R.string.model_download_named, entry.name)
+        activeError = ""
         renderModel()
+        renderPicker()
         modelThread = Thread {
             try {
-                ModelDownloader.download(dir, catalog, HttpFetcher) { entry, done, total ->
-                    val line = progressLine(entry.name, done, total)
+                val dir = ModelSelection.modelDir(base, entry.id)
+                ModelDownloader.download(dir, entry.files, HttpFetcher) { file, done, total ->
+                    val line = progressLine(file.name, done, total)
                     runOnUiThread {
                         if (generation != modelGeneration) return@runOnUiThread
-                        modelMessage = line
+                        downloadMessage = line
                         renderModel()
                     }
                 }
+                val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
                 runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
-                    modelPhase = ModelPhase.READY
-                    modelMissing = emptyList()
-                    modelMessage = ""
-                    renderModel()
+                    downloading = null
+                    downloadMessage = ""
+                    applyStatus(missing)
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "model download failed", t)
                 runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
-                    modelPhase = ModelPhase.ERROR
-                    modelMessage = getString(
+                    downloading = null
+                    activeError = getString(
                         R.string.model_download_failed,
                         t.message ?: t.javaClass.simpleName,
                     )
+                    modelPhase = ModelPhase.ERROR
                     renderModel()
+                    renderPicker()
                 }
             }
         }.also { it.start() }
+    }
+
+    private fun activate(entry: ModelEntry) {
+        if (installed[entry.id] != true) {
+            appendLog("download ${entry.name} before activating it")
+            return
+        }
+        prefs.setActiveId(entry.id)
+        appendLog("active model: ${entry.name}")
+        refreshModel()
+    }
+
+    /** Deletes a non-default entry; an active one falls back to the default. */
+    private fun delete(entry: ModelEntry) {
+        if (entry.isDefault) return
+        val dir = ModelSelection.modelDir(modelDir(), entry.id)
+        for (file in entry.files) {
+            File(dir, file.name).delete()
+        }
+        dir.delete()
+        if (active?.id == entry.id) {
+            val fallback = catalog.first { it.isDefault }
+            prefs.setActiveId(fallback.id)
+            appendLog("active model deleted; falling back to ${fallback.name}")
+        } else {
+            appendLog("deleted model ${entry.name}")
+        }
+        refreshModel()
     }
 
     private fun progressLine(name: String, done: Long, total: Long): String =
@@ -478,16 +610,18 @@ class MainActivity : Activity() {
     }
 
     private fun runWav() {
-        if (catalog.isEmpty()) {
+        val entry = active
+        if (entry == null) {
             appendLog("model catalog unavailable")
             return
         }
-        val file = File(modelDir(), WAV)
+        val base = modelDir()
+        val file = File(base, WAV)
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return
         }
-        val missing = ModelStore.missing(modelDir(), catalog)
+        val missing = ModelSelection.missing(base, entry)
         if (missing.isNotEmpty()) {
             appendLog("missing model file(s): ${missing.joinToString { it.name }}")
             return
@@ -495,7 +629,9 @@ class MainActivity : Activity() {
         val (pcm, rate) = WavAudio.read(file)
         val samples = WavAudio.resample(pcm, rate, SherpaSession.SAMPLE_RATE)
         appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
-        val session = SherpaSession.build(modelDir(), catalog) { appendLog(it) }
+        appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB)")
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val session = SherpaSession.build(dir, entry.files) { appendLog(it) }
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
