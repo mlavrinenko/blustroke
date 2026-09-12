@@ -4,7 +4,7 @@
   title: "Finish the dictation screen and pairing help",
   priority: 7,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 12),
+  status: done(2026, 9, 12)[screen and pairing help shipped],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]
@@ -42,6 +42,20 @@
 + the host without reading the repo.
 + The screen is black with light text and does not white-flash.
 + The probe WAV path is still reachable for measurements.
+
+
+== Outcome
+
+- `MainActivity` is one dark, OLED-safe page: the Listen toggle, the live
+  text, a status line (engine / model / link / bond), pairing steps that follow
+  the link state, and a missing-model warning with the expected path. The WAV
+  probe sits under a Debug control.
+- Verified on the Honor: the missing-model message names the right file and
+  directory when `tokens.txt` is absent; both APKs build and `just check` is
+  green.
+- The only unproven step is the full spoken run, which the user completed: text
+  arrived in the focused host field.
+- Commit ff89245.
 
 
 == Non-goals

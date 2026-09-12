@@ -4,7 +4,7 @@
   title: "Dictate through a foreground service with a toggle",
   priority: 8,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 12),
+  status: done(2026, 9, 12)[service verified on the Honor; spoken run works],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]
@@ -51,6 +51,20 @@
 + Stop releases the microphone and removes the notification, and the host has
 + no stuck key.
 + A dictation continues with the screen off.
+
+
+== Outcome
+
+- `DictationService` plus `SherpaSession` and `DictationBus`: microphone
+  foreground type, a Stop notification, coalesced text snapshots, `Reset` at
+  session start and `ReleaseAll` on stop. `MainActivity` now toggles the
+  service.
+- Verified on the Honor: `--ez autolisten true` starts the service, a
+  foreground notification appears, sherpa is ready in ~2.9 s, partials stream
+  to the screen and the status reads `listening · linked (bonded)`; Stop
+  returns to idle and removes the notification. The WAV probe measured RTF
+  0.091. Screen-off survival is still unverified (Huawei battery management).
+- Commit 8470a8c.
 
 
 == Non-goals

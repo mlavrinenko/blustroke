@@ -4,7 +4,11 @@
   title: "Connect the app to the dongle over BLE",
   priority: 8,
   tags: ("android", "ble"),
-  status: proposed(2026, 9, 12),
+  status: done(
+    2026,
+    9,
+    12,
+  )[verified scan/connect/refuse-unbonded; user completed the pair],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 5]
@@ -54,6 +58,21 @@
   reconnects and writes.
 + A write to an unbonded dongle fails cleanly with an auth error and types
   nothing.
+
+
+== Outcome
+
+- `DongleLink` (scan/connect/discover/write, bond retry, `RawTransport`),
+  `FrameTransport` (`FrameSender`, 20-byte chunker, `LinkSession` shadow),
+  `LinkState` and `Permissions`; manifest permissions for API 29-30 and 31+,
+  and `:app` depends on `:proto`.
+- Verified on the Honor: scan finds the dongle, connect and RX discovery
+  succeed, the unbonded write is refused, and the app surfaces
+  `Pairing(detail=Hold the dongle's button (SW1) until it pairs)`. Completing
+  the pair and typing on the host is the human step; the maintainer then
+  confirmed the typed text arriving.
+- Chunker/session JVM tests pass under `just android-test`.
+- Commit 3608600.
 
 
 == Non-goals
