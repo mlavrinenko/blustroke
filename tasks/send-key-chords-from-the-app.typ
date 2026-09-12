@@ -4,7 +4,7 @@
   title: "Send key chords from the app",
   priority: 5,
   tags: ("proto", "firmware", "android"),
-  status: proposed(2026, 9, 12),
+  status: done(2026, 9, 12)[0x05 chord shipped; hardware run pending],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[phase 6]
@@ -42,6 +42,29 @@
   released immediately afterwards.
 + A chord frame is pinned by the shared golden vectors on both sides.
 + `just check` and `just android-test` are green.
+
+
+== Outcome
+
+- Wire layout is `LL LL 05 MM SS` (length 3): `MM` allows left Ctrl `0x01`,
+  Shift `0x02` and Alt `0x04` (`ALLOWED = 0x07`, Gui rejected); `SS` is
+  allowlisted in `proto/src/layout.rs:is_chord_key` (Enter, Escape, Backspace,
+  Tab, Home/End, PageUp/PageDown, Delete, arrows) and mirrored in Kotlin
+  `Layout.kt:isChordKey`. Decode rejects with `DisallowedKey` /
+  `DisallowedModifiers`; a wrong-length payload is `UnexpectedPayload`.
+- Firmware types the chord through the shared `press_report`/`RELEASE_REPORT`,
+  and a mid-chord disconnect still queues `ReleaseAll` behind the stroke.
+- The temporary screen has Send Enter and Ctrl+Enter (submit), both through
+  `FrameTransport`.
+- Verified: Rust proto 13 unit + 10 golden tests, Kotlin `:proto:test` and
+  `:app` JVM tests, `just check` / `android-test` / `deny` / `secrets-check`
+  green, `just firmware` and `just firmware-release` build.
+- Commits 3d82990, eaa92c2, 1d26220, 84bcddf.
+- Pending hardware, the maintainer's step: flash the release image from DFU,
+  then Send Enter and Ctrl+Enter against a focused host field.
+- Finding filed: old firmware silently ignores `0x05`, so a stale dongle looks
+  like a no-op; `negotiate-a-protocol-version-on-connect` tracks making that
+  visible.
 
 
 == Non-goals
