@@ -19,6 +19,9 @@
 - A profile per remote machine: name, host keyboard layout, language or model,
   and any typing option. The active profile is chosen in Settings and
   remembered across restarts.
+- The profile stores one `Language` tag from the catalog's `languages.txt`, and
+  the model choice is filtered by the entries whose `LanguageCoverage` supports
+  it, so a focused model and a multilingual model are both selectable.
 - The app cannot ask the PC who it is — USB HID carries no host identity and
   the dongle only sees the BLE side — so switching is manual. The app may
   remember which profile was last used with a given dongle (its BLE address is
