@@ -567,8 +567,8 @@ class DictationService : Service() {
 
     private fun drain() {
         sendPending.set(false)
-        val session = ensureSession() ?: return
         runCatching {
+            val session = ensureSession() ?: return
             while (true) {
                 val segment = finalizedSegments.poll() ?: break
                 session.update(segment)
@@ -637,7 +637,15 @@ class DictationService : Service() {
             linkSessionLayout = layout
         }
         if (!sessionStarted) {
-            session.start()
+            // A write can fail with a generic GATT error (133) or a drop right
+            // after a reconnect. Never let that escape the sender thread: an
+            // uncaught exception there kills the whole process. Log it and let
+            // the next snapshot retry.
+            val started = runCatching { session.start() }
+            if (started.isFailure) {
+                logWarn("session start failed", started.exceptionOrNull())
+                return null
+            }
             sessionStarted = true
         }
         return session

@@ -94,3 +94,18 @@ prior UI state, and repeating Pair after a drop re-opens the window.
 - Concurrent sessions have been committing to these files; re-read before
   editing.
 
+== Progress
+
+- 2026-09-13: the screen/service handoff is fixed and verified on the Honor.
+  `startListening()` closes the screen's link before the service scans, and a
+  closed `DongleLink` ignores late callbacks. Verified on hardware first: with
+  the screen link up `just dongle-scan` reports the dongle not advertising;
+  force-stopping the app brings it back. `adb` also joined the default shell.
+- 2026-09-13: cold pairing from the Dictate tab crashed the process.
+  `LinkSession.start()` sent `Reset` through a just-reconnected link, the write
+  failed with GATT status 133, and the `IOException` escaped `ensureSession()`
+ — called outside `runCatching` in `drain()` — on the sender thread, where an
+  uncaught exception kills the process. `drain()` now contains `ensureSession()`
+  and a failed `start()` is logged and left for the next snapshot to retry.
+  Awaiting device verification.
+
