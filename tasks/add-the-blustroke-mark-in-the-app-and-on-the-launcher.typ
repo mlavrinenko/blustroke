@@ -96,7 +96,10 @@
 - `ui/BlustrokeMark.kt`: the prototype's `LOGO` as a two-path, round-stroked
   Compose `ImageVector` (48-unit viewBox, 3-unit stroke), tinted by callers.
 - `res/drawable/ic_launcher_foreground.xml` and `…_monochrome.xml`: the same
-  paths under a 108-unit viewport (`translate 18`, `scale 1.5`);
+  paths under a 108-unit viewport (`translate 18`, `scale 1.5`); the
+  foreground strokes the brand primary (`DesignTokens.dark.primary`,
+  `#5BD8C7`) because an adaptive-icon foreground is not tinted, while the
+  monochrome layer stays colourless for the system to tint.
   `mipmap-anydpi-v26/ic_launcher{,_round}.xml` point `android:icon` and
   `android:roundIcon` at the OLED-black adaptive icon with both layers.
 - `AppShell.kt`: a `BrandBar` top bar with a 28 dp primary mark and the

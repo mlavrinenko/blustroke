@@ -83,7 +83,7 @@ groups:
       android/app/src/main/java/com/k2fsa/sherpa/onnx/Vad.kt: 5ea8e01904065a067993d90ff6dfcc30326bfd729c9addcc450a455ac3ff1371
       android/app/src/main/java/com/k2fsa/sherpa/onnx/VersionInfo.kt: 95b443d4276b2d9f4ed999c4448b2d9e9ddf2d8f8816e0f866dff741cc21b9c6
       android/app/src/main/java/com/k2fsa/sherpa/onnx/WaveReader.kt: 51406b7ae6bacdee88c723084106f4bc08a56d5bd233d59f640f44146fd5446a
-      android/app/src/main/res/drawable/ic_launcher_foreground.xml: 495c7a0e49b3d008aec783ba9dd22fcf0c8aea26ac6e8dfb772cb52bebb4046d
+      android/app/src/main/res/drawable/ic_launcher_foreground.xml: 9f33bbb248093e9674322bbf94be5143f4982532591f0278266c0b5c10640524
       android/app/src/main/res/drawable/ic_launcher_monochrome.xml: 1789c13ef6374c8b188a12f8d4a44f768cc7295fb968451cd2a04af900df0bbd
       android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
