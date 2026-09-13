@@ -367,10 +367,26 @@ android-push-moonshine-models: android-moonshine-models android-models
 # One-shot: fetch assets, build and install the APK, push the model and WAV.
 android-probe: android-sherpa android-models android-install android-push-models
 
+# Wake the phone, buzz it twice and post a heads-up so a human is at hand to
+# approve the install that follows. Android 10 exposes no adb command that plays
+# a sound (the shell notification channel has none), so the signal is tactile
+# and visual; the install recipes call this first, and it is safe to run by hand.
+android-alert:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    nix develop .#android -c bash -c '
+        adb shell input keyevent KEYCODE_WAKEUP
+        adb shell cmd vibrator vibrate 400 || true
+        sleep 1
+        adb shell cmd vibrator vibrate 400 || true
+        adb shell cmd notification post -t blustroke install "Approve the app install on the phone" || true
+    '
+
 # Install the Moonshine probe APK. `android-build` assembles both application
 # modules, so the APK is already there; push then `pm install` for the same
 # on-device-confirmation reason `android-install` does.
 android-install-moonshine: android-build
+    just android-alert
     nix develop .#android -c adb push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
     nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke-moonshine.apk
     nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
@@ -400,6 +416,7 @@ android-test:
 # `pm install` rather than `adb install`: the Honor (BMH-AN10) asks for an
 # on-device confirmation, and the streaming form waited without returning.
 android-install: android-build
+    just android-alert
     nix develop .#android -c adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
     nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke.apk
     nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke.apk
