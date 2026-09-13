@@ -4,7 +4,7 @@
   title: "Let a profile list several languages",
   priority: 6,
   tags: ("android",),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
 )
 
 == AS-IS
@@ -68,3 +68,23 @@ not this one.
 - A language list suggests the engine switches languages when it does not;
 - the profile note must say what the model really covers.
 
+
+== Progress
+
+2026-09-13: landed. `Profile.languages` is an ordered preference list with a
+tolerant comma-separated encoding, and a one-tag store migrates to a
+one-language list on read. `resolveProfileModel` resolves against the whole
+list — a pin only when it covers every entry, else the entry covering the most,
+the catalog default breaking the tie, the catalog default when nothing covers
+the first language — and `profileModelNote` names what the chosen entry cannot
+switch to. The editor has ordered add/remove/reorder rows, filters pins to
+entries covering the whole list, and shows the note; the Models screen refuses
+an explicit activation that misses any listed language; the WAV probe and the
+About line follow the first language. Hardware-verified on the Honor: the
+pre-existing store's single-tag `Rus` profile decoded to Russian, adding
+English showed "Streaming Russian T-one covers Russian; cannot switch to
+English.", and the saved `ru,en` list survived a force-stop and relaunch.
+`just android-test`, `just check` and `just android-build` are green. The doc
+edits hit the line caps: the maintainer accuracy procedure moved to
+`docs/android-accuracy.md` and the append-only changelog got a recorded
+400-line ceiling until the 0.1.0 release split.
