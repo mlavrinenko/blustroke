@@ -4,7 +4,7 @@
   title: "Fix the LogBus snapshot crash on launch",
   priority: 6,
   tags: ("android", "bug"),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
 )
 
 == AS-IS
@@ -42,6 +42,21 @@ the mirrored lines, and repeated force-stop + autorun launches are clean.
 + Ten consecutive force-stop + autorun launches on the Honor produce no
   `LogBus` crash.
 + The Logs screen still renders the buffered lines and Clear still empties it.
+
+
+== Outcome
+
+- `LogBus.entries` is now a `StateFlow` (`_entries` updated on the main
+  thread) instead of a raw `mutableStateOf`, so the observable state has no
+  snapshot-creation ordering and a background writer cannot race the first
+  composition read. No `MainActivity` change was needed; the Logs section
+  collects the flow with `collectAsState`.
+- Verified on the Honor (BMH-AN10): ten consecutive `am force-stop` +
+  `am start --ez autorun true` launches produced no crash (`logcat -b crash`
+  empty, no `FATAL`), with the WAV probe logging each launch; the Logs screen
+  showed the buffered ring and Clear emptied it. `just android-test`,
+  `just android-build` and `just check` green.
+- Commit c62e462.
 
 
 == Non-goals
