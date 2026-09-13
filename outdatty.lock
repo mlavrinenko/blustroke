@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: badf2e7564dc5df4cbc113d3c22d658629e81c76e03910efe4a032f63a18a893
+      android/README.md: 5020af5ec284972632c5eb53f1c7b6caf5d7786ab0b72ce22af7bab672d5d8f3
       android/app/build.gradle.kts: 0de9c50e128a60deed4fd18a1f6301bcf94d05b067f5289d44224958102f5616
       android/app/src/main/AndroidManifest.xml: 00d7533ee9c7f719047fde862de91f71ddcd9b168586981dabc7c638c56dbe53
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -28,7 +28,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/Permissions.kt: 35bcd281f33d9c6137b91f1ca054c3d112dbc9e281143071eb752181a37d882e
       android/app/src/main/java/com/blustroke/app/ProtocolCompatibility.kt: 0fb4130abb36230f14ee9d3d716585c925a37c702594cc7642ecfe476669b19a
       android/app/src/main/java/com/blustroke/app/SessionMetrics.kt: 217e953410d65db1474da3e67c371e30d05451933e1e7dd7e0f7a067043d07fe
-      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: 82d5c5069500aa235f46c4f3a67b58ab3996d36a9c8fae1d8e1471a61fabf359
+      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: 4f4c4c5673a650ed24017446c520b5d22f30a621b0834e9781aedea919169890
       android/app/src/main/java/com/blustroke/app/ui/AppShell.kt: 34df5f7dbc3a1240991fc74933ac364d1765bd64333282c4e0b50bcf75b46cba
       android/app/src/main/java/com/blustroke/app/ui/BlustrokeTheme.kt: 9e0728d5f5fbc9be4740048de29e9bfa1e865cfbc27d8025a3f56f0d4bfafcbc
       android/app/src/main/java/com/blustroke/app/ui/ColorContrast.kt: 13d4b01585e4f0c4e8a6dc2281b9a9c3845b7858c63191774d972d0dfe4fcfd2
@@ -91,7 +91,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: 309e4669bbc1f34e4f439e92119fdafe586637020d6c0b49c057f0d265a4d12e
       android/app/src/test/java/com/blustroke/app/ProtocolCompatibilityTest.kt: 9f3a23ee3222b237219b9e302933db42b5d9df9d2c1594cc92d50f97a48a8a3a
       android/app/src/test/java/com/blustroke/app/SessionMetricsTest.kt: 9857bb55cd0241dfe45ef3e613865c855e06e523867e4b327c6ee8d020fcc309
-      android/app/src/test/java/com/blustroke/app/SherpaSessionTest.kt: 980465ddb652b3eddc3a73a9c3591b7102a4fab55ea9695ed93dad514fece329
+      android/app/src/test/java/com/blustroke/app/SherpaSessionTest.kt: 73bae582e0a9cf115993711dabb7fa0ca8d124c7255c6fe3379d97a6e44516ec
       android/app/src/test/java/com/blustroke/app/ui/ColorContrastTest.kt: 63562400ccaf9491a9b6013dfc6c7f8c745d5386f92328a419c93a3375b79ba0
       android/app/src/test/java/com/blustroke/app/ui/DesignTokensTest.kt: 97eae79aece31cdacd757973fc591c2c8e308afc8d2f21c1762bda292356762a
       android/app/src/test/java/com/blustroke/app/ui/dictate/DictateStateTest.kt: 070302935045e11b8cf8aa41cf5c7bd66be0feee6d70edb16612ac5ae5f088a8

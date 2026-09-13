@@ -2,11 +2,21 @@ package com.blustroke.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Pins the role wiring each catalog family feeds into sherpa config. */
 class SherpaSessionTest {
 
     private fun path(role: String) = "/models/$role"
+
+    @Test
+    fun `flush silence covers the right context and stays bounded`() {
+        val pad = SherpaSession.flushSilence()
+
+        assertEquals(0.0f, pad.sum())
+        assertTrue(pad.size >= SherpaSession.SAMPLE_RATE / 2, "pad covers a right context")
+        assertTrue(pad.size <= SherpaSession.SAMPLE_RATE * 2, "pad keeps Stop bounded")
+    }
 
     @Test
     fun `transducer family asks for encoder decoder joiner and tokens`() {

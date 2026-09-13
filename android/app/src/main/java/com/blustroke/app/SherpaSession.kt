@@ -55,6 +55,19 @@ class SherpaSession private constructor(
         const val MAX_SEGMENT_SECONDS: Float = 10.0f
 
         /**
+         * Zero pad [finish] feeds once, before `inputFinished`, so the
+         * streaming model's right context drains and the last words are not
+         * dropped. One second clears the longest catalog right context with
+         * margin, and capping it at a second keeps Stop from waiting on the
+         * pad itself.
+         */
+        const val FLUSH_SILENCE_SECONDS: Float = 1.0f
+
+        /** The bounded zero pad [finish] feeds before flushing its stream. */
+        internal fun flushSilence(sampleRate: Int = SAMPLE_RATE): FloatArray =
+            FloatArray((sampleRate * FLUSH_SILENCE_SECONDS).toInt())
+
+        /**
          * Builds the recognizer from one catalog [entry]; blocks for a few
          * seconds. The on-device file names come from the catalog, the single
          * tracked source, rather than being repeated here.
@@ -184,6 +197,7 @@ class SherpaSession private constructor(
 
     /** Flushes the stream and returns the final text. */
     fun finish(): String {
+        stream.acceptWaveform(flushSilence(), SAMPLE_RATE)
         stream.inputFinished()
         while (recognizer.isReady(stream)) {
             recognizer.decode(stream)

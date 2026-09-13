@@ -207,10 +207,12 @@ The same swap-and-run path measured the multilingual entries: push the entry's
 reference clip as `sample.wav`, activate the entry in the picker, run the WAV
 probe. T-one (Russian, streaming CTC) measured RTF ~0.18 and ~628 MB peak on
 its 6.36 s reference clip; the bilingual zh-en zipformer measured RTF ~0.46 and
-~442 MB on the code-switched clip, transcribing its Chinese/English mix. A
-stream flushed with no trailing silence loses its last words, so the reference
-clip's tail is the word check; `recover-the-last-words-when-a-stream-finishes-without-silence`
-tracks the fix.
+~442 MB on the code-switched clip, transcribing its Chinese/English mix.
+`SherpaSession.finish()` feeds a bounded one-second silence pad before
+flushing, so the model's right context drains and the last words survive: the
+T-one reference recovered its `давай я жду` tail and the bilingual clip its
+closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
+(T-one) of wall time over the same clip without the pad.
 
 ## Theme, Settings and logs
 
