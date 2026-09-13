@@ -4,7 +4,7 @@
   title: "Add a pinned VM for host layout tests",
   priority: 6,
   tags: ("android", "testing"),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 14),
 )
 
 == AS-IS
@@ -69,3 +69,22 @@ rather than a human squinting at a text field.
   HID device fed the same frames, which tests less.
 - VM boot cost makes this a maintainer check, never a `just check` arm.
 
+== Outcome
+
+- The pinned guest is a `runNixOSTest` check (`checks.layout-vm` in
+  `flake.nix`), run by `just layout-vm` (990f95b). It boots headless, creates
+  a uhid keyboard carrying the firmware's exact `usbd-hid` report descriptor,
+  and replays `scripts/layout-vm-vectors.tsv` through it; the guest checker
+  (`scripts/layout-vm-check.py`) reads what libxkbcommon composes via
+  `xkbcli interactive-evdev` and exits non-zero on any mismatch.
+- 13 vectors over us, ru, de, fr and es pass, AltGr level-3 included. Red
+  verified: flipping the `de` AltGr+Q row to expect `q` fails with
+  `FAIL de - 40+14 expected 'q', composed '@'`.
+- Hardware-free by choice: the dongle is emulated in the guest instead of
+  passed through — the fallback the Risks section named — so the check needs
+  no dongle, no bond and no host input configuration. The host's own layout
+  never enters the check because every vector names the guest keymap it
+  compiles; the physical path stays `just dongle-chord-check`.
+- `docs/development.md` documents the recipe, the hardware answer and how to
+  add a layout. The vector file is the seam the generated tables from
+  `generate-keyboard-layout-data-from-xkb` extend.
