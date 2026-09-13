@@ -4,7 +4,7 @@
   title: "Send every HID modifier bit",
   priority: 5,
   tags: ("proto", "android", "firmware"),
-  status: wip(2026, 9, 13),
+  status: done(2026, 9, 13),
 )
 
 == AS-IS
@@ -62,6 +62,25 @@ instead of sending.
   then re-pair the phone) or prove AltGr through the phone once a layout table
   (de/fr/es) uses it. The app half is already pinned by
   `FrameTransportTest.a new modifier bit is refused by an old dongle`.
+
+== Outcome
+
+- `Mods` is the whole HID byte in Rust and Kotlin (`from_bits` infallible,
+  `DecodeError::DisallowedModifiers` gone), `PROTOCOL_VERSION` is 2, and the
+  golden vectors pin all eight bits including an all-bits chord. The app
+  refuses a bit a v1 dongle cannot carry, from both `sendChord` and the
+  phone-side plan.
+- The dongle was DFU-flashed to protocol 2. The host CLI gained `blustroke
+  chord <mods> <key>`, and `just dongle-bond` / `just dongle-chord-check` make
+  the hardware check repeatable: the dongle emitted `KEY_RIGHTALT`+`KEY_Q` and
+  `KEY_LEFTMETA`+`KEY_SPACE`, and `xkbcli how-to-type --layout de '@'` confirms
+  that keycode 24 + level 3 (right Alt) is German `@`.
+- The one-bond limit means the host check evicts the phone's bond; the phone
+  re-pairs through the app. `docs/firmware.md` and `docs/development.md` say so.
+- The key registry and command editors still offer the left-hand three; the
+  layout-switch chord owns the wider picker.
+- `just test`, `just android-test`, `just check` and `just fix-check` green.
+- Commits 8b67d91, 87a1386, 5d841f9, 5071f91.
 
 == Acceptance
 
