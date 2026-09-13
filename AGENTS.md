@@ -33,8 +33,10 @@ detail in the code or in `docs/`.
 - Tests: inline `#[cfg(test)]` units; CLI/integration in `tests/` with
   `assert_cmd` + `predicates`. Finish with `just fix-check` green; it ejects
   oversized inline tests.
-- Prefix every project command with `direnv exec .` here; the dev shell carries
-  the toolchain. Fall back to `nix develop` if that is unavailable.
+- The dev shell carries the toolchain and loads itself when the `.envrc` is
+  allowed, including in non-interactive shells — run project commands bare, not
+  wrapped in `direnv exec .`. A missing tool means the `.envrc` is blocked: run
+  `direnv allow`.
 - Filter noisy command output with `chronic` or `grep`.
 
 ## Workspaces

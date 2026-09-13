@@ -15,8 +15,9 @@ direnv allow         # or: nix develop
 just install-hooks   # pre-commit hook running the memoized gate
 ```
 
-Run the recipes inside that shell; from outside it, prefix every command with
-`direnv exec .`. A bare `just` lists them.
+Run the recipes inside that shell. An allowed `.envrc` loads it for
+non-interactive commands too, so call recipes bare; a missing tool means the
+`.envrc` is blocked — run `direnv allow`. A bare `just` lists them.
 
 ## Build, test and gate
 
