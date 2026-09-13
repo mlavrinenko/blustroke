@@ -4,7 +4,7 @@
   title: "Fix the session restart when a profile switches",
   priority: 7,
   tags: ("android",),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
 )
 
 == AS-IS
@@ -44,6 +44,15 @@ already exited.
 + Listen always returns to Idle when pressed, in every phase.
 + Reconnect still drops and rebuilds the link on request.
 
+
+== Outcome
+
+- One `ACTION_RESTART` intent (with a fresh-link extra for Reconnect) rebuilds
+  the reader and sender in place; a stop always ends in a truthful state and a
+  linked dongle is reused (bb087c7).
+- Verified on the host: switching profiles while listening keeps the link and
+  speech fills the transcript, and Listen and Stop behave. User-confirmed on
+  2026-09-13.
 
 == Non-goals
 
