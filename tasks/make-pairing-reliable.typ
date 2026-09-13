@@ -4,7 +4,11 @@
   title: "Make pairing reliable",
   priority: 8,
   tags: ("android", "firmware"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    13,
+  )[items 1-3 and 5 verified on the Honor (Settings->Listen, cold from Dictate, drop+Reconnect, one GATT owner); item 4 implemented but not induced, since creating a stale bond would evict the phone's],
 )
 
 == AS-IS
@@ -107,7 +111,7 @@ prior UI state, and repeating Pair after a drop re-opens the window.
 - 2026-09-13: cold pairing from the Dictate tab crashed the process.
   `LinkSession.start()` sent `Reset` through a just-reconnected link, the write
   failed with GATT status 133, and the `IOException` escaped `ensureSession()`
- — called outside `runCatching` in `drain()` — on the sender thread, where an
+  — called outside `runCatching` in `drain()` — on the sender thread, where an
   uncaught exception kills the process. `drain()` now contains `ensureSession()`
   and a failed `start()` is logged and left for the next snapshot to retry.
 - 2026-09-13: verified on the Honor. Pair in Settings then Listen works; cold
