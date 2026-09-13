@@ -169,10 +169,10 @@ commands:
 
   # linecop scans `*.rs` and `*.md` (target/ and archive/ excluded by config).
   # The Rust lives under `rust`, the firmware's under `firmware`; every tracked
-  # `.md` under `docs`.
+  # `.md` under `docs` and the app's own `android/README.md`.
   - name: just check-file-size
     tags: [gate]
-    inputs: [rust, firmware, file-size-config, docs, gates-meta]
+    inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
   # jscpd scans `src/` and `tests/` for duplicated Rust blocks (>=70 tokens).
   # The `-k 70` threshold is Justfile-defined, so a Justfile edit re-runs this.

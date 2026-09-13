@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 7abf48ac8f6f7e8e6c99d96656b2444795351b5ea1f686b5a2ce76a2316ecc76
+      android/README.md: 92dd00a2754f82f5d23ac266c4d327abe3052097f557b2a276d7962566b04e09
       android/app/build.gradle.kts: 0de9c50e128a60deed4fd18a1f6301bcf94d05b067f5289d44224958102f5616
       android/app/src/main/AndroidManifest.xml: 00d7533ee9c7f719047fde862de91f71ddcd9b168586981dabc7c638c56dbe53
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -145,8 +145,8 @@ groups:
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
-      .mmz/config.yaml: 4a9336dd3834ac0129b1f10e906c44cea01de9362cfe90d35a0b5fee4044c70f
-      Justfile: f3f972c3b853b675851894f6c47e89c3d2adc5f4d6427045647dd84fcfe77a54
+      .mmz/config.yaml: 25e2d96e45953f8130ba74f2757915e17b785b5ff3d60d1717b04baada5a37ee
+      Justfile: b75b78f2634e74c2a9d9338128697a2428e8e899f242e7d30d3beed96cc60aea
       flake.nix: dc5741020a38614f7efe0346da0b65690cc2dce5fa49c0586045d263e1302863
     dependents:
       AGENTS.md: 68e85af0a32d0c9b51697cc6b7d857a1e5988528852604e517843107b74c0810

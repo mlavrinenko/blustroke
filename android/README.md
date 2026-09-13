@@ -40,7 +40,7 @@ alone.
   carries the display name, size, mode, `family` (transducer, or tone-ctc for
   T-one), `languages` (one or more tags from `assets/languages.txt`), `mix`
   (true when the model code-switches inside one utterance), measured RTF/RSS
-  and   `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
+  and `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
   fetches any other entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB).
 - `just android-samples` synthesizes the WAV probe fixtures through
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
@@ -51,8 +51,8 @@ alone.
   overridden with `$TTS_URL`; `$TTS_MODEL` and `$TTS_VOICE` override the model
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
   the texts, names and per-language voice picks for the default model. The
-  fixtures are synthetic and uncommitted — `android-models` calls this recipe,
-  which keeps files that already exist.
+  fixtures are synthetic and uncommitted; `android-probe` calls this recipe,
+  the model fetches stay offline beside it, and an existing fixture is kept.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
   a tag-to-display-name mapping lives, so adding a language is a data change.
   `ModelCatalog.load` fails when a model names a tag it does not list, and the
@@ -62,8 +62,8 @@ alone.
   the multilingual `zipformer-zh-en-int8` (Chinese + English, freely mixed,
   RTF ~0.46, ~442 MB). Offline multilingual families (Whisper, SenseVoice) are
   for the 2-pass mode, not this streaming catalog.
-- `just android-push-models` copies every fetched `models/sherpa/<id>/` and the
-  WAV to the app's external files dir
+- `just android-push-models` copies every fetched `models/sherpa/<id>/` and every
+  generated fixture to the app's external files dir
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
@@ -214,13 +214,14 @@ never leaves the device:
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.
 
-The same swap-and-run path measured the multilingual entries: push a generated
-language clip over the probe's name
-(`adb push android/models/sample-ru.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`),
-activate the entry in the picker, run the WAV probe. T-one (Russian, streaming
-CTC) measured RTF ~0.18 and ~628 MB peak on its 6.36 s reference clip; the
-bilingual zh-en zipformer measured RTF ~0.46 and ~442 MB on the code-switched
-`sample-zh-en.wav`, transcribing its Chinese/English mix.
+The same swap-and-run path measured the multilingual entries: generate the
+language clip, push it under its own name
+(`adb push android/models/sample-ru.wav /sdcard/Android/data/com.blustroke.app/files/`),
+give the active profile that language and run the WAV probe — the probe takes
+`sample-<tag>.wav` when it exists, so there is no rename. T-one (Russian,
+streaming CTC) measured RTF ~0.18 and ~628 MB peak on its 6.36 s reference
+clip; the bilingual zh-en zipformer measured RTF ~0.46 and ~442 MB on the
+code-switched `sample-zh-en.wav`, transcribing its Chinese/English mix.
 `SherpaSession.finish()` feeds a bounded one-second silence pad before
 flushing, so the model's right context drains and the last words survive: the
 T-one reference recovered its `давай я жду` tail and the bilingual clip its

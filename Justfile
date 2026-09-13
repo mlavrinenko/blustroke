@@ -283,24 +283,24 @@ android-sherpa:
 # the scripts/say.sh TTS generator. $TTS_URL points at an OpenAI-compatible
 # /v1/audio/speech endpoint (default http://localhost:8086); $TTS_MODEL and
 # $TTS_VOICE override the model and voice, and the script picks a per-language
-# voice for the default model. Existing fixtures are kept, so an offline
-# `android-models` re-run still works once they are on disk.
+# voice for the default model. Existing fixtures are kept, so a re-run is
+# offline once they are on disk. This is the one recipe here that needs a
+# server, so it is a dependency of `android-probe`, not of the model fetches.
 android-samples:
-    nix shell nixpkgs#sox -c scripts/say.sh all
+    nix shell nixpkgs#sox nixpkgs#jq nixpkgs#curl -c scripts/say.sh all
 
 # Fetch the pinned streaming zipformer int8 default into the gitignored
-# android/models/, then generate the sample WAVs. Both are pushed to the
-# device, never bundled. Fetch a non-default entry with `just android-model
-# <id>`; MODEL=all fetches every entry (the fp32 encoder is ~262 MB on its
-# own).
-android-models: android-samples
+# android/models/; the device-push recipes take the WAV fixtures from
+# `android-samples`. Nothing is bundled in the APK. Fetch a non-default entry
+# with `just android-model <id>`; MODEL=all fetches every entry (the fp32
+# encoder is ~262 MB on its own).
+android-models:
     #!/usr/bin/env bash
     set -euo pipefail
     while read -r id role name sha url; do
         just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
     done < <(just android-catalog-files default)
     find {{ models_root }} -type f | sort
-    ls -lh android/models/sample*.wav
 
 # Fetch one named catalog entry (or `all`) into the gitignored android/models/.
 # Separate from `android-models` so the default install stays small.
@@ -340,9 +340,10 @@ android-moonshine-models:
     done
     ls -lh {{ moonshine_dir }}
 
-# Push every fetched catalog model, one directory per id, and the sample WAV to
-# the app's external files dir. The app loads them from
-# getExternalFilesDir(null)/models/<id>, so nothing is bundled in the APK.
+# Push every fetched catalog model, one directory per id, and the generated
+# WAV fixtures to the app's external files dir. The app loads models from
+# getExternalFilesDir(null)/models/<id> and picks `sample-<tag>.wav` for the
+# active profile's language, so every fixture is pushed under its own name.
 android-push-models: android-models
     #!/usr/bin/env bash
     set -euo pipefail
@@ -354,22 +355,29 @@ android-push-models: android-models
         nix develop .#android -c adb shell mkdir -p "$dest/models/$id"
         nix develop .#android -c adb push "$dir." "$dest/models/$id/"
     done
-    nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
-    nix develop .#android -c adb shell ls -l "$dest/models" "$dest/sample.wav"
+    samples=(android/models/sample*.wav)
+    if [ ${#samples[@]} -gt 0 ]; then
+        nix develop .#android -c adb push "${samples[@]}" "$dest/"
+    fi
+    nix develop .#android -c adb shell ls -l "$dest"
 
 # Push the Moonshine model and sample WAV to the moonshine app's external files
-# dir. Same contract as `android-push-models`, different applicationId.
+# dir. Same contract as `android-push-models`, different applicationId; the
+# Moonshine probe app knows only the English `sample.wav`.
 android-push-moonshine-models: android-moonshine-models android-models
     #!/usr/bin/env bash
     set -euo pipefail
     dest=/sdcard/Android/data/com.blustroke.moonshine/files
     nix develop .#android -c adb shell mkdir -p "$dest"
     nix develop .#android -c adb push "{{ moonshine_dir }}/." "$dest/"
-    nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
+    if [ -f android/models/sample.wav ]; then
+        nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
+    fi
     nix develop .#android -c adb shell ls -l "$dest"
 
-# One-shot: fetch assets, build and install the APK, push the model and WAV.
-android-probe: android-sherpa android-models android-install android-push-models
+# One-shot: fetch assets, synthesize the WAV fixtures, build and install the
+# APK, push the models and fixtures. Needs a TTS server (see android-samples).
+android-probe: android-sherpa android-samples android-models android-install android-push-models
 
 # Wake the phone, buzz it twice and post a heads-up so a human is at hand to
 # approve the install that follows. Android 10 exposes no adb command that plays
@@ -396,7 +404,7 @@ android-install-moonshine: android-build
     nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
 
 # One-shot for the Moonshine probe: fetch model, install, push assets.
-android-moonshine-probe: android-moonshine-models android-install-moonshine android-push-moonshine-models
+android-moonshine-probe: android-samples android-moonshine-models android-install-moonshine android-push-moonshine-models
 
 # Build the Android debug APK. Enters the separate `android` dev shell (the
 # Rust shell stays free of the unfree Android SDK); the wrapper fetches Gradle

@@ -45,6 +45,7 @@ The app builds against pinned assets that are never committed; fetch them once:
 ```bash
 just android-sherpa         # sherpa-onnx .so files and the vendored Kotlin API
 just android-models         # the default catalog entry, fetched by pinned hash
+just android-samples        # the WAV probe fixtures, synthesized by scripts/say.sh
 just android-build          # assemble the debug APK
 just android-install        # build and push it over adb (wakes the phone first)
 ```
@@ -52,7 +53,11 @@ just android-install        # build and push it over adb (wakes the phone first)
 `just android-model <id>` fetches any other catalog entry (`all` for every one),
 `just android-push-models` copies the fetched models to the app's external files
 dir, and `just android-test` runs the Kotlin codec and app JVM tests. The catalog
-is one tracked list the recipes and the in-app download share. The probes
+is one tracked list the recipes and the in-app download share. `android-samples`
+synthesizes one clean clip per wave-1 language through an OpenAI-compatible TTS
+endpoint (`$TTS_URL`, default `http://localhost:8086`; `$TTS_MODEL`/`$TTS_VOICE`
+override the model and voice) and keeps files that already exist, so the
+fixtures are generated, never committed. The probes
 (`android-probe`, `android-moonshine-*`) and the asset details are in
 [android/README.md](../android/README.md).
 
