@@ -8,7 +8,11 @@
   links: related(
     "generate-keyboard-layout-data-from-xkb.typ",
   )[both touch the layout data a profile picks from]
-    + depends-on("send-every-hid-modifier-bit.typ"),
+    + depends-on("send-every-hid-modifier-bit.typ")
+    + depends-on(
+      "generate-keyboard-layout-data-from-xkb.typ",
+      "add-a-pinned-vm-for-host-layout-tests.typ",
+    ),
 )
 
 == AS-IS

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add a pinned VM for host layout tests",
-  priority: 4,
+  priority: 6,
   tags: ("android", "testing"),
   status: proposed(2026, 9, 13),
 )
@@ -14,7 +14,10 @@ configured, so exercising a second layout means mutating the host's input
 configuration, and two layouts cannot be compared side by side. `xkbcli
 how-to-type` pins the mapping data, but the end-to-end check (a chord arrives,
 a layout composes it) needs a focused text field on a machine whose layout is
-known.
+known. The maintainer's own PC does not carry the extra layouts and is not to
+be reconfigured, so the check must own its machine. This is the verification
+step the generator and the layout-switch work both depend on, so it lands
+before either grows past US and Russian.
 
 
 == TO-BE

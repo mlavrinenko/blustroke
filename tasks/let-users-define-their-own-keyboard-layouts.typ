@@ -7,7 +7,8 @@
   status: proposed(2026, 9, 13),
   links: related(
     "generate-keyboard-layout-data-from-xkb.typ",
-  )[generated built-ins and user tables meet in LayoutCatalog],
+  )[generated built-ins and user tables meet in LayoutCatalog]
+    + depends-on("generate-keyboard-layout-data-from-xkb.typ"),
 )
 
 == AS-IS

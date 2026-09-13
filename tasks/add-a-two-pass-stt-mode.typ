@@ -19,7 +19,9 @@
 
 - A mode where the finalized segment is re-recognized by an offline model that
   sees the whole utterance, and the better text replaces the draft through the
-  existing revision path. Streaming partials stay live for feedback.
+  existing revision path. Streaming partials stay live for feedback, and the
+  host-visible churn from a revision (backspaces and retyping) is accepted in
+  exchange for the fastest possible response.
 
 == Plan
 
