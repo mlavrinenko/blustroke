@@ -4,7 +4,11 @@
   title: "Keep dictation alive with the screen off",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    13,
+  )[verified on the Honor: dictation works with the screen off, including a 10-minute soak under the battery manager],
   links: depends-on("make-pairing-reliable.typ"),
 )
 

@@ -66,7 +66,10 @@ prior UI state, and repeating Pair after a drop re-opens the window.
 + Pairing cold from the Dictate tab, without visiting Settings, works.
 + A dropped link is re-paired through the SW1 flow without force-stopping the
   app.
-+ "Bonded" is shown only for a link that has carried an encrypted write.
++ A refused write on an OS-bonded link clears the bonded claim and tells the
+  user to Forget the phone's side; the app never retries a stale bond in a
+  loop. Android exposes no public bond-removal API, so the re-pair itself
+  stays a user action.
 + The log shows one GATT owner per connection, never a concurrent screen and
   service connect.
 
@@ -107,5 +110,11 @@ prior UI state, and repeating Pair after a drop re-opens the window.
  — called outside `runCatching` in `drain()` — on the sender thread, where an
   uncaught exception kills the process. `drain()` now contains `ensureSession()`
   and a failed `start()` is logged and left for the next snapshot to retry.
-  Awaiting device verification.
+- 2026-09-13: verified on the Honor. Pair in Settings then Listen works; cold
+  pairing from Dictate works; a dongle power cycle resumes the bond silently; a
+  link drop with Reconnect recovers; `adb logcat` shows one service connect per
+  Listen; and the ten-minute screen-off soak passed. A stale bond now fails
+  loudly with "forget the dongle in Bluetooth settings, then hold SW1" instead
+  of looping while claiming bonded. Reconnect still clears the app transcript,
+  filed as `keep-the-transcript-across-a-reconnect`.
 
