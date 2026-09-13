@@ -109,9 +109,9 @@ check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
 # .mmz/config.yaml), uniform across every sub-gate of `just check`. `just test
 # <filter>` (a developer query, no `mmz`) bypasses this recipe and stays plain
-# `cargo test` with ARGS — and the `just test` rule is `match: exact`, so even a
-# stray `just mmz test <filter>` cannot record the full-suite identity off a
-# filtered subset.
+# `cargo nextest` with ARGS — and the `just test` rule is `match: exact`, so
+# even a stray `just mmz test <filter>` cannot record the full-suite identity
+# off a filtered subset.
 mmz *ARGS:
     mmz just {{ ARGS }}
 
@@ -129,16 +129,19 @@ outdatty-check:
 outdatty-update:
     outdatty update
 
-# Run tests only
+# Run tests only. nextest is the gate: one process per test, so a panic or a
+# hang is isolated, and `status-level = "fail"` makes a green run print its
+# summary while a failure still prints in full. The flag below is redundant
+# beside `.config/nextest.toml` and kept deliberately: `cargo llvm-cov nextest`
+# (just cover) ACCEPTS and IGNORES `--status-level`, so the profile file is the
+# only place both runners read it, and the flag keeps this bare command
+# self-describing.
+#
+# Deliberately no doctest pass: the tree carries none. A crate that grows one
+# adds its `cargo test --doc` pass then, so nothing stops being tested unseen.
+[positional-arguments]
 test *ARGS:
-    cargo test --workspace {{ ARGS }}
-
-# Run tests through cargo-nextest: one process per test, so a panicking or
-# hanging test is isolated and the output is far easier to read. A dev aid, not
-# a gate — `just test` and `just cover` stay on `cargo test`, which runs
-# doctests (nextest does not) and is what cargo-llvm-cov instruments here.
-nextest *ARGS:
-    cargo nextest run --workspace {{ ARGS }}
+    cargo nextest run --workspace --status-level fail "$@"
 
 # Run clippy only
 clippy:
@@ -503,7 +506,13 @@ cover_ignore := 'src/main\.rs|/registry/src/'
 # every other member (proto today).
 cover:
     mkdir -p target/coverage
-    cargo llvm-cov --workspace --no-report
+    # Drop an earlier run's profraw before instrumenting: --no-report only
+    # accumulates, so a removed binary's profile would merge into this report.
+    cargo llvm-cov clean --workspace
+    # The same runner `just test` gates on. Process-per-test and
+    # shared-process are different execution models, and a suite that passes
+    # under one can fail under the other with nothing saying so.
+    cargo llvm-cov nextest --workspace --no-report
     cargo llvm-cov report --workspace --ignore-filename-regex '{{ cover_ignore }}' \
         --lcov --output-path target/coverage/lcov.info
     cargo llvm-cov report --workspace --ignore-filename-regex '{{ cover_ignore }}' --fail-under-lines 70
@@ -547,11 +556,14 @@ firmware-clippy:
 firmware-machete:
     cd firmware && cargo machete
 
-# Count tests across workspace. Under the global pipefail shell a suite that
-# fails to build or run takes the recipe down with it — a count scraped from a
-# broken run is not worth reporting.
+# Count tests across workspace. `cargo nextest list` reads the suite without
+# running it, so the count no longer depends on the runner's output format —
+# the old `cargo test` scrape printed `0 tests` under nextest. Ignored tests
+# are excluded, like nextest's own summary; a suite that fails to build still
+# takes the recipe down under the global pipefail shell.
 count-tests:
-    cargo test --workspace 2>&1 | grep "test result:" | awk '{sum += $4} END {print sum " tests"}'
+    cargo nextest list --workspace --message-format json \
+        | jq -r '[.["rust-suites"][].testcases[] | select(.ignored == false)] | "\(length) tests"'
 
 # Show top 20 files by line count. `awk NR<=20` and not `head -20`: head exits
 # after its 20th line, which SIGPIPEs sort once the listing outgrows the pipe

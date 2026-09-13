@@ -45,10 +45,12 @@ directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. O
 - CLI and integration tests live in `tests/` and drive the built binary with
   [`assert_cmd`](https://docs.rs/assert_cmd) + [`predicates`](https://docs.rs/predicates)
   (see `tests/cli.rs`).
-- Run the full suite with `just test`. `just nextest` runs the same tests through
-  [cargo-nextest](https://nexte.st) — one process per test, so a panic or a hang is
-  isolated and the output is easier to read. It does not run doctests, so `just test`
-  stays the gate and what `just cover` instruments.
+- Run the full suite with `just test` — [cargo-nextest](https://nexte.st), one
+  process per test, so a panic or a hang is isolated; a green run prints its
+  summary and a failure prints in full. `just cover` instruments the same
+  runner, and both read the output level from `.config/nextest.toml`. There is
+  no doctest pass: the tree has no doctests, and a crate that grows one adds
+  the pass with it.
 - As a file approaches the linecop limit, `just fix-check` ejects its inline
   `#[cfg(test)]` module into a sibling `_tests.rs` file via
   [ejectest](https://github.com/mlavrinenko/ejectest), driven by `linecop --baseline`.

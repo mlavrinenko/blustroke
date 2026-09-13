@@ -22,10 +22,9 @@ Run the recipes inside that shell; from outside it, prefix every command with
 
 ```bash
 just check           # fmt, clippy, tests, unused deps, size, drift, copy-paste, privacy
-just test            # the workspace suite, doctests included
-just nextest         # the same suite, isolated and easier to read
+just test            # the workspace suite via nextest; green prints only its summary
 just fix-check       # clippy autofix, fmt, then `just check`
-just cover           # coverage via cargo-llvm-cov
+just cover           # coverage via cargo-llvm-cov, on the same nextest runner
 just crap            # the CRAP gate; needs the lcov `just cover` wrote
 just deny            # cargo-deny: advisories, licenses, bans (needs network)
 ```

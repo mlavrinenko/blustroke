@@ -109,17 +109,19 @@ scopes:
     - "target/coverage/lcov.info"
 
   # Shared by every rule: the recipe bodies (Justfile), the dev shell they all
-  # run in (flake.nix/flake.lock), and this manifest, which defines what "fresh"
-  # even means. Every formatter, linter and cargo tool comes from that shell, so
-  # a toolchain or tool-set bump must re-run every gate, machete included — and
-  # all of them are outdatty `dev-docs` SOURCES, so keeping them here stops
-  # `outdatty-check` reporting fresh after an edit to any. All content-hashed,
-  # so an untouched file contributes no churn.
+  # run in (flake.nix/flake.lock), this manifest, which defines what "fresh"
+  # even means, and `.config/nextest.toml`, the one output level both the test
+  # gate and the coverage run read. Every formatter, linter and cargo tool
+  # comes from that shell, so a toolchain or tool-set bump must re-run every
+  # gate, machete included — and all of them are outdatty `dev-docs` SOURCES,
+  # so keeping them here stops `outdatty-check` reporting fresh after an edit
+  # to any. All content-hashed, so an untouched file contributes no churn.
   gates-meta:
     - "Justfile"
     - "flake.nix"
     - "flake.lock"
     - ".mmz/config.yaml"
+    - ".config/nextest.toml"
 
 on_hit: "mmz: skipped {cache:command} (inputs unchanged)"
 

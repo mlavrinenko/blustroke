@@ -4,7 +4,7 @@
   title: "Run the test gate and coverage on nextest",
   priority: 3,
   tags: ("tooling", "ci"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 13)[porting mindtape's nextest gate],
 )
 
 == AS-IS

@@ -135,11 +135,14 @@
             cargo-machete
             cargo-mutants
             cargo-deny
-            # Dev aids behind `just nextest` / `just outdated`, deliberately
-            # not wired into `just check`: nextest does not run doctests, and
-            # a new upstream release is not a reason for a gate to go red.
+            # The suite runner: `just test` and `just cover` both go through
+            # nextest, so the gate and the coverage run share one execution
+            # model. `just outdated` stays a dev aid — a new upstream release
+            # is not a reason for a gate to go red.
             cargo-nextest
             cargo-outdated
+            # `just count-tests` parses nextest's JSON listing with jq.
+            jq
             # Secret scanning for `just secrets-check` (working tree, a gate)
             # and `just secrets-history` (whole history, a one-off audit).
             # Gitleaks is fully local — regex plus entropy, no network and no

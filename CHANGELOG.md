@@ -231,6 +231,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dev tooling: `just test` and `just cover` run the suite through
+  cargo-nextest, so a green gate prints its summary instead of one line per
+  passing test, and both share one output level from `.config/nextest.toml`.
+  `just count-tests` reads nextest's JSON listing; the `just nextest` dev-aid
+  recipe is gone.
 - `0x05 Key`: the chord key check is structural in both codecs — usage
   0x01-0xFF except the modifier usages 0xE0-0xE7, with the left-hand modifier
   mask and the payload-length rule unchanged — and the named defaults stay as

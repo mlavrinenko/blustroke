@@ -25,9 +25,11 @@ detail in the code or in `docs/`.
 - `just check-dry` (jscpd): duplicated Rust of 70 tokens or more. Extract a
   shared helper.
 - `just deny` (advisories, licences, bans) and `just outdated` need network and
-  are not gates; run `deny` after touching dependencies. `just nextest` is for
-  reading; `just test` is the gate. `just cover` then `just crap`: fix a CRAP
-  finding with tests or less branching, never a raised threshold.
+  are not gates; run `deny` after touching dependencies. `just test` is the
+  gate and runs through nextest; `just cover` instruments the same runner, and
+  both read one output level from `.config/nextest.toml`. `just cover` then
+  `just crap`: fix a CRAP finding with tests or less branching, never a raised
+  threshold.
 - Tests: inline `#[cfg(test)]` units; CLI/integration in `tests/` with
   `assert_cmd` + `predicates`. Finish with `just fix-check` green; it ejects
   oversized inline tests.
