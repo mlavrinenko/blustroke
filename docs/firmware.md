@@ -70,6 +70,14 @@ the pins and their rationale: ROADMAP.md.
 - `just dongle-state` shows the USB presence and this host's Bluetooth view;
   `just dongle-scan` says whether the dongle advertises; `just dongle-forget`
   removes this host's stale bond.
+- `just dongle-bond` pairs this host: it finds the address (or takes
+  `$DONGLE_ADDR`, e.g. from the gitignored `.env`), waits for you to hold SW1,
+  pairs and fails unless `Bonded: yes`. The dongle keeps one bond, so this
+  evicts the phone's and the phone must re-pair afterwards.
+- `just dongle-chord-check` proves a chord arrives on the host: it grabs the
+  dongle's keyboard node with `evtest`, sends right-Alt+Q and Gui+Space through
+  the host CLI, and fails unless the kernel events show up. Run it after a flash
+  that touches the modifier or HID path.
 - A connected phone stops the dongle advertising, and a stale host-side bond
   hides it from discovery. Rule both out before blaming the firmware.
 

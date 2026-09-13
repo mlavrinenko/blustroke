@@ -90,3 +90,9 @@ under any host layout), a named key (`enter`, `space`, `tab`, `esc`,
 `backspace`, `caps`, `home`, `end`, `pageup`, `pagedown`, `delete`, the arrows),
 or a raw HID usage in hex. Focus a text field to check what it types, or watch
 the kernel events (`evtest`, or `xev` under X11) to see the exact usage.
+
+The repeatable version of that check is `just dongle-chord-check`: it grabs the
+dongle's keyboard node, sends right-Alt+Q and Gui+Space, and fails unless the
+events arrive. It needs this host bonded to the dongle — `just dongle-bond`
+does that (hold SW1; it evicts the phone's bond, so re-pair the phone after) —
+and the dongle free, since a connected phone stops it advertising.

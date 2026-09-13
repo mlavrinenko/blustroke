@@ -495,6 +495,64 @@ dongle-state:
         echo 'no host bluetooth entry'
     fi
 
+# Bond this host to the dongle. The dongle keeps one bond and is only bondable
+# while SW1 is held, so the recipe discovers the address (or takes $DONGLE_ADDR,
+# e.g. from the gitignored .env), waits for you to hold the button, then pairs.
+# Pairing evicts the phone's bond: re-pair the phone afterwards.
+dongle-bond:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    addr="${DONGLE_ADDR:-}"
+    if [ -z "$addr" ]; then
+        timeout 15 bluetoothctl --timeout 12 scan on >/dev/null 2>&1 || true
+        addr=$(bluetoothctl devices 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '/blustroke/ {print $2; exit}')
+    fi
+    if [ -z "$addr" ]; then
+        echo 'no blustroke device seen; disconnect the phone so the dongle advertises'
+        exit 1
+    fi
+    echo "hold SW1 on the dongle, then press Enter here (keep holding through pairing)"
+    read -r _
+    timeout 30 bluetoothctl pair "$addr"
+    if ! bluetoothctl info "$addr" 2>/dev/null | grep -q 'Bonded: yes'; then
+        echo "not bonded; hold SW1 through the whole pairing and try again"
+        exit 1
+    fi
+    echo "bonded: $addr (re-pair the phone when done)"
+
+# Prove the host receives chord modifiers end to end: grab the dongle's keyboard
+# node, send right-Alt+Q and Gui+Space through the CLI, and fail unless the
+# kernel events arrive. Needs `just dongle-bond` and a free dongle (a connected
+# phone stops it advertising).
+dongle-chord-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dev=$(ls /dev/input/by-id/usb-blustroke*event-kbd 2>/dev/null | head -1)
+    if [ -z "$dev" ]; then
+        echo 'no dongle keyboard node; is the USB dongle plugged in?'
+        exit 1
+    fi
+    log=$(mktemp)
+    trap 'rm -f "$log"' EXIT
+    nix shell nixpkgs#evtest -c timeout 25 evtest --grab "$dev" >"$log" 2>&1 &
+    grab=$!
+    sleep 3
+    cargo run --quiet --bin blustroke -- chord ralt q
+    cargo run --quiet --bin blustroke -- chord gui space
+    sleep 2
+    kill "$grab" 2>/dev/null || true
+    wait "$grab" 2>/dev/null || true
+    for want in '100 RIGHTALT' '16 Q' '125 LEFTMETA' '57 SPACE'; do
+        code=${want% *}
+        name=${want#* }
+        if ! grep -q "code $code (KEY_$name), value 1" "$log"; then
+            echo "missing $name (code $code):"
+            cat "$log"
+            exit 1
+        fi
+    done
+    echo 'right-Alt+Q and Gui+Space reached the host'
+
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
 # /registry/src/ ignore keeps local and CI reporting the same set when

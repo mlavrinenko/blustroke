@@ -141,18 +141,18 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: bec1b1d3bfac5c144fab240cce75f3e725cfbab35d175de34a546b9a3754a49d
+      docs/development.md: 508b1e9e1829442ab13839bdde656efc9ec444643fdcb5e9107c40d82f3d5eb4
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 494be309fef0f16c525571464ea6d91f67df813e1738fe852de715537bb76a54
-      Justfile: e3bbff2b8c36347bf468bb3fbb363e3d5849d99bba11492c4e58858f0bae0af8
+      Justfile: c7c49829e8b1d3e7b0d705ce787ec0d23e76c415eef310bcfa1bef2df7b8e99b
       flake.nix: c5570975d9100f5db9ca94e828838c3ace31f6fbed0dd3996032c9cefe99fc0b
     dependents:
       AGENTS.md: 2a2d5b0c75d0982a070c1065801d93266d7d96fe7ad6a664fda686b5700ca488
       CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
-      docs/development.md: bec1b1d3bfac5c144fab240cce75f3e725cfbab35d175de34a546b9a3754a49d
+      docs/development.md: 508b1e9e1829442ab13839bdde656efc9ec444643fdcb5e9107c40d82f3d5eb4
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -171,7 +171,7 @@ groups:
     dependents:
       AGENTS.md: 2a2d5b0c75d0982a070c1065801d93266d7d96fe7ad6a664fda686b5700ca488
       CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
-      docs/firmware.md: 26f915bd739fb879093525708839b0bf613612d04c7e3aa227e99d518a9a2e41
+      docs/firmware.md: 632657b012bcf67baae07254323cc21935a880e0c7b9ea71f65f95133d50f8b3
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
