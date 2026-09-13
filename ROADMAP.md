@@ -202,7 +202,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    that drops at load when its command is deleted. Settings itself became a
    list of sections (Profiles, Pairing, Appearance, Keys, Commands, Logs, Debug,
    About) over a hand-rolled stack, so each subject owns its screen and profiles
-   have a home. The proto chord check is now
+   have a home. The prototype's mark is now the app's identity: one geometry,
+   drawn as a primary-tinted 28 dp brand row over the whole shell and a 64 dp
+   logo on the pairing overlay, and wired as the adaptive launcher icon with a
+   monochrome themed-icon layer. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass

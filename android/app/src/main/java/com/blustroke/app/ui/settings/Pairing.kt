@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.LinkState
 import com.blustroke.app.R
 import com.blustroke.app.chordSupported
+import com.blustroke.app.ui.BlustrokeMark
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
 
@@ -85,6 +88,12 @@ fun PairingOverlay(link: LinkState, onPair: () -> Unit, onSkip: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
+        Icon(
+            imageVector = BlustrokeMark,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.padding(bottom = 16.dp).size(64.dp),
+        )
         Text(
             text = "Pair your dongle",
             color = colors.onSurface,
