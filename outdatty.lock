@@ -149,18 +149,18 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: 57f706713241241b2f28fe40bc26e18431169d3520efab7152ba3a7f4c2493d1
+      docs/development.md: fb1ef1458e84455bc3a51f179d51f53269b660c131cf7423f9fb89e160174430
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 2acc8d07104b5ee0870c007a12788b49d202da06b8ddea67bde1516cf7088a5e
-      Justfile: 2e75c032167ab8702deeb2536b63b29f49ff993f6b828afc06395b5d4c69994d
-      flake.nix: e12e5c255900623597f04cdcea66114ae6465a2adea0822d799f512c159d5a1f
+      Justfile: b1e5e682edf559002a9da0b81a621debcc62a38f6a3c7f63ed3d6c3b1e102da5
+      flake.nix: c31bc022fbeb8a824db499a457ab45351f5701e9eb6749efd9e08f5f663c90cb
     dependents:
       AGENTS.md: 2c0cf730b972fc8d97997d970f518921eb661265da4cf7af28ccea12e0eacb9d
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/development.md: 57f706713241241b2f28fe40bc26e18431169d3520efab7152ba3a7f4c2493d1
+      docs/development.md: fb1ef1458e84455bc3a51f179d51f53269b660c131cf7423f9fb89e160174430
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -184,6 +184,8 @@ groups:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
       .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
+      scripts/layout-vm-check.py: af47035a1847962d62b5b943a3face0b68ef58e2f17c9457c9493caffb54dcf3
+      scripts/layout-vm-vectors.tsv: 3d4fd3542de19c593524c3757998397ac0e1ddd6839da2aa93b637eefb60c23c
       scripts/privacy-check.sh: 2e214212dc08162e5dae2c1d36c050e04789fa49f0c89ca0cdbec33a30c0d8f3
       scripts/say.sh: 7d6aac32cdab63d25dd2c6ceabd8fd0219d9950698404be5d5fbb7c8ca2edd14
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7

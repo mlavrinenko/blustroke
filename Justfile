@@ -585,6 +585,20 @@ dongle-chord-check:
     done
     echo 'right-Alt+Q and Gui+Space reached the host'
 
+# Check pinned host layouts without touching this host's input configuration.
+# Builds and boots a headless NixOS guest and replays the vectors in
+# scripts/layout-vm-vectors.tsv through a uhid keyboard carrying the dongle's
+# own report descriptor, failing unless each layout composes the expected
+# text. Hardware: none — the dongle is emulated in the guest, so neither the
+# dongle nor `dongle-bond` is needed (the physical path stays
+# `dongle-chord-check`). Host layout: irrelevant — every vector names the
+# guest keymap it is checked against. Boots a VM, so it is a maintainer check,
+# never an arm of `just check`.
+layout-vm:
+    @echo 'hardware: none — the dongle is emulated in the guest (uhid)'
+    @echo 'host layout: irrelevant — each vector names its guest keymap'
+    nix build --no-link -L ".#checks.$(nix config show system).layout-vm"
+
 # Paths kept out of the coverage report, shared by both report passes below.
 # main.rs is excluded — keep it thin; `just crap` excludes it too. The
 # /registry/src/ ignore keeps local and CI reporting the same set when

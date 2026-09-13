@@ -1,0 +1,41 @@
+# Host-layout vectors for `just layout-vm`: one HID boot-protocol chord and the
+# text it must compose under that XKB layout. Replayed through a uhid keyboard
+# carrying the dongle's own report descriptor, so the check follows the path a
+# real dongle drives, minus USB.
+#
+# Fields are tab-separated:
+#   layout    XKB layout name the guest compiles the keymap from
+#   variant   XKB variant, or `-` for none
+#   mods      HID modifier byte, hex (RALT=0x40 is AltGr)
+#   usage     HID usage id (physical key position), hex
+#   expected  the exact text libxkbcommon must produce for that chord
+#
+# Adding a layout under test is adding its vectors: this file is the pinned
+# set. Dead-key compose is deliberately not enabled, so each expected value is
+# one chord's direct level output. The usages are physical positions; the
+# guest's keymap for `layout` decides the character. Verify a new row with
+# `xkbcli how-to-type --disable-compose --layout <layout> <expected>`: the key
+# name it prints must match the vector's usage (AC01=0x04, AD01=0x14, ...).
+
+# US: the baseline every build ships.
+us	-	00	04	a
+us	-	02	1e	!
+
+# Russian: the same physical positions compose Cyrillic.
+ru	-	00	0b	р
+ru	-	00	14	й
+
+# German: level 3 (AltGr, HID RALT) is load-bearing for @ and €.
+de	-	40	14	@
+de	-	40	08	€
+de	-	00	2f	ü
+
+# French AZERTY: unshifted 2 is é, and q sits at the US a position.
+fr	-	00	1f	é
+fr	-	00	14	a
+fr	-	40	27	@
+
+# Spanish: AltGr turns 2 into @ and E into €.
+es	-	40	1f	@
+es	-	00	27	0
+es	-	40	08	€
