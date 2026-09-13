@@ -72,7 +72,21 @@ phone:
 blustroke type "hello" --dry-run   # print the encoded frames; no radio
 blustroke type "hello"             # find the dongle and type it
 blustroke type "hello wrold" "hello world" "hel"   # corrections in one session
+blustroke chord ralt q             # one chord: right Alt + Q
+blustroke chord gui space          # Super+Space
+blustroke chord ralt q --dry-run   # print the encoded frame; no radio
 ```
 
 Because the dongle diffs snapshots, only the changed tail is retyped. The CLI is
 a developer tool, not part of the phone-to-dongle path.
+
+`chord` sends one key press with modifiers — the same frame the phone sends for
+a planned stroke — so keys that need `AltGr` (right Alt) or a desktop shortcut
+that needs Gui can be checked on a real host with no phone in the loop. The
+modifier list combines names (`ctrl`, `shift`, `alt`, `gui`, plus the right-hand
+`rctrl`, `rshift`, `ralt`/`altgr`, `rgui`; `super`/`lgui` for Gui; or `none`).
+The key is a US letter or digit (a physical position, so it names the same key
+under any host layout), a named key (`enter`, `space`, `tab`, `esc`,
+`backspace`, `caps`, `home`, `end`, `pageup`, `pagedown`, `delete`, the arrows),
+or a raw HID usage in hex. Focus a text field to check what it types, or watch
+the kernel events (`evtest`, or `xev` under X11) to see the exact usage.

@@ -1,4 +1,5 @@
 use anyhow::Result;
+use blustroke::{parse_key, parse_mods};
 use clap::{Parser, Subcommand};
 
 /// Bluetooth dongle keystroke passthrough
@@ -20,6 +21,18 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Send one key chord: modifiers held while a single key is pressed
+    Chord {
+        /// Modifiers, comma-separated: ctrl, shift, alt, gui/super, ralt/altgr, none
+        #[arg(value_parser = parse_mods)]
+        mods: proto::Mods,
+        /// Key: a US letter or digit, a named key (enter, space, ...), or 0xNN
+        #[arg(value_parser = parse_key)]
+        key: u8,
+        /// Print the encoded frame instead of using the radio
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 fn main() -> Result<()> {
@@ -28,6 +41,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Command::Type { text, dry_run } => blustroke::type_text(&text, dry_run)?,
+        Command::Chord { mods, key, dry_run } => blustroke::chord(mods, key, dry_run)?,
     }
 
     Ok(())

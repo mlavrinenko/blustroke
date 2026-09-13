@@ -137,11 +137,11 @@ groups:
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
-      src/lib.rs: 3cd8a2a003c8487a92598f7bd1c1cff312d94885477776e781bd2f07ccf41f5c
-      src/main.rs: 7f014e242cd42f75e599ce5cd31b3adc5b3a5faf8b5187fe2a9c1df92548fe5f
+      src/lib.rs: bef5999124b692a1d3dfc022fa33d8756385709562e6b4b4f82f69d9112934ff
+      src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: 57f9bddafbe3be489f39c7e4942f111e4e7414a85739a8f6a2f1555ef13b1b02
+      docs/development.md: bec1b1d3bfac5c144fab240cce75f3e725cfbab35d175de34a546b9a3754a49d
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
@@ -152,7 +152,7 @@ groups:
     dependents:
       AGENTS.md: 2a2d5b0c75d0982a070c1065801d93266d7d96fe7ad6a664fda686b5700ca488
       CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
-      docs/development.md: 57f9bddafbe3be489f39c7e4942f111e4e7414a85739a8f6a2f1555ef13b1b02
+      docs/development.md: bec1b1d3bfac5c144fab240cce75f3e725cfbab35d175de34a546b9a3754a49d
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59

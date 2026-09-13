@@ -48,7 +48,15 @@ instead of sending.
   gets a log line and no frame, from both `sendChord` and the phone-side plan.
   The key registry and command editors still offer the left-hand three
   (`CHORD_MODIFIER_MASK`); the layout-switch chord owns the wider picker.
-- Open: `just flash` the dongle and verify AltGr and Super+Space on the host.
+- 2026-09-13: the dongle was put in DFU mode and `just flash`ed with the
+  protocol-2 image, so the read-only version now reports 2.
+- 2026-09-13: the host CLI grew `blustroke chord <mods> <key>` (one `0x05`
+  frame, `--dry-run` to print it) so a chord can be exercised on a real host
+  with no phone in the loop; the modifier list covers both hands and aliases
+  (`ralt`/`altgr`, `gui`/`super`), the key is a US position, a named key or a
+  hex usage. This is the verification tool the acceptance step needs.
+- Open: verify AltGr and Super+Space type on the host with `blustroke chord`
+  (the dongle only advertises while the phone is disconnected).
 
 == Acceptance
 
