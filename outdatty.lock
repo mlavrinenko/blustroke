@@ -19,7 +19,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 69f8f109d837e9dad8ea6d77d7d77697b309f22b23c3af691e550242c22d80fc
       android/app/src/main/java/com/blustroke/app/Languages.kt: fa0d31b30cebcc09ff235856763c7ed71b09619230f7b3427e773419aec451e3
       android/app/src/main/java/com/blustroke/app/LinkState.kt: e886c21482379cf86e66a78d9ae63346dfc7ae0a3130bb19bb03ae996b35ccd8
-      android/app/src/main/java/com/blustroke/app/LogBus.kt: 29711177dffb41cbafd2acfa20657da825c49eec568f488b5b5b94d4f701afb0
+      android/app/src/main/java/com/blustroke/app/LogBus.kt: cc185a34b20cb2a5e44313df5e53414f4ad368c612b19599619c94ebea6ca554
       android/app/src/main/java/com/blustroke/app/MainActivity.kt: e23fddeae28215a55a41367128af3e67ac891e810d643d1fbd986c4243e6442c
       android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: 27129f6e680eb6d25d0c6864fb10f22e02d5677b2702d3268d856e1808604332
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: da75afe81c78697f3ba60397c9bfd576b25f8e1c642ac2e167826839e656d032
@@ -53,7 +53,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/settings/KeysSection.kt: 714ee818e68b7075a80ef056a49eb7344f87ff4625fbbd020c44b50e1b8af5ed
       android/app/src/main/java/com/blustroke/app/ui/settings/Pairing.kt: 90a9a70bed4ebdb43fc05ba72aee0b5552c082f82570e6f1527aacb6ee13ca64
       android/app/src/main/java/com/blustroke/app/ui/settings/SettingsNav.kt: 002d5c0adcf4b30f9ea4c48b82208d777f6acbd5de72f8b20fb84877b1edbb42
-      android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt: 3cd475e4c13c16ab603043aa467b5e1009a5cbb08a05512c31ad5c0538470047
+      android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt: 9aaf8a38eb826a6d38f8cae30a902dd5cbe0b571e30ba9a75132e362d5e4bebe
       android/app/src/main/java/com/blustroke/app/ui/settings/TokenRules.kt: 81b1ed109196443cc50ee8110b47c7e6614ed714c4fc31e197539c6e626139b3
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
       android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c

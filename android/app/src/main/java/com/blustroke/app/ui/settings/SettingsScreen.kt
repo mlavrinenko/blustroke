@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,11 +69,14 @@ fun SettingsScreen(controller: DictationController, theme: ThemeController) {
         SettingsSection.COMMANDS -> SectionScaffold(section, { nav = nav.back() }) {
             CommandsSection(controller.commands, controller.keyRegistry)
         }
-        SettingsSection.LOGS -> LogsScreen(
-            entries = LogBus.entries,
-            onBack = { nav = nav.back() },
-            onClear = { LogBus.clear() },
-        )
+        SettingsSection.LOGS -> {
+            val entries by LogBus.entries.collectAsState()
+            LogsScreen(
+                entries = entries,
+                onBack = { nav = nav.back() },
+                onClear = { LogBus.clear() },
+            )
+        }
         SettingsSection.DEBUG -> SectionScaffold(section, { nav = nav.back() }) {
             DebugSection(controller)
         }
