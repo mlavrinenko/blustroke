@@ -4,7 +4,7 @@
   title: "Move the development guide out of the README",
   priority: 5,
   tags: ("tooling", "docs"),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
   links: related("carry-blustroke-beyond-english-and-one-pc.typ")[beyond v1],
 )
 
@@ -39,6 +39,29 @@
 + `docs/development.md` covers building, testing, flashing and the asset
 + recipes, and is linked from README and CONTRIBUTING.
 + `just check` is green and no link is broken.
+
+
+== Outcome
+
+- README (107 -> 80 lines) is product-facing: the quick start is the user path
+  (build the firmware, flash it, install the app, pair, dictate, download a
+  model in **Models**), and the old Development section and the asset recipe
+  list are gone. `docs/development.md` (71 lines) carries the dev shell, the
+  build/test/gate recipes, the Android asset recipes and the host CLI, and
+  links `docs/firmware.md` and `android/README.md` for their detail.
+- The host CLI moved to the dev page: it exists to exercise the protocol
+  without a phone, so it is not part of the phone-to-dongle user path; the
+  README Components table still names `src/`.
+- The page is linked from the README Documentation list and from a line under
+  CONTRIBUTING's title.
+- `.linecop.yaml` unchanged: `docs/development.md` is 71 lines and CONTRIBUTING
+  194, both under the 200 cap, so no override was needed.
+- `outdatty.yaml`: `docs/development.md` added as a dependent of `cli-docs` and
+  `dev-docs`; `just outdatty-update` recorded the lock, which also moved
+  `firmware-build`'s CONTRIBUTING hash.
+- `just check` green: linecop clean, outdatty reports all 7 groups current,
+  every other arm skipped as fresh. Commit 7e11024.
+
 
 == Non-goals
 
