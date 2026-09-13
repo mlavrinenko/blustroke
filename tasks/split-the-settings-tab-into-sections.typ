@@ -4,7 +4,7 @@
   title: "Split the Settings tab into sections",
   priority: 6,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
   links: related("carry-blustroke-beyond-english-and-one-pc.typ")[beyond v1],
 )
 
@@ -41,8 +41,29 @@
 + No section screen requires scrolling to find its primary control.
 + `just android-test` and `just check` are green.
 
-== Non-goals
 
+== Outcome
+
+- Settings opens a list of seven sections — Pairing, Appearance, Keys,
+  Commands, Logs, Debug, About — each with a one-line summary; a row opens
+  that subject alone and Back (header button or system gesture) returns.
+- `ui/settings/SettingsNav.kt` holds the registry and the pure `SettingsNav`
+  transitions with `SettingsNavSaver`; `SettingsNavTest` covers the registry
+  and the open/back behaviour. The existing Keys and Commands composables
+  moved under their own screens unchanged and the theme editor moved to
+  `AppearanceSection.kt`, so the colour, key and command drafts still work.
+- Logs left the shell overlay and now renders inside the section stack, so
+  `AppShell.kt` only picks a destination and `LogsScreen` dropped its own
+  safe-drawing padding (the Scaffold already applies the insets).
+- Verified on the Honor (BMH-AN10): the list, Appearance, Commands, Logs and
+  About open and return; system back returns to the list; the stored commands
+  and the active model survived. `just android-test` (SettingsNavTest 6),
+  `just android-build` and `just check` green; ROADMAP and android/README
+  updated.
+- Commit 75a17ea.
+
+
+== Non-goals
 - New settings or a redesign of the Dictate or Models tabs.
 - A settings search.
 
