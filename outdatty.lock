@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 5135ff6b4b82e1f4c4a9c319f6639374575438b54171680f977d5207993ccd2d
+      android/README.md: 906629ab58e55c261f4c974829affbea01488f9087271d3002e369395d2db76d
       android/app/build.gradle.kts: 0de9c50e128a60deed4fd18a1f6301bcf94d05b067f5289d44224958102f5616
       android/app/src/main/AndroidManifest.xml: 00d7533ee9c7f719047fde862de91f71ddcd9b168586981dabc7c638c56dbe53
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -13,9 +13,9 @@ groups:
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: fec7e1864ceb17c980155227802157e158e492cce91eddf3011307856778cd9b
       android/app/src/main/java/com/blustroke/app/Commands.kt: 5ac42a5afe337008ab9f013729be4bd7b6130728dac5237d1e03e6de7deee794
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 346f3e522e6950f9da53cd9998f66cef908deb64ea4fc5720102bbceeba111f4
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: a44b5fdc883515dcb32d60850a615db9ee134a8ecff2fc47e2020f848a4948ec
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: 0cea6128169a146ba10d35681e801dbbbcd0a347c5ab06efec83f5d5e4e9c214
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 597822303adc1a19514a1187d26875cacc45dc3253e2dabe8594fe6499d80a0d
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: d7ebd1c83887334a9e98c6a2ef61e9c7a23a93dd30a22c43215d751d7ace56e5
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 21c70efbcc98a9705b18b76b9b1c65ebc837e60fd1b2602ebc4c13b9969baf52
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 5fed045588f895decea8e88f0cb6c83ae7fb36bf19116059ba8206b6d7c7d275
       android/app/src/main/java/com/blustroke/app/Languages.kt: fa0d31b30cebcc09ff235856763c7ed71b09619230f7b3427e773419aec451e3
       android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt: 4904dcf6df448e351da6e1f8adefefa58e7f4e33d5794452b4b3b86be819d110
@@ -196,4 +196,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: d71892b36522cfb4c81cf31ed712392331049cafbfc8c6461dc4719029fb8276
+      CHANGELOG.md: 33f40d87931396cdbb668f9fdcdbf12d7bed398150e4dd820f61f14c130664b7

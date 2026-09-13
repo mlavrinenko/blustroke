@@ -450,9 +450,10 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     /**
-     * Starts the first pairing scan. While the service is dictating it is
-     * restarted, which rebuilds the service link; otherwise the screen's own
-     * link scans and, on a refused write, runs the SW1 pairing flow.
+     * Scans and pairs. While the service is dictating it is restarted, which
+     * rebuilds the service link; otherwise the screen's own link scans and
+     * runs the SW1 pairing flow before it returns, so the button alone
+     * completes the bond.
      */
     fun pair() {
         appendLog("pairing: scanning for the dongle")
@@ -462,7 +463,7 @@ class DictationController(private val activity: ComponentActivity) {
             return
         }
         Thread {
-            if (!screenLink().connect()) {
+            if (!screenLink().connectPairing()) {
                 appendLog("pairing failed; hold SW1 and retry")
             }
         }.start()

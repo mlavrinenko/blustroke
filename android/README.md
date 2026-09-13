@@ -154,9 +154,9 @@ device for the install prompt.
 `app` scans for the dongle's service (`b17c9a4e-…-b7e1`), connects with
 autoConnect off, discovers the RX characteristic (`…-b7e2`) and writes proto
 frames as 20-byte ATT chunks, waiting for each write response. The dongle
-accepts a write only from a bonded, encrypted peer, so the first write to an
-unbonded dongle is refused; the app then asks the OS to bond, tells the user to
-hold SW1 and retries once after the bond. `FrameTransport` and `LinkSession`
+accepts a write only from a bonded, encrypted peer. On connect the app asks the
+OS to bond an unbonded peer, telling the user to hold SW1, so Pair now pairs
+before any write; a refused write still pairs and retries once. `FrameTransport` and `LinkSession`
 carry the chunking and session logic and are covered by `:app`'s JVM unit tests
 (`just android-test`). On API 29-30 scanning needs `ACCESS_FINE_LOCATION` and
 the system location toggle on; on API 31+ use the

@@ -30,8 +30,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Scans for [SERVICE_UUID], connects with autoConnect off, discovers the RX
  * characteristic and writes encoded frames through [FrameTransport], which
- * blocks on each write-with-response so the payloads arrive in order. A write
- * refused for lack of a bond triggers the SW1 pairing flow and one retry.
+ * blocks on each write-with-response so the payloads arrive in order. An
+ * unbonded peer runs the SW1 pairing flow before [connect] returns; a write
+ * later refused for lack of a bond still pairs and retries once.
  *
  * All blocking methods are meant to be called off the main thread.
  */
@@ -105,9 +106,20 @@ class DongleLink(
 
     /**
      * Scans for the dongle and connects to it, blocking until the link is
-     * ready to write or the attempt fails.
+     * ready to write or the attempt fails. Pairing stays lazy: an unbonded
+     * link is returned and the first refused write pairs. Use
+     * [connectPairing] to finish the bond before this returns.
      */
-    fun connect(): Boolean {
+    fun connect(): Boolean = connect(ensureBond = false)
+
+    /**
+     * Like [connect], but a peer the phone has no bond to runs the SW1 pairing
+     * flow before this returns, so "Pair now" completes the bond on its own
+     * instead of waiting for a send to be refused.
+     */
+    fun connectPairing(): Boolean = connect(ensureBond = true)
+
+    private fun connect(ensureBond: Boolean): Boolean {
         val bluetooth = adapter
         if (bluetooth == null) {
             return fail("no Bluetooth adapter")
@@ -115,13 +127,14 @@ class DongleLink(
         if (!bluetooth.isEnabled) {
             return fail("Bluetooth is off")
         }
-        device?.let { return connectTo(it) }
-        publish(LinkState.Scanning)
-        val found = scanForDongle(bluetooth)
-        if (found == null) {
-            return fail("no blustroke dongle found; is it powered?")
+        val target = device ?: run {
+            publish(LinkState.Scanning)
+            scanForDongle(bluetooth) ?: return fail("no blustroke dongle found; is it powered?")
         }
-        return connectTo(found)
+        if (!connectTo(target)) {
+            return false
+        }
+        return !ensureBond || ensureBonded()
     }
 
     /** Encodes [frame] and writes it, pairing and retrying once if refused. */
@@ -400,6 +413,20 @@ class DongleLink(
             closeGatt()
         }
         return ready
+    }
+
+    /**
+     * Finishes link security after a ready connection: a peer the phone has no
+     * bond to is run through [requestPairing] before `connect` returns, so
+     * "Pair now" pairs on its own instead of leaving an unencrypted link whose
+     * first write is refused.
+     */
+    private fun ensureBonded(): Boolean {
+        val target = device ?: return false
+        if (target.bondState == BluetoothDevice.BOND_BONDED) {
+            return true
+        }
+        return requestPairing()
     }
 
     /**

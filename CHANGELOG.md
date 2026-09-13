@@ -271,6 +271,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Android pairing: Settings -> Pairing -> Pair now now completes an unbonded
+  peer's bond itself. `connectPairing()` runs the SW1 pairing flow after a ready
+  connection instead of leaving an unencrypted link whose first write was
+  refused; an ordinary sender keeps the lazy path and pairs on the first
+  refused write, unchanged.
 - Android dictation: send the current recognizer segment — `Reset` at each
   segment boundary, `Text` for the segment — instead of a whole-transcript
   snapshot, so dictating past `MAX_TEXT_LEN` no longer makes the dongle
