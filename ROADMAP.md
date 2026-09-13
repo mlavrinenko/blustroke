@@ -200,7 +200,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
-   accuracy mode and an enclosure. Per-machine profiles landed: each profile is
+   accuracy mode. Per-machine profiles landed: each profile is
    a name, a recognized language, a host keyboard layout id and an optional
    model pin; one active profile drives model resolution and the live session,
    an active-model change reloads the recognizer (a profile switch to a

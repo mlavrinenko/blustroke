@@ -4,7 +4,11 @@
   title: "Design an enclosure for the dongle",
   priority: 3,
   tags: ("hardware",),
-  status: proposed(2026, 9, 13),
+  status: cancelled(
+    2026,
+    9,
+    13,
+  )[already bought an enclosure; out of scope for the project for now],
   links: related("carry-blustroke-beyond-english-and-one-pc.typ")[beyond v1],
 )
 

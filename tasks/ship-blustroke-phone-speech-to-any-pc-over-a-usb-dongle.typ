@@ -66,7 +66,8 @@ ROADMAP.md stays the durable map; the tasks are the push list.
   the firmware boot indication.
 - ROADMAP.md holds the durable map, the pins and the standing risks. Deferred:
   Windows and macOS layouts, a 2-pass STT rewrite, the Moonshine engine
-  (cancelled as ~5x slower), and the enclosure.
+  (cancelled as ~5x slower), and a printed enclosure (cancelled: bought off
+  the shelf).
 
 
 == Non-goals
