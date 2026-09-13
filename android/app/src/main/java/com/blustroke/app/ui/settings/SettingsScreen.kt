@@ -65,8 +65,9 @@ private val presetAccents = listOf(
 
 /**
  * Settings: the pairing row (pair, forget and the SW1 steps) that follows the
- * live link, the theme picker and its contrast-checked custom editor, a
- * disabled language row, the Logs entry and the Debug heading.
+ * live link, the theme picker and its contrast-checked custom editor, the
+ * language row that follows the active model, the Logs entry and the Debug
+ * heading.
  */
 @Composable
 fun SettingsScreen(
@@ -159,13 +160,19 @@ fun SettingsScreen(
                 modifier = Modifier.padding(14.dp).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Dictation language",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Dictation language", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Follows the active speech model",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                }
+                StatusBadge(
+                    "i",
+                    controller.active?.let { controller.languages.label(it.languages) } ?: "\u2013",
+                    colors.info,
                 )
-                StatusBadge("i", "English", colors.info)
             }
         }
 

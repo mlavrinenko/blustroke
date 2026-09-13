@@ -239,7 +239,7 @@ class DictationService : Service() {
         try {
             connectLink()
             val base = getExternalFilesDir(null) ?: filesDir
-            val catalog = ModelCatalog.load(assets)
+            val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
             val active = ModelSelection.resolve(catalog, ModelPrefs(this).activeId())
             val dir = ModelSelection.modelDir(base, active.id)
@@ -249,7 +249,7 @@ class DictationService : Service() {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir, active.files) { logInfo(it) }
+            val session = SherpaSession.build(dir, active) { logInfo(it) }
             sherpa = session
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))

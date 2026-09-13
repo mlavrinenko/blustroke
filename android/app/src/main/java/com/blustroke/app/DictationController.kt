@@ -62,6 +62,10 @@ class DictationController(private val activity: ComponentActivity) {
     var catalog by mutableStateOf<List<ModelEntry>>(emptyList())
         private set
 
+    /** The display-name registry the model coverage labels resolve through. */
+    var languages by mutableStateOf(LanguageCatalog.EMPTY)
+        private set
+
     var active by mutableStateOf<ModelEntry?>(null)
         private set
 
@@ -197,10 +201,12 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     private fun loadCatalog(): List<ModelEntry> = runCatching {
-        ModelCatalog.load(activity.assets)
+        val registry = LanguageCatalog.load(activity.assets)
+        languages = registry
+        ModelCatalog.load(activity.assets, registry)
     }.getOrElse {
-        Log.e(TAG, "cannot load ${ModelCatalog.ASSET}", it)
-        LogBus.log(LogLevel.ERROR, "cannot load ${ModelCatalog.ASSET}: ${reason(it)}")
+        Log.e(TAG, "cannot load the speech model catalog", it)
+        LogBus.log(LogLevel.ERROR, "cannot load the speech model catalog: ${reason(it)}")
         emptyList()
     }
 
@@ -717,7 +723,7 @@ class DictationController(private val activity: ComponentActivity) {
         appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
         appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB)")
         val dir = ModelSelection.modelDir(base, entry.id)
-        val session = SherpaSession.build(dir, entry.files) { appendLog(it) }
+        val session = SherpaSession.build(dir, entry) { appendLog(it) }
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L

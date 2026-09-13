@@ -7,6 +7,7 @@ import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OnlineToneCtcModelConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.File
 import kotlin.math.min
@@ -29,7 +30,8 @@ data class Recognition(
 )
 
 /**
- * One streaming sherpa-onnx zipformer transducer session.
+ * One streaming sherpa-onnx session: a zipformer transducer or a T-one CTC
+ * model, whichever the catalog entry names.
  *
  * Wraps the model config the probe measured, the recognizer, its stream and the
  * committed/partial text, so the foreground service and the WAV probe share one
@@ -53,35 +55,25 @@ class SherpaSession private constructor(
         const val MAX_SEGMENT_SECONDS: Float = 10.0f
 
         /**
-         * Builds the recognizer from one entry's [files]; blocks for a few
+         * Builds the recognizer from one catalog [entry]; blocks for a few
          * seconds. The on-device file names come from the catalog, the single
          * tracked source, rather than being repeated here.
          */
         fun build(
             modelDir: File,
-            files: List<ModelFile>,
+            entry: ModelEntry,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
-            val byRole = files.associateBy { it.role }
+            val byRole = entry.files.associateBy { it.role }
             fun path(role: String): String {
-                val entry = byRole[role] ?: error("model catalog has no $role entry")
-                val file = File(modelDir, entry.name)
-                require(file.isFile) { "missing model file: ${entry.name}" }
-                return file.absolutePath
+                val file = byRole[role] ?: error("model catalog has no $role entry")
+                val onDevice = File(modelDir, file.name)
+                require(onDevice.isFile) { "missing model file: ${file.name}" }
+                return onDevice.absolutePath
             }
             val config = OnlineRecognizerConfig(
                 featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                modelConfig = OnlineModelConfig(
-                    transducer = OnlineTransducerModelConfig(
-                        encoder = path("encoder"),
-                        decoder = path("decoder"),
-                        joiner = path("joiner"),
-                    ),
-                    tokens = path("tokens"),
-                    numThreads = 2,
-                    debug = false,
-                    provider = "cpu",
-                ),
+                modelConfig = modelConfig(entry.family, ::path),
                 endpointConfig = EndpointConfig(
                     rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
                 ),
@@ -93,6 +85,34 @@ class SherpaSession private constructor(
             onLog("recognizer ready in ${SystemClock.elapsedRealtime() - start}ms")
             return SherpaSession(recognizer, onLog)
         }
+
+        /**
+         * The sherpa model config for one [family], resolving each role
+         * through [path]. Pure except for [path], so a JVM test pins the role
+         * wiring without the native recognizer.
+         */
+        internal fun modelConfig(family: ModelFamily, path: (String) -> String): OnlineModelConfig =
+            when (family) {
+                ModelFamily.TRANSDUCER -> OnlineModelConfig(
+                    transducer = OnlineTransducerModelConfig(
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        joiner = path("joiner"),
+                    ),
+                    tokens = path("tokens"),
+                    numThreads = 2,
+                    debug = false,
+                    provider = "cpu",
+                )
+
+                ModelFamily.TONE_CTC -> OnlineModelConfig(
+                    toneCtc = OnlineToneCtcModelConfig(model = path("model")),
+                    tokens = path("tokens"),
+                    numThreads = 2,
+                    debug = false,
+                    provider = "cpu",
+                )
+            }
     }
 
     private val stream = recognizer.createStream()

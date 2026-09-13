@@ -6,13 +6,22 @@ import kotlin.test.assertFailsWith
 
 class ModelCatalogTest {
 
+    private val names = LanguageCatalog.parse(
+        """
+            en English
+            ru Russian
+            zh Chinese
+        """.trimIndent(),
+    )
+
     private val text = """
         # a comment
         [model small]
         name Small English
         size 73
         mode streaming
-        language en
+        family tone-ctc
+        languages en
         rtf 0.09
         memory 320
         default true
@@ -20,10 +29,11 @@ class ModelCatalogTest {
         file tokens tokens.txt ccdd https://example.test/tokens
 
         [model big]
-        name Big English
+        name Big Bilingual
         size 265
         mode 2pass
-        language en
+        languages zh en
+        mix true
         rtf 0.40
         memory 900
         default false
@@ -32,14 +42,15 @@ class ModelCatalogTest {
 
     @Test
     fun parse_reads_multiple_entries_with_metadata_and_files() {
-        val entries = ModelCatalog.parse(text)
+        val entries = ModelCatalog.parse(text, names)
 
         assertEquals(listOf("small", "big"), entries.map { it.id })
         val small = entries[0]
         assertEquals("Small English", small.name)
         assertEquals(73, small.sizeMb)
         assertEquals(ModelMode.STREAMING, small.mode)
-        assertEquals("en", small.language)
+        assertEquals(ModelFamily.TONE_CTC, small.family)
+        assertEquals(LanguageCoverage(listOf(Language.parse("en")), mixing = false), small.languages)
         assertEquals(0.09, small.rtf)
         assertEquals(320, small.memoryMb)
         assertEquals(true, small.isDefault)
@@ -53,6 +64,11 @@ class ModelCatalogTest {
 
         val big = entries[1]
         assertEquals(ModelMode.TWO_PASS, big.mode)
+        assertEquals(ModelFamily.TRANSDUCER, big.family)
+        assertEquals(
+            LanguageCoverage(listOf(Language.parse("zh"), Language.parse("en")), mixing = true),
+            big.languages,
+        )
         assertEquals(false, big.isDefault)
         assertEquals(1, big.files.size)
     }
@@ -64,9 +80,27 @@ class ModelCatalogTest {
                 """
                     [model x]
                     mode whisper
+                    languages en
                     default true
                     file encoder e a u
                 """.trimIndent(),
+                names,
+            )
+        }
+    }
+
+    @Test
+    fun parse_rejects_an_unknown_family() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                    [model x]
+                    family whisper
+                    languages en
+                    default true
+                    file encoder e a u
+                """.trimIndent(),
+                names,
             )
         }
     }
@@ -78,9 +112,40 @@ class ModelCatalogTest {
                 """
                     [model x]
                     colour blue
+                    languages en
                     default true
                     file encoder e a u
                 """.trimIndent(),
+                names,
+            )
+        }
+    }
+
+    @Test
+    fun parse_rejects_a_model_without_languages() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                    [model x]
+                    default true
+                    file encoder e a u
+                """.trimIndent(),
+                names,
+            )
+        }
+    }
+
+    @Test
+    fun parse_rejects_an_unregistered_language() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                    [model x]
+                    languages en xx
+                    default true
+                    file encoder e a u
+                """.trimIndent(),
+                names,
             )
         }
     }
@@ -91,9 +156,11 @@ class ModelCatalogTest {
             ModelCatalog.parse(
                 """
                     [model x]
+                    languages en
                     default true
                     file encoder only-three-fields
                 """.trimIndent(),
+                names,
             )
         }
     }
@@ -101,16 +168,19 @@ class ModelCatalogTest {
     @Test
     fun parse_rejects_a_missing_or_duplicate_default() {
         assertFailsWith<IllegalArgumentException> {
-            ModelCatalog.parse("[model x]\nfile encoder e a u")
+            ModelCatalog.parse("[model x]\nlanguages en\nfile encoder e a u", names)
         }
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
                     [model x]
+                    languages en
                     default true
                     [model y]
+                    languages en
                     default true
                 """.trimIndent(),
+                names,
             )
         }
     }
@@ -121,9 +191,12 @@ class ModelCatalogTest {
             ModelCatalog.parse(
                 """
                     [model x]
+                    languages en
                     default true
                     [model x]
+                    languages en
                 """.trimIndent(),
+                names,
             )
         }
     }

@@ -130,10 +130,16 @@ private fun ModelRow(
                 }
             }
             Text(
-                text = modelMeta(entry),
+                text = modelMeta(entry, controller.languages),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(
+                text = controller.languages.note(entry.languages),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 2.dp),
             )
             if (row.state == ModelRowState.DOWNLOADING) {
                 DownloadProgress(row)

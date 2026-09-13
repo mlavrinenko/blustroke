@@ -1,0 +1,9 @@
+# The tracked language registry: the tag a model's `languages` line names and
+# the English display name the picker and Settings show. Adding a language is a
+# data change, never a Kotlin change; ModelCatalog.load fails when a model
+# names a tag that is not listed here, so the two assets cannot drift silently.
+#
+# tag  display name
+en English
+ru Russian
+zh Chinese

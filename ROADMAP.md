@@ -194,11 +194,15 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`):
-   per-machine profiles (host layout plus language), multilingual models,
-   non-US layouts, a 2-pass accuracy mode, and an enclosure. Windows/macOS
-   layouts and more engines live inside those tasks; the protocol-version
-   handshake is closed (read-only `0x06` on `…b7e3`, old firmware warns
-   instead of dropping Send).
+   per-machine profiles (host layout plus language), non-US layouts, a 2-pass
+   accuracy mode, and an enclosure. Streaming languages landed: a tracked
+   `languages.txt` registry, per-model coverage with a code-switching flag, a
+   focused Russian T-one CTC entry and a bilingual Chinese-English zipformer,
+   both measured on the Honor. Profiles will turn coverage into a per-machine
+   choice; offline multilingual families (Whisper, SenseVoice) wait for the
+   2-pass mode. Windows/macOS layouts and more engines live inside those tasks;
+   the protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
+   firmware warns instead of dropping Send).
 
 ## Standing risks
 
@@ -215,6 +219,12 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
    picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
    maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.
+- Streaming models have a finite right context: a stream flushed with no
+   trailing silence drops its last words (measured on T-one and the bilingual
+   zh-en clip). The WAV probe is the worst case; the live mic usually has
+   silence before its endpoint, and
+   `recover-the-last-words-when-a-stream-finishes-without-silence` tracks a
+   bounded silence tail on `finish()`.
 - The radio start once died silently on a shipped image and the cause was never
    isolated. Two host-side effects explain the same symptom and must be ruled
    out first: a connected phone stops the dongle advertising, and a stale host

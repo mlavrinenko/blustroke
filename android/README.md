@@ -37,18 +37,31 @@ alone.
   generates a 16 kHz mono `sample.wav` with espeak-ng + sox. The catalog is the
   single source for model ids, metadata, file names, URLs and sha256 pins, so
   the recipe and the in-app download cannot drift; a `[model <id>]` section
-  carries the display name, size, mode, language, measured RTF/RSS and
-  `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
+  carries the display name, size, mode, `family` (transducer, or tone-ctc for
+  T-one), `languages` (one or more tags from `assets/languages.txt`), `mix`
+  (true when the model code-switches inside one utterance), measured RTF/RSS
+  and `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
   fetches any other entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB).
+- The language registry (`app/src/main/assets/languages.txt`) is the only place
+  a tag-to-display-name mapping lives, so adding a language is a data change.
+  `ModelCatalog.load` fails when a model names a tag it does not list, and the
+  picker and Settings derive their labels and mixing notes from it; there is no
+  Kotlin `when` to update. The shipped catalog has the focused English pair,
+  the focused Russian `t-one-ru` (streaming T-one CTC, RTF ~0.18, ~628 MB) and
+  the multilingual `zipformer-zh-en-int8` (Chinese + English, freely mixed,
+  RTF ~0.46, ~442 MB). Offline multilingual families (Whisper, SenseVoice) are
+  for the 2-pass mode, not this streaming catalog.
 - `just android-push-models` copies every fetched `models/sherpa/<id>/` and the
   WAV to the app's external files dir
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The app's Models screen lists each entry (size, mode, language, RTF, RAM),
-  marks the active one, shows its live state (missing / downloading percent /
-  verifying / ready / error) and offers Download, Retry, Activate and confirmed
-  Delete; the active choice, fallback and Listen gate are unchanged.
+- The app's Models screen lists each entry (size, mode, language coverage, RTF,
+  RAM and the generated mixing note), marks the active one, shows its live state
+  (missing / downloading percent / verifying / ready / error) and offers
+  Download, Retry, Activate and confirmed Delete; the active choice, fallback
+  and Listen gate are unchanged. Settings' "Dictation language" badge follows
+  the active model's coverage until profiles can select a language.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English
@@ -95,7 +108,9 @@ live partial would, so the trigger is backspaced and the steps play. It logs
 only the command id or `no match`, never the phrase.
 
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
-parenthetical is its reciprocal.
+parenthetical is its reciprocal. Install recipes run `just android-alert`
+first: it wakes the phone, buzzes twice and posts a heads-up so you are at the
+device for the install prompt.
 
 ## BLE transport
 
@@ -187,6 +202,15 @@ comparison is a maintainer step and the audio never leaves the device:
    fp32 RTF 0.14 / 548 MB.
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.
+
+The same swap-and-run path measured the multilingual entries: push the entry's
+reference clip as `sample.wav`, activate the entry in the picker, run the WAV
+probe. T-one (Russian, streaming CTC) measured RTF ~0.18 and ~628 MB peak on
+its 6.36 s reference clip; the bilingual zh-en zipformer measured RTF ~0.46 and
+~442 MB on the code-switched clip, transcribing its Chinese/English mix. A
+stream flushed with no trailing silence loses its last words, so the reference
+clip's tail is the word check; `recover-the-last-words-when-a-stream-finishes-without-silence`
+tracks the fix.
 
 ## Theme, Settings and logs
 

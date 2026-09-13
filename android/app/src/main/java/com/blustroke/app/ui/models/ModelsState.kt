@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.models
 
 import com.blustroke.app.DownloadState
+import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.ModelEntry
 
 /**
@@ -120,10 +121,10 @@ fun modelTone(state: ModelRowState): ModelTone = when (state) {
     ModelRowState.ERROR -> ModelTone.ERROR
 }
 
-/** The row's measurement line: size, mode, language, RTF and measured RAM. */
-fun modelMeta(entry: ModelEntry): String =
+/** The row's measurement line: size, mode, languages, RTF and measured RAM. */
+fun modelMeta(entry: ModelEntry, languages: LanguageCatalog): String =
     "%d MB · %s · %s · RTF %.2f · ~%d MB RAM"
-        .format(entry.sizeMb, entry.mode.label, entry.language, entry.rtf, entry.memoryMb)
+        .format(entry.sizeMb, entry.mode.label, languages.label(entry.languages), entry.rtf, entry.memoryMb)
 
 /** The note under the list, given whether any entry verifies clean. */
 fun modelsNote(anyReady: Boolean): String =

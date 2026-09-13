@@ -33,15 +33,37 @@ enum class ModelMode(val label: String) {
 }
 
 /**
+ * The recognizer family an entry feeds: a streaming transducer (zipformer or
+ * similar encoder/decoder/joiner) or a streaming CTC model such as T-one.
+ * The family decides which sherpa config one entry's [ModelFile.role]s build.
+ */
+enum class ModelFamily(val label: String) {
+    TRANSDUCER("transducer"),
+    TONE_CTC("tone-ctc"),
+    ;
+
+    companion object {
+        /** Parses the catalog token; throws on an unknown family. */
+        fun parse(token: String): ModelFamily = when (token) {
+            "transducer" -> TRANSDUCER
+            "tone-ctc" -> TONE_CTC
+            else -> throw IllegalArgumentException("unknown model family: $token")
+        }
+    }
+}
+
+/**
  * One selectable model from the tracked catalog: its identity, what it costs,
- * the [files] to fetch, and whether it is the fallback default.
+ * what it recognizes in [languages], the [files] to fetch, and whether it is
+ * the fallback default.
  */
 data class ModelEntry(
     val id: String,
     val name: String,
     val sizeMb: Int,
     val mode: ModelMode,
-    val language: String,
+    val family: ModelFamily,
+    val languages: LanguageCoverage,
     val rtf: Double,
     val memoryMb: Int,
     val isDefault: Boolean,
@@ -63,27 +85,36 @@ object ModelCatalog {
         var name: String = id
         var sizeMb: Int = 0
         var mode: ModelMode = ModelMode.STREAMING
-        var language: String = ""
+        var family: ModelFamily = ModelFamily.TRANSDUCER
+        var codes: List<Language> = emptyList()
+        var mixing: Boolean = false
         var rtf: Double = 0.0
         var memoryMb: Int = 0
         var isDefault: Boolean = false
         val files: MutableList<ModelFile> = mutableListOf()
 
-        fun build() = ModelEntry(
-            id = id,
-            name = name,
-            sizeMb = sizeMb,
-            mode = mode,
-            language = language,
-            rtf = rtf,
-            memoryMb = memoryMb,
-            isDefault = isDefault,
-            files = files.toList(),
-        )
+        fun build(): ModelEntry {
+            require(codes.isNotEmpty()) { "model '$id' declares no languages" }
+            return ModelEntry(
+                id = id,
+                name = name,
+                sizeMb = sizeMb,
+                mode = mode,
+                family = family,
+                languages = LanguageCoverage(codes, mixing),
+                rtf = rtf,
+                memoryMb = memoryMb,
+                isDefault = isDefault,
+                files = files.toList(),
+            )
+        }
     }
 
-    /** Parses [text] into entries; throws if any line is malformed. */
-    fun parse(text: String): List<ModelEntry> {
+    /**
+     * Parses [text] into entries; throws if any line is malformed, a model
+     * declares no language, or a tag is missing from the [languages] registry.
+     */
+    fun parse(text: String, languages: LanguageCatalog): List<ModelEntry> {
         val entries = mutableListOf<ModelEntry>()
         var current: Builder? = null
         for (raw in text.lineSequence()) {
@@ -105,7 +136,11 @@ object ModelCatalog {
                 "name" -> builder.name = rest
                 "size" -> builder.sizeMb = rest.toInt()
                 "mode" -> builder.mode = ModelMode.parse(rest)
-                "language" -> builder.language = rest
+                "family" -> builder.family = ModelFamily.parse(rest)
+                "languages" -> builder.codes = rest.split(Regex("\\s+"))
+                    .filter { it.isNotEmpty() }
+                    .map { languages.require(Language.parse(it)) }
+                "mix" -> builder.mixing = rest.toBooleanStrict()
                 "rtf" -> builder.rtf = rest.toDouble()
                 "memory" -> builder.memoryMb = rest.toInt()
                 "default" -> builder.isDefault = rest.toBooleanStrict()
@@ -126,7 +161,7 @@ object ModelCatalog {
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
     }
 
-    /** Loads [ASSET] and parses it. */
-    fun load(assets: AssetManager): List<ModelEntry> =
-        assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
+    /** Loads [ASSET] and parses it against the [languages] registry. */
+    fun load(assets: AssetManager, languages: LanguageCatalog): List<ModelEntry> =
+        assets.open(ASSET).bufferedReader().use { parse(it.readText(), languages) }
 }

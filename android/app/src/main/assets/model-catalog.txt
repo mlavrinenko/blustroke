@@ -8,14 +8,20 @@
 #   name      display name shown in the picker
 #   size      approximate download size in MB, summed over the files
 #   mode      `streaming` or `2pass`
-#   language  language tag
+#   family    `transducer` (the default; encoder/decoder/joiner) or `tone-ctc`
+#             (one `model` file, e.g. the Russian T-one)
+#   languages one or more tags from languages.txt; a focused model carries one,
+#             a multilingual model several
+#   mix       `true` when the model switches between those languages inside one
+#             utterance (code-switching); omitted or `false` otherwise
 #   rtf       measured real-time factor on the Honor (wall / audio)
 #   memory    measured peak RSS on the Honor, in MB
 #   default   `true` marks the entry the app falls back to; exactly one entry
 #   file <role> <name> <sha256> <url>
 #             one recognizer file: role is the slot the engine names (encoder,
-#             decoder, joiner, tokens), name the on-device file name, sha256
-#             the pinned digest and url the HTTPS source.
+#             decoder, joiner for a transducer; model for tone-ctc; and
+#             tokens), name the on-device file name, sha256 the pinned digest
+#             and url the HTTPS source.
 #
 # Blank lines and `#` comments are skipped. A malformed line is an error.
 
@@ -23,7 +29,7 @@
 name Streaming English zipformer int8
 size 73
 mode streaming
-language en
+languages en
 rtf 0.09
 memory 320
 default true
@@ -40,10 +46,43 @@ file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551
 name English zipformer fp32 encoder
 size 265
 mode streaming
-language en
+languages en
 rtf 0.14
 memory 548
 file encoder encoder-epoch-99-avg-1-chunk-16-left-64.onnx b67600b0eaf19069867f109a5b6ad78db10efba67ec8e781ea719c956d20261f https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.onnx
 file decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
 file joiner joiner-epoch-99-avg-1-chunk-16-left-64.onnx 210591f72b3c56b8364f85f345dca240bc2b4c00632848f4aa923630d5639d3b https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.onnx
 file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/tokens.txt
+
+# T-one Russian streaming CTC (VoiceKit / T-Software, Apache-2.0), converted
+# by k2-fsa. Character output: lowercase Cyrillic, no punctuation and no Latin
+# letters, so it cannot emit English at all. Measured on the Honor over the
+# model's own 6.36 s reference clip: RTF ~0.18, peak RSS ~628 MB, init ~3 s.
+[model t-one-ru]
+name Streaming Russian T-one
+size 144
+mode streaming
+family tone-ctc
+languages ru
+rtf 0.18
+memory 628
+file model model.onnx 5ded080e2a6c86ecc11bcb0902d77524eb3e8b0844cb0c0754347f5aafb4dabc https://huggingface.co/csukuangfj/sherpa-onnx-streaming-t-one-russian-2025-09-08/resolve/main/model.onnx
+file tokens tokens.txt 27f7b3ba2096c572375fba1a6b29af1f80d86e08a329940612908112695f97e0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-t-one-russian-2025-09-08/resolve/main/tokens.txt
+
+# The 2023-02-20 bilingual zh-en zipformer (Apache-2.0), the multilingual
+# streaming entry sherpa-onnx documents. Chunk-16 export, int8 encoder and
+# joiner with the fp32 decoder, the same shape as the English default. Measured
+# on the Honor over the model's own 5.1 s code-switched clip: RTF ~0.46,
+# peak RSS ~442 MB, init ~2 s.
+[model zipformer-zh-en-int8]
+name Streaming Chinese-English bilingual zipformer int8
+size 199
+mode streaming
+languages zh en
+mix true
+rtf 0.46
+memory 442
+file encoder encoder-epoch-99-avg-1.int8.onnx 8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/encoder-epoch-99-avg-1.int8.onnx
+file decoder decoder-epoch-99-avg-1.onnx 2e3b5ec371f8899ee6acd829fd753ba45772df57a91bdf37cde3136354e7db7d https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/decoder-epoch-99-avg-1.onnx
+file joiner joiner-epoch-99-avg-1.int8.onnx 1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/joiner-epoch-99-avg-1.int8.onnx
+file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/tokens.txt

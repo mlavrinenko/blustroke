@@ -1,7 +1,11 @@
 package com.blustroke.app.ui.models
 
 import com.blustroke.app.DownloadState
+import com.blustroke.app.Language
+import com.blustroke.app.LanguageCatalog
+import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.ModelFamily
 import com.blustroke.app.ModelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +21,8 @@ class ModelsStateTest {
         name = "Streaming English zipformer int8",
         sizeMb = 73,
         mode = ModelMode.STREAMING,
-        language = "en",
+        family = ModelFamily.TRANSDUCER,
+        languages = LanguageCoverage(listOf(Language.parse("en")), mixing = false),
         rtf = 0.09,
         memoryMb = 320,
         isDefault = default,
@@ -134,7 +139,8 @@ class ModelsStateTest {
 
     @Test
     fun `meta line names size mode language rtf and ram`() {
-        assertEquals("73 MB · streaming · en · RTF 0.09 · ~320 MB RAM", modelMeta(entry()))
+        val names = LanguageCatalog.parse("en English")
+        assertEquals("73 MB · streaming · English · RTF 0.09 · ~320 MB RAM", modelMeta(entry(), names))
     }
 
     @Test

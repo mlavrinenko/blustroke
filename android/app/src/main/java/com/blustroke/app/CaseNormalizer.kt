@@ -6,8 +6,9 @@ package com.blustroke.app
  * The English zipformer tokenizer is uppercase — the recognizer emits
  * `THE QUICK BROWN FOX` — so the app would type and display all caps. This
  * transform lowercases the whole result, then capitalises the first letter of
- * the text and of every sentence (after `.`, `?`, `!` or a newline) and the
- * standalone pronoun `i` and its contractions (`i'm`, `i've`, `i'll`, `i'd`).
+ * the text and of every sentence (after `.`, `?`, `!`, the CJK sentence marks
+ * `。！？` or a newline) and the standalone pronoun `i` and its contractions
+ * (`i'm`, `i've`, `i'll`, `i'd`).
  *
  * It only ever rewrites the case of a character, so lengths and spacing are
  * preserved exactly, and it is pure and deterministic. It stays even if a
@@ -40,7 +41,7 @@ object CaseNormalizer {
                     sentenceStart = true
                 }
             }
-            if (c == '.' || c == '?' || c == '!') {
+            if (c == '.' || c == '?' || c == '!' || c == '。' || c == '！' || c == '？') {
                 sentenceStart = true
             }
         }

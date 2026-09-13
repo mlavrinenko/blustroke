@@ -18,6 +18,8 @@ class CaseNormalizerTest {
         "  HELLO   WORLD" to "  Hello   world",
         "IS THIS I OR I'M" to "Is this I or I'm",
         "HELLO " to "Hello ",
+        "你好。world！hello" to "你好。World！Hello",
+        "你好？world" to "你好？World",
     )
 
     @Test
