@@ -476,7 +476,7 @@ class DictationService : Service() {
      * the screen should show, with any removed trigger stripped.
      */
     private fun publishRecognition(recognition: Recognition): String {
-        val tick = commandState.tick(commandPrefs.load().commands, recognition.segment)
+        val tick = commandState.tick(commandPrefs.load(), recognition.segment)
         commandState = tick.state
         latestSegment = tick.segment
         if (recognition.endpoint) {

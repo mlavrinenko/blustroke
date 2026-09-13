@@ -726,7 +726,7 @@ class DictationController(private val activity: ComponentActivity) {
                 onError = { appendLog(it) },
                 protocolVersion = { current.protocolVersion },
             )
-            val tick = CommandState().tick(commands.store.commands, phrase)
+            val tick = CommandState().tick(commands.store, phrase)
             runCatching {
                 session.start()
                 session.update(phrase)

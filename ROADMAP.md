@@ -192,7 +192,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    trailing words as they arrive and played as `0x05` chords once the trigger
    has been backspaced — once per completed trigger (an extension fires, a
    revision does not), with the matcher, plan and store
-   pure and JVM-tested. Commands then joined the keybar: a labelled,
+   pure and JVM-tested. The command store then grew an optional global
+   pre-word and post-word: a command that uses a side accepts the phrase
+   `pre trigger post` and the whole phrase is removed before its steps play,
+   each command opts out per side, and an empty word leaves matching exactly
+   as before. Commands then joined the keybar: a labelled,
    secondary-tinted command keycap plays its steps directly, no trigger text
    typed and the dictation shadow untouched, kept as an `@command-N` reference
    that drops at load when its command is deleted. Settings itself became a

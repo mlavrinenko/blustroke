@@ -22,18 +22,43 @@ class CommandController(context: Context, private val registry: () -> KeyRegistr
         private set
 
     /** Adds a validated command; returns the refusal, or null when saved. */
-    fun add(trigger: String, steps: List<CommandStep>): CommandError? {
-        val error = store.validate(registry(), trigger, steps)
+    fun add(
+        trigger: String,
+        steps: List<CommandStep>,
+        usePreWord: Boolean = true,
+        usePostWord: Boolean = true,
+    ): CommandError? {
+        val error = store.validate(registry(), trigger, steps, usePreWord, usePostWord)
         if (error != null) return error
-        commit(store.add(registry(), trigger, steps))
+        commit(store.add(registry(), trigger, steps, usePreWord, usePostWord))
         return null
     }
 
     /** Rewrites a validated command; returns the refusal, or null. */
-    fun update(id: String, trigger: String, steps: List<CommandStep>): CommandError? {
-        val error = store.validate(registry(), trigger, steps, exceptId = id)
+    fun update(
+        id: String,
+        trigger: String,
+        steps: List<CommandStep>,
+        usePreWord: Boolean = true,
+        usePostWord: Boolean = true,
+    ): CommandError? {
+        val error = store.validate(registry(), trigger, steps, usePreWord, usePostWord, exceptId = id)
         if (error != null) return error
-        commit(store.update(registry(), id, trigger, steps))
+        commit(store.update(registry(), id, trigger, steps, usePreWord, usePostWord))
+        return null
+    }
+
+    /** Sets the global pre-word; returns the refusal, or null when saved. */
+    fun setPreWord(value: String): CommandError? {
+        if (!validCommandWord(value)) return CommandError.BAD_PRE_WORD
+        commit(store.setPreWord(value))
+        return null
+    }
+
+    /** Sets the global post-word; returns the refusal, or null when saved. */
+    fun setPostWord(value: String): CommandError? {
+        if (!validCommandWord(value)) return CommandError.BAD_POST_WORD
+        commit(store.setPostWord(value))
         return null
     }
 

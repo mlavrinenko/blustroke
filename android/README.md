@@ -266,9 +266,10 @@ warning; Appearance holds the dark (the default), light and custom palette
 editor, whose semantic tokens are one Kotlin file (`ui/DesignTokens.kt`) and
 whose custom values are contrast-checked; Keys adds, edits and deletes custom
 registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
-defaults; Commands holds the trigger list and the pick-a-key step editor (a
-trigger phrase plus ordered steps with Ctrl/Shift/Alt toggles and an optional
-per-step pause, each command enabled or disabled); Logs is the in-app `LogBus`
+defaults; Commands holds the trigger list, two global wrapper words and the
+pick-a-key step editor (a trigger phrase plus ordered steps with Ctrl/Shift/Alt
+toggles and an optional per-step pause, each command enabled or disabled); Logs
+is the in-app `LogBus`
 ring that never carries a bond, an address or transcript text; Debug owns the
 WAV probe; About states the version, the engine and the active model's
 language. A command fires when its words trail the recognized text:
@@ -277,7 +278,11 @@ trigger wins a suffix tie, the trigger is removed from the snapshot so the
 dongle's diff backspaces it, and the steps play as `0x05` chords in the same
 session — once per completed trigger: an extending partial is new text, so a
 repeat trigger in the same utterance fires, while a revision that rewrites the
-fired text never does; an endpoint or Clear starts fresh. The launch
+fired text never does; an endpoint or Clear starts fresh. An optional global
+pre-word and post-word wrap every command that uses them into one phrase, so
+`bro do send now please` fires and is removed whole, and each command carries
+its own opt-out switches; a word said around a command that opted out is just
+another surrounding word, typed or disqualifying as usual. The launch
 window stays black (`Theme.Blustroke`) with
 `forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
 

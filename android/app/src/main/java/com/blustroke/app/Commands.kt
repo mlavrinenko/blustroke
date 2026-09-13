@@ -34,12 +34,20 @@ data class CommandStep(
     val pauseMs: Long = 0,
 )
 
-/** One user command: a trigger phrase and the ordered steps it plays. */
+/**
+ * One user command: a trigger phrase and the ordered steps it plays.
+ *
+ * [usePreWord] and [usePostWord] opt the command in or out of the store's
+ * global wrapper words. Both default on, and an unset global word stays inert
+ * whatever the flag says.
+ */
 data class Command(
     val id: String,
     val trigger: String,
     val steps: List<CommandStep> = emptyList(),
     val enabled: Boolean = true,
+    val usePreWord: Boolean = true,
+    val usePostWord: Boolean = true,
 )
 
 /** Why a command edit was refused. */
@@ -61,6 +69,12 @@ enum class CommandError {
 
     /** A step's pause is outside `0..MAX_COMMAND_PAUSE_MS`. */
     PAUSE_OUT_OF_RANGE,
+
+    /** The global pre-word is set but is not a usable word. */
+    BAD_PRE_WORD,
+
+    /** The global post-word is set but is not a usable word. */
+    BAD_POST_WORD,
 }
 
 /** The plain-language refusal the Settings editor shows. */
@@ -72,6 +86,8 @@ val CommandError.description: String
         CommandError.UNKNOWN_KEY -> "Pick a key from the registry."
         CommandError.BAD_MODIFIERS -> "Only the left-hand modifiers are allowed."
         CommandError.PAUSE_OUT_OF_RANGE -> "The pause must be 0-10000 ms."
+        CommandError.BAD_PRE_WORD -> "The pre-word needs a word and no tabs or line breaks."
+        CommandError.BAD_POST_WORD -> "The post-word needs a word and no tabs or line breaks."
     }
 
 /** Lowercased word tokens: letters, digits and inner apostrophes. */
@@ -81,33 +97,56 @@ private val WORD = Regex("[\\p{L}\\p{N}']+")
 fun commandWords(text: String): List<String> =
     WORD.findAll(text).map { it.value.lowercase() }.toList()
 
-/** One trailing-suffix match: the command, its word count and the corrected text. */
-data class CommandMatch(val command: Command, val wordCount: Int, val snapshot: String)
+/**
+ * Whether [value] may be a global pre- or post-word. Its trimmed empty form is
+ * off and always allowed; otherwise it needs at least one word character and
+ * no control characters. The codec and the Settings editor share it.
+ */
+fun validCommandWord(value: String): Boolean =
+    value.trim().isEmpty() || (!value.any { it.isISOControl() } && commandWords(value).isNotEmpty())
 
 /**
- * The best enabled trigger whose words are the trailing words of [text], or
- * null. The longer trigger wins a tie: `do send now` beats `send now` on the
- * same suffix, with no delay and no waiting.
+ * One trailing-suffix match: the command, the effective phrase words that
+ * matched — the trigger wrapped by whichever global words apply — and the
+ * corrected text with the whole phrase removed.
  */
-fun matchCommand(commands: List<Command>, text: String): CommandMatch? {
+data class CommandMatch(val command: Command, val words: List<String>, val snapshot: String)
+
+/**
+ * The effective trailing word phrase for [command] under [store]: the trigger
+ * wrapped by the global words the command uses and the store actually sets. An
+ * empty global word or an opt-out contributes nothing.
+ */
+fun effectiveCommandWords(store: CommandStore, command: Command): List<String> {
+    val pre = if (command.usePreWord) commandWords(store.preWord) else emptyList()
+    val post = if (command.usePostWord) commandWords(store.postWord) else emptyList()
+    return pre + commandWords(command.trigger) + post
+}
+
+/**
+ * The best enabled command whose effective words are the trailing words of
+ * [text], or null. The longer effective phrase wins a tie: `do send now` beats
+ * `send now` on the same suffix, with no delay and no waiting.
+ */
+fun matchCommand(store: CommandStore, text: String): CommandMatch? {
     val found = WORD.findAll(text).toList()
     if (found.isEmpty()) return null
     val words = found.map { it.value.lowercase() }
     var best: Command? = null
-    var bestCount = 0
-    for (command in commands) {
+    var bestWords: List<String> = emptyList()
+    for (command in store.commands) {
         if (!command.enabled) continue
-        val trigger = commandWords(command.trigger)
-        if (trigger.isEmpty() || trigger.size > words.size) continue
-        if (words.subList(words.size - trigger.size, words.size) != trigger) continue
-        if (trigger.size > bestCount) {
+        val phrase = effectiveCommandWords(store, command)
+        if (phrase.isEmpty() || phrase.size > words.size) continue
+        if (words.subList(words.size - phrase.size, words.size) != phrase) continue
+        if (phrase.size > bestWords.size) {
             best = command
-            bestCount = trigger.size
+            bestWords = phrase
         }
     }
     val command = best ?: return null
-    val start = found[found.size - bestCount].range.first
-    return CommandMatch(command, bestCount, text.take(start).trimEnd())
+    val start = found[found.size - bestWords.size].range.first
+    return CommandMatch(command, bestWords, text.take(start).trimEnd())
 }
 
 /**
@@ -137,7 +176,7 @@ fun replaceTail(display: String, raw: String, corrected: String): String =
 data class CommandState(
     val anchorRaw: String? = null,
     val anchorVisible: String = "",
-    val anchorTrigger: List<String> = emptyList(),
+    val anchorWords: List<String> = emptyList(),
 )
 
 /** The outcome of one recognition step: the corrected segment, anchor and match. */
@@ -154,11 +193,10 @@ data class CommandTick(
  * revision of the already-fired occurrence: it is removed but never fires
  * again, so a removed trigger cannot re-arm from the same words.
  */
-fun CommandState.tick(commands: List<Command>, segment: String): CommandTick {
+fun CommandState.tick(store: CommandStore, segment: String): CommandTick {
     val visible = remap(segment)
-    val match = matchCommand(commands, visible) ?: return CommandTick(visible, this, null)
-    val trigger = commandWords(match.command.trigger)
-    val revision = anchorRaw != null && trigger == anchorTrigger && !segment.startsWith(anchorRaw)
+    val match = matchCommand(store, visible) ?: return CommandTick(visible, this, null)
+    val revision = anchorRaw != null && match.words == anchorWords && !segment.startsWith(anchorRaw)
     if (revision) {
         return CommandTick(match.snapshot, this, null)
     }
@@ -167,7 +205,7 @@ fun CommandState.tick(commands: List<Command>, segment: String): CommandTick {
         CommandState(
             anchorRaw = segment,
             anchorVisible = match.snapshot,
-            anchorTrigger = trigger,
+            anchorWords = match.words,
         ),
         match,
     )
@@ -231,17 +269,29 @@ fun playSteps(
     return sent
 }
 
-/** The command list with its edit rules, mirroring [KeyRegistry]'s shape. */
-data class CommandStore(val commands: List<Command> = emptyList()) {
+/**
+ * The command list with its edit rules, mirroring [KeyRegistry]'s shape, plus
+ * the two global wrapper words. Both default empty, so every command matches
+ * its bare trigger until the user sets one.
+ */
+data class CommandStore(
+    val commands: List<Command> = emptyList(),
+    val preWord: String = "",
+    val postWord: String = "",
+) {
 
     /**
      * Validates a candidate command against [registry], ignoring the command
-     * named by [exceptId] when editing. Returns null when it may be saved.
+     * named by [exceptId] when editing. The opt-out flags are stored, not
+     * checked; two commands stay mutually exclusive on their triggers alone.
+     * Returns null when the command may be saved.
      */
     fun validate(
         registry: KeyRegistry,
         trigger: String,
         steps: List<CommandStep>,
+        usePreWord: Boolean = true,
+        usePostWord: Boolean = true,
         exceptId: String? = null,
     ): CommandError? {
         val words = commandWords(trigger)
@@ -258,20 +308,59 @@ data class CommandStore(val commands: List<Command> = emptyList()) {
     }
 
     /** Appends a validated command under a fresh `command-N` id. */
-    fun add(registry: KeyRegistry, trigger: String, steps: List<CommandStep>): CommandStore {
-        require(validate(registry, trigger, steps) == null) { "invalid command" }
-        return copy(commands = commands + Command(nextId(), trigger.trim(), steps))
+    fun add(
+        registry: KeyRegistry,
+        trigger: String,
+        steps: List<CommandStep>,
+        usePreWord: Boolean = true,
+        usePostWord: Boolean = true,
+    ): CommandStore {
+        require(validate(registry, trigger, steps, usePreWord, usePostWord) == null) {
+            "invalid command"
+        }
+        val command = Command(
+            id = nextId(),
+            trigger = trigger.trim(),
+            steps = steps,
+            usePreWord = usePreWord,
+            usePostWord = usePostWord,
+        )
+        return copy(commands = commands + command)
     }
 
     /** Rewrites a validated command, keeping its id and enabled flag. */
-    fun update(registry: KeyRegistry, id: String, trigger: String, steps: List<CommandStep>): CommandStore {
-        require(validate(registry, trigger, steps, exceptId = id) == null) { "invalid command" }
+    fun update(
+        registry: KeyRegistry,
+        id: String,
+        trigger: String,
+        steps: List<CommandStep>,
+        usePreWord: Boolean = true,
+        usePostWord: Boolean = true,
+    ): CommandStore {
+        require(validate(registry, trigger, steps, usePreWord, usePostWord, exceptId = id) == null) {
+            "invalid command"
+        }
         return copy(
             commands = commands.map {
-                if (it.id == id) it.copy(trigger = trigger.trim(), steps = steps) else it
+                if (it.id == id) {
+                    it.copy(
+                        trigger = trigger.trim(),
+                        steps = steps,
+                        usePreWord = usePreWord,
+                        usePostWord = usePostWord,
+                    )
+                } else {
+                    it
+                }
             },
         )
     }
+
+    /** Sets the trimmed global pre-word; empty turns the side off. */
+    fun setPreWord(value: String): CommandStore = copy(preWord = value.trim())
+
+    /** Sets the trimmed global post-word; empty turns the side off. */
+    fun setPostWord(value: String): CommandStore = copy(postWord = value.trim())
 
     /** Removes one command. */
     fun remove(id: String): CommandStore = copy(commands = commands.filterNot { it.id == id })
@@ -294,24 +383,43 @@ private const val RECORD_SEPARATOR = '\u001e'
 private const val FIELD_SEPARATOR = '\u001f'
 private const val STEP_SEPARATOR = '\u001d'
 private const val STEP_FIELD_SEPARATOR = '\u001c'
+private const val WORDS_MARKER = "words"
 
-/** Encodes the commands, one record per line: `id, trigger, enabled, steps`. */
-fun encodeCommands(store: CommandStore): String =
-    store.commands.joinToString(RECORD_SEPARATOR.toString()) { command ->
+/**
+ * Encodes the store: a leading `words` record carrying the two global words,
+ * then one command per record as
+ * `id, trigger, enabled, usePre, usePost, steps`. The fields after `enabled`
+ * are the newer ones, so a record written before the global words existed
+ * still decodes.
+ */
+fun encodeCommands(store: CommandStore): String {
+    val header = listOf(WORDS_MARKER, store.preWord, store.postWord)
+        .joinToString(FIELD_SEPARATOR.toString())
+    val commands = store.commands.map { command ->
         val steps = command.steps.joinToString(STEP_SEPARATOR.toString()) { step ->
             listOf(step.keyId, step.modifiers.toString(16), step.pauseMs.toString())
                 .joinToString(STEP_FIELD_SEPARATOR.toString())
         }
-        listOf(command.id, command.trigger, if (command.enabled) "1" else "0", steps)
-            .joinToString(FIELD_SEPARATOR.toString())
+        listOf(
+            command.id,
+            command.trigger,
+            if (command.enabled) "1" else "0",
+            if (command.usePreWord) "1" else "0",
+            if (command.usePostWord) "1" else "0",
+            steps,
+        ).joinToString(FIELD_SEPARATOR.toString())
     }
+    return (listOf(header) + commands).joinToString(RECORD_SEPARATOR.toString())
+}
 
 /**
  * Decodes stored commands, dropping every malformed record and every
  * structurally invalid command or step, so a damaged store falls back to what
- * it can trust instead of crashing. Key ids are not checked against the
- * registry here — a deleted entry is skipped at plan time — and a trigger that
- * duplicates an earlier one is dropped, matching the editor's refusal.
+ * it can trust instead of crashing. A command record with the older four
+ * fields loads with both wrapper words required; a damaged `words` record
+ * leaves that side off. Key ids are not checked against the registry here — a
+ * deleted entry is skipped at plan time — and a trigger that duplicates an
+ * earlier one is dropped, matching the editor's refusal.
  */
 fun decodeCommands(stored: String?): CommandStore {
     if (stored.isNullOrEmpty()) return CommandStore()
@@ -319,22 +427,39 @@ fun decodeCommands(stored: String?): CommandStore {
     for (record in stored.split(RECORD_SEPARATOR)) {
         if (record.isEmpty()) continue
         val fields = record.split(FIELD_SEPARATOR)
-        if (fields.size != 4) continue
-        val id = fields[0]
-        val trigger = fields[1]
+        if (fields.size == 3 && fields[0] == WORDS_MARKER) {
+            store = store.copy(preWord = storedWord(fields[1]), postWord = storedWord(fields[2]))
+            continue
+        }
+        val id = fields.getOrNull(0)
+        val trigger = fields.getOrNull(1)
+        if (id == null || trigger == null) continue
         val enabled = fields[2] == "1"
+        val (usePreWord, usePostWord, stepsField) = when (fields.size) {
+            6 -> Triple(fields[3] == "1", fields[4] == "1", fields[5])
+            4 -> Triple(true, true, fields[3])
+            else -> continue
+        }
         val words = commandWords(trigger)
         if (id.isEmpty() || store.commands.any { it.id == id }) continue
         if (words.isEmpty() || trigger.any { it.isISOControl() }) continue
         if (store.commands.any { commandWords(it.trigger) == words }) continue
-        val stepRecords = fields[3].split(STEP_SEPARATOR).filter { it.isNotEmpty() }
+        val stepRecords = stepsField.split(STEP_SEPARATOR).filter { it.isNotEmpty() }
         // A malformed step drops the whole record: half a command could press
         // the wrong keys, while disappearing is safe and visible in the editor.
         if (stepRecords.any { parseStep(it) == null }) continue
         val steps = stepRecords.mapNotNull { parseStep(it) }
-        store = store.copy(commands = store.commands + Command(id, trigger, steps, enabled))
+        store = store.copy(
+            commands = store.commands + Command(id, trigger, steps, enabled, usePreWord, usePostWord),
+        )
     }
     return store
+}
+
+/** One stored global word: trimmed, or off when malformed. */
+private fun storedWord(raw: String): String {
+    val trimmed = raw.trim()
+    return if (validCommandWord(trimmed)) trimmed else ""
 }
 
 /** One step record, or null when any field is malformed. */

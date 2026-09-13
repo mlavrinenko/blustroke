@@ -216,6 +216,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   just the command items, and a reference whose command was deleted is dropped
   at load without breaking the rest of the bar. The item model, editor catalog,
   resolution and codec are `:app` JVM-tested.
+- Android global command words: Settings -> Commands carries an optional
+  pre-word and post-word over the whole command list. A command that uses a
+  side accepts the phrase `pre trigger post`, the effective phrase is matched
+  as one trailing suffix (the longest still wins), and the whole phrase is
+  removed from the snapshot before the steps play; `matchCommand` returns the
+  effective words so the fire-once latch anchors on exactly that phrase. Each
+  command toggles the pre- and post-word independently, defaulting on, and an
+  empty global word leaves that side inert for everyone. The store codec grew a
+  leading `words` record and two opt-out fields per command; a command record
+  from the previous build decodes with both sides on, and a damaged word header
+  falls back to an off side. The matcher, codec and migration are `:app`
+  JVM-tested.
 - Firmware: the boot is visible. The moment the host stack is seeded and about
   to advertise, LD1 green gives a short, fast double blip (40 ms on, 60 ms
   off), sharing the pin with the clear confirmation through a lock held only

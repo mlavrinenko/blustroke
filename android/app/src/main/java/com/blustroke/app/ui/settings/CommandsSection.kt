@@ -56,6 +56,10 @@ fun CommandsSection(commands: CommandController, registry: KeyRegistryController
     val keys = registry.registry
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Command?>(null) }
+    var preWord by remember { mutableStateOf(store.preWord) }
+    var postWord by remember { mutableStateOf(store.postWord) }
+    var preRefusal by remember { mutableStateOf<CommandError?>(null) }
+    var postRefusal by remember { mutableStateOf<CommandError?>(null) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -66,6 +70,43 @@ fun CommandsSection(commands: CommandController, registry: KeyRegistryController
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
+
+            Text(
+                "Global wrapper words",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(
+                "A word here wraps every command that uses it: the phrase `pre trigger post` " +
+                    "fires and is removed whole. Leave a field empty to switch that side off.",
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            OutlinedTextField(
+                value = preWord,
+                onValueChange = {
+                    preWord = it
+                    preRefusal = commands.setPreWord(it)
+                },
+                label = { Text("Pre-word") },
+                singleLine = true,
+                isError = preRefusal != null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            preRefusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+            OutlinedTextField(
+                value = postWord,
+                onValueChange = {
+                    postWord = it
+                    postRefusal = commands.setPostWord(it)
+                },
+                label = { Text("Post-word") },
+                singleLine = true,
+                isError = postRefusal != null,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            postRefusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
 
             if (store.commands.isEmpty() && !adding && editing == null) {
                 Text(
@@ -99,10 +140,12 @@ fun CommandsSection(commands: CommandController, registry: KeyRegistryController
                         adding = false
                         editing = null
                     },
-                    onSave = { trigger, steps ->
+                    preWord = store.preWord,
+                    postWord = store.postWord,
+                    onSave = { trigger, steps, usePreWord, usePostWord ->
                         val refusal = editing
-                            ?.let { commands.update(it.id, trigger, steps) }
-                            ?: commands.add(trigger, steps)
+                            ?.let { commands.update(it.id, trigger, steps, usePreWord, usePostWord) }
+                            ?: commands.add(trigger, steps, usePreWord, usePostWord)
                         if (refusal == null) {
                             adding = false
                             editing = null
@@ -168,8 +211,10 @@ private data class StepDraft(val keyId: String, val modifiers: Int, val pauseTex
 private fun CommandEditor(
     initial: Command?,
     registry: KeyRegistry,
+    preWord: String,
+    postWord: String,
     onCancel: () -> Unit,
-    onSave: (String, List<CommandStep>) -> CommandError?,
+    onSave: (String, List<CommandStep>, Boolean, Boolean) -> CommandError?,
 ) {
     val colors = LocalBlustrokeColors.current
     var trigger by remember(initial) { mutableStateOf(initial?.trigger.orEmpty()) }
@@ -180,6 +225,8 @@ private fun CommandEditor(
             }.orEmpty(),
         )
     }
+    var usePreWord by remember(initial) { mutableStateOf(initial?.usePreWord ?: true) }
+    var usePostWord by remember(initial) { mutableStateOf(initial?.usePostWord ?: true) }
     var refusal by remember(initial) { mutableStateOf<CommandError?>(null) }
 
     Column(
@@ -196,6 +243,20 @@ private fun CommandEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (preWord.isNotBlank() || postWord.isNotBlank()) {
+            Text(
+                "Use the global wrapper words",
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (preWord.isNotBlank()) {
+                WrapperSwitch("Require \"$preWord\" before", usePreWord) { usePreWord = it }
+            }
+            if (postWord.isNotBlank()) {
+                WrapperSwitch("Require \"$postWord\" after", usePostWord) { usePostWord = it }
+            }
+        }
         Text("Steps", color = colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         drafts.forEachIndexed { index, draft ->
             StepEditor(
@@ -222,7 +283,7 @@ private fun CommandEditor(
                     refusal = if (drafts.any { it.keyId.isEmpty() }) {
                         CommandError.UNKNOWN_KEY
                     } else {
-                        onSave(trigger, steps)
+                        onSave(trigger, steps, usePreWord, usePostWord)
                     }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -238,6 +299,18 @@ private fun CommandEditor(
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
+    }
+}
+
+/** One opt-out row for a global wrapper word. */
+@Composable
+private fun WrapperSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(checked = checked, onCheckedChange = onChange)
+        Text(label, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
