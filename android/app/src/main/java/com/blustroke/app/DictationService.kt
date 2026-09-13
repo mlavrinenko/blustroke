@@ -327,12 +327,13 @@ class DictationService : Service() {
             val base = getExternalFilesDir(null) ?: filesDir
             // The profile comes first: the layout field must be current before
             // the link can report Linked and the sender can build its session.
-            val profile = profileBook(ProfilePrefs(this).load(), ModelPrefs(this).activeId()).active
+            val profile = profileBook(ProfilePrefs(this).load()).active
+            // No profile: US English, the layout a bare dongle is built for.
             layout = LayoutCatalog.resolve(profile?.layoutId).layout
             connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
-            val active = resolveProfileModel(profile, catalog)
+            val active = resolveDictationModel(profile, ModelPrefs(this).activeId(), catalog)
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo("model ${active.id} (${active.mode.label}), layout ${profile?.layoutId ?: "us"}")
             val missing = ModelStore.absent(dir, active.files)

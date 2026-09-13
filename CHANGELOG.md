@@ -231,6 +231,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Android profiles: the app creates none of its own. A fresh or cleared
+  install starts with an empty profile list and dictates with the global model
+  choice (the catalog default when unset) and US English; the profiles list
+  shows an empty state and the first profile the user adds is seeded with the
+  model currently in force. An existing profile store is left untouched.
 - Dev tooling: `just test` and `just cover` run the suite through
   cargo-nextest, so a green gate prints its summary instead of one line per
   passing test, and both share one output level from `.config/nextest.toml`.

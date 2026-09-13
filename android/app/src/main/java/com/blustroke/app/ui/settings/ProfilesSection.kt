@@ -31,6 +31,7 @@ import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.Profile
 import com.blustroke.app.ProfileError
+import com.blustroke.app.profileDraft
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -65,6 +66,16 @@ fun ProfilesSection(controller: DictationController) {
                 fontSize = 13.sp,
             )
 
+            if (book.profiles.isEmpty()) {
+                Text(
+                    "No profiles yet. Dictation uses the model chosen on the Models screen " +
+                        "and the US keyboard layout until you add one.",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
             for (profile in book.profiles) {
                 ProfileRow(
                     profile = profile,
@@ -89,6 +100,7 @@ fun ProfilesSection(controller: DictationController) {
             if (adding || editing != null) {
                 ProfileEditor(
                     initial = editing,
+                    seed = profileDraft(controller.active?.id),
                     models = models,
                     languages = languages,
                     onCancel = {
@@ -191,6 +203,7 @@ private fun profileSummary(
 @Composable
 private fun ProfileEditor(
     initial: Profile?,
+    seed: Profile,
     models: List<ModelEntry>,
     languages: LanguageCatalog,
     onCancel: () -> Unit,
@@ -198,11 +211,9 @@ private fun ProfileEditor(
 ) {
     val colors = LocalBlustrokeColors.current
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
-    var layoutId by remember(initial) {
-        mutableStateOf(initial?.layoutId ?: LayoutCatalog.DEFAULT_ID)
-    }
-    var language by remember(initial) { mutableStateOf(initial?.language) }
-    var modelId by remember(initial) { mutableStateOf(initial?.modelId) }
+    var layoutId by remember(initial) { mutableStateOf(initial?.layoutId ?: seed.layoutId) }
+    var language by remember(initial) { mutableStateOf(initial?.language ?: seed.language) }
+    var modelId by remember(initial) { mutableStateOf(initial?.modelId ?: seed.modelId) }
     var refusal by remember(initial) { mutableStateOf<ProfileError?>(null) }
 
     // Only languages some model recognizes can be chosen, so a profile never

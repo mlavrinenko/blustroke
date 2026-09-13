@@ -73,8 +73,9 @@ alone.
 - The app's Models screen lists each entry (size, mode, language coverage, RTF,
   RAM and the generated mixing note), marks the active one, shows its live state
   (missing / downloading percent / verifying / ready / error) and offers
-  Download, Retry, Activate and confirmed Delete. Activating pins the entry on
-  the **active profile**: a model that does not cover that profile's language is
+  Download, Retry, Activate and confirmed Delete. With no profile yet,
+  activating stores the global model choice. Activating pins the entry on the
+  **active profile**: a model that does not cover that profile's language is
   refused with a pointer to the profile editor, and a profile with no pin
   follows its language to the catalog default that covers it.
 - Settings -> Profiles is one entry per computer: a name, a language (`Any` or a
@@ -82,10 +83,14 @@ alone.
   `Russian (ЙЦУКЕН)`) and an optional model pin (`Auto` follows the language).
   The active profile is remembered across restarts, drives both the recognizer
   and the host layout, and switching it restarts a live session so the model
-  reloads; a rename or another profile's edit does not interrupt dictation. A
-  fresh install migrates the old global active model into a `Default` profile.
-  The section states that the dongle cannot see which computer it is plugged
-  into — USB HID carries no host identity — so the pick is manual.
+  reloads; a rename or another profile's edit does not interrupt dictation.
+  Profiles are pure user content: a fresh install starts with an empty list,
+  dictating with the global model choice (the catalog default when unset) and
+  US English, and the screen's empty state says so. The first profile the user
+  adds is seeded with the model currently in force; no profile is ever created
+  automatically, and an existing store is left untouched. The section states
+  that the dongle cannot see which computer it is plugged into — USB HID
+  carries no host identity — so the pick is manual.
 - A non-US profile plans strokes on the phone: one `0x05` key press per stroke
   with the scancode and modifiers the host layout needs. US English keeps the
   dongle-side snapshot diff, which heals a text frame lost in flight; the phone

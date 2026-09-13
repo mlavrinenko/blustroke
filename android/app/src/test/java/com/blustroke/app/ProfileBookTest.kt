@@ -116,13 +116,52 @@ class ProfileBookTest {
     }
 
     @Test
-    fun `a store with no profile migrates the legacy model`() {
-        val migrated = profileBook(null, "t-one-ru")
-        assertEquals("Default", migrated.active?.name)
-        assertEquals("us", migrated.active?.layoutId)
-        assertEquals("t-one-ru", migrated.active?.modelId)
-        assertNull(migrated.active?.language)
-        assertEquals(migrated, profileBook(ProfileBook(emptyList(), null), "t-one-ru"))
+    fun `an absent store is an empty book with no active profile`() {
+        val book = profileBook(null)
+        assertTrue(book.profiles.isEmpty())
+        assertNull(book.active)
+    }
+
+    @Test
+    fun `an empty store is left empty, never seeded`() {
+        val book = profileBook(ProfileBook(emptyList(), null))
+        assertTrue(book.profiles.isEmpty())
+        assertNull(book.active)
+    }
+
+    @Test
+    fun `an existing store is kept untouched`() {
+        val stored = ProfileBook(profiles, "profile-2")
+        assertEquals(stored, profileBook(stored))
+    }
+
+    @Test
+    fun `a draft carries the current model and the US layout`() {
+        val draft = profileDraft("t-one-ru")
+        assertEquals("", draft.name)
+        assertEquals("us", draft.layoutId)
+        assertNull(draft.language)
+        assertEquals("t-one-ru", draft.modelId)
+    }
+
+    @Test
+    fun `resolveDictationModel with no profile follows the global pick`() {
+        val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
+        assertEquals("b", resolveDictationModel(null, "b", entries).id)
+    }
+
+    @Test
+    fun `resolveDictationModel with no profile falls back to the catalog default`() {
+        val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
+        assertEquals("a", resolveDictationModel(null, null, entries).id)
+        assertEquals("a", resolveDictationModel(null, "gone", entries).id)
+    }
+
+    @Test
+    fun `resolveDictationModel defers to a profile pin`() {
+        val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
+        val profile = Profile("profile-1", "Desk", "us", en, "b")
+        assertEquals("b", resolveDictationModel(profile, "a", entries).id)
     }
 
     @Test
@@ -149,7 +188,6 @@ class ProfileBookTest {
         val entries = listOf(entry("en-default", listOf("en"), default = true), entry("ru-one", listOf("ru")))
         val profile = Profile("profile-2", "Laptop", "us", Language.parse("de"), null)
         assertEquals("en-default", resolveProfileModel(profile, entries).id)
-        assertTrue(resolveProfileModel(null, entries).isDefault)
     }
 
     @Test

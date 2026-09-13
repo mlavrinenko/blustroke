@@ -97,7 +97,7 @@ class DictationController(private val activity: ComponentActivity) {
     private val prefs = ModelPrefs(activity)
 
     /** The per-machine profiles; the active one drives model and layout. */
-    val profiles = ProfileController(ProfilePrefs(activity), prefs) { onProfilesChanged() }
+    val profiles = ProfileController(ProfilePrefs(activity)) { onProfilesChanged() }
 
     /**
      * What the live session started with, so a profile edit that leaves that
@@ -184,7 +184,7 @@ class DictationController(private val activity: ComponentActivity) {
             activeError = activity.getString(R.string.model_catalog_error)
             return
         }
-        active = resolveProfileModel(profiles.active, entries)
+        active = resolveDictationModel(profiles.active, prefs.activeId(), entries)
         val base = modelDir()
         modelThread = Thread {
             ModelSelection.migrateLegacy(base, entries)
@@ -287,7 +287,16 @@ class DictationController(private val activity: ComponentActivity) {
             appendLog("download ${entry.name} before activating it")
             return
         }
-        val language = profiles.active?.language
+        val profile = profiles.active
+        if (profile == null) {
+            // No profile yet: the global choice drives dictation and seeds the
+            // first profile the user adds.
+            prefs.setActiveId(entry.id)
+            onProfilesChanged()
+            appendLog("active model: ${entry.name}")
+            return
+        }
+        val language = profile.language
         if (language != null && !entry.languages.supports(language)) {
             appendLog(
                 "${entry.name} does not cover ${languages.name(language)}; edit the active profile",
@@ -307,9 +316,14 @@ class DictationController(private val activity: ComponentActivity) {
         }
         dir.delete()
         if (active?.id == entry.id) {
-            profiles.setModel(null)
+            if (profiles.active == null) {
+                prefs.setActiveId(null)
+            } else {
+                profiles.setModel(null)
+            }
             appendLog(
-                "active model deleted; falling back to ${resolveProfileModel(profiles.active, catalog).name}",
+                "active model deleted; falling back to " +
+                    resolveDictationModel(profiles.active, prefs.activeId(), catalog).name,
             )
         } else {
             appendLog("deleted model ${entry.name}")
@@ -318,15 +332,20 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     /**
-     * Re-resolves the active model after a profile edit, and restarts a live
-     * session so the service reloads the recognizer and the host layout. An
-     * edit that leaves the active profile's model and layout alone (a rename,
-     * a duplicate, a change to another profile) does not interrupt dictation.
-     * While idle the next start reads both itself, so there is nothing to do.
+     * Re-resolves the active model after a profile edit or a global model
+     * change, and restarts a live session so the service reloads the recognizer
+     * and the host layout. An edit that leaves the active profile's model and
+     * layout alone (a rename, a duplicate, a change to another profile) does
+     * not interrupt dictation. While idle the next start reads both itself, so
+     * there is nothing to do.
      */
     private fun onProfilesChanged() {
         val entries = catalog
-        val next = if (entries.isEmpty()) null else resolveProfileModel(profiles.active, entries)
+        val next = if (entries.isEmpty()) {
+            null
+        } else {
+            resolveDictationModel(profiles.active, prefs.activeId(), entries)
+        }
         if (next?.id != active?.id) {
             refreshModel()
         }

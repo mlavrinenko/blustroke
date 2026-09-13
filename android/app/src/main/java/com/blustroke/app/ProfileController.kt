@@ -8,18 +8,18 @@ import androidx.compose.runtime.setValue
  * The observable profile book: every edit validates, persists, and notifies the
  * host so the active profile change reaches the recognizer and the live session.
  *
- * The first load migrates the pre-profiles active model into a default profile,
- * so an upgrade keeps dictating with the model it had chosen.
+ * The book starts empty on a fresh install. No profile is created
+ * automatically: the user adds the first one, and until then dictation uses the
+ * global model choice and the US layout.
  */
 class ProfileController(
     private val prefs: ProfilePrefs,
-    legacy: ModelChoice,
     private val onChanged: () -> Unit,
 ) {
-    var book by mutableStateOf(profileBook(prefs.load(), legacy.activeId()))
+    var book by mutableStateOf(profileBook(prefs.load()))
         private set
 
-    /** The active profile; never null after the first load. */
+    /** The active profile, or null while the user has added none. */
     val active: Profile? get() = book.active
 
     /** Appends a profile; returns a refusal or null when saved. */

@@ -206,8 +206,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    a name, a recognized language, a host keyboard layout id and an optional
    model pin; one active profile drives model resolution and the live session,
    an active-model change reloads the recognizer (a profile switch to a
-   different model stops and starts the service), and the legacy active model
-   migrates into a default profile. Host layouts landed for the two the
+   different model stops and starts the service), and profiles are pure user
+   content — the app creates none, so a fresh install dictates with the global
+   model choice and US English, and the first profile the user adds is seeded
+   from that choice. Host layouts landed for the two the
    dongle-typed path could already carry: US keeps the dongle-side snapshot diff
    (it heals after a drop), and any other layout is planned on the phone and
    sent as key presses — the Russian ЙЦУКЕН table ships first, golden-tested
