@@ -51,7 +51,9 @@ class SettingsNavTest {
     @Test
     fun `the registry lists every current subject in order`() {
         assertEquals(
-            listOf("Pairing", "Appearance", "Keys", "Commands", "Logs", "Debug", "About"),
+            listOf(
+                "Profiles", "Pairing", "Appearance", "Keys", "Commands", "Logs", "Debug", "About",
+            ),
             SettingsSection.entries.map { it.title },
         )
     }

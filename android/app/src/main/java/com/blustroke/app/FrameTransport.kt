@@ -1,8 +1,13 @@
 package com.blustroke.app
 
 import com.blustroke.proto.Frame
+import com.blustroke.proto.Layout
 import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
+import com.blustroke.proto.Stroke
+import com.blustroke.proto.UnknownChar
+import com.blustroke.proto.UsEnglish
+import com.blustroke.proto.plan
 
 /**
  * One ATT write target. [write] must block until the peer acknowledges the
@@ -68,11 +73,17 @@ class FrameTransport(private val raw: RawTransport) : FrameSender {
  * endpoint config. If a pathological one still overruns a frame, [update]
  * commits the longest fitting word-aligned prefix and keeps revising only the
  * remainder — never truncates — and reports it through [onError].
+ *
+ * The active [layout] decides where the correction is computed. Under US the
+ * dongle keeps its own shadow and heals a snapshot after a dropped link; any
+ * other layout is planned here, on the phone, and sent as key presses, because
+ * the dongle knows no table but its own.
  */
 class LinkSession(
     private val sender: FrameSender,
     private val knownKey: (Int) -> Boolean,
     private val onError: (String) -> Unit = {},
+    private val layout: Layout = UsEnglish,
 ) {
     private var open = false
     private var shadow: String? = null
@@ -115,6 +126,17 @@ class LinkSession(
         if (effective == shadow) {
             return
         }
+        if (layout === UsEnglish) {
+            sendSnapshot(effective)
+        } else {
+            sendPlan(effective)
+        }
+    }
+
+    /**
+     * Sends a whole snapshot; the dongle diffs it against its own shadow.
+     */
+    private fun sendSnapshot(effective: String) {
         val bytes = effective.toByteArray(Charsets.UTF_8).size
         if (bytes <= MAX_TEXT_LEN) {
             sender.send(Frame.Text(effective))
@@ -137,6 +159,34 @@ class LinkSession(
     }
 
     /**
+     * Types [effective] by planning the correction from the last shadow on the
+     * phone and pressing the strokes. A character the layout cannot type is
+     * left out of the plan and reported by code point, never mistyped; the
+     * shadow still advances so one bad character does not stall the stream.
+     */
+    private fun sendPlan(effective: String) {
+        val previous = shadow ?: ""
+        val typed = StringBuilder(effective.length)
+        effective.codePoints().forEach { code ->
+            try {
+                layout.strokesFor(code)
+                typed.appendCodePoint(code)
+            } catch (_: UnknownChar) {
+                onError("no stroke mapping for U+${code.toString(16).uppercase()}; skipped")
+            }
+        }
+        val target = typed.toString()
+        plan(previous, target, layout) { stroke ->
+            when (stroke) {
+                is Stroke.Key -> sender.send(Frame.Key(stroke.mods, stroke.scancode))
+                is Stroke.SwitchLayout ->
+                    onError("layout switch key 0x${stroke.scancode.toString(16)} is not supported")
+            }
+        }
+        shadow = target
+    }
+
+    /**
      * Closes the current segment: clears the dongle's shadow so the next
      * [update] types from scratch, while the host keeps what was typed.
      */
@@ -144,7 +194,9 @@ class LinkSession(
         if (!open) {
             return
         }
-        sender.send(Frame.Reset)
+        if (layout === UsEnglish) {
+            sender.send(Frame.Reset)
+        }
         shadow = ""
         committedHead = ""
     }
@@ -201,7 +253,13 @@ class LinkSession(
      * the last frame landed.
      */
     fun invalidate() {
-        shadow = null
+        // A snapshot is a full statement of the text, so forgetting it forces
+        // the resend the dongle needs to heal. A plan has no such snapshot:
+        // the shadow is the only record of what was pressed, so it stays and
+        // the next plan corrects from there instead of duplicating the tail.
+        if (layout === UsEnglish) {
+            shadow = null
+        }
     }
 
     private companion object {

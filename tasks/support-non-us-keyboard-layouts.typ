@@ -29,6 +29,16 @@
 + Route the active profile's layout into the diff and the app's own preview.
 + Record per-OS quirks and the characters that remain unsupported.
 
+== Progress
+
+- 2026-09-13: Russian (ЙЦУКЕН) landed app-side — a `Russian` table in the
+  Kotlin proto mirror, selected by the active profile, planned on the phone as
+  one `0x05` key press per stroke. US keeps the dongle-side snapshot diff, so
+  no protocol change was needed. Typing on a real host is still to verify.
+- Open: de/fr/es need right-Alt/AltGr, which `Mods.ALLOWED` excludes
+  (Ctrl|Shift|Alt only), so those tables wait on a protocol change. A
+  user-defined layout editor is filed as its own task.
+
 == Acceptance
 
 + At least one non-US layout types a sample correctly on its target OS.

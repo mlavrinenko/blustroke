@@ -129,7 +129,8 @@ fun modelMeta(entry: ModelEntry, languages: LanguageCatalog): String =
 /** The note under the list, given whether any entry verifies clean. */
 fun modelsNote(anyReady: Boolean): String =
     if (anyReady) {
-        "The active model is used by the dictation service. Deleting it falls back to the default."
+        "The active model is what the active profile dictates with. Deleting a pinned " +
+            "model falls back to one covering the profile's language."
     } else {
         "No verified model is installed. Download one to enable dictation."
     }

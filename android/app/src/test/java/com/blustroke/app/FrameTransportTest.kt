@@ -1,10 +1,12 @@
 package com.blustroke.app
 
 import com.blustroke.app.ui.keys.KeyRegistry
+import com.blustroke.proto.BACKSPACE
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
+import com.blustroke.proto.Russian
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -117,7 +119,7 @@ class FrameTransportTest {
     fun send_chord_refuses_a_key_outside_the_registry() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, KeyRegistry()::containsUsage) { errors.add(it) }
+        val session = LinkSession(sender, KeyRegistry()::containsUsage, onError = { errors.add(it) })
         session.start()
 
         assertFalse(session.sendChord(Mods.NONE, 0x00))
@@ -253,7 +255,7 @@ class FrameTransportTest {
     fun an_oversized_segment_is_split_at_a_word_boundary_not_truncated() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, { true }) { errors.add(it) }
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) })
         session.start()
         val segment = "alpha ".repeat(200).trim()
         assertTrue(segment.toByteArray(Charsets.UTF_8).size > MAX_TEXT_LEN)
@@ -301,6 +303,66 @@ class FrameTransportTest {
         // typed once and the host holds exactly the revised utterance.
         assertEquals(3, sender.frames.filterIsInstance<Frame.Text>().size)
         assertEquals(revised, simulate(sender.frames, revised))
+    }
+
+    @Test
+    fun a_non_us_segment_is_planned_here_and_pressed_as_keys() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = Russian)
+        session.start()
+        session.update("привет")
+
+        assertEquals(
+            listOf(
+                Frame.Reset,
+                Frame.Key(Mods.NONE, 0x0a),
+                Frame.Key(Mods.NONE, 0x0b),
+                Frame.Key(Mods.NONE, 0x05),
+                Frame.Key(Mods.NONE, 0x07),
+                Frame.Key(Mods.NONE, 0x17),
+                Frame.Key(Mods.NONE, 0x11),
+            ),
+            sender.frames,
+        )
+        assertTrue(sender.frames.none { it is Frame.Text }, "no snapshot goes to the dongle")
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun a_non_us_revision_backspaces_the_typed_tail() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layout = Russian)
+        session.start()
+        session.update("привет")
+        session.update("приветик")
+        sender.frames.clear()
+        session.update("приве")
+
+        assertEquals(
+            listOf<Frame>(
+                Frame.Key(Mods.NONE, BACKSPACE),
+                Frame.Key(Mods.NONE, BACKSPACE),
+                Frame.Key(Mods.NONE, BACKSPACE),
+            ),
+            sender.frames,
+        )
+    }
+
+    @Test
+    fun a_character_the_layout_cannot_type_is_reported_and_left_out() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = Russian)
+        session.start()
+        session.update("да\u2014")
+
+        assertEquals(
+            listOf(Frame.Reset, Frame.Key(Mods.NONE, 0x0f), Frame.Key(Mods.NONE, 0x09)),
+            sender.frames,
+        )
+        assertEquals(1, errors.size)
+        assertTrue(errors.single().contains("U+2014"), errors.single())
     }
 
     /**

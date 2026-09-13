@@ -12,7 +12,10 @@ keyboard; the phone does the speech-to-text and streams text to it.
   golden vectors. The phone sends UTF-8 text snapshots; the dongle holds the
   shadow text and types the minimal correction (longest common prefix, then
   backspaces, then the new tail). Snapshots heal packet loss and make the
-  dongle testable from any BLE terminal.
+  dongle testable from any BLE terminal. A profile whose layout is not US plans
+  that correction on the phone and sends it as `0x05` key presses instead: the
+  dongle cannot carry every host table, but `android/proto` already mirrors the
+  planner the app already tests.
 - Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (one
   modifier byte then one scancode), `06` version (one byte, read-only on the
   dongle so the app can gate old firmware). Chords allow Enter, Tab, Escape,
@@ -22,7 +25,7 @@ keyboard; the phone does the speech-to-text and streams text to it.
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
   for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
-  English/US is the only impl in v1. HID scancodes are physical positions and the
+  US and Russian have tables. HID scancodes are physical positions and the
   host layout decides the character, so arbitrary Unicode is a per-layout problem
   by construction, not a bug to fix later.
 - Rust where it runs natively: firmware, host CLI, protocol. The app is Kotlin
@@ -191,21 +194,32 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    secondary-tinted command keycap plays its steps directly, no trigger text
    typed and the dictation shadow untouched, kept as an `@command-N` reference
    that drops at load when its command is deleted. Settings itself became a
-   list of sections (Pairing, Appearance, Keys, Commands, Logs, Debug, About)
-   over a hand-rolled stack, so each subject owns its screen and profiles have
-   a home. The proto chord check is now
+   list of sections (Profiles, Pairing, Appearance, Keys, Commands, Logs, Debug,
+   About) over a hand-rolled stack, so each subject owns its screen and profiles
+   have a home. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
-6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`):
-   per-machine profiles (host layout plus language), non-US layouts, a 2-pass
-   accuracy mode, and an enclosure. Streaming languages landed: a tracked
-   `languages.txt` registry, per-model coverage with a code-switching flag, a
-   focused Russian T-one CTC entry and a bilingual Chinese-English zipformer,
-   both measured on the Honor. Profiles will turn coverage into a per-machine
-   choice; offline multilingual families (Whisper, SenseVoice) wait for the
-   2-pass mode. Windows/macOS layouts and more engines live inside those tasks;
-   the protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
-   firmware warns instead of dropping Send).
+6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
+   accuracy mode and an enclosure. Per-machine profiles landed: each profile is
+   a name, a recognized language, a host keyboard layout id and an optional
+   model pin; one active profile drives model resolution and the live session,
+   an active-model change reloads the recognizer (a profile switch to a
+   different model stops and starts the service), and the legacy active model
+   migrates into a default profile. Host layouts landed for the two the
+   dongle-typed path could already carry: US keeps the dongle-side snapshot diff
+   (it heals after a drop), and any other layout is planned on the phone and
+   sent as key presses — the Russian ЙЦУКЕН table ships first, golden-tested
+   against the Rust planner in `android/proto`. Still open: the de/fr/es tables
+   (they need right-Alt/AltGr, which `Mods` deliberately excludes), a
+   user-defined layout editor, and CJK — Hanzi cannot be typed by a plain HID
+   keyboard without a host IME, so zh is recognition-only. Streaming languages
+   landed earlier: a tracked `languages.txt` registry, per-model coverage with a
+   code-switching flag, a focused Russian T-one CTC entry and a bilingual
+   Chinese-English zipformer, both measured on the Honor. Offline multilingual
+   families (Whisper, SenseVoice) wait for the 2-pass mode. Windows/macOS
+   layouts and more engines live inside those tasks; the protocol-version
+   handshake is closed (read-only `0x06` on `…b7e3`, old firmware warns instead
+   of dropping Send).
 
 ## Standing risks
 
@@ -228,6 +242,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    silence before its endpoint, and
    `recover-the-last-words-when-a-stream-finishes-without-silence` tracks a
    bounded silence tail on `finish()`.
+- Non-US layouts are planned on the phone and sent as individual key presses, so
+  a dropped link cannot heal the way a US text snapshot does: the plan shadow
+  advances optimistically and a stroke lost in flight is not repeated. A
+  reconnect deliberately does not retype the whole session.
 - The radio start once died silently on a shipped image and the cause was never
    isolated. Two host-side effects explain the same symptom and must be ruled
    out first: a connected phone stops the dongle advertising, and a stale host

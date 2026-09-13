@@ -151,7 +151,7 @@ class ModelsStateTest {
 
     @Test
     fun `the note tracks whether a model is ready`() {
-        assertTrue(modelsNote(anyReady = true).contains("falls back to the default"))
+        assertTrue(modelsNote(anyReady = true).contains("active profile"))
         assertTrue(modelsNote(anyReady = false).contains("No verified model"))
     }
 }

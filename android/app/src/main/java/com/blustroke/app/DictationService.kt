@@ -20,7 +20,9 @@ import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
 import com.blustroke.app.ui.keys.KeyRegistryPrefs
+import com.blustroke.proto.Layout
 import com.blustroke.proto.Mods
+import com.blustroke.proto.UsEnglish
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -84,6 +86,10 @@ class DictationService : Service() {
 
     @Volatile
     private var sherpa: SherpaSession? = null
+
+    /** The host layout the session plans strokes with; set once per session. */
+    @Volatile
+    private var layout: Layout = UsEnglish
 
     @Volatile
     private var record: AudioRecord? = null
@@ -241,9 +247,11 @@ class DictationService : Service() {
             val base = getExternalFilesDir(null) ?: filesDir
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
-            val active = ModelSelection.resolve(catalog, ModelPrefs(this).activeId())
+            val profile = profileBook(ProfilePrefs(this).load(), ModelPrefs(this).activeId()).active
+            val active = resolveProfileModel(profile, catalog)
+            layout = LayoutCatalog.resolve(profile?.layoutId).layout
             val dir = ModelSelection.modelDir(base, active.id)
-            logInfo("model ${active.id} (${active.mode.label})")
+            logInfo("model ${active.id} (${active.mode.label}), layout ${profile?.layoutId ?: "us"}")
             val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
@@ -507,7 +515,9 @@ class DictationService : Service() {
             session = LinkSession(
                 current,
                 { registryPrefs.load().containsUsage(it) },
-            ) { message -> logError(message) }
+                { message -> logError(message) },
+                layout,
+            )
             linkSession = session
         }
         if (!sessionStarted) {

@@ -96,6 +96,17 @@ class DictationController(private val activity: ComponentActivity) {
 
     private val prefs = ModelPrefs(activity)
 
+    /** The per-machine profiles; the active one drives model and layout. */
+    val profiles = ProfileController(ProfilePrefs(activity), prefs) { onProfilesChanged() }
+
+    /**
+     * What the live session started with, so a profile edit that leaves that
+     * alone (a rename, another profile's edit) skips the recognizer reload.
+     */
+    private var liveProfileId: String? = null
+    private var liveLayoutId: String? = null
+    private var liveModelId: String? = null
+
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
@@ -173,7 +184,7 @@ class DictationController(private val activity: ComponentActivity) {
             activeError = activity.getString(R.string.model_catalog_error)
             return
         }
-        active = ModelSelection.resolve(entries, prefs.activeId())
+        active = resolveProfileModel(profiles.active, entries)
         val base = modelDir()
         modelThread = Thread {
             ModelSelection.migrateLegacy(base, entries)
@@ -276,9 +287,15 @@ class DictationController(private val activity: ComponentActivity) {
             appendLog("download ${entry.name} before activating it")
             return
         }
-        prefs.setActiveId(entry.id)
+        val language = profiles.active?.language
+        if (language != null && !entry.languages.supports(language)) {
+            appendLog(
+                "${entry.name} does not cover ${languages.name(language)}; edit the active profile",
+            )
+            return
+        }
+        profiles.setModel(entry.id)
         appendLog("active model: ${entry.name}")
-        refreshModel()
     }
 
     /** Deletes a non-default entry; an active one falls back to the default. */
@@ -290,13 +307,46 @@ class DictationController(private val activity: ComponentActivity) {
         }
         dir.delete()
         if (active?.id == entry.id) {
-            val fallback = catalog.first { it.isDefault }
-            prefs.setActiveId(fallback.id)
-            appendLog("active model deleted; falling back to ${fallback.name}")
+            profiles.setModel(null)
+            appendLog(
+                "active model deleted; falling back to ${resolveProfileModel(profiles.active, catalog).name}",
+            )
         } else {
             appendLog("deleted model ${entry.name}")
         }
         refreshModel()
+    }
+
+    /**
+     * Re-resolves the active model after a profile edit, and restarts a live
+     * session so the service reloads the recognizer and the host layout. An
+     * edit that leaves the active profile's model and layout alone (a rename,
+     * a duplicate, a change to another profile) does not interrupt dictation.
+     * While idle the next start reads both itself, so there is nothing to do.
+     */
+    private fun onProfilesChanged() {
+        val entries = catalog
+        val next = if (entries.isEmpty()) null else resolveProfileModel(profiles.active, entries)
+        if (next?.id != active?.id) {
+            refreshModel()
+        }
+        val profile = profiles.active
+        val liveChanged = profile?.id != liveProfileId ||
+            profile?.layoutId != liveLayoutId ||
+            next?.id != liveModelId
+        if (liveChanged) restartSession()
+    }
+
+    /** Stops and starts a live session, reloading the recognizer. */
+    private fun restartSession() {
+        val phase = dictation.phase
+        if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
+            return
+        }
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+        )
+        startListening()
     }
 
     private fun progressLine(name: String, done: Long, total: Long): String =
@@ -342,6 +392,9 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     private fun startListening() {
+        liveProfileId = profiles.active?.id
+        liveLayoutId = profiles.active?.layoutId
+        liveModelId = active?.id
         activity.startForegroundService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
         )
@@ -509,9 +562,11 @@ class DictationController(private val activity: ComponentActivity) {
                 appendLog("command ${command.id} failed: no link")
                 return@Thread
             }
-            val session = LinkSession(current, { keyRegistry.registry.containsUsage(it) }) {
-                appendLog(it)
-            }
+            val session = LinkSession(
+                current,
+                { keyRegistry.registry.containsUsage(it) },
+                onError = { appendLog(it) },
+            )
             runCatching {
                 session.start()
                 playSteps(session, planSteps(command, keyRegistry.registry))
@@ -639,9 +694,11 @@ class DictationController(private val activity: ComponentActivity) {
                 appendLog("sendcommand: no link")
                 return@Thread
             }
-            val session = LinkSession(current, { keyRegistry.registry.containsUsage(it) }) {
-                appendLog(it)
-            }
+            val session = LinkSession(
+                current,
+                { keyRegistry.registry.containsUsage(it) },
+                onError = { appendLog(it) },
+            )
             val tick = CommandState().tick(commands.store.commands, phrase)
             runCatching {
                 session.start()
@@ -701,6 +758,16 @@ class DictationController(private val activity: ComponentActivity) {
         worker = null
     }
 
+    /**
+     * The probe clip for the active profile: `sample-<language>.wav` when the
+     * profile names a language and that file is present, else the generic
+     * `sample.wav`, so a measurement uses speech in the model's language.
+     */
+    private fun sampleFile(base: File, language: Language?): File {
+        val tagged = language?.let { File(base, "sample-${it.tag}.wav") }
+        return if (tagged != null && tagged.isFile) tagged else File(base, WAV)
+    }
+
     private fun runWav() {
         val entry = active
         if (entry == null) {
@@ -708,7 +775,7 @@ class DictationController(private val activity: ComponentActivity) {
             return
         }
         val base = modelDir()
-        val file = File(base, WAV)
+        val file = sampleFile(base, profiles.active?.language)
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
+import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.LinkState
 import com.blustroke.app.LogBus
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -57,6 +58,9 @@ fun SettingsScreen(controller: DictationController, theme: ThemeController) {
     }
     BackHandler { nav = nav.back() }
     when (section) {
+        SettingsSection.PROFILES -> SectionScaffold(section, { nav = nav.back() }) {
+            ProfilesSection(controller)
+        }
         SettingsSection.PAIRING -> SectionScaffold(section, { nav = nav.back() }) {
             PairingSection(controller)
         }
@@ -283,11 +287,14 @@ private fun AboutSection(controller: DictationController) {
         ) {
             AboutLine("Version", version)
             AboutLine("Engine", DictationController.ENGINE)
+            AboutLine("Profile", controller.profiles.active?.name ?: "none")
             AboutLine("Active model", active?.name ?: "none")
             AboutLine(
-                label = "Dictation language",
-                value = active?.let { controller.languages.label(it.languages) } ?: "\u2013",
+                label = "Language",
+                value = controller.profiles.active?.language?.let { controller.languages.name(it) }
+                    ?: "Any",
             )
+            AboutLine("Host layout", LayoutCatalog.name(controller.profiles.active?.layoutId))
         }
     }
     Text(
