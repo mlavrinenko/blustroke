@@ -4,7 +4,11 @@
   title: "Run the test gate and coverage on nextest",
   priority: 3,
   tags: ("tooling", "ci"),
-  status: wip(2026, 9, 13)[porting mindtape's nextest gate],
+  status: done(
+    2026,
+    9,
+    13,
+  )[nextest gate live; just check green; cover on the same runner],
 )
 
 == AS-IS
@@ -68,4 +72,17 @@ pass: the repo has none, and that decision is recorded.
 
 - `cargo llvm-cov nextest` accepts and ignores `--status-level fail`; the
   profile file is the only place both runners read it.
+
+
+== Outcome
+
+- Commit a882b59. `just test` is `cargo nextest run --workspace --status-level
+  fail "$@"`; the level lives in `.config/nextest.toml`; `just nextest` is
+  gone; `just cover` cleans, then runs `cargo llvm-cov nextest` on the same
+  runner.
+- Measured: `just test` 93 -> 6 lines at 43 tests; a scratch failing test
+  printed its assertion and exited 100; `just cover` 26 lines green at 82.43%
+  lines against the 70% floor; `just count-tests` prints `43 tests`.
+- `just check` green (12 arms). The new file is a gates-meta input and a
+  dev-docs source, so an edit re-runs the gates and busts outdatty.
 
