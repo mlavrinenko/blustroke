@@ -12,7 +12,12 @@ package com.blustroke.proto
  * [layout]; [emit] has not been called in that case, because the whole tail is
  * validated before the first stroke.
  */
-fun plan(old: String, new: String, layout: Layout, emit: (Stroke) -> Unit) {
+fun plan(
+    old: String,
+    new: String,
+    layout: Layout,
+    emit: (Stroke) -> Unit,
+) {
     val oldPoints = old.codePoints().toArray()
     val newPoints = new.codePoints().toArray()
 

@@ -11,7 +11,6 @@ import kotlin.math.pow
  * boundary like the outline, which is decorative rather than read.
  */
 object ColorContrast {
-
     /** The WCAG AA ratio for normal text. */
     const val TEXT_MIN_RATIO: Double = 4.5
 
@@ -19,14 +18,16 @@ object ColorContrast {
     const val UI_MIN_RATIO: Double = 3.0
 
     /** WCAG relative luminance of [color] (0 for black, 1 for white). */
-    fun relativeLuminance(color: Color): Double {
-        return 0.2126 * channel(color.red) +
+    fun relativeLuminance(color: Color): Double =
+        0.2126 * channel(color.red) +
             0.7152 * channel(color.green) +
             0.0722 * channel(color.blue)
-    }
 
     /** The WCAG contrast ratio between [a] and [b], from 1.0 to 21.0. */
-    fun contrastRatio(a: Color, b: Color): Double {
+    fun contrastRatio(
+        a: Color,
+        b: Color,
+    ): Double {
         val la = relativeLuminance(a)
         val lb = relativeLuminance(b)
         val lighter = if (la > lb) la else lb

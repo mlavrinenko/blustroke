@@ -12,7 +12,6 @@ import java.util.concurrent.CopyOnWriteArrayList
  * binder, no state library.
  */
 object DictationBus {
-
     /** What the service is doing. */
     enum class Phase {
         /** Not listening. */

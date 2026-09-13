@@ -14,8 +14,10 @@ import com.blustroke.app.ui.keys.KeyRegistry
  * store; a refused edit changes nothing. Validation resolves steps against
  * [registry], the one source of usage IDs.
  */
-class CommandController(context: Context, private val registry: () -> KeyRegistry) {
-
+class CommandController(
+    context: Context,
+    private val registry: () -> KeyRegistry,
+) {
     private val prefs = CommandPrefs(context)
 
     var store by mutableStateOf(prefs.load())
@@ -68,7 +70,10 @@ class CommandController(context: Context, private val registry: () -> KeyRegistr
     }
 
     /** Flips one command's enable flag. */
-    fun setEnabled(id: String, enabled: Boolean) {
+    fun setEnabled(
+        id: String,
+        enabled: Boolean,
+    ) {
         commit(store.setEnabled(id, enabled))
     }
 

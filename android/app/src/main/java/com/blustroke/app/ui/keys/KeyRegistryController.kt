@@ -12,8 +12,9 @@ import androidx.compose.runtime.setValue
  * composition already has the stored entries. Every accepted edit writes
  * through to the store; a refused edit changes nothing.
  */
-class KeyRegistryController(context: Context) {
-
+class KeyRegistryController(
+    context: Context,
+) {
     private val prefs = KeyRegistryPrefs(context)
 
     var registry by mutableStateOf(prefs.load())
@@ -28,7 +29,11 @@ class KeyRegistryController(context: Context) {
     ): KeyRegistryError? = registry.validate(label, usageId, modifiers, exceptId)
 
     /** Adds a validated entry; returns the refusal, or null when saved. */
-    fun add(label: String, usageId: Int, modifiers: Int): KeyRegistryError? {
+    fun add(
+        label: String,
+        usageId: Int,
+        modifiers: Int,
+    ): KeyRegistryError? {
         val error = registry.validate(label, usageId, modifiers)
         if (error != null) return error
         commit(registry.add(label, usageId, modifiers))
@@ -36,7 +41,12 @@ class KeyRegistryController(context: Context) {
     }
 
     /** Rewrites a validated custom entry; returns the refusal, or null. */
-    fun update(id: String, label: String, usageId: Int, modifiers: Int): KeyRegistryError? {
+    fun update(
+        id: String,
+        label: String,
+        usageId: Int,
+        modifiers: Int,
+    ): KeyRegistryError? {
         val error = registry.validate(label, usageId, modifiers, exceptId = id)
         if (error != null) return error
         commit(registry.update(id, label, usageId, modifiers))

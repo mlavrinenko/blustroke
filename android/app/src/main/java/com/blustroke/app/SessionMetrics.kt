@@ -11,8 +11,9 @@ import java.io.File
  * the sheet renders. It holds no Android state: the times are passed in, which
  * keeps it unit-testable off a device.
  */
-class SessionMetrics(private val sampleRate: Int = SherpaSession.SAMPLE_RATE) {
-
+class SessionMetrics(
+    private val sampleRate: Int = SherpaSession.SAMPLE_RATE,
+) {
     private var audioSamples = 0L
     private var startedNanos = 0L
     private var latencySumMs = 0.0
@@ -25,7 +26,12 @@ class SessionMetrics(private val sampleRate: Int = SherpaSession.SAMPLE_RATE) {
      * step's wall-clock span, and the [display] text it produced. Latency is
      * counted only when the text changed, mirroring the probe.
      */
-    fun record(samples: Int, feedStartNanos: Long, feedEndNanos: Long, display: String) {
+    fun record(
+        samples: Int,
+        feedStartNanos: Long,
+        feedEndNanos: Long,
+        display: String,
+    ) {
         if (startedNanos == 0L) {
             startedNanos = feedStartNanos
         }
@@ -57,10 +63,12 @@ class SessionMetrics(private val sampleRate: Int = SherpaSession.SAMPLE_RATE) {
 }
 
 /** This process's peak resident set (`VmHWM`) in MB, or 0 when unreadable. */
-fun peakRssMb(): Double = runCatching {
-    File("/proc/self/status").readLines()
-        .firstOrNull { it.startsWith("VmHWM:") }
-        ?.split(Regex("\\s+"))
-        ?.getOrNull(1)
-        ?.toLongOrNull() ?: 0L
-}.getOrDefault(0L) / 1024.0
+fun peakRssMb(): Double =
+    runCatching {
+        File("/proc/self/status")
+            .readLines()
+            .firstOrNull { it.startsWith("VmHWM:") }
+            ?.split(Regex("\\s+"))
+            ?.getOrNull(1)
+            ?.toLongOrNull() ?: 0L
+    }.getOrDefault(0L) / 1024.0

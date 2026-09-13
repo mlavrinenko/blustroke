@@ -17,18 +17,21 @@ data class ModelFile(
 )
 
 /** How the recognizer consumes the model: live streaming, or a 2-pass rewrite. */
-enum class ModelMode(val label: String) {
+enum class ModelMode(
+    val label: String,
+) {
     STREAMING("streaming"),
     TWO_PASS("2-pass"),
     ;
 
     companion object {
         /** Parses the catalog token; throws on an unknown mode. */
-        fun parse(token: String): ModelMode = when (token) {
-            "streaming" -> STREAMING
-            "2pass" -> TWO_PASS
-            else -> throw IllegalArgumentException("unknown model mode: $token")
-        }
+        fun parse(token: String): ModelMode =
+            when (token) {
+                "streaming" -> STREAMING
+                "2pass" -> TWO_PASS
+                else -> throw IllegalArgumentException("unknown model mode: $token")
+            }
     }
 }
 
@@ -37,18 +40,21 @@ enum class ModelMode(val label: String) {
  * similar encoder/decoder/joiner) or a streaming CTC model such as T-one.
  * The family decides which sherpa config one entry's [ModelFile.role]s build.
  */
-enum class ModelFamily(val label: String) {
+enum class ModelFamily(
+    val label: String,
+) {
     TRANSDUCER("transducer"),
     TONE_CTC("tone-ctc"),
     ;
 
     companion object {
         /** Parses the catalog token; throws on an unknown family. */
-        fun parse(token: String): ModelFamily = when (token) {
-            "transducer" -> TRANSDUCER
-            "tone-ctc" -> TONE_CTC
-            else -> throw IllegalArgumentException("unknown model family: $token")
-        }
+        fun parse(token: String): ModelFamily =
+            when (token) {
+                "transducer" -> TRANSDUCER
+                "tone-ctc" -> TONE_CTC
+                else -> throw IllegalArgumentException("unknown model family: $token")
+            }
     }
 }
 
@@ -81,7 +87,9 @@ data class ModelEntry(
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
 
-    private class Builder(val id: String) {
+    private class Builder(
+        val id: String,
+    ) {
         var name: String = id
         var sizeMb: Int = 0
         var mode: ModelMode = ModelMode.STREAMING
@@ -114,7 +122,10 @@ object ModelCatalog {
      * Parses [text] into entries; throws if any line is malformed, a model
      * declares no language, or a tag is missing from the [languages] registry.
      */
-    fun parse(text: String, languages: LanguageCatalog): List<ModelEntry> {
+    fun parse(
+        text: String,
+        languages: LanguageCatalog,
+    ): List<ModelEntry> {
         val entries = mutableListOf<ModelEntry>()
         var current: Builder? = null
         for (raw in text.lineSequence()) {
@@ -133,19 +144,53 @@ object ModelCatalog {
             val key = line.substring(0, space)
             val rest = line.substring(space + 1).trim()
             when (key) {
-                "name" -> builder.name = rest
-                "size" -> builder.sizeMb = rest.toInt()
-                "mode" -> builder.mode = ModelMode.parse(rest)
-                "family" -> builder.family = ModelFamily.parse(rest)
-                "languages" -> builder.codes = rest.split(Regex("\\s+"))
-                    .filter { it.isNotEmpty() }
-                    .map { languages.require(Language.parse(it)) }
-                "mix" -> builder.mixing = rest.toBooleanStrict()
-                "rtf" -> builder.rtf = rest.toDouble()
-                "memory" -> builder.memoryMb = rest.toInt()
-                "default" -> builder.isDefault = rest.toBooleanStrict()
-                "file" -> builder.files.add(parseFile(rest, line))
-                else -> throw IllegalArgumentException("unknown model catalog key '$key': $line")
+                "name" -> {
+                    builder.name = rest
+                }
+
+                "size" -> {
+                    builder.sizeMb = rest.toInt()
+                }
+
+                "mode" -> {
+                    builder.mode = ModelMode.parse(rest)
+                }
+
+                "family" -> {
+                    builder.family = ModelFamily.parse(rest)
+                }
+
+                "languages" -> {
+                    builder.codes =
+                        rest
+                            .split(Regex("\\s+"))
+                            .filter { it.isNotEmpty() }
+                            .map { languages.require(Language.parse(it)) }
+                }
+
+                "mix" -> {
+                    builder.mixing = rest.toBooleanStrict()
+                }
+
+                "rtf" -> {
+                    builder.rtf = rest.toDouble()
+                }
+
+                "memory" -> {
+                    builder.memoryMb = rest.toInt()
+                }
+
+                "default" -> {
+                    builder.isDefault = rest.toBooleanStrict()
+                }
+
+                "file" -> {
+                    builder.files.add(parseFile(rest, line))
+                }
+
+                else -> {
+                    throw IllegalArgumentException("unknown model catalog key '$key': $line")
+                }
             }
         }
         current?.let { entries.add(it.build()) }
@@ -155,13 +200,18 @@ object ModelCatalog {
         return entries
     }
 
-    private fun parseFile(rest: String, line: String): ModelFile {
+    private fun parseFile(
+        rest: String,
+        line: String,
+    ): ModelFile {
         val parts = rest.split(Regex("\\s+"))
         require(parts.size == 4) { "malformed file line: $line" }
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
     }
 
     /** Loads [ASSET] and parses it against the [languages] registry. */
-    fun load(assets: AssetManager, languages: LanguageCatalog): List<ModelEntry> =
-        assets.open(ASSET).bufferedReader().use { parse(it.readText(), languages) }
+    fun load(
+        assets: AssetManager,
+        languages: LanguageCatalog,
+    ): List<ModelEntry> = assets.open(ASSET).bufferedReader().use { parse(it.readText(), languages) }
 }

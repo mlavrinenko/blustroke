@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** Pins the token rule table the custom editor walks. */
 class TokenRulesTest {
-
     @Test
     fun `every editable token has exactly one rule`() {
         assertEquals(BlustrokeColors.customKeys.sorted(), TokenRules.all.map { it.key }.sorted())

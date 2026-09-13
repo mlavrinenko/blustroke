@@ -243,6 +243,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Kotlin: every module now compiles with `allWarningsAsErrors` and ktlint lints
+  the tree. `just lint-kotlin` is a `just check` arm that runs without the
+  Android SDK, `just fmt-kotlin` fixes what it reports, and `just android-check`
+  chains the lint with a compile of every source set. The two dead
+  `Mods.fromBits(...) == null` checks disappeared with the first strict build,
+  and `.editorconfig` turns the test-name and Compose-naming conventions on and
+  disables the rule for the vendored sherpa API; the one-time format touched the
+  Kotlin tree.
 - Android profiles: the single recognized language is now an ordered list. A
   profile resolves its model against the whole list — a pin wins only when it
   covers every entry, otherwise the entry covering the most of them wins with

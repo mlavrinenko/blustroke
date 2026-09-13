@@ -8,8 +8,9 @@ import android.content.Context
  * The same `blustroke` store as [ThemePrefs]; the flag flips when the user
  * chooses Pair now or Skip for now, so the overlay appears once per install.
  */
-class PairingPrefs(context: Context) {
-
+class PairingPrefs(
+    context: Context,
+) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
     fun shown(): Boolean = prefs.getBoolean(KEY_SHOWN, false)

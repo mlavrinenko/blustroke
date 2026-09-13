@@ -150,6 +150,10 @@
             # that call provider APIs. Its default ruleset is used as-is.
             gitleaks
             just
+            # The Kotlin linter. ktlint carries its own headless JRE, so the
+            # Rust shell keeps no Android SDK while `just check`'s Kotlin arm
+            # stays buildable in CI. Formatting is `just fmt-kotlin`.
+            ktlint
             nixd
             rust-analyzer
             # btleplug's Linux backend (bluez-async) links libdbus through
@@ -187,6 +191,9 @@
             androidPkgs.gradle_9
             androidPkgs.android-tools
             androidSdk.androidsdk
+            # The Kotlin linter, shared with the default shell so
+            # `just android-check` also works from inside this one.
+            pkgs.ktlint
           ];
           JAVA_HOME = androidPkgs.jdk17.home;
           ANDROID_HOME = androidHome;

@@ -31,8 +31,10 @@ private const val LEGACY_MODIFIER_MASK: Int = 0x07
 fun chordSupported(version: Int): Boolean = version >= REQUIRED_PROTOCOL_VERSION
 
 /** The bits in [mods] that a dongle reporting [version] cannot decode. */
-fun unsupportedModifierBits(mods: Mods, version: Int): Int =
-    if (version >= EXTENDED_MODIFIER_VERSION) 0 else mods.bits and LEGACY_MODIFIER_MASK.inv()
+fun unsupportedModifierBits(
+    mods: Mods,
+    version: Int,
+): Int = if (version >= EXTENDED_MODIFIER_VERSION) 0 else mods.bits and LEGACY_MODIFIER_MASK.inv()
 
 /**
  * Reads the dongle's protocol version from the version characteristic's raw

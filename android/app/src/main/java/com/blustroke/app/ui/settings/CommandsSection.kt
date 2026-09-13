@@ -50,7 +50,10 @@ import com.blustroke.proto.Mods
  * plain-language refusal, so a refused edit changes nothing.
  */
 @Composable
-fun CommandsSection(commands: CommandController, registry: KeyRegistryController) {
+fun CommandsSection(
+    commands: CommandController,
+    registry: KeyRegistryController,
+) {
     val colors = LocalBlustrokeColors.current
     val store = commands.store
     val keys = registry.registry
@@ -143,9 +146,10 @@ fun CommandsSection(commands: CommandController, registry: KeyRegistryController
                     preWord = store.preWord,
                     postWord = store.postWord,
                     onSave = { trigger, steps, usePreWord, usePostWord ->
-                        val refusal = editing
-                            ?.let { commands.update(it.id, trigger, steps, usePreWord, usePostWord) }
-                            ?: commands.add(trigger, steps, usePreWord, usePostWord)
+                        val refusal =
+                            editing
+                                ?.let { commands.update(it.id, trigger, steps, usePreWord, usePostWord) }
+                                ?: commands.add(trigger, steps, usePreWord, usePostWord)
                         if (refusal == null) {
                             adding = false
                             editing = null
@@ -194,7 +198,10 @@ private fun CommandRow(
 }
 
 /** `Ctrl+Enter +100 ms · Enter` for the row's second line. */
-private fun commandSummary(command: Command, registry: KeyRegistry): String {
+private fun commandSummary(
+    command: Command,
+    registry: KeyRegistry,
+): String {
     if (command.steps.isEmpty()) return "No steps: removes the trigger only"
     return command.steps.joinToString(" · ") { step ->
         val label = registry.entries.firstOrNull { it.id == step.keyId }?.label ?: "missing key"
@@ -204,7 +211,11 @@ private fun commandSummary(command: Command, registry: KeyRegistry): String {
 }
 
 /** A draft step whose pause is edited as text, converted on save. */
-private data class StepDraft(val keyId: String, val modifiers: Int, val pauseText: String)
+private data class StepDraft(
+    val keyId: String,
+    val modifiers: Int,
+    val pauseText: String,
+)
 
 /** The inline add/edit form; [onSave] returns a refusal or null when saved. */
 @Composable
@@ -220,9 +231,11 @@ private fun CommandEditor(
     var trigger by remember(initial) { mutableStateOf(initial?.trigger.orEmpty()) }
     var drafts by remember(initial) {
         mutableStateOf(
-            initial?.steps?.map {
-                StepDraft(it.keyId, it.modifiers, if (it.pauseMs == 0L) "" else it.pauseMs.toString())
-            }.orEmpty(),
+            initial
+                ?.steps
+                ?.map {
+                    StepDraft(it.keyId, it.modifiers, if (it.pauseMs == 0L) "" else it.pauseMs.toString())
+                }.orEmpty(),
         )
     }
     var usePreWord by remember(initial) { mutableStateOf(initial?.usePreWord ?: true) }
@@ -277,14 +290,16 @@ private fun CommandEditor(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    val steps = drafts.map {
-                        CommandStep(it.keyId, it.modifiers, it.pauseText.toLongOrNull() ?: 0L)
-                    }
-                    refusal = if (drafts.any { it.keyId.isEmpty() }) {
-                        CommandError.UNKNOWN_KEY
-                    } else {
-                        onSave(trigger, steps, usePreWord, usePostWord)
-                    }
+                    val steps =
+                        drafts.map {
+                            CommandStep(it.keyId, it.modifiers, it.pauseText.toLongOrNull() ?: 0L)
+                        }
+                    refusal =
+                        if (drafts.any { it.keyId.isEmpty() }) {
+                            CommandError.UNKNOWN_KEY
+                        } else {
+                            onSave(trigger, steps, usePreWord, usePostWord)
+                        }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -304,7 +319,11 @@ private fun CommandEditor(
 
 /** One opt-out row for a global wrapper word. */
 @Composable
-private fun WrapperSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun WrapperSwitch(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -388,7 +407,12 @@ private fun StepEditor(
 
 /** Toggles one left-hand modifier bit. */
 @Composable
-private fun ToggleChip(label: String, bit: Int, current: Int, onChange: (Int) -> Unit) {
+private fun ToggleChip(
+    label: String,
+    bit: Int,
+    current: Int,
+    onChange: (Int) -> Unit,
+) {
     FilterChip(
         selected = current and bit != 0,
         onClick = { onChange(current xor bit) },

@@ -18,11 +18,12 @@ fun resolvePalette(
     customBase: ThemeMode,
     overrides: Map<String, Color>,
 ): Pair<Boolean, BlustrokeColors> {
-    val dark = when (mode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        ThemeMode.CUSTOM -> customBase != ThemeMode.LIGHT
-    }
+    val dark =
+        when (mode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.CUSTOM -> customBase != ThemeMode.LIGHT
+        }
     val base = if (dark) DesignTokens.dark else DesignTokens.light
     val colors = if (mode == ThemeMode.CUSTOM) base.withOverrides(overrides) else base
     return dark to colors
@@ -77,7 +78,10 @@ fun BlustrokeColors.toColorScheme(dark: Boolean): ColorScheme {
  * a custom token recomposes the whole shell.
  */
 @Composable
-fun BlustrokeTheme(theme: ThemeController, content: @Composable () -> Unit) {
+fun BlustrokeTheme(
+    theme: ThemeController,
+    content: @Composable () -> Unit,
+) {
     val (dark, colors) = resolvePalette(theme.mode, theme.customBase, theme.customOverrides)
     MaterialTheme(colorScheme = colors.toColorScheme(dark)) {
         CompositionLocalProvider(LocalBlustrokeColors provides colors, content = content)

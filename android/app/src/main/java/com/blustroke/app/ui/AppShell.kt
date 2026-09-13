@@ -37,18 +37,21 @@ import com.blustroke.app.ui.settings.PairingOverlay
 import com.blustroke.app.ui.settings.SettingsScreen
 
 /** The three bottom-bar destinations. */
-enum class Destination(val label: String) {
+enum class Destination(
+    val label: String,
+) {
     DICTATE("Dictate"),
     MODELS("Models"),
     SETTINGS("Settings"),
     ;
 
     val icon: ImageVector
-        get() = when (this) {
-            DICTATE -> Icons.Filled.PlayArrow
-            MODELS -> Icons.AutoMirrored.Filled.List
-            SETTINGS -> Icons.Filled.Settings
-        }
+        get() =
+            when (this) {
+                DICTATE -> Icons.Filled.PlayArrow
+                MODELS -> Icons.AutoMirrored.Filled.List
+                SETTINGS -> Icons.Filled.Settings
+            }
 }
 
 /**
@@ -58,7 +61,10 @@ enum class Destination(val label: String) {
  * destination.
  */
 @Composable
-fun BlustrokeApp(controller: DictationController, theme: ThemeController) {
+fun BlustrokeApp(
+    controller: DictationController,
+    theme: ThemeController,
+) {
     var destination by rememberSaveable { mutableStateOf(Destination.DICTATE) }
     val context = LocalContext.current
     val pairingPrefs = remember { PairingPrefs(context) }
@@ -83,9 +89,10 @@ fun BlustrokeApp(controller: DictationController, theme: ThemeController) {
             },
         ) { padding ->
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding),
             ) {
                 when (destination) {
                     Destination.DICTATE -> DictateScreen(controller)
@@ -121,10 +128,11 @@ fun BlustrokeApp(controller: DictationController, theme: ThemeController) {
 private fun BrandBar() {
     val colors = LocalBlustrokeColors.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

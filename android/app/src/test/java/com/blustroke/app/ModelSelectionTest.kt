@@ -1,24 +1,29 @@
 package com.blustroke.app
 
-import java.io.File
-import java.security.MessageDigest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ModelSelectionTest {
-
     @get:Rule
     val temp = TemporaryFolder()
 
     private fun digest(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(text.toByteArray())
             .joinToString("") { "%02x".format(it) }
 
-    private fun entry(id: String, default: Boolean, files: List<ModelFile>) = ModelEntry(
+    private fun entry(
+        id: String,
+        default: Boolean,
+        files: List<ModelFile>,
+    ) = ModelEntry(
         id = id,
         name = id,
         sizeMb = 1,
@@ -31,18 +36,24 @@ class ModelSelectionTest {
         files = files,
     )
 
-    private fun file(role: String, name: String, text: String, url: String = "u") =
-        ModelFile(role, name, digest(text), url)
+    private fun file(
+        role: String,
+        name: String,
+        text: String,
+        url: String = "u",
+    ) = ModelFile(role, name, digest(text), url)
 
-    private val default = entry(
-        "small",
-        default = true,
-        files = listOf(file("encoder", "enc.int8.onnx", "small encoder"), file("tokens", "tokens.txt", "tokens")),
-    )
-    private val options = listOf(
-        default,
-        entry("big", default = false, files = listOf(file("encoder", "enc.onnx", "big encoder"))),
-    )
+    private val default =
+        entry(
+            "small",
+            default = true,
+            files = listOf(file("encoder", "enc.int8.onnx", "small encoder"), file("tokens", "tokens.txt", "tokens")),
+        )
+    private val options =
+        listOf(
+            default,
+            entry("big", default = false, files = listOf(file("encoder", "enc.onnx", "big encoder"))),
+        )
 
     @Test
     fun resolve_prefers_a_known_stored_id() {

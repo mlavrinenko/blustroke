@@ -53,10 +53,11 @@ fun ModelsScreen(controller: DictationController) {
     var pendingDelete by remember { mutableStateOf<ModelEntry?>(null) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         SectionTitle("Speech models")
         if (controller.catalog.isEmpty()) {
@@ -71,13 +72,14 @@ fun ModelsScreen(controller: DictationController) {
         for (entry in controller.catalog) {
             val download = controller.downloadState?.takeIf { it.entryId == entry.id }
             val error = controller.downloadFailure?.takeIf { it.entryId == entry.id }?.message
-            val row = modelRow(
-                entry = entry,
-                installed = controller.installed[entry.id] == true,
-                active = controller.active?.id == entry.id,
-                download = download,
-                error = error,
-            )
+            val row =
+                modelRow(
+                    entry = entry,
+                    installed = controller.installed[entry.id] == true,
+                    active = controller.active?.id == entry.id,
+                    download = download,
+                    error = error,
+                )
             ModelRow(entry, row, error, controller, onDelete = { pendingDelete = entry })
         }
 
@@ -187,10 +189,11 @@ private fun DownloadProgress(row: ModelRowUi) {
             )
         }
     }
-    val line = listOfNotNull(
-        row.progressPercent?.let { "$it%" },
-        row.bytes,
-    ).joinToString(" · ")
+    val line =
+        listOfNotNull(
+            row.progressPercent?.let { "$it%" },
+            row.bytes,
+        ).joinToString(" · ")
     if (line.isNotEmpty()) {
         Text(
             text = line,
@@ -215,22 +218,27 @@ private fun VerifyingSkeleton() {
 private fun SkeletonLine(widthFraction: Float) {
     val colors = LocalBlustrokeColors.current
     Box(
-        modifier = Modifier
-            .fillMaxWidth(widthFraction)
-            .height(10.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(colors.surfaceContainerHighest),
+        modifier =
+            Modifier
+                .fillMaxWidth(widthFraction)
+                .height(10.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(colors.surfaceContainerHighest),
     )
 }
 
 @Composable
-private fun StateBadge(row: ModelRowUi, colors: BlustrokeColors) {
-    val color = when (row.tone) {
-        ModelTone.NEUTRAL -> colors.onSurfaceVariant
-        ModelTone.INFO -> colors.info
-        ModelTone.SUCCESS -> colors.success
-        ModelTone.ERROR -> colors.error
-    }
+private fun StateBadge(
+    row: ModelRowUi,
+    colors: BlustrokeColors,
+) {
+    val color =
+        when (row.tone) {
+            ModelTone.NEUTRAL -> colors.onSurfaceVariant
+            ModelTone.INFO -> colors.info
+            ModelTone.SUCCESS -> colors.success
+            ModelTone.ERROR -> colors.error
+        }
     StatusBadge(row.glyph, row.label, color)
 }
 
@@ -245,42 +253,55 @@ private fun Action(
     val colors = LocalBlustrokeColors.current
     val minTarget = Modifier.heightIn(min = 48.dp)
     when (action) {
-        ModelAction.DOWNLOAD -> Button(
-            onClick = { controller.startDownload(entry) },
-            modifier = minTarget,
-        ) {
-            Text(stringResource(R.string.model_download_short))
+        ModelAction.DOWNLOAD -> {
+            Button(
+                onClick = { controller.startDownload(entry) },
+                modifier = minTarget,
+            ) {
+                Text(stringResource(R.string.model_download_short))
+            }
         }
 
-        ModelAction.RETRY -> Button(
-            onClick = { controller.startDownload(entry) },
-            modifier = minTarget,
-        ) {
-            Text(stringResource(R.string.model_retry))
+        ModelAction.RETRY -> {
+            Button(
+                onClick = { controller.startDownload(entry) },
+                modifier = minTarget,
+            ) {
+                Text(stringResource(R.string.model_retry))
+            }
         }
 
-        ModelAction.ACTIVATE -> Button(
-            onClick = { controller.activate(entry) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ),
-            modifier = minTarget,
-        ) {
-            Text(stringResource(R.string.model_activate))
+        ModelAction.ACTIVATE -> {
+            Button(
+                onClick = { controller.activate(entry) },
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ),
+                modifier = minTarget,
+            ) {
+                Text(stringResource(R.string.model_activate))
+            }
         }
 
-        ModelAction.DELETE -> TextButton(
-            onClick = onDelete,
-            modifier = minTarget,
-        ) {
-            Text(stringResource(R.string.model_delete), color = colors.error)
+        ModelAction.DELETE -> {
+            TextButton(
+                onClick = onDelete,
+                modifier = minTarget,
+            ) {
+                Text(stringResource(R.string.model_delete), color = colors.error)
+            }
         }
     }
 }
 
 @Composable
-private fun DeleteDialog(entry: ModelEntry, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun DeleteDialog(
+    entry: ModelEntry,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     AlertDialog(
         onDismissRequest = onDismiss,

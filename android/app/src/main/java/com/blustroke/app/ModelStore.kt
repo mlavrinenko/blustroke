@@ -14,11 +14,17 @@ fun interface Fetcher {
      * closes), invoking [onProgress] with the bytes copied so far and the
      * expected total (or -1 when the server sends no length).
      */
-    fun fetch(url: String, sink: OutputStream, onProgress: (Long, Long) -> Unit)
+    fun fetch(
+        url: String,
+        sink: OutputStream,
+        onProgress: (Long, Long) -> Unit,
+    )
 }
 
 /** Thrown when a downloaded file's sha256 does not match its catalog pin. */
-class ModelHashMismatch(message: String) : IOException(message)
+class ModelHashMismatch(
+    message: String,
+) : IOException(message)
 
 /**
  * Detects, verifies and downloads the STT model files.
@@ -29,18 +35,23 @@ class ModelHashMismatch(message: String) : IOException(message)
  * never leaves a file the recognizer could load.
  */
 object ModelStore {
-
     /** Every catalog entry absent from [dir]. Does not hash; cheap. */
-    fun absent(dir: File, catalog: List<ModelFile>): List<String> =
-        catalog.filterNot { File(dir, it.name).isFile }.map { it.name }
+    fun absent(
+        dir: File,
+        catalog: List<ModelFile>,
+    ): List<String> = catalog.filterNot { File(dir, it.name).isFile }.map { it.name }
 
     /** Catalog entries that are absent or whose content hash does not match. */
-    fun missing(dir: File, catalog: List<ModelFile>): List<ModelFile> =
-        catalog.filterNot { matches(File(dir, it.name), it.sha256) }
+    fun missing(
+        dir: File,
+        catalog: List<ModelFile>,
+    ): List<ModelFile> = catalog.filterNot { matches(File(dir, it.name), it.sha256) }
 
     /** True when [file] exists and hashes to [sha256]. */
-    fun matches(file: File, sha256: String): Boolean =
-        file.isFile && sha256(file) == sha256
+    fun matches(
+        file: File,
+        sha256: String,
+    ): Boolean = file.isFile && sha256(file) == sha256
 
     /** The lowercase hex sha256 of [file]'s bytes. */
     fun sha256(file: File): String {
@@ -59,7 +70,6 @@ object ModelStore {
 
 /** Downloads the missing catalog files, verifying each before publishing it. */
 object ModelDownloader {
-
     /**
      * Fetches every entry [ModelStore.missing] reports from [dir], writing each
      * to `<name>.part`, checking its sha256 against the pin, and only then
@@ -106,12 +116,17 @@ object HttpFetcher : Fetcher {
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
 
-    override fun fetch(url: String, sink: OutputStream, onProgress: (Long, Long) -> Unit) {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            instanceFollowRedirects = true
-        }
+    override fun fetch(
+        url: String,
+        sink: OutputStream,
+        onProgress: (Long, Long) -> Unit,
+    ) {
+        val connection =
+            (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                instanceFollowRedirects = true
+            }
         try {
             val code = connection.responseCode
             if (code !in 200..299) {

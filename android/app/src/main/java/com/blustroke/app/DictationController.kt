@@ -29,7 +29,10 @@ data class DownloadState(
 )
 
 /** A failed download, tied to the entry that was being fetched. */
-data class DownloadFailure(val entryId: String, val message: String)
+data class DownloadFailure(
+    val entryId: String,
+    val message: String,
+)
 
 /**
  * Everything the Dictate, Models and Settings destinations render and do.
@@ -40,8 +43,9 @@ data class DownloadFailure(val entryId: String, val message: String)
  * moved to Compose. [DictationBus] remains the single source of truth for live
  * dictation state, and the controller mirrors it into snapshot state.
  */
-class DictationController(private val activity: ComponentActivity) {
-
+class DictationController(
+    private val activity: ComponentActivity,
+) {
     companion object {
         const val TAG = "BlustrokeProbe"
         const val PERMISSION_REQUEST = 1
@@ -186,14 +190,15 @@ class DictationController(private val activity: ComponentActivity) {
         }
         active = resolveDictationModel(profiles.active, prefs.activeId(), entries)
         val base = modelDir()
-        modelThread = Thread {
-            ModelSelection.migrateLegacy(base, entries)
-            val missing = entries.associate { it.id to ModelSelection.missing(base, it) }
-            activity.runOnUiThread {
-                if (generation != modelGeneration) return@runOnUiThread
-                applyStatus(missing)
-            }
-        }.also { it.start() }
+        modelThread =
+            Thread {
+                ModelSelection.migrateLegacy(base, entries)
+                val missing = entries.associate { it.id to ModelSelection.missing(base, it) }
+                activity.runOnUiThread {
+                    if (generation != modelGeneration) return@runOnUiThread
+                    applyStatus(missing)
+                }
+            }.also { it.start() }
     }
 
     /** Applies a fresh per-entry missing map. Main thread only. */
@@ -211,15 +216,16 @@ class DictationController(private val activity: ComponentActivity) {
         toggleListen()
     }
 
-    private fun loadCatalog(): List<ModelEntry> = runCatching {
-        val registry = LanguageCatalog.load(activity.assets)
-        languages = registry
-        ModelCatalog.load(activity.assets, registry)
-    }.getOrElse {
-        Log.e(TAG, "cannot load the speech model catalog", it)
-        LogBus.log(LogLevel.ERROR, "cannot load the speech model catalog: ${reason(it)}")
-        emptyList()
-    }
+    private fun loadCatalog(): List<ModelEntry> =
+        runCatching {
+            val registry = LanguageCatalog.load(activity.assets)
+            languages = registry
+            ModelCatalog.load(activity.assets, registry)
+        }.getOrElse {
+            Log.e(TAG, "cannot load the speech model catalog", it)
+            LogBus.log(LogLevel.ERROR, "cannot load the speech model catalog: ${reason(it)}")
+            emptyList()
+        }
 
     /** Fetches every missing file of [entry], then re-verifies all entries. */
     fun startDownload(entry: ModelEntry) {
@@ -233,53 +239,54 @@ class DictationController(private val activity: ComponentActivity) {
         downloadMessage = activity.getString(R.string.model_download_named, entry.name)
         activeError = ""
         downloadFailure = null
-        modelThread = Thread {
-            try {
-                val dir = ModelSelection.modelDir(base, entry.id)
-                var latest = DownloadState(entry.id, "", 0, 0, verifying = false)
-                ModelDownloader.download(
-                    dir = dir,
-                    catalog = entry.files,
-                    fetcher = HttpFetcher,
-                    onProgress = { file, done, total ->
-                        val line = progressLine(file.name, done, total)
-                        latest = DownloadState(entry.id, file.name, done, total, verifying = false)
-                        activity.runOnUiThread {
-                            if (generation != modelGeneration) return@runOnUiThread
-                            downloadMessage = line
-                            downloadState = latest
-                        }
-                    },
-                    onVerifying = { file ->
-                        latest = latest.copy(fileName = file.name, verifying = true)
-                        activity.runOnUiThread {
-                            if (generation != modelGeneration) return@runOnUiThread
-                            downloadState = latest
-                        }
-                    },
-                )
-                val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
-                activity.runOnUiThread {
-                    if (generation != modelGeneration) return@runOnUiThread
-                    downloading = null
-                    downloadMessage = ""
-                    downloadState = null
-                    applyStatus(missing)
+        modelThread =
+            Thread {
+                try {
+                    val dir = ModelSelection.modelDir(base, entry.id)
+                    var latest = DownloadState(entry.id, "", 0, 0, verifying = false)
+                    ModelDownloader.download(
+                        dir = dir,
+                        catalog = entry.files,
+                        fetcher = HttpFetcher,
+                        onProgress = { file, done, total ->
+                            val line = progressLine(file.name, done, total)
+                            latest = DownloadState(entry.id, file.name, done, total, verifying = false)
+                            activity.runOnUiThread {
+                                if (generation != modelGeneration) return@runOnUiThread
+                                downloadMessage = line
+                                downloadState = latest
+                            }
+                        },
+                        onVerifying = { file ->
+                            latest = latest.copy(fileName = file.name, verifying = true)
+                            activity.runOnUiThread {
+                                if (generation != modelGeneration) return@runOnUiThread
+                                downloadState = latest
+                            }
+                        },
+                    )
+                    val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
+                    activity.runOnUiThread {
+                        if (generation != modelGeneration) return@runOnUiThread
+                        downloading = null
+                        downloadMessage = ""
+                        downloadState = null
+                        applyStatus(missing)
+                    }
+                } catch (t: Throwable) {
+                    Log.e(TAG, "model download failed", t)
+                    activity.runOnUiThread {
+                        if (generation != modelGeneration) return@runOnUiThread
+                        downloading = null
+                        downloadState = null
+                        val message = t.message ?: t.javaClass.simpleName
+                        LogBus.log(LogLevel.ERROR, "download failed for ${entry.id}: $message")
+                        downloadFailure = DownloadFailure(entry.id, message)
+                        activeError = activity.getString(R.string.model_download_failed, message)
+                        modelPhase = ModelPhase.ERROR
+                    }
                 }
-            } catch (t: Throwable) {
-                Log.e(TAG, "model download failed", t)
-                activity.runOnUiThread {
-                    if (generation != modelGeneration) return@runOnUiThread
-                    downloading = null
-                    downloadState = null
-                    val message = t.message ?: t.javaClass.simpleName
-                    LogBus.log(LogLevel.ERROR, "download failed for ${entry.id}: $message")
-                    downloadFailure = DownloadFailure(entry.id, message)
-                    activeError = activity.getString(R.string.model_download_failed, message)
-                    modelPhase = ModelPhase.ERROR
-                }
-            }
-        }.also { it.start() }
+            }.also { it.start() }
     }
 
     fun activate(entry: ModelEntry) {
@@ -344,18 +351,20 @@ class DictationController(private val activity: ComponentActivity) {
      */
     private fun onProfilesChanged() {
         val entries = catalog
-        val next = if (entries.isEmpty()) {
-            null
-        } else {
-            resolveDictationModel(profiles.active, prefs.activeId(), entries)
-        }
+        val next =
+            if (entries.isEmpty()) {
+                null
+            } else {
+                resolveDictationModel(profiles.active, prefs.activeId(), entries)
+            }
         if (next?.id != active?.id) {
             refreshModel()
         }
         val profile = profiles.active
-        val liveChanged = profile?.id != liveProfileId ||
-            profile?.layoutId != liveLayoutId ||
-            next?.id != liveModelId
+        val liveChanged =
+            profile?.id != liveProfileId ||
+                profile?.layoutId != liveLayoutId ||
+                next?.id != liveModelId
         if (liveChanged) restartSession()
     }
 
@@ -376,7 +385,11 @@ class DictationController(private val activity: ComponentActivity) {
         )
     }
 
-    private fun progressLine(name: String, done: Long, total: Long): String =
+    private fun progressLine(
+        name: String,
+        done: Long,
+        total: Long,
+    ): String =
         if (total > 0) {
             activity.getString(R.string.model_progress, name, done * 100 / total, mb(done), mb(total))
         } else {
@@ -491,9 +504,10 @@ class DictationController(private val activity: ComponentActivity) {
             link?.close()
             link = null
             activity.runOnUiThread {
-                val opened = runCatching {
-                    activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
-                }.isSuccess
+                val opened =
+                    runCatching {
+                        activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                    }.isSuccess
                 if (!opened) {
                     appendLog("no Bluetooth settings screen on this device")
                 }
@@ -508,7 +522,11 @@ class DictationController(private val activity: ComponentActivity) {
      * goes through the service's live link; otherwise the screen connects its
      * own. Any failure is a logged line, never a crash.
      */
-    fun sendChord(name: String, mods: Mods, scancode: Int) {
+    fun sendChord(
+        name: String,
+        mods: Mods,
+        scancode: Int,
+    ) {
         if (!keyRegistry.registry.containsUsage(scancode)) {
             appendLog("refusing $name: not in the key registry")
             return
@@ -527,7 +545,11 @@ class DictationController(private val activity: ComponentActivity) {
         sendChordDirect(name, mods, scancode)
     }
 
-    private fun sendChordDirect(name: String, mods: Mods, scancode: Int) {
+    private fun sendChordDirect(
+        name: String,
+        mods: Mods,
+        scancode: Int,
+    ) {
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
         val missing = Permissions.missing(activity, needed)
         if (missing.isNotEmpty()) {
@@ -591,12 +613,13 @@ class DictationController(private val activity: ComponentActivity) {
                 appendLog("command ${command.id} failed: no link")
                 return@Thread
             }
-            val session = LinkSession(
-                current,
-                { keyRegistry.registry.containsUsage(it) },
-                onError = { appendLog(it) },
-                protocolVersion = { current.protocolVersion },
-            )
+            val session =
+                LinkSession(
+                    current,
+                    { keyRegistry.registry.containsUsage(it) },
+                    onError = { appendLog(it) },
+                    protocolVersion = { current.protocolVersion },
+                )
             runCatching {
                 session.start()
                 playSteps(session, planSteps(command, keyRegistry.registry))
@@ -649,21 +672,28 @@ class DictationController(private val activity: ComponentActivity) {
     }
 
     /** Routes the host's permission result to the pending action. */
-    fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
+    fun onRequestPermissionsResult(
+        requestCode: Int,
+        grantResults: IntArray,
+    ) {
         val action = pendingAction
         pendingAction = null
         val granted = grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         when (requestCode) {
-            PERMISSION_REQUEST -> if (granted) {
-                action?.invoke()
-            } else {
-                appendLog("permission denied; dictation needs the microphone")
+            PERMISSION_REQUEST -> {
+                if (granted) {
+                    action?.invoke()
+                } else {
+                    appendLog("permission denied; dictation needs the microphone")
+                }
             }
 
-            CONNECT_REQUEST -> if (granted) {
-                action?.invoke()
-            } else {
-                appendLog("Bluetooth/location permission denied")
+            CONNECT_REQUEST -> {
+                if (granted) {
+                    action?.invoke()
+                } else {
+                    appendLog("Bluetooth/location permission denied")
+                }
             }
         }
     }
@@ -724,12 +754,13 @@ class DictationController(private val activity: ComponentActivity) {
                 appendLog("sendcommand: no link")
                 return@Thread
             }
-            val session = LinkSession(
-                current,
-                { keyRegistry.registry.containsUsage(it) },
-                onError = { appendLog(it) },
-                protocolVersion = { current.protocolVersion },
-            )
+            val session =
+                LinkSession(
+                    current,
+                    { keyRegistry.registry.containsUsage(it) },
+                    onError = { appendLog(it) },
+                    protocolVersion = { current.protocolVersion },
+                )
             val tick = CommandState().tick(commands.store, phrase)
             runCatching {
                 session.start()
@@ -754,14 +785,15 @@ class DictationController(private val activity: ComponentActivity) {
      * listening. It feeds [DictationBus] too, so the version it reads reaches
      * the chord controls and the compatibility line.
      */
-    private fun screenLink(): DongleLink = link ?: DongleLink(
-        activity,
-        { state ->
-            appendLog("link: $state")
-            DictationBus.update { it.copy(link = state) }
-        },
-        { message -> appendLog(message) },
-    ).also { link = it }
+    private fun screenLink(): DongleLink =
+        link ?: DongleLink(
+            activity,
+            { state ->
+                appendLog("link: $state")
+                DictationBus.update { it.copy(link = state) }
+            },
+            { message -> appendLog(message) },
+        ).also { link = it }
 
     // --- WAV probe (measurement path) -------------------------------------
 
@@ -771,16 +803,17 @@ class DictationController(private val activity: ComponentActivity) {
             return
         }
         running = true
-        worker = Thread {
-            try {
-                runWav()
-            } catch (t: Throwable) {
-                Log.e(TAG, "run failed", t)
-                LogBus.log(LogLevel.ERROR, "WAV probe failed: ${reason(t)}")
-            } finally {
-                running = false
-            }
-        }.also { it.start() }
+        worker =
+            Thread {
+                try {
+                    runWav()
+                } catch (t: Throwable) {
+                    Log.e(TAG, "run failed", t)
+                    LogBus.log(LogLevel.ERROR, "WAV probe failed: ${reason(t)}")
+                } finally {
+                    running = false
+                }
+            }.also { it.start() }
     }
 
     fun stopProbe() {
@@ -795,7 +828,10 @@ class DictationController(private val activity: ComponentActivity) {
      * generic `sample.wav`, so a measurement uses speech in the model's
      * language.
      */
-    private fun sampleFile(base: File, languages: List<Language>): File {
+    private fun sampleFile(
+        base: File,
+        languages: List<Language>,
+    ): File {
         val tagged = languages.firstOrNull()?.let { File(base, "sample-${it.tag}.wav") }
         return if (tagged != null && tagged.isFile) tagged else File(base, WAV)
     }
@@ -848,38 +884,56 @@ class DictationController(private val activity: ComponentActivity) {
         }
     }
 
-    private fun peakRssKb(): Long = runCatching {
-        File("/proc/self/status").readLines()
-            .firstOrNull { it.startsWith("VmHWM:") }
-            ?.split(Regex("\\s+"))
-            ?.getOrNull(1)
-            ?.toLongOrNull() ?: 0L
-    }.getOrDefault(0L)
+    private fun peakRssKb(): Long =
+        runCatching {
+            File("/proc/self/status")
+                .readLines()
+                .firstOrNull { it.startsWith("VmHWM:") }
+                ?.split(Regex("\\s+"))
+                ?.getOrNull(1)
+                ?.toLongOrNull() ?: 0L
+        }.getOrDefault(0L)
 
     // --- status text ------------------------------------------------------
 
     /** The one-line engine/model/link/bond status the Dictate screen shows. */
     fun statusLine(): String {
-        val modelStatus = when {
-            downloading != null -> "downloading ${downloading?.id}"
-            modelPhase == ModelPhase.READY -> "model ready"
-            modelPhase == ModelPhase.CHECKING -> "model checking"
-            else -> "model missing"
-        }
+        val modelStatus =
+            when {
+                downloading != null -> "downloading ${downloading?.id}"
+                modelPhase == ModelPhase.READY -> "model ready"
+                modelPhase == ModelPhase.CHECKING -> "model checking"
+                else -> "model missing"
+            }
         return "engine $ENGINE · $modelStatus · ${describeLink(dictation.link)} · ${describeBond(dictation.link)}"
     }
 
-    fun nextStep(): String = when (val linkState = dictation.link) {
-        LinkState.Idle -> activity.getString(R.string.step_plug)
-        LinkState.Scanning, LinkState.Connecting -> activity.getString(R.string.step_searching)
-        is LinkState.Linked -> if (chordSupported(linkState.protocolVersion)) {
-            activity.getString(R.string.step_linked)
-        } else {
-            activity.getString(R.string.step_firmware_old)
+    fun nextStep(): String =
+        when (val linkState = dictation.link) {
+            LinkState.Idle -> {
+                activity.getString(R.string.step_plug)
+            }
+
+            LinkState.Scanning, LinkState.Connecting -> {
+                activity.getString(R.string.step_searching)
+            }
+
+            is LinkState.Linked -> {
+                if (chordSupported(linkState.protocolVersion)) {
+                    activity.getString(R.string.step_linked)
+                } else {
+                    activity.getString(R.string.step_firmware_old)
+                }
+            }
+
+            is LinkState.Pairing -> {
+                linkState.detail
+            }
+
+            is LinkState.Failed -> {
+                linkState.message
+            }
         }
-        is LinkState.Pairing -> linkState.detail
-        is LinkState.Failed -> linkState.message
-    }
 
     fun appendLog(line: String) {
         Log.i(TAG, line)
@@ -894,21 +948,23 @@ class DictationController(private val activity: ComponentActivity) {
 }
 
 /** The Dictate status line's link half. */
-fun describeLink(state: LinkState): String = when (state) {
-    LinkState.Idle -> "link idle"
-    LinkState.Scanning -> "link scanning"
-    LinkState.Connecting -> "link connecting"
-    is LinkState.Linked -> "link linked"
-    is LinkState.Pairing -> "link pairing"
-    is LinkState.Failed -> "link failed"
-}
+fun describeLink(state: LinkState): String =
+    when (state) {
+        LinkState.Idle -> "link idle"
+        LinkState.Scanning -> "link scanning"
+        LinkState.Connecting -> "link connecting"
+        is LinkState.Linked -> "link linked"
+        is LinkState.Pairing -> "link pairing"
+        is LinkState.Failed -> "link failed"
+    }
 
 /** The Dictate status line's bond half. */
-fun describeBond(state: LinkState): String = when (state) {
-    is LinkState.Linked -> if (state.bonded) "bond yes" else "bond no"
-    is LinkState.Pairing -> "bond needed"
-    else -> "bond unknown"
-}
+fun describeBond(state: LinkState): String =
+    when (state) {
+        is LinkState.Linked -> if (state.bonded) "bond yes" else "bond no"
+        is LinkState.Pairing -> "bond needed"
+        else -> "bond unknown"
+    }
 
 /** A throwable's message, or its class name when it carries none. */
 private fun reason(t: Throwable): String = t.message ?: t.javaClass.simpleName

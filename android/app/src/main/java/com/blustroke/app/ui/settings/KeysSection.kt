@@ -100,9 +100,10 @@ fun KeysSection(controller: KeyRegistryController) {
                         editing = null
                     },
                     onSave = { label, usageId, modifiers ->
-                        val refusal = editing
-                            ?.let { controller.update(it.id, label, usageId, modifiers) }
-                            ?: controller.add(label, usageId, modifiers)
+                        val refusal =
+                            editing
+                                ?.let { controller.update(it.id, label, usageId, modifiers) }
+                                ?: controller.add(label, usageId, modifiers)
                         if (refusal == null) {
                             adding = false
                             editing = null
@@ -124,7 +125,11 @@ fun KeysSection(controller: KeyRegistryController) {
 
 /** One custom entry: its label and chord, then Edit and Delete. */
 @Composable
-private fun CustomKeyRow(entry: RegistryKey, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun CustomKeyRow(
+    entry: RegistryKey,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -194,11 +199,12 @@ private fun KeyEditor(
             Button(
                 onClick = {
                     val parsed = usage.toIntOrNull(16)
-                    refusal = if (parsed == null) {
-                        KeyRegistryError.USAGE_OUT_OF_RANGE
-                    } else {
-                        onSave(label, parsed, modifiers)
-                    }
+                    refusal =
+                        if (parsed == null) {
+                            KeyRegistryError.USAGE_OUT_OF_RANGE
+                        } else {
+                            onSave(label, parsed, modifiers)
+                        }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -218,7 +224,12 @@ private fun KeyEditor(
 
 /** One toggle for a left-hand modifier bit. */
 @Composable
-private fun ModifierChip(label: String, bit: Int, current: Int, onChange: (Int) -> Unit) {
+private fun ModifierChip(
+    label: String,
+    bit: Int,
+    current: Int,
+    onChange: (Int) -> Unit,
+) {
     FilterChip(
         selected = current and bit != 0,
         onClick = { onChange(current xor bit) },
@@ -227,8 +238,7 @@ private fun ModifierChip(label: String, bit: Int, current: Int, onChange: (Int) 
     )
 }
 
-private fun Char.isHexDigit(): Boolean =
-    isDigit() || this in 'a'..'f' || this in 'A'..'F'
+private fun Char.isHexDigit(): Boolean = isDigit() || this in 'a'..'f' || this in 'A'..'F'
 
 /** `Ctrl+Alt+ usage 0x0D` for the row's second line. */
 private fun RegistryKey.chordDescription(): String {

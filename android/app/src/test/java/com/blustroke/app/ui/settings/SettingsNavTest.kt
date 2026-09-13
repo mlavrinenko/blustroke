@@ -7,7 +7,6 @@ import org.junit.Test
 
 /** Pins the Settings section registry and the back behaviour. */
 class SettingsNavTest {
-
     @Test
     fun `a new nav opens on the section list`() {
         val nav = SettingsNav()
@@ -52,7 +51,14 @@ class SettingsNavTest {
     fun `the registry lists every current subject in order`() {
         assertEquals(
             listOf(
-                "Profiles", "Pairing", "Appearance", "Keys", "Commands", "Logs", "Debug", "About",
+                "Profiles",
+                "Pairing",
+                "Appearance",
+                "Keys",
+                "Commands",
+                "Logs",
+                "Debug",
+                "About",
             ),
             SettingsSection.entries.map { it.title },
         )

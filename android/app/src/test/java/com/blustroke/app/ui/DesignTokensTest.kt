@@ -9,7 +9,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DesignTokensTest {
-
     @Test
     fun darkPaletteMatchesTheBrief() {
         assertEquals(0xFF000000.toInt(), DesignTokens.dark.surface.toArgbInt())
@@ -31,9 +30,10 @@ class DesignTokensTest {
 
     @Test
     fun overridesApplyKnownKeysAndIgnoreUnknownOnes() {
-        val overridden = DesignTokens.dark.withOverrides(
-            mapOf("primary" to Color(0xFF123456), "nonsense" to Color.Red),
-        )
+        val overridden =
+            DesignTokens.dark.withOverrides(
+                mapOf("primary" to Color(0xFF123456), "nonsense" to Color.Red),
+            )
         assertEquals(0xFF123456.toInt(), overridden.primary.toArgbInt())
         assertEquals(DesignTokens.dark.surface, overridden.surface)
     }
@@ -72,20 +72,22 @@ class DesignTokensTest {
         assertFalse(lightBase)
         assertEquals(DesignTokens.light.surface, light.surface)
 
-        val (customDark, custom) = resolvePalette(
-            ThemeMode.CUSTOM,
-            ThemeMode.DARK,
-            mapOf("primary" to Color(0xFF123456)),
-        )
+        val (customDark, custom) =
+            resolvePalette(
+                ThemeMode.CUSTOM,
+                ThemeMode.DARK,
+                mapOf("primary" to Color(0xFF123456)),
+            )
         assertTrue(customDark)
         assertEquals(0xFF123456.toInt(), custom.primary.toArgbInt())
         assertEquals(DesignTokens.dark.surface, custom.surface)
 
-        val (customLight, customLightColors) = resolvePalette(
-            ThemeMode.CUSTOM,
-            ThemeMode.LIGHT,
-            mapOf("primary" to Color(0xFF123456)),
-        )
+        val (customLight, customLightColors) =
+            resolvePalette(
+                ThemeMode.CUSTOM,
+                ThemeMode.LIGHT,
+                mapOf("primary" to Color(0xFF123456)),
+            )
         assertFalse(customLight)
         assertEquals(DesignTokens.light.surface, customLightColors.surface)
     }

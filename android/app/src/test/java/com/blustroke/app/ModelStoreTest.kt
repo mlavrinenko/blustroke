@@ -1,10 +1,10 @@
 package com.blustroke.app
 
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.OutputStream
 import java.security.MessageDigest
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,21 +12,28 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ModelStoreTest {
-
     @get:Rule
     val temp = TemporaryFolder()
 
     private fun digest(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes)
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(bytes)
             .joinToString("") { "%02x".format(it) }
 
     private fun digest(text: String): String = digest(text.toByteArray())
 
     /** A [Fetcher] that serves canned bytes and records the URLs it was asked for. */
-    private class FakeFetcher(private val body: (String) -> ByteArray) : Fetcher {
+    private class FakeFetcher(
+        private val body: (String) -> ByteArray,
+    ) : Fetcher {
         val fetched = mutableListOf<String>()
 
-        override fun fetch(url: String, sink: OutputStream, onProgress: (Long, Long) -> Unit) {
+        override fun fetch(
+            url: String,
+            sink: OutputStream,
+            onProgress: (Long, Long) -> Unit,
+        ) {
             fetched.add(url)
             val data = body(url)
             sink.write(data)
@@ -34,8 +41,11 @@ class ModelStoreTest {
         }
     }
 
-    private fun write(dir: File, name: String, text: String): File =
-        File(dir, name).also { it.writeText(text) }
+    private fun write(
+        dir: File,
+        name: String,
+        text: String,
+    ): File = File(dir, name).also { it.writeText(text) }
 
     // --- detection --------------------------------------------------------
 
@@ -44,11 +54,12 @@ class ModelStoreTest {
         val dir = temp.newFolder()
         val good = write(dir, "good.onnx", "good bytes")
         write(dir, "bad.onnx", "tampered")
-        val catalog = listOf(
-            ModelFile("encoder", "good.onnx", digest("good bytes"), "u1"),
-            ModelFile("decoder", "bad.onnx", digest("expected bytes"), "u2"),
-            ModelFile("tokens", "absent.txt", digest("x"), "u3"),
-        )
+        val catalog =
+            listOf(
+                ModelFile("encoder", "good.onnx", digest("good bytes"), "u1"),
+                ModelFile("decoder", "bad.onnx", digest("expected bytes"), "u2"),
+                ModelFile("tokens", "absent.txt", digest("x"), "u3"),
+            )
 
         val missing = ModelStore.missing(dir, catalog)
 
@@ -61,10 +72,11 @@ class ModelStoreTest {
     fun absent_reports_only_beyond_the_file_system() {
         val dir = temp.newFolder()
         write(dir, "present.onnx", "anything")
-        val catalog = listOf(
-            ModelFile("encoder", "present.onnx", digest("unrelated"), "u1"),
-            ModelFile("tokens", "missing.txt", digest("x"), "u2"),
-        )
+        val catalog =
+            listOf(
+                ModelFile("encoder", "present.onnx", digest("unrelated"), "u1"),
+                ModelFile("tokens", "missing.txt", digest("x"), "u2"),
+            )
 
         assertEquals(listOf("missing.txt"), ModelStore.absent(dir, catalog))
     }
@@ -125,10 +137,11 @@ class ModelStoreTest {
     fun download_keeps_valid_files_and_refetches_only_the_rest() {
         val dir = temp.newFolder()
         write(dir, "keep.onnx", "already here")
-        val catalog = listOf(
-            ModelFile("encoder", "keep.onnx", digest("already here"), "https://example.test/keep"),
-            ModelFile("tokens", "fetch.txt", digest("fresh"), "https://example.test/fetch"),
-        )
+        val catalog =
+            listOf(
+                ModelFile("encoder", "keep.onnx", digest("already here"), "https://example.test/keep"),
+                ModelFile("tokens", "fetch.txt", digest("fresh"), "https://example.test/fetch"),
+            )
         val fetcher = FakeFetcher { "fresh".toByteArray() }
 
         ModelDownloader.download(dir, catalog, fetcher) { _, _, _ -> }

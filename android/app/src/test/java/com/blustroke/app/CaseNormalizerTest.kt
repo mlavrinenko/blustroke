@@ -5,22 +5,22 @@ import kotlin.test.assertEquals
 
 /** The sentence-case rules the recognizer output passes through. */
 class CaseNormalizerTest {
-
-    private val cases = listOf(
-        "" to "",
-        "hello world" to "Hello world",
-        "THE QUICK BROWN FOX" to "The quick brown fox",
-        "the quick brown fox. i am here" to "The quick brown fox. I am here",
-        "i'm here i'll stay" to "I'm here I'll stay",
-        "i've seen it i'd go" to "I've seen it I'd go",
-        "hello. world! are you there? yes" to "Hello. World! Are you there? Yes",
-        "HELLO\nWORLD" to "Hello\nWorld",
-        "  HELLO   WORLD" to "  Hello   world",
-        "IS THIS I OR I'M" to "Is this I or I'm",
-        "HELLO " to "Hello ",
-        "你好。world！hello" to "你好。World！Hello",
-        "你好？world" to "你好？World",
-    )
+    private val cases =
+        listOf(
+            "" to "",
+            "hello world" to "Hello world",
+            "THE QUICK BROWN FOX" to "The quick brown fox",
+            "the quick brown fox. i am here" to "The quick brown fox. I am here",
+            "i'm here i'll stay" to "I'm here I'll stay",
+            "i've seen it i'd go" to "I've seen it I'd go",
+            "hello. world! are you there? yes" to "Hello. World! Are you there? Yes",
+            "HELLO\nWORLD" to "Hello\nWorld",
+            "  HELLO   WORLD" to "  Hello   world",
+            "IS THIS I OR I'M" to "Is this I or I'm",
+            "HELLO " to "Hello ",
+            "你好。world！hello" to "你好。World！Hello",
+            "你好？world" to "你好？World",
+        )
 
     @Test
     fun `normalizes the table of rules`() {

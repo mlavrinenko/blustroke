@@ -28,39 +28,41 @@ data class TokenRule(
  * the pairing are added here; a test asserts every custom key has a rule.
  */
 object TokenRules {
-
-    private val roles: Map<String, TokenRole> = mapOf(
-        "surface" to TokenRole.BACKGROUND,
-        "onSurface" to TokenRole.TEXT,
-        "primary" to TokenRole.BACKGROUND,
-        "onPrimary" to TokenRole.TEXT,
-        "primaryContainer" to TokenRole.BACKGROUND,
-        "onPrimaryContainer" to TokenRole.TEXT,
-        "error" to TokenRole.BACKGROUND,
-        "onError" to TokenRole.TEXT,
-        "surfaceContainer" to TokenRole.BACKGROUND,
-        "surfaceContainerHigh" to TokenRole.BACKGROUND,
-        "onSurfaceVariant" to TokenRole.TEXT,
-        "outline" to TokenRole.BOUNDARY,
-    )
-
-    private val against: Map<String, String> = mapOf(
-        "onSurface" to "surface",
-        "onPrimary" to "primary",
-        "onPrimaryContainer" to "primaryContainer",
-        "onError" to "error",
-        "onSurfaceVariant" to "surfaceContainer",
-        "outline" to "surface",
-    )
-
-    val all: List<TokenRule> = BlustrokeColors.customKeys.map { key ->
-        TokenRule(
-            key = key,
-            label = BlustrokeColors.customLabels[key] ?: key,
-            role = roles.getValue(key),
-            against = against[key],
+    private val roles: Map<String, TokenRole> =
+        mapOf(
+            "surface" to TokenRole.BACKGROUND,
+            "onSurface" to TokenRole.TEXT,
+            "primary" to TokenRole.BACKGROUND,
+            "onPrimary" to TokenRole.TEXT,
+            "primaryContainer" to TokenRole.BACKGROUND,
+            "onPrimaryContainer" to TokenRole.TEXT,
+            "error" to TokenRole.BACKGROUND,
+            "onError" to TokenRole.TEXT,
+            "surfaceContainer" to TokenRole.BACKGROUND,
+            "surfaceContainerHigh" to TokenRole.BACKGROUND,
+            "onSurfaceVariant" to TokenRole.TEXT,
+            "outline" to TokenRole.BOUNDARY,
         )
-    }
+
+    private val against: Map<String, String> =
+        mapOf(
+            "onSurface" to "surface",
+            "onPrimary" to "primary",
+            "onPrimaryContainer" to "primaryContainer",
+            "onError" to "error",
+            "onSurfaceVariant" to "surfaceContainer",
+            "outline" to "surface",
+        )
+
+    val all: List<TokenRule> =
+        BlustrokeColors.customKeys.map { key ->
+            TokenRule(
+                key = key,
+                label = BlustrokeColors.customLabels[key] ?: key,
+                role = roles.getValue(key),
+                against = against[key],
+            )
+        }
 
     /** The rule for [key], or null for a token the editor does not own. */
     fun forKey(key: String): TokenRule? = all.firstOrNull { it.key == key }

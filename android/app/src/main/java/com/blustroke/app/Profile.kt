@@ -24,7 +24,9 @@ data class Profile(
 )
 
 /** A refused profile edit, with the plain-language reason the screen shows. */
-enum class ProfileError(val description: String) {
+enum class ProfileError(
+    val description: String,
+) {
     NAME_REQUIRED("Give the profile a name."),
     NAME_TAKEN("Another profile already has that name."),
     LAST_PROFILE("Keep at least one profile."),
@@ -36,14 +38,19 @@ enum class ProfileError(val description: String) {
  * [active] falls back to the first profile and never returns null while any
  * profile exists.
  */
-data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
-
+data class ProfileBook(
+    val profiles: List<Profile>,
+    val activeId: String?,
+) {
     /** The active profile, falling back to the first one. */
     val active: Profile?
         get() = profiles.firstOrNull { it.id == activeId } ?: profiles.firstOrNull()
 
     /** The reason [name] cannot be used for a profile, or null when it can. */
-    fun validate(name: String, exceptId: String? = null): ProfileError? {
+    fun validate(
+        name: String,
+        exceptId: String? = null,
+    ): ProfileError? {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return ProfileError.NAME_REQUIRED
         if (profiles.any { it.id != exceptId && it.name.equals(trimmed, ignoreCase = true) }) {
@@ -70,20 +77,22 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
         layoutId: String,
         languages: List<Language>,
         modelId: String?,
-    ): ProfileBook = copy(
-        profiles = profiles.map { profile ->
-            if (profile.id == id) {
-                profile.copy(
-                    name = name.trim(),
-                    layoutId = layoutId,
-                    languages = languages.distinct(),
-                    modelId = modelId,
-                )
-            } else {
-                profile
-            }
-        },
-    )
+    ): ProfileBook =
+        copy(
+            profiles =
+                profiles.map { profile ->
+                    if (profile.id == id) {
+                        profile.copy(
+                            name = name.trim(),
+                            layoutId = layoutId,
+                            languages = languages.distinct(),
+                            modelId = modelId,
+                        )
+                    } else {
+                        profile
+                    }
+                },
+        )
 
     /** Removes a profile; the last one is kept, and the active one falls back. */
     fun remove(id: String): ProfileBook {
@@ -103,8 +112,7 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
     }
 
     /** Makes [id] active; an unknown id changes nothing. */
-    fun activate(id: String): ProfileBook =
-        if (profiles.any { it.id == id }) copy(activeId = id) else this
+    fun activate(id: String): ProfileBook = if (profiles.any { it.id == id }) copy(activeId = id) else this
 
     private fun nextId(): String {
         val taken = profiles.map { it.id }.toSet()
@@ -127,13 +135,14 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
  * language preference, and [modelId] as the pin, so the first profile a user
  * adds carries the model already in force instead of starting from Auto.
  */
-fun profileDraft(modelId: String?): Profile = Profile(
-    id = "",
-    name = "",
-    layoutId = LayoutCatalog.DEFAULT_ID,
-    languages = emptyList(),
-    modelId = modelId,
-)
+fun profileDraft(modelId: String?): Profile =
+    Profile(
+        id = "",
+        name = "",
+        layoutId = LayoutCatalog.DEFAULT_ID,
+        languages = emptyList(),
+        modelId = modelId,
+    )
 
 /**
  * The stored book, or an empty one. The app never invents a profile, so a
@@ -154,17 +163,22 @@ fun profileBook(stored: ProfileBook?): ProfileBook = stored ?: ProfileBook(empty
  *
  * An empty list means any language: the pin wins, else the catalog default.
  */
-fun resolveProfileModel(profile: Profile, entries: List<ModelEntry>): ModelEntry {
+fun resolveProfileModel(
+    profile: Profile,
+    entries: List<ModelEntry>,
+): ModelEntry {
     require(entries.isNotEmpty()) { "the model catalog is empty" }
-    val first = profile.languages.firstOrNull()
-        ?: return entries.firstOrNull { it.id == profile.modelId } ?: entries.first { it.isDefault }
+    val first =
+        profile.languages.firstOrNull()
+            ?: return entries.firstOrNull { it.id == profile.modelId } ?: entries.first { it.isDefault }
     val pinned = entries.firstOrNull { it.id == profile.modelId }
     if (pinned != null && profile.languages.all { pinned.languages.supports(it) }) return pinned
     val covering = entries.filter { it.languages.supports(first) }
     if (covering.isEmpty()) return entries.first { it.isDefault }
-    val rank = compareBy<ModelEntry> { entry ->
-        profile.languages.count { entry.languages.supports(it) }
-    }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
+    val rank =
+        compareBy<ModelEntry> { entry ->
+            profile.languages.count { entry.languages.supports(it) }
+        }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
     return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }
 }
 
@@ -248,11 +262,13 @@ fun decodeProfiles(stored: String?): List<Profile> {
         val layoutId = fields[2]
         if (id.isEmpty() || name.isEmpty() || layoutId.isEmpty()) continue
         if (profiles.any { it.id == id }) continue
-        val languages = fields[3].split(LANGUAGE_SEPARATOR)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull { runCatching { Language.parse(it) }.getOrNull() }
-            .distinct()
+        val languages =
+            fields[3]
+                .split(LANGUAGE_SEPARATOR)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .mapNotNull { runCatching { Language.parse(it) }.getOrNull() }
+                .distinct()
         profiles.add(Profile(id, name, layoutId, languages, fields[4].takeIf { it.isNotEmpty() }))
     }
     return profiles

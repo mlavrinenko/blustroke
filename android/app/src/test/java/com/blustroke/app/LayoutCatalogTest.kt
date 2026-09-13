@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LayoutCatalogTest {
-
     @Test
     fun `an unknown or missing layout id falls back to the default`() {
         assertEquals("us", LayoutCatalog.resolve(null).id)

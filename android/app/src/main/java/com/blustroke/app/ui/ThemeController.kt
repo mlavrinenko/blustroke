@@ -2,9 +2,9 @@ package com.blustroke.app.ui
 
 import android.content.Context
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 
 /**
  * The observable theme selection the activity builds once and the shell reads.
@@ -12,8 +12,9 @@ import androidx.compose.runtime.setValue
  * The constructor reads [ThemePrefs] synchronously, so the first composition is
  * already in the chosen scheme. Every setter writes through to the store.
  */
-class ThemeController(context: Context) {
-
+class ThemeController(
+    context: Context,
+) {
     private val prefs = ThemePrefs(context)
 
     var mode by mutableStateOf(prefs.mode())
@@ -41,7 +42,10 @@ class ThemeController(context: Context) {
         prefs.setCustomBase(base)
     }
 
-    fun setCustomOverride(key: String, hex: String) {
+    fun setCustomOverride(
+        key: String,
+        hex: String,
+    ) {
         if (parseHexColor(hex) == null) return
         stored = stored + (key to hex)
         prefs.setCustomOverride(key, hex)

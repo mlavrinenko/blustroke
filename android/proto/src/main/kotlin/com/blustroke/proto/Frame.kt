@@ -31,7 +31,9 @@ private const val OPCODE_VERSION: Int = 0x06
  */
 sealed class Frame {
     /** A snapshot of the full text the phone wants typed, as UTF-8. */
-    data class Text(val text: String) : Frame()
+    data class Text(
+        val text: String,
+    ) : Frame()
 
     /** Release every key the dongle is holding. */
     data object ReleaseAll : Frame()
@@ -43,18 +45,24 @@ sealed class Frame {
     data object Reset : Frame()
 
     /** Press one allowlisted key while holding [mods]. */
-    data class Key(val mods: Mods, val scancode: Int) : Frame()
+    data class Key(
+        val mods: Mods,
+        val scancode: Int,
+    ) : Frame()
 
     /** The dongle's protocol version, one byte. */
-    data class Version(val version: Int) : Frame()
+    data class Version(
+        val version: Int,
+    ) : Frame()
 
     /** Returns the number of bytes [encode] writes. */
-    fun encodedLength(): Int = when (this) {
-        is Text -> 3 + text.toByteArray(Charsets.UTF_8).size
-        is Key -> 5
-        is Version -> 4
-        ReleaseAll, Ping, Reset -> 3
-    }
+    fun encodedLength(): Int =
+        when (this) {
+            is Text -> 3 + text.toByteArray(Charsets.UTF_8).size
+            is Key -> 5
+            is Version -> 4
+            ReleaseAll, Ping, Reset -> 3
+        }
 
     /**
      * Encodes the frame into [out].
@@ -63,12 +71,13 @@ sealed class Frame {
      * @throws EncodeException.BufferTooSmall if [out] is shorter than [encodedLength].
      */
     fun encode(out: ByteArray): Int {
-        val payload: ByteArray = when (this) {
-            is Text -> text.toByteArray(Charsets.UTF_8)
-            is Key -> byteArrayOf(mods.bits.toByte(), scancode.toByte())
-            is Version -> byteArrayOf(version.toByte())
-            ReleaseAll, Ping, Reset -> EMPTY
-        }
+        val payload: ByteArray =
+            when (this) {
+                is Text -> text.toByteArray(Charsets.UTF_8)
+                is Key -> byteArrayOf(mods.bits.toByte(), scancode.toByte())
+                is Version -> byteArrayOf(version.toByte())
+                ReleaseAll, Ping, Reset -> EMPTY
+            }
         if (this is Text && payload.size > MAX_TEXT_LEN) {
             throw EncodeException.TooLarge
         }
@@ -86,14 +95,15 @@ sealed class Frame {
         return length
     }
 
-    private fun opcode(): Int = when (this) {
-        is Text -> OPCODE_TEXT
-        is Key -> OPCODE_KEY
-        is Version -> OPCODE_VERSION
-        ReleaseAll -> OPCODE_RELEASE_ALL
-        Ping -> OPCODE_PING
-        Reset -> OPCODE_RESET
-    }
+    private fun opcode(): Int =
+        when (this) {
+            is Text -> OPCODE_TEXT
+            is Key -> OPCODE_KEY
+            is Version -> OPCODE_VERSION
+            ReleaseAll -> OPCODE_RELEASE_ALL
+            Ping -> OPCODE_PING
+            Reset -> OPCODE_RESET
+        }
 
     companion object {
         private val EMPTY = ByteArray(0)
@@ -125,15 +135,16 @@ sealed class Frame {
 
             val opcode = buf[2].toInt() and 0xff
             val body = buf.copyOfRange(3, frameEnd)
-            val frame = when (opcode) {
-                OPCODE_TEXT -> Text(decodeUtf8(body))
-                OPCODE_RELEASE_ALL -> unit(body, ReleaseAll)
-                OPCODE_PING -> unit(body, Ping)
-                OPCODE_RESET -> unit(body, Reset)
-                OPCODE_KEY -> key(body)
-                OPCODE_VERSION -> version(body)
-                else -> throw DecodeException.UnknownOpcode(opcode)
-            }
+            val frame =
+                when (opcode) {
+                    OPCODE_TEXT -> Text(decodeUtf8(body))
+                    OPCODE_RELEASE_ALL -> unit(body, ReleaseAll)
+                    OPCODE_PING -> unit(body, Ping)
+                    OPCODE_RESET -> unit(body, Reset)
+                    OPCODE_KEY -> key(body)
+                    OPCODE_VERSION -> version(body)
+                    else -> throw DecodeException.UnknownOpcode(opcode)
+                }
             return frame to frameEnd
         }
 
@@ -157,7 +168,10 @@ sealed class Frame {
             return Key(mods, scancode)
         }
 
-        private fun unit(body: ByteArray, frame: Frame): Frame {
+        private fun unit(
+            body: ByteArray,
+            frame: Frame,
+        ): Frame {
             if (body.isEmpty()) {
                 return frame
             }
@@ -165,9 +179,11 @@ sealed class Frame {
         }
 
         private fun decodeUtf8(body: ByteArray): String {
-            val decoder = Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
+            val decoder =
+                Charsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
             return try {
                 decoder.decode(ByteBuffer.wrap(body)).toString()
             } catch (_: CharacterCodingException) {
@@ -178,7 +194,9 @@ sealed class Frame {
 }
 
 /** Errors from [Frame.decode]. */
-sealed class DecodeException(message: String) : Exception(message) {
+sealed class DecodeException(
+    message: String,
+) : Exception(message) {
     /** [Frame.decode] ends before the whole frame is present; read more and retry. */
     data object Incomplete : DecodeException("frame is incomplete")
 
@@ -186,12 +204,14 @@ sealed class DecodeException(message: String) : Exception(message) {
     data object Empty : DecodeException("frame has no opcode")
 
     /** The length field exceeds [MAX_FRAME_LEN]. */
-    data class TooLarge(val length: Int) :
-        DecodeException("frame length $length exceeds $MAX_FRAME_LEN")
+    data class TooLarge(
+        val length: Int,
+    ) : DecodeException("frame length $length exceeds $MAX_FRAME_LEN")
 
     /** The opcode is not one this protocol version defines. */
-    data class UnknownOpcode(val opcode: Int) :
-        DecodeException("unknown opcode 0x${opcode.toString(16).padStart(2, '0')}")
+    data class UnknownOpcode(
+        val opcode: Int,
+    ) : DecodeException("unknown opcode 0x${opcode.toString(16).padStart(2, '0')}")
 
     /** A text payload is not valid UTF-8. */
     data object InvalidUtf8 : DecodeException("text payload is not valid UTF-8")
@@ -200,16 +220,21 @@ sealed class DecodeException(message: String) : Exception(message) {
     data object UnexpectedPayload : DecodeException("frame carries an unexpected payload")
 
     /** A chord names a scancode outside the allowlist. */
-    data class DisallowedKey(val scancode: Int) :
-        DecodeException("key scancode 0x${scancode.toString(16).padStart(2, '0')} is not allowed")
+    data class DisallowedKey(
+        val scancode: Int,
+    ) : DecodeException("key scancode 0x${scancode.toString(16).padStart(2, '0')} is not allowed")
 }
 
 /** Errors from [Frame.encode]. */
-sealed class EncodeException(message: String) : Exception(message) {
+sealed class EncodeException(
+    message: String,
+) : Exception(message) {
     /** The text payload is longer than [MAX_TEXT_LEN]. */
     data object TooLarge : EncodeException("text payload is too large")
 
     /** [Frame.encode]'s output buffer is shorter than the encoded frame. */
-    data class BufferTooSmall(val needed: Int, val got: Int) :
-        EncodeException("output buffer holds $got bytes, frame needs $needed")
+    data class BufferTooSmall(
+        val needed: Int,
+        val got: Int,
+    ) : EncodeException("output buffer holds $got bytes, frame needs $needed")
 }

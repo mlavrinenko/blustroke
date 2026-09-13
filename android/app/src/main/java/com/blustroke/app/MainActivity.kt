@@ -15,7 +15,6 @@ import com.blustroke.app.ui.ThemeController
  * only the lifecycle and permission bridge.
  */
 class MainActivity : ComponentActivity() {
-
     private lateinit var controller: DictationController
     private lateinit var theme: ThemeController
 

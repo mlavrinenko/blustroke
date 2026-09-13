@@ -46,18 +46,23 @@ private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:s
  * buffer records the action; the copy takes only what is visible.
  */
 @Composable
-fun LogsScreen(entries: List<LogEntry>, onBack: () -> Unit, onClear: () -> Unit) {
+fun LogsScreen(
+    entries: List<LogEntry>,
+    onBack: () -> Unit,
+    onClear: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     val clipboard = LocalClipboardManager.current
     var showInfo by rememberSaveable { mutableStateOf(true) }
     var showWarn by rememberSaveable { mutableStateOf(true) }
     var showError by rememberSaveable { mutableStateOf(true) }
 
-    fun enabled(level: LogLevel): Boolean = when (level) {
-        LogLevel.INFO -> showInfo
-        LogLevel.WARN -> showWarn
-        LogLevel.ERROR -> showError
-    }
+    fun enabled(level: LogLevel): Boolean =
+        when (level) {
+            LogLevel.INFO -> showInfo
+            LogLevel.WARN -> showWarn
+            LogLevel.ERROR -> showError
+        }
 
     val visible = entries.filter { enabled(it.level) }
 
@@ -127,7 +132,9 @@ fun LogsScreen(entries: List<LogEntry>, onBack: () -> Unit, onClear: () -> Unit)
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                contentPadding =
+                    androidx.compose.foundation.layout
+                        .PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 items(visible) { entry -> LogRow(entry) }
@@ -137,7 +144,11 @@ fun LogsScreen(entries: List<LogEntry>, onBack: () -> Unit, onClear: () -> Unit)
 }
 
 @Composable
-private fun LevelChip(label: String, selected: Boolean, onSelect: (Boolean) -> Unit) {
+private fun LevelChip(
+    label: String,
+    selected: Boolean,
+    onSelect: (Boolean) -> Unit,
+) {
     FilterChip(
         selected = selected,
         onClick = { onSelect(!selected) },
@@ -150,21 +161,24 @@ private fun LevelChip(label: String, selected: Boolean, onSelect: (Boolean) -> U
 @Composable
 private fun LogRow(entry: LogEntry) {
     val colors = LocalBlustrokeColors.current
-    val tone = when (entry.level) {
-        LogLevel.INFO -> colors.info
-        LogLevel.WARN -> colors.warning
-        LogLevel.ERROR -> colors.error
-    }
-    val message = when (entry.level) {
-        LogLevel.INFO -> colors.onSurface
-        LogLevel.WARN -> colors.warning
-        LogLevel.ERROR -> colors.error
-    }
+    val tone =
+        when (entry.level) {
+            LogLevel.INFO -> colors.info
+            LogLevel.WARN -> colors.warning
+            LogLevel.ERROR -> colors.error
+        }
+    val message =
+        when (entry.level) {
+            LogLevel.INFO -> colors.onSurface
+            LogLevel.WARN -> colors.warning
+            LogLevel.ERROR -> colors.error
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surfaceContainer, RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surfaceContainer, RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(

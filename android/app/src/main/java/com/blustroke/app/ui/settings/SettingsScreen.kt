@@ -50,29 +50,48 @@ import com.blustroke.app.ui.logs.LogsScreen
  * draft) lives in that section, so leaving it discards only its draft.
  */
 @Composable
-fun SettingsScreen(controller: DictationController, theme: ThemeController) {
+fun SettingsScreen(
+    controller: DictationController,
+    theme: ThemeController,
+) {
     var nav by rememberSaveable(stateSaver = SettingsNavSaver) { mutableStateOf(SettingsNav()) }
-    val section = nav.section ?: run {
-        SettingsList(onOpen = { nav = nav.open(it) })
-        return
-    }
+    val section =
+        nav.section ?: run {
+            SettingsList(onOpen = { nav = nav.open(it) })
+            return
+        }
     BackHandler { nav = nav.back() }
     when (section) {
-        SettingsSection.PROFILES -> SectionScaffold(section, { nav = nav.back() }) {
-            ProfilesSection(controller)
+        SettingsSection.PROFILES -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                ProfilesSection(controller)
+            }
         }
-        SettingsSection.PAIRING -> SectionScaffold(section, { nav = nav.back() }) {
-            PairingSection(controller)
+
+        SettingsSection.PAIRING -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                PairingSection(controller)
+            }
         }
-        SettingsSection.APPEARANCE -> SectionScaffold(section, { nav = nav.back() }) {
-            AppearanceSection(theme)
+
+        SettingsSection.APPEARANCE -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                AppearanceSection(theme)
+            }
         }
-        SettingsSection.KEYS -> SectionScaffold(section, { nav = nav.back() }) {
-            KeysSection(controller.keyRegistry)
+
+        SettingsSection.KEYS -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                KeysSection(controller.keyRegistry)
+            }
         }
-        SettingsSection.COMMANDS -> SectionScaffold(section, { nav = nav.back() }) {
-            CommandsSection(controller.commands, controller.keyRegistry)
+
+        SettingsSection.COMMANDS -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                CommandsSection(controller.commands, controller.keyRegistry)
+            }
         }
+
         SettingsSection.LOGS -> {
             val entries by LogBus.entries.collectAsState()
             LogsScreen(
@@ -81,11 +100,17 @@ fun SettingsScreen(controller: DictationController, theme: ThemeController) {
                 onClear = { LogBus.clear() },
             )
         }
-        SettingsSection.DEBUG -> SectionScaffold(section, { nav = nav.back() }) {
-            DebugSection(controller)
+
+        SettingsSection.DEBUG -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                DebugSection(controller)
+            }
         }
-        SettingsSection.ABOUT -> SectionScaffold(section, { nav = nav.back() }) {
-            AboutSection(controller)
+
+        SettingsSection.ABOUT -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                AboutSection(controller)
+            }
         }
     }
 }
@@ -94,10 +119,11 @@ fun SettingsScreen(controller: DictationController, theme: ThemeController) {
 @Composable
 private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         SectionTitle("Settings")
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -116,14 +142,18 @@ private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
 
 /** One section row: its title, what lives there, and a chevron. */
 @Composable
-private fun SettingsRow(section: SettingsSection, onClick: () -> Unit) {
+private fun SettingsRow(
+    section: SettingsSection,
+    onClick: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
@@ -149,11 +179,12 @@ private fun SectionScaffold(
     Column(modifier = Modifier.fillMaxSize()) {
         SectionHeader(section.title, onBack)
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
         ) {
             content()
             Spacer(Modifier.height(24.dp))
@@ -163,7 +194,10 @@ private fun SectionScaffold(
 
 /** The shared section header: Back, then the section title. */
 @Composable
-private fun SectionHeader(title: String, onBack: () -> Unit) {
+private fun SectionHeader(
+    title: String,
+    onBack: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -181,11 +215,12 @@ private fun SectionHeader(title: String, onBack: () -> Unit) {
 }
 
 /** The bond half of the pairing row, without the service/notification noise. */
-private fun describeBond(link: LinkState): String = when (link) {
-    is LinkState.Linked -> if (link.bonded) "Bonded" else "Not bonded"
-    is LinkState.Pairing -> "Bond needed"
-    else -> "Not bonded"
-}
+private fun describeBond(link: LinkState): String =
+    when (link) {
+        is LinkState.Linked -> if (link.bonded) "Bonded" else "Not bonded"
+        is LinkState.Pairing -> "Bond needed"
+        else -> "Not bonded"
+    }
 
 /**
  * Settings -> Pairing: the live bond state, Pair/Reconnect and Forget, then the
@@ -212,10 +247,11 @@ private fun PairingSection(controller: DictationController) {
             ) {
                 Button(
                     onClick = { if (link is LinkState.Linked) controller.reconnect() else controller.pair() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                    ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        ),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(if (link is LinkState.Linked) "Reconnect" else "Pair")
@@ -252,10 +288,11 @@ private fun DebugSection(controller: DictationController) {
             )
             Button(
                 onClick = { controller.startWav() },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.surfaceContainerHigh,
-                    contentColor = colors.onSurface,
-                ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.surfaceContainerHigh,
+                        contentColor = colors.onSurface,
+                    ),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text("Run WAV probe")
@@ -273,11 +310,12 @@ private fun DebugSection(controller: DictationController) {
 private fun AboutSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
     val context = LocalContext.current
-    val version = remember(context) {
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "unknown"
-    }
+    val version =
+        remember(context) {
+            runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }.getOrNull() ?: "unknown"
+        }
     val active = controller.active
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -291,10 +329,12 @@ private fun AboutSection(controller: DictationController) {
             AboutLine("Active model", active?.name ?: "none")
             AboutLine(
                 label = "Languages",
-                value = controller.profiles.active?.languages
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { controller.languages.label(it) }
-                    ?: "Any",
+                value =
+                    controller.profiles.active
+                        ?.languages
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { controller.languages.label(it) }
+                        ?: "Any",
             )
             AboutLine("Host layout", LayoutCatalog.name(controller.profiles.active?.layoutId))
         }
@@ -309,7 +349,10 @@ private fun AboutSection(controller: DictationController) {
 
 /** One label/value line in About. */
 @Composable
-private fun AboutLine(label: String, value: String) {
+private fun AboutLine(
+    label: String,
+    value: String,
+) {
     val colors = LocalBlustrokeColors.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.weight(1f))

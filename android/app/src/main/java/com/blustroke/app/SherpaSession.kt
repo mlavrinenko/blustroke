@@ -64,8 +64,7 @@ class SherpaSession private constructor(
         const val FLUSH_SILENCE_SECONDS: Float = 1.0f
 
         /** The bounded zero pad [finish] feeds before flushing its stream. */
-        internal fun flushSilence(sampleRate: Int = SAMPLE_RATE): FloatArray =
-            FloatArray((sampleRate * FLUSH_SILENCE_SECONDS).toInt())
+        internal fun flushSilence(sampleRate: Int = SAMPLE_RATE): FloatArray = FloatArray((sampleRate * FLUSH_SILENCE_SECONDS).toInt())
 
         /**
          * Builds the recognizer from one catalog [entry]; blocks for a few
@@ -78,21 +77,24 @@ class SherpaSession private constructor(
             onLog: (String) -> Unit = {},
         ): SherpaSession {
             val byRole = entry.files.associateBy { it.role }
+
             fun path(role: String): String {
                 val file = byRole[role] ?: error("model catalog has no $role entry")
                 val onDevice = File(modelDir, file.name)
                 require(onDevice.isFile) { "missing model file: ${file.name}" }
                 return onDevice.absolutePath
             }
-            val config = OnlineRecognizerConfig(
-                featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                modelConfig = modelConfig(entry.family, ::path),
-                endpointConfig = EndpointConfig(
-                    rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
-                ),
-                enableEndpoint = true,
-                decodingMethod = "greedy_search",
-            )
+            val config =
+                OnlineRecognizerConfig(
+                    featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+                    modelConfig = modelConfig(entry.family, ::path),
+                    endpointConfig =
+                        EndpointConfig(
+                            rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
+                        ),
+                    enableEndpoint = true,
+                    decodingMethod = "greedy_search",
+                )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OnlineRecognizer(config = config)
             onLog("recognizer ready in ${SystemClock.elapsedRealtime() - start}ms")
@@ -104,27 +106,35 @@ class SherpaSession private constructor(
          * through [path]. Pure except for [path], so a JVM test pins the role
          * wiring without the native recognizer.
          */
-        internal fun modelConfig(family: ModelFamily, path: (String) -> String): OnlineModelConfig =
+        internal fun modelConfig(
+            family: ModelFamily,
+            path: (String) -> String,
+        ): OnlineModelConfig =
             when (family) {
-                ModelFamily.TRANSDUCER -> OnlineModelConfig(
-                    transducer = OnlineTransducerModelConfig(
-                        encoder = path("encoder"),
-                        decoder = path("decoder"),
-                        joiner = path("joiner"),
-                    ),
-                    tokens = path("tokens"),
-                    numThreads = 2,
-                    debug = false,
-                    provider = "cpu",
-                )
+                ModelFamily.TRANSDUCER -> {
+                    OnlineModelConfig(
+                        transducer =
+                            OnlineTransducerModelConfig(
+                                encoder = path("encoder"),
+                                decoder = path("decoder"),
+                                joiner = path("joiner"),
+                            ),
+                        tokens = path("tokens"),
+                        numThreads = 2,
+                        debug = false,
+                        provider = "cpu",
+                    )
+                }
 
-                ModelFamily.TONE_CTC -> OnlineModelConfig(
-                    toneCtc = OnlineToneCtcModelConfig(model = path("model")),
-                    tokens = path("tokens"),
-                    numThreads = 2,
-                    debug = false,
-                    provider = "cpu",
-                )
+                ModelFamily.TONE_CTC -> {
+                    OnlineModelConfig(
+                        toneCtc = OnlineToneCtcModelConfig(model = path("model")),
+                        tokens = path("tokens"),
+                        numThreads = 2,
+                        debug = false,
+                        provider = "cpu",
+                    )
+                }
             }
     }
 
@@ -166,23 +176,28 @@ class SherpaSession private constructor(
      * Normalizing the whole text and dropping the already-normalized committed
      * prefix keeps this segment's case identical to its tail in [display].
      */
-    private fun currentSegment(): String = if (committed.isEmpty()) {
-        display()
-    } else {
-        val full = joined(committed, partial)
-        CaseNormalizer.normalize(full).removePrefix(CaseNormalizer.normalize(committed))
-    }
+    private fun currentSegment(): String =
+        if (committed.isEmpty()) {
+            display()
+        } else {
+            val full = joined(committed, partial)
+            CaseNormalizer.normalize(full).removePrefix(CaseNormalizer.normalize(committed))
+        }
 
     /**
      * Joins [committed] and [partial] with exactly one separating space, whether
      * or not the recognizer already opens its partial with one.
      */
-    private fun joined(committed: String, partial: String): String = when {
-        committed.isEmpty() -> partial
-        partial.isEmpty() -> committed
-        partial.startsWith(" ") -> committed + partial
-        else -> "$committed $partial"
-    }
+    private fun joined(
+        committed: String,
+        partial: String,
+    ): String =
+        when {
+            committed.isEmpty() -> partial
+            partial.isEmpty() -> committed
+            partial.startsWith(" ") -> committed + partial
+            else -> "$committed $partial"
+        }
 
     /**
      * Forgets every recognized word and resets the stream, so the next feed
@@ -218,7 +233,10 @@ object WavAudio {
     /** Decodes [file] to mono floats and its sample rate. */
     fun read(file: File): Pair<FloatArray, Int> {
         val bytes = file.readBytes()
-        val buffer = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val buffer =
+            java.nio.ByteBuffer
+                .wrap(bytes)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN)
         require(bytes.size > 44 && buffer.getInt(0) == 0x46464952) { "not a RIFF file" }
         var pos = 12
         var sampleRate = 0
@@ -260,7 +278,11 @@ object WavAudio {
     }
 
     /** Linearly resamples [input] from one rate to another. */
-    fun resample(input: FloatArray, from: Int, to: Int): FloatArray {
+    fun resample(
+        input: FloatArray,
+        from: Int,
+        to: Int,
+    ): FloatArray {
         if (from == to || input.isEmpty()) return input
         val out = FloatArray((input.size.toLong() * to / from).toInt())
         for (i in out.indices) {

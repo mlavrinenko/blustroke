@@ -6,7 +6,6 @@ import org.junit.Test
 
 /** Pins the ring buffer's eviction and ordering, away from the Android log. */
 class LogRingTest {
-
     private fun entry(n: Int) = LogEntry(n.toLong(), LogLevel.INFO, "line $n")
 
     @Test

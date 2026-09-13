@@ -6,7 +6,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProfileBookTest {
-
     private fun entry(
         id: String,
         languages: List<String>,
@@ -28,10 +27,11 @@ class ProfileBookTest {
     private val ru = Language.parse("ru")
     private val de = Language.parse("de")
 
-    private val profiles = listOf(
-        Profile("profile-1", "Desk", "us", listOf(en), "zipformer-en"),
-        Profile("profile-2", "Laptop", "ru", listOf(ru), null),
-    )
+    private val profiles =
+        listOf(
+            Profile("profile-1", "Desk", "us", listOf(en), "zipformer-en"),
+            Profile("profile-2", "Laptop", "ru", listOf(ru), null),
+        )
 
     @Test
     fun `encode and decode keep every field`() {
@@ -60,13 +60,14 @@ class ProfileBookTest {
 
     @Test
     fun `decode drops malformed and duplicate records`() {
-        val stored = listOf(
-            "profile-1\u001fDesk\u001fus\u001fen\u001fzipformer-en",
-            "broken",
-            "profile-1\u001fAgain\u001fus\u001f\u001f",
-            "profile-3\u001f\u001fus\u001fru",
-            "profile-4\u001fLaptop\u001fru\u001fru\u001f",
-        ).joinToString("\u001e")
+        val stored =
+            listOf(
+                "profile-1\u001fDesk\u001fus\u001fen\u001fzipformer-en",
+                "broken",
+                "profile-1\u001fAgain\u001fus\u001f\u001f",
+                "profile-3\u001f\u001fus\u001fru",
+                "profile-4\u001fLaptop\u001fru\u001fru\u001f",
+            ).joinToString("\u001e")
         assertEquals(
             listOf(
                 Profile("profile-1", "Desk", "us", listOf(en), "zipformer-en"),
@@ -97,13 +98,14 @@ class ProfileBookTest {
 
     @Test
     fun `update replaces only the named profile`() {
-        val book = ProfileBook(profiles, "profile-2").update(
-            "profile-2",
-            "  Laptop  ",
-            "us",
-            listOf(en, ru),
-            "zipformer-en",
-        )
+        val book =
+            ProfileBook(profiles, "profile-2").update(
+                "profile-2",
+                "  Laptop  ",
+                "us",
+                listOf(en, ru),
+                "zipformer-en",
+            )
         assertEquals("Laptop", book.profiles[1].name)
         assertEquals(listOf(en, ru), book.profiles[1].languages)
         assertEquals("zipformer-en", book.profiles[1].modelId)
@@ -193,12 +195,13 @@ class ProfileBookTest {
 
     @Test
     fun `resolve falls back when the pin cannot cover the language`() {
-        val entries = listOf(
-            entry("en-default", listOf("en"), default = true),
-            entry("ru-one", listOf("ru")),
-            entry("ru-two", listOf("ru")),
-            entry("mixed", listOf("en", "ru")),
-        )
+        val entries =
+            listOf(
+                entry("en-default", listOf("en"), default = true),
+                entry("ru-one", listOf("ru")),
+                entry("ru-two", listOf("ru")),
+                entry("mixed", listOf("en", "ru")),
+            )
         val profile = Profile("profile-2", "Laptop", "ru", listOf(ru), "en-default")
         assertEquals("ru-one", resolveProfileModel(profile, entries).id)
     }
@@ -212,11 +215,12 @@ class ProfileBookTest {
 
     @Test
     fun `resolve prefers a default covering the language over the first entry`() {
-        val entries = listOf(
-            entry("ru-one", listOf("ru")),
-            entry("ru-default", listOf("ru"), default = true),
-            entry("en-default", listOf("en"), default = true),
-        )
+        val entries =
+            listOf(
+                entry("ru-one", listOf("ru")),
+                entry("ru-default", listOf("ru"), default = true),
+                entry("en-default", listOf("en"), default = true),
+            )
         val profile = Profile("profile-2", "Laptop", "ru", listOf(ru), null)
         assertEquals("ru-default", resolveProfileModel(profile, entries).id)
     }
@@ -237,20 +241,22 @@ class ProfileBookTest {
 
     @Test
     fun `resolve keeps the first language when no entry covers the set`() {
-        val entries = listOf(
-            entry("en-default", listOf("en"), default = true),
-            entry("ru-one", listOf("ru")),
-        )
+        val entries =
+            listOf(
+                entry("en-default", listOf("en"), default = true),
+                entry("ru-one", listOf("ru")),
+            )
         val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), null)
         assertEquals("en-default", resolveProfileModel(profile, entries).id)
     }
 
     @Test
     fun `resolve falls back to the default when the first language has no model`() {
-        val entries = listOf(
-            entry("en-default", listOf("en"), default = true),
-            entry("ru-one", listOf("ru")),
-        )
+        val entries =
+            listOf(
+                entry("en-default", listOf("en"), default = true),
+                entry("ru-one", listOf("ru")),
+            )
         val profile = Profile("profile-1", "Desk", "us", listOf(de, ru), null)
         assertEquals("en-default", resolveProfileModel(profile, entries).id)
     }

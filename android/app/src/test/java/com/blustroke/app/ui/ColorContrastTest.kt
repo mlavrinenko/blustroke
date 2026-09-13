@@ -8,7 +8,6 @@ import org.junit.Test
 
 /** Pins the WCAG maths the custom colour editor validates against. */
 class ColorContrastTest {
-
     private val white = Color(0xFFFFFFFF)
     private val black = Color(0xFF000000)
 

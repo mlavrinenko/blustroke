@@ -104,8 +104,9 @@ class GoldenVectorsTest {
             val capacity = field(record, 2).toInt()
             val expected = encodeError(field(record, 3))
 
-            val thrown = runCatching { frameFrom(kind, text).encode(ByteArray(capacity)) }
-                .exceptionOrNull()
+            val thrown =
+                runCatching { frameFrom(kind, text).encode(ByteArray(capacity)) }
+                    .exceptionOrNull()
             assertEquals(expected, thrown)
         }
     }
@@ -163,22 +164,29 @@ class GoldenVectorsTest {
 }
 
 /** One non-comment vector line, split into its tab-separated fields. */
-private data class Record(val kind: String, val fields: List<String>)
+private data class Record(
+    val kind: String,
+    val fields: List<String>,
+)
 
 /** Returns a field, or `""` when the vector line omits it. */
-private fun field(record: Record, index: Int): String = record.fields.getOrElse(index) { "" }
+private fun field(
+    record: Record,
+    index: Int,
+): String = record.fields.getOrElse(index) { "" }
 
 private fun load(): List<Record> {
-    val stream = GoldenVectorsTest::class.java.getResourceAsStream("/vectors.txt")
-        ?: error("shared vectors resource is missing")
+    val stream =
+        GoldenVectorsTest::class.java.getResourceAsStream("/vectors.txt")
+            ?: error("shared vectors resource is missing")
     val text = stream.use { it.readBytes().toString(StandardCharsets.UTF_8) }
-    return text.lineSequence()
+    return text
+        .lineSequence()
         .filter { it.isNotEmpty() && !it.startsWith("#") }
         .map { line ->
             val fields = line.split("\t")
             Record(fields[0], fields.drop(1))
-        }
-        .toList()
+        }.toList()
 }
 
 private fun hexToBytes(hex: String): ByteArray {
@@ -200,13 +208,17 @@ private fun hexToCodePoint(hex: String): Int {
 
 private fun parseHexU8(value: String): Int = value.removePrefix("0x").toInt(16)
 
-private fun frameFrom(kind: String, text: String): Frame = when (kind) {
-    "text" -> Frame.Text(text)
-    "release_all" -> Frame.ReleaseAll
-    "ping" -> Frame.Ping
-    "reset" -> Frame.Reset
-    else -> error("unknown frame kind: $kind")
-}
+private fun frameFrom(
+    kind: String,
+    text: String,
+): Frame =
+    when (kind) {
+        "text" -> Frame.Text(text)
+        "release_all" -> Frame.ReleaseAll
+        "ping" -> Frame.Ping
+        "reset" -> Frame.Reset
+        else -> error("unknown frame kind: $kind")
+    }
 
 private fun decodeError(token: String): DecodeException {
     val parts = token.split(":", limit = 2)
@@ -225,20 +237,29 @@ private fun decodeError(token: String): DecodeException {
 private fun encodeError(token: String): EncodeException {
     val parts = token.split(":")
     return when (parts[0]) {
-        "too_large" -> EncodeException.TooLarge
-        "buffer_too_small" ->
+        "too_large" -> {
+            EncodeException.TooLarge
+        }
+
+        "buffer_too_small" -> {
             EncodeException.BufferTooSmall(needed = parts[1].toInt(), got = parts[2].toInt())
-        else -> error("unknown encode error token: $token")
+        }
+
+        else -> {
+            error("unknown encode error token: $token")
+        }
     }
 }
 
-private fun parseStrokes(spec: String): List<Stroke> = spec.split(" ")
-    .filter { it.isNotEmpty() }
-    .map { token ->
-        when {
-            token == "BS" -> Stroke.backspace()
-            token.startsWith("K") -> Stroke.Key(parseHexU8(token.substring(1)), Mods.NONE)
-            token.startsWith("S") -> Stroke.Key(parseHexU8(token.substring(1)), Mods.SHIFT)
-            else -> error("unknown stroke token: $token")
+private fun parseStrokes(spec: String): List<Stroke> =
+    spec
+        .split(" ")
+        .filter { it.isNotEmpty() }
+        .map { token ->
+            when {
+                token == "BS" -> Stroke.backspace()
+                token.startsWith("K") -> Stroke.Key(parseHexU8(token.substring(1)), Mods.NONE)
+                token.startsWith("S") -> Stroke.Key(parseHexU8(token.substring(1)), Mods.SHIFT)
+                else -> error("unknown stroke token: $token")
+            }
         }
-    }

@@ -24,6 +24,13 @@ android {
     }
 }
 
+// A warning is a defect: fail the build instead of letting it age.
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
 dependencies {
     implementation("ai.moonshine:moonshine-voice:0.1.5")
 }

@@ -10,7 +10,9 @@ interface ModelChoice {
 }
 
 /** A [ModelChoice] over the app's default [android.content.SharedPreferences]. */
-class ModelPrefs(context: Context) : ModelChoice {
+class ModelPrefs(
+    context: Context,
+) : ModelChoice {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
     override fun activeId(): String? = prefs.getString(KEY_ACTIVE, null)

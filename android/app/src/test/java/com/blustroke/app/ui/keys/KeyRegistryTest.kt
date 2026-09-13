@@ -14,14 +14,15 @@ import org.junit.Test
 
 /** Pins the registry's validation, edit rules and store codec without Android. */
 class KeyRegistryTest {
-
     @Test
     fun `the defaults are the named chord keys in editor order`() {
         val registry = KeyRegistry()
         assertEquals(DEFAULT_REGISTRY_KEYS, registry.entries)
         assertEquals(14, DEFAULT_REGISTRY_KEYS.size)
-        assertEquals(listOf("enter", "tab", "escape", "backspace", "caps", "delete"),
-            DEFAULT_REGISTRY_KEYS.take(6).map { it.id })
+        assertEquals(
+            listOf("enter", "tab", "escape", "backspace", "caps", "delete"),
+            DEFAULT_REGISTRY_KEYS.take(6).map { it.id },
+        )
         assertEquals(ENTER, DEFAULT_REGISTRY_KEYS.first().usageId)
         assertTrue(registry.containsUsage(ENTER))
     }
@@ -40,7 +41,14 @@ class KeyRegistryTest {
     @Test
     fun `add keeps counting past stored ids`() {
         val stored = decodeRegistry("custom-1\u001fF5\u001f3e\u001f0")
-        assertEquals("custom-2", stored.add("F6", 0x3f, 0).custom.last().id)
+        assertEquals(
+            "custom-2",
+            stored
+                .add("F6", 0x3f, 0)
+                .custom
+                .last()
+                .id,
+        )
     }
 
     @Test
@@ -133,9 +141,10 @@ class KeyRegistryTest {
 
     @Test
     fun `the store codec round-trips the custom entries`() {
-        val registry = KeyRegistry()
-            .add("F5", 0x3e, 0)
-            .add("Ctrl+Alt+J", 0x0d, Mods.CTRL.bits or Mods.ALT.bits)
+        val registry =
+            KeyRegistry()
+                .add("F5", 0x3e, 0)
+                .add("Ctrl+Alt+J", 0x0d, Mods.CTRL.bits or Mods.ALT.bits)
         assertEquals(registry, decodeRegistry(encodeRegistry(registry)))
     }
 
@@ -147,18 +156,19 @@ class KeyRegistryTest {
 
     @Test
     fun `decode drops malformed, duplicate and invalid records`() {
-        val stored = listOf(
-            "custom-1\u001fF5\u001f3e\u001f0",
-            "custom-1\u001fAgain\u001f3f\u001f0",
-            "custom-2\u001fShort\u001f3e",
-            "custom-3\u001fNot hex\u001fzz\u001f0",
-            "custom-4\u001fZero\u001f0\u001f0",
-            "custom-5\u001fModifier\u001fe0\u001f0",
-            "custom-6\u001fEnter again\u001f28\u001f0",
-            "custom-7\u001fTab\u001f09\u001f0",
-            "\u001fNo id\u001f40\u001f0",
-            "custom-8\u001fRight hand\u001f40\u001f8",
-        ).joinToString("\u001e")
+        val stored =
+            listOf(
+                "custom-1\u001fF5\u001f3e\u001f0",
+                "custom-1\u001fAgain\u001f3f\u001f0",
+                "custom-2\u001fShort\u001f3e",
+                "custom-3\u001fNot hex\u001fzz\u001f0",
+                "custom-4\u001fZero\u001f0\u001f0",
+                "custom-5\u001fModifier\u001fe0\u001f0",
+                "custom-6\u001fEnter again\u001f28\u001f0",
+                "custom-7\u001fTab\u001f09\u001f0",
+                "\u001fNo id\u001f40\u001f0",
+                "custom-8\u001fRight hand\u001f40\u001f8",
+            ).joinToString("\u001e")
         val registry = decodeRegistry(stored)
         assertEquals(listOf("custom-1", "custom-7"), registry.custom.map { it.id })
     }

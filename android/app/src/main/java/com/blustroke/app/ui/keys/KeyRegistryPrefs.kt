@@ -7,8 +7,9 @@ import android.content.Context
  * default `SharedPreferences`. Reads are synchronous, like `ThemePrefs` and
  * `KeycapPrefs`, so the first frame already shows the stored registry.
  */
-class KeyRegistryPrefs(context: Context) {
-
+class KeyRegistryPrefs(
+    context: Context,
+) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
     /** The stored registry; the defaults when nothing valid is stored. */

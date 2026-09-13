@@ -43,13 +43,14 @@ import com.blustroke.app.ui.toHexString
 
 /** The preset accents offered in the custom editor, all light enough for the
  * dark scheme's `onPrimary`. */
-private val presetAccents = listOf(
-    Color(0xFF5BD8C7),
-    Color(0xFF7FB8FF),
-    Color(0xFFD3B8E8),
-    Color(0xFFFFD166),
-    Color(0xFFFFB4AB),
-)
+private val presetAccents =
+    listOf(
+        Color(0xFF5BD8C7),
+        Color(0xFF7FB8FF),
+        Color(0xFFD3B8E8),
+        Color(0xFFFFD166),
+        Color(0xFFFFB4AB),
+    )
 
 /**
  * Settings -> Appearance: the mode picker and, for Custom, the token editor
@@ -125,19 +126,21 @@ private fun CustomEditor(theme: ThemeController) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (accent in presetAccents) {
                 Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clickable {
-                            theme.setCustomOverride("primary", accent.toHexString())
-                            deriveDependents(theme, "primary")
-                        },
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .clickable {
+                                theme.setCustomOverride("primary", accent.toHexString())
+                                deriveDependents(theme, "primary")
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(accent, CircleShape)
-                            .border(1.dp, colors.outline, CircleShape),
+                        modifier =
+                            Modifier
+                                .size(36.dp)
+                                .background(accent, CircleShape)
+                                .border(1.dp, colors.outline, CircleShape),
                     )
                 }
             }
@@ -157,7 +160,10 @@ private fun CustomEditor(theme: ThemeController) {
  * 3:1 is shown as a warning but allowed.
  */
 @Composable
-private fun TokenRow(theme: ThemeController, rule: TokenRule) {
+private fun TokenRow(
+    theme: ThemeController,
+    rule: TokenRule,
+) {
     val colors = LocalBlustrokeColors.current
     val current = colors.get(rule.key) ?: Color.Black
     val background = rule.against?.let { colors.get(it) }
@@ -175,10 +181,11 @@ private fun TokenRow(theme: ThemeController, rule: TokenRule) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(parsed, RoundedCornerShape(8.dp))
-                    .border(1.dp, colors.outline, RoundedCornerShape(8.dp)),
+                modifier =
+                    Modifier
+                        .size(36.dp)
+                        .background(parsed, RoundedCornerShape(8.dp))
+                        .border(1.dp, colors.outline, RoundedCornerShape(8.dp)),
             )
             Text(rule.label, fontSize = 14.sp, modifier = Modifier.weight(1f))
             if (rule.role != TokenRole.BACKGROUND && background != null) {
@@ -202,8 +209,9 @@ private fun TokenRow(theme: ThemeController, rule: TokenRule) {
             value = text,
             onValueChange = { raw ->
                 val candidate = parseHexColor(raw)
-                val tooLow = candidate != null && rule.role == TokenRole.TEXT && background != null &&
-                    !ColorContrast.passesText(ColorContrast.contrastRatio(candidate, background))
+                val tooLow =
+                    candidate != null && rule.role == TokenRole.TEXT && background != null &&
+                        !ColorContrast.passesText(ColorContrast.contrastRatio(candidate, background))
                 if (tooLow) {
                     blockedAt = ColorContrast.contrastRatio(candidate!!, background!!)
                 } else {
@@ -246,18 +254,23 @@ private fun TokenRow(theme: ThemeController, rule: TokenRule) {
 
 /** A ratio with a pass/fail glyph, so the number is never colour alone. */
 @Composable
-private fun RatioBadge(role: TokenRole, ratio: Double) {
+private fun RatioBadge(
+    role: TokenRole,
+    ratio: Double,
+) {
     val colors = LocalBlustrokeColors.current
-    val passing = if (role == TokenRole.BOUNDARY) {
-        !ColorContrast.warnsBoundary(ratio)
-    } else {
-        ColorContrast.passesText(ratio)
-    }
-    val color = when {
-        role == TokenRole.BOUNDARY && !passing -> colors.warning
-        !passing -> colors.error
-        else -> colors.success
-    }
+    val passing =
+        if (role == TokenRole.BOUNDARY) {
+            !ColorContrast.warnsBoundary(ratio)
+        } else {
+            ColorContrast.passesText(ratio)
+        }
+    val color =
+        when {
+            role == TokenRole.BOUNDARY && !passing -> colors.warning
+            !passing -> colors.error
+            else -> colors.success
+        }
     StatusBadge(
         glyph = if (passing) "✓" else "!",
         text = "%.2f:1".format(ratio),
@@ -270,7 +283,10 @@ private fun RatioBadge(role: TokenRole, ratio: Double) {
  * to the best black/white, so the user's pair can never leave the transcript
  * unreadable.
  */
-private fun deriveDependents(theme: ThemeController, backgroundKey: String) {
+private fun deriveDependents(
+    theme: ThemeController,
+    backgroundKey: String,
+) {
     val colors: BlustrokeColors =
         resolvePalette(theme.mode, theme.customBase, theme.customOverrides).second
     val background = colors.get(backgroundKey) ?: return

@@ -3,7 +3,10 @@ package com.blustroke.app.ui
 import android.content.Context
 
 /** The three appearance choices; [CUSTOM] inherits from one of the two bases. */
-enum class ThemeMode(val key: String, val label: String) {
+enum class ThemeMode(
+    val key: String,
+    val label: String,
+) {
     DARK("dark", "Dark"),
     LIGHT("light", "Light"),
     CUSTOM("custom", "Custom"),
@@ -22,8 +25,9 @@ enum class ThemeMode(val key: String, val label: String) {
  * composition, so the first frame already carries the right colours and there
  * is no flash of the launch theme.
  */
-class ThemePrefs(context: Context) {
-
+class ThemePrefs(
+    context: Context,
+) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
     fun mode(): ThemeMode = ThemeMode.fromKey(prefs.getString(KEY_MODE, null))
@@ -32,10 +36,11 @@ class ThemePrefs(context: Context) {
         prefs.edit().putString(KEY_MODE, mode.key).apply()
     }
 
-    fun customBase(): ThemeMode = when (val stored = mode()) {
-        ThemeMode.LIGHT -> ThemeMode.LIGHT
-        else -> ThemeMode.fromKey(prefs.getString(KEY_CUSTOM_BASE, null))
-    }
+    fun customBase(): ThemeMode =
+        when (val stored = mode()) {
+            ThemeMode.LIGHT -> ThemeMode.LIGHT
+            else -> ThemeMode.fromKey(prefs.getString(KEY_CUSTOM_BASE, null))
+        }
 
     fun setCustomBase(base: ThemeMode) {
         prefs.edit().putString(KEY_CUSTOM_BASE, base.key).apply()
@@ -43,13 +48,18 @@ class ThemePrefs(context: Context) {
 
     /** The persisted overrides, as `token -> #RRGGBB`; malformed entries dropped. */
     fun customOverrides(): Map<String, String> =
-        BlustrokeColors.customKeys.mapNotNull { key ->
-            prefs.getString(customKey(key), null)
-                ?.takeIf { parseHexColor(it) != null }
-                ?.let { key to it }
-        }.toMap()
+        BlustrokeColors.customKeys
+            .mapNotNull { key ->
+                prefs
+                    .getString(customKey(key), null)
+                    ?.takeIf { parseHexColor(it) != null }
+                    ?.let { key to it }
+            }.toMap()
 
-    fun setCustomOverride(key: String, hex: String) {
+    fun setCustomOverride(
+        key: String,
+        hex: String,
+    ) {
         prefs.edit().putString(customKey(key), hex).apply()
     }
 
@@ -64,6 +74,7 @@ class ThemePrefs(context: Context) {
     private companion object {
         const val KEY_MODE = "theme_mode"
         const val KEY_CUSTOM_BASE = "theme_custom_base"
+
         fun customKey(token: String) = "theme_custom_$token"
     }
 }

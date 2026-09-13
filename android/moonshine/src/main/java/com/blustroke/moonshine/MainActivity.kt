@@ -1,8 +1,8 @@
 package com.blustroke.moonshine
 
 import ai.moonshine.voice.JNI
-import ai.moonshine.voice.TranscriptEvent
 import ai.moonshine.voice.Transcriber
+import ai.moonshine.voice.TranscriptEvent
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -34,7 +34,6 @@ import kotlin.math.min
  * fall out of the `LineTextChanged`/`LineCompleted` events dispatched here.
  */
 class MainActivity : Activity() {
-
     private companion object {
         const val TAG = "BlustrokeProbe"
         const val SAMPLE_RATE = 16000
@@ -43,16 +42,17 @@ class MainActivity : Activity() {
         const val UPDATE_INTERVAL_SEC = 0.5
         const val ARCH = JNI.MOONSHINE_MODEL_ARCH_TINY_STREAMING
         const val WAV = "sample.wav"
-        val MODEL_FILES = arrayOf(
-            "encoder.ort",
-            "adapter.ort",
-            "cross_kv.ort",
-            "decoder_kv.ort",
-            "frontend.model.ort",
-            "frontend.weights.ort",
-            "streaming_config.json",
-            "tokenizer.bin",
-        )
+        val MODEL_FILES =
+            arrayOf(
+                "encoder.ort",
+                "adapter.ort",
+                "cross_kv.ort",
+                "decoder_kv.ort",
+                "frontend.model.ort",
+                "frontend.weights.ort",
+                "streaming_config.json",
+                "tokenizer.bin",
+            )
     }
 
     private lateinit var partialView: TextView
@@ -69,28 +69,32 @@ class MainActivity : Activity() {
         val startWav = Button(this).apply { text = "Start WAV" }
         val stop = Button(this).apply { text = "Stop" }
 
-        partialView = TextView(this).apply {
-            textSize = 20f
-            setTextColor(getColor(R.color.oled_text))
-        }
-        metricsView = TextView(this).apply {
-            textSize = 12f
-            setTextColor(getColor(R.color.oled_text_dim))
-        }
+        partialView =
+            TextView(this).apply {
+                textSize = 20f
+                setTextColor(getColor(R.color.oled_text))
+            }
+        metricsView =
+            TextView(this).apply {
+                textSize = 12f
+                setTextColor(getColor(R.color.oled_text_dim))
+            }
 
-        val buttons = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(startMic)
-            addView(startWav)
-            addView(stop)
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
-            addView(buttons)
-            addView(partialView)
-            addView(metricsView)
-        }
+        val buttons =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(startMic)
+                addView(startWav)
+                addView(stop)
+            }
+        val content =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(24, 24, 24, 24)
+                addView(buttons)
+                addView(partialView)
+                addView(metricsView)
+            }
         setContentView(ScrollView(this).apply { addView(content) })
 
         startMic.setOnClickListener { requestMic() }
@@ -139,16 +143,17 @@ class MainActivity : Activity() {
             return
         }
         running = true
-        worker = Thread {
-            try {
-                if (mic) runMic() else runWav()
-            } catch (t: Throwable) {
-                Log.e(TAG, "run failed", t)
-                appendLog("run failed: ${t.message}")
-            } finally {
-                running = false
-            }
-        }.also { it.start() }
+        worker =
+            Thread {
+                try {
+                    if (mic) runMic() else runWav()
+                } catch (t: Throwable) {
+                    Log.e(TAG, "run failed", t)
+                    appendLog("run failed: ${t.message}")
+                } finally {
+                    running = false
+                }
+            }.also { it.start() }
     }
 
     private fun stopProbe() {
@@ -193,6 +198,7 @@ class MainActivity : Activity() {
                         renderPartial(display())
                     }
                 }
+
                 is TranscriptEvent.LineCompleted -> {
                     val text = event.line.text ?: ""
                     if (text.isNotEmpty()) {
@@ -201,11 +207,15 @@ class MainActivity : Activity() {
                     partial = ""
                     renderPartial(display())
                 }
+
                 is TranscriptEvent.Error -> {
                     Log.e(TAG, "transcription error", event.cause)
                     appendLog("transcription error: ${event.cause.message}")
                 }
-                else -> Unit
+
+                else -> {
+                    Unit
+                }
             }
         }
 
@@ -238,8 +248,15 @@ class MainActivity : Activity() {
             return (
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) " +
                     "partial %.1fms n=%d peakRSS %.0fMB | %s"
-                ).format(
-                audioSec, wallSec, rtf, realtime, latency, latencyCount, peakMb, text,
+            ).format(
+                audioSec,
+                wallSec,
+                rtf,
+                realtime,
+                latency,
+                latencyCount,
+                peakMb,
+                text,
             )
         }
 
@@ -275,18 +292,20 @@ class MainActivity : Activity() {
     }
 
     private fun runMic() {
-        val buffer = intArrayOf(
-            AudioRecord.getMinBufferSize(
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-            ),
-            CHUNK_SAMPLES * 2 * 4,
-        ).maxOrNull()!!
-        val record = createRecorder(buffer) ?: run {
-            appendLog("AudioRecord failed to initialize")
-            return
-        }
+        val buffer =
+            intArrayOf(
+                AudioRecord.getMinBufferSize(
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                ),
+                CHUNK_SAMPLES * 2 * 4,
+            ).maxOrNull()!!
+        val record =
+            createRecorder(buffer) ?: run {
+                appendLog("AudioRecord failed to initialize")
+                return
+            }
         val session = Session()
         val shorts = ShortArray(CHUNK_SAMPLES)
         try {
@@ -316,13 +335,14 @@ class MainActivity : Activity() {
             MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.MIC,
         )) {
-            val record = AudioRecord(
-                source,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                buffer,
-            )
+            val record =
+                AudioRecord(
+                    source,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    buffer,
+                )
             if (record.state == AudioRecord.STATE_INITIALIZED) return record
             record.release()
         }
@@ -345,13 +365,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun peakRssKb(): Long = runCatching {
-        File("/proc/self/status").readLines()
-            .firstOrNull { it.startsWith("VmHWM:") }
-            ?.split(Regex("\\s+"))
-            ?.getOrNull(1)
-            ?.toLongOrNull() ?: 0L
-    }.getOrDefault(0L)
+    private fun peakRssKb(): Long =
+        runCatching {
+            File("/proc/self/status")
+                .readLines()
+                .firstOrNull { it.startsWith("VmHWM:") }
+                ?.split(Regex("\\s+"))
+                ?.getOrNull(1)
+                ?.toLongOrNull() ?: 0L
+        }.getOrDefault(0L)
 
     private fun readWav16(file: File): Pair<FloatArray, Int> {
         val bytes = file.readBytes()
@@ -373,6 +395,7 @@ class MainActivity : Activity() {
                     sampleRate = buffer.getInt(body + 4)
                     bits = buffer.getShort(body + 14).toInt()
                 }
+
                 "data" -> {
                     dataOffset = body
                     dataLen = min(size, bytes.size - body)
@@ -395,7 +418,11 @@ class MainActivity : Activity() {
         return out to sampleRate
     }
 
-    private fun resample(input: FloatArray, from: Int, to: Int): FloatArray {
+    private fun resample(
+        input: FloatArray,
+        from: Int,
+        to: Int,
+    ): FloatArray {
         if (from == to || input.isEmpty()) return input
         val out = FloatArray((input.size.toLong() * to / from).toInt())
         for (i in out.indices) {

@@ -53,8 +53,15 @@ scopes:
   # multi-hundred-MB and Gradle needs the network — but outdatty couples it to
   # the docs that describe it, so a source-only edit must still bust
   # `just outdatty-check`; that rule lists this scope for exactly that reason.
+  # `just lint-kotlin` reads this scope too: ktlint lints Kotlin without
+  # building anything, so it stays a cheap default-shell arm.
   android:
     - "android/**"
+
+  # ktlint's config: a style value or an ignore path changes what the Kotlin
+  # lint reports, so the lint arm must not stay fresh across an edit.
+  kotlin-style:
+    - ".editorconfig"
 
   # cargo fmt's config — edits change what "formatted" means.
   rust-fmt:
@@ -149,6 +156,17 @@ commands:
   - name: just machete
     tags: [gate]
     inputs: [manifests, gates-meta]
+
+  # ktlint over the Kotlin tree and the Gradle scripts. The rule is named for
+  # the lint recipe only: `just fmt-kotlin` rewrites files and must never be
+  # recorded as the gate, so it is not memoized at all. The Android compile
+  # gate with `allWarningsAsErrors` is `just android-check`, deliberately not
+  # an arm here — it needs the SDK, which the default shell and CI's check job
+  # do not carry.
+  - name: just lint-kotlin
+    match: exact
+    tags: [gate]
+    inputs: [android, kotlin-style, gates-meta]
 
   # The firmware workspace is built outside the root workspace, so its three
   # gates are their own recipes and rules. `match: exact` keeps each rule's

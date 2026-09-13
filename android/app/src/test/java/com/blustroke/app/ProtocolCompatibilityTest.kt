@@ -7,7 +7,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ProtocolCompatibilityTest {
-
     @Test
     fun versionZeroDisablesTheChord() {
         assertFalse(chordSupported(0))

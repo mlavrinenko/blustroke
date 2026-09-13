@@ -10,7 +10,6 @@ import org.junit.Test
  * first render; the launcher drawables are checked by the Android build.
  */
 class BlustrokeMarkTest {
-
     @Test
     fun `the mark is a 48 unit square`() {
         assertEquals(48.dp, BlustrokeMark.defaultWidth)

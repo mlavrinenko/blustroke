@@ -12,20 +12,24 @@ import com.blustroke.proto.UsEnglish
  * resolves to the default, so a store from another build still yields a layout
  * instead of crashing dictation.
  */
-data class LayoutChoice(val id: String, val name: String, val layout: Layout)
+data class LayoutChoice(
+    val id: String,
+    val name: String,
+    val layout: Layout,
+)
 
 /** The built-in layouts, and the id a profile uses until it names another. */
 object LayoutCatalog {
     const val DEFAULT_ID: String = "us"
 
-    val builtIn: List<LayoutChoice> = listOf(
-        LayoutChoice("us", "English (US)", UsEnglish),
-        LayoutChoice("ru", "Russian (ЙЦУКЕН)", Russian),
-    )
+    val builtIn: List<LayoutChoice> =
+        listOf(
+            LayoutChoice("us", "English (US)", UsEnglish),
+            LayoutChoice("ru", "Russian (ЙЦУКЕН)", Russian),
+        )
 
     /** The choice named by [id], or the default when it is unknown or null. */
-    fun resolve(id: String?): LayoutChoice =
-        builtIn.firstOrNull { it.id == id } ?: builtIn.first { it.id == DEFAULT_ID }
+    fun resolve(id: String?): LayoutChoice = builtIn.firstOrNull { it.id == id } ?: builtIn.first { it.id == DEFAULT_ID }
 
     /** The display name for [id], for lists that are not pickers. */
     fun name(id: String?): String = resolve(id).name

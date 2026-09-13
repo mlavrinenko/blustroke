@@ -5,7 +5,6 @@ import org.junit.Test
 
 /** The live metrics accumulator behind the status sheet. */
 class SessionMetricsTest {
-
     @Test
     fun `rtf is wall time over audio time`() {
         val metrics = SessionMetrics(16_000)

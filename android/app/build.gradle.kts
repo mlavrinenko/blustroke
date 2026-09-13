@@ -25,6 +25,15 @@ android {
     }
 }
 
+// Built-in Kotlin (AGP 9) exposes the KGP compiler options here. A warning is
+// a defect: the build fails instead of letting it age. Applies to every Kotlin
+// compilation in the module, test sources included.
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
 dependencies {
     // The Kotlin mirror of the wire codec; carries no Android dependency.
     implementation(project(":proto"))

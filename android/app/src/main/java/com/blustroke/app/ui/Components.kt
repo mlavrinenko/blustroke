@@ -21,11 +21,17 @@ import androidx.compose.ui.unit.sp
  * and info are never signalled by colour alone.
  */
 @Composable
-fun StatusBadge(glyph: String, text: String, color: Color, modifier: Modifier = Modifier) {
+fun StatusBadge(
+    glyph: String,
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = modifier
-            .background(color.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier =
+            modifier
+                .background(color.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -36,7 +42,10 @@ fun StatusBadge(glyph: String, text: String, color: Color, modifier: Modifier = 
 
 /** An uppercase section heading, as in the prototype. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text.uppercase(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,

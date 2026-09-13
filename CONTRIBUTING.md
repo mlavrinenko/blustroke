@@ -55,11 +55,11 @@ directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. O
   `#[cfg(test)]` module into a sibling `_tests.rs` file via
   [ejectest](https://github.com/mlavrinenko/ejectest), driven by `linecop --baseline`.
   This keeps source files under the limit without losing the inline-test workflow.
-- The Android Kotlin mirror of the proto codec (`android/proto`) is a plain
-  `kotlin("jvm")` module — no Android plugin, no SDK, no device. Run its JVM
-  tests with `just android-test` (which enters the `android` dev shell); they
-  read the same `proto/testdata/vectors.txt` golden corpus as the Rust `proto`
-  suite, so a wire-format change fails on whichever side stops matching.
+- Kotlin is linted by ktlint (`just lint-kotlin`, a `just check` arm; fix with
+  `just fmt-kotlin`) and every module compiles with `allWarningsAsErrors`.
+- The Android `:proto` codec mirror is a plain `kotlin("jvm")` module — no SDK
+  or device; `just android-test` reads the same `proto/testdata/vectors.txt`
+  corpus as the Rust suite, so a wire-format change fails on either side.
 
 ## Code Coverage
 

@@ -41,8 +41,8 @@ class DongleLink(
     context: Context,
     private val onState: (LinkState) -> Unit,
     private val onLog: (String) -> Unit = {},
-) : RawTransport, FrameSender {
-
+) : RawTransport,
+    FrameSender {
     private companion object {
         const val TAG = "BlustrokeLink"
         const val SCAN_TIMEOUT_MS = 15_000L
@@ -127,10 +127,11 @@ class DongleLink(
         if (!bluetooth.isEnabled) {
             return fail("Bluetooth is off")
         }
-        val target = device ?: run {
-            publish(LinkState.Scanning)
-            scanForDongle(bluetooth) ?: return fail("no blustroke dongle found; is it powered?")
-        }
+        val target =
+            device ?: run {
+                publish(LinkState.Scanning)
+                scanForDongle(bluetooth) ?: return fail("no blustroke dongle found; is it powered?")
+            }
         if (!connectTo(target)) {
             return false
         }
@@ -179,16 +180,27 @@ class DongleLink(
             synchronized(writeLock) { writeLatch = null }
             throw IOException("write timed out")
         }
-        val status = synchronized(writeLock) {
-            writeLatch = null
-            writeStatus
-        }
+        val status =
+            synchronized(writeLock) {
+                writeLatch = null
+                writeStatus
+            }
         when {
-            status == BluetoothGatt.GATT_SUCCESS -> Unit
-            isAuthStatus(status) -> throw AuthRequiredException()
-            connection.device.bondState != BluetoothDevice.BOND_BONDED ->
+            status == BluetoothGatt.GATT_SUCCESS -> {
+                Unit
+            }
+
+            isAuthStatus(status) -> {
                 throw AuthRequiredException()
-            else -> throw IOException("write failed with status $status")
+            }
+
+            connection.device.bondState != BluetoothDevice.BOND_BONDED -> {
+                throw AuthRequiredException()
+            }
+
+            else -> {
+                throw IOException("write failed with status $status")
+            }
         }
     }
 
@@ -198,11 +210,12 @@ class DongleLink(
         bytes: ByteArray,
     ): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val result = connection.writeCharacteristic(
-                characteristic,
-                bytes,
-                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
-            )
+            val result =
+                connection.writeCharacteristic(
+                    characteristic,
+                    bytes,
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
+                )
             return result == BluetoothStatusCodes.SUCCESS
         }
         @Suppress("DEPRECATION")
@@ -215,96 +228,100 @@ class DongleLink(
 
     // --- GATT callbacks ---------------------------------------------------
 
-    private val gattCallback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(
-            connection: BluetoothGatt,
-            status: Int,
-            newState: Int,
-        ) {
-            when (newState) {
-                BluetoothProfile.STATE_CONNECTED -> {
-                    onLog("connected; discovering services")
-                    connection.discoverServices()
-                }
+    private val gattCallback =
+        object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(
+                connection: BluetoothGatt,
+                status: Int,
+                newState: Int,
+            ) {
+                when (newState) {
+                    BluetoothProfile.STATE_CONNECTED -> {
+                        onLog("connected; discovering services")
+                        connection.discoverServices()
+                    }
 
-                BluetoothProfile.STATE_DISCONNECTED -> {
-                    onLog("disconnected (status $status)")
-                    synchronized(writeLock) {
-                        if (writeLatch != null && status != BluetoothGatt.GATT_SUCCESS) {
-                            writeStatus = status
+                    BluetoothProfile.STATE_DISCONNECTED -> {
+                        onLog("disconnected (status $status)")
+                        synchronized(writeLock) {
+                            if (writeLatch != null && status != BluetoothGatt.GATT_SUCCESS) {
+                                writeStatus = status
+                            }
+                            writeLatch?.countDown()
                         }
-                        writeLatch?.countDown()
-                    }
-                    if (gatt === connection) {
-                        gatt = null
-                        rx = null
-                    }
-                    version = 0
-                    connectedOk = false
-                    synchronized(connectLock) { connectLatch?.countDown() }
-                    if (state is LinkState.Linked || state is LinkState.Connecting) {
-                        publish(LinkState.Idle)
+                        if (gatt === connection) {
+                            gatt = null
+                            rx = null
+                        }
+                        version = 0
+                        connectedOk = false
+                        synchronized(connectLock) { connectLatch?.countDown() }
+                        if (state is LinkState.Linked || state is LinkState.Connecting) {
+                            publish(LinkState.Idle)
+                        }
                     }
                 }
             }
-        }
 
-        override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
-            val service = connection.getService(SERVICE_UUID)
-            val characteristic = service?.getCharacteristic(RX_UUID)
-            if (status != BluetoothGatt.GATT_SUCCESS || service == null || characteristic == null) {
-                onLog("service discovery failed (status $status)")
-                connectedOk = false
-                publish(LinkState.Failed("dongle has no RX characteristic"))
-                synchronized(connectLock) { connectLatch?.countDown() }
-                return
+            override fun onServicesDiscovered(
+                connection: BluetoothGatt,
+                status: Int,
+            ) {
+                val service = connection.getService(SERVICE_UUID)
+                val characteristic = service?.getCharacteristic(RX_UUID)
+                if (status != BluetoothGatt.GATT_SUCCESS || service == null || characteristic == null) {
+                    onLog("service discovery failed (status $status)")
+                    connectedOk = false
+                    publish(LinkState.Failed("dongle has no RX characteristic"))
+                    synchronized(connectLock) { connectLatch?.countDown() }
+                    return
+                }
+                rx = characteristic
+                val versionCharacteristic = service.getCharacteristic(VERSION_UUID)
+                if (versionCharacteristic == null) {
+                    // Old firmware: no version characteristic at all.
+                    version = 0
+                    finishLink(connection)
+                    return
+                }
+                @Suppress("DEPRECATION")
+                val started = connection.readCharacteristic(versionCharacteristic)
+                if (!started) {
+                    onLog("version read did not start")
+                    version = 0
+                    finishLink(connection)
+                }
             }
-            rx = characteristic
-            val versionCharacteristic = service.getCharacteristic(VERSION_UUID)
-            if (versionCharacteristic == null) {
-                // Old firmware: no version characteristic at all.
-                version = 0
-                finishLink(connection)
-                return
-            }
-            @Suppress("DEPRECATION")
-            val started = connection.readCharacteristic(versionCharacteristic)
-            if (!started) {
-                onLog("version read did not start")
-                version = 0
-                finishLink(connection)
-            }
-        }
 
-        override fun onCharacteristicRead(
-            connection: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            status: Int,
-        ) {
-            @Suppress("DEPRECATION")
-            completeVersionRead(connection, characteristic, status, characteristic.value)
-        }
+            override fun onCharacteristicRead(
+                connection: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                status: Int,
+            ) {
+                @Suppress("DEPRECATION")
+                completeVersionRead(connection, characteristic, status, characteristic.value)
+            }
 
-        override fun onCharacteristicRead(
-            connection: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            value: ByteArray,
-            status: Int,
-        ) {
-            completeVersionRead(connection, characteristic, status, value)
-        }
+            override fun onCharacteristicRead(
+                connection: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+                status: Int,
+            ) {
+                completeVersionRead(connection, characteristic, status, value)
+            }
 
-        override fun onCharacteristicWrite(
-            connection: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            status: Int,
-        ) {
-            synchronized(writeLock) {
-                writeStatus = status
-                writeLatch?.countDown()
+            override fun onCharacteristicWrite(
+                connection: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                status: Int,
+            ) {
+                synchronized(writeLock) {
+                    writeStatus = status
+                    writeLatch?.countDown()
+                }
             }
         }
-    }
 
     /**
      * Records the version read once per connection and completes the link.
@@ -324,11 +341,12 @@ class DongleLink(
         if (!versionRead.compareAndSet(false, true)) {
             return
         }
-        version = if (status == BluetoothGatt.GATT_SUCCESS) {
-            protocolVersionFrom(value)
-        } else {
-            0
-        }
+        version =
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                protocolVersionFrom(value)
+            } else {
+                0
+            }
         onLog("dongle protocol version $version")
         finishLink(connection)
     }
@@ -348,32 +366,39 @@ class DongleLink(
     // --- internals --------------------------------------------------------
 
     private fun scanForDongle(bluetooth: BluetoothAdapter): BluetoothDevice? {
-        val scanner = bluetooth.bluetoothLeScanner ?: run {
-            fail("no BLE scanner on this adapter")
-            return null
-        }
+        val scanner =
+            bluetooth.bluetoothLeScanner ?: run {
+                fail("no BLE scanner on this adapter")
+                return null
+            }
         if (!scanning.compareAndSet(false, true)) {
             return null
         }
         val latch = CountDownLatch(1)
         var found: BluetoothDevice? = null
-        val callback = object : ScanCallback() {
-            override fun onScanResult(callbackType: Int, result: ScanResult) {
-                if (found == null) {
-                    found = result.device
+        val callback =
+            object : ScanCallback() {
+                override fun onScanResult(
+                    callbackType: Int,
+                    result: ScanResult,
+                ) {
+                    if (found == null) {
+                        found = result.device
+                        latch.countDown()
+                    }
+                }
+
+                override fun onScanFailed(errorCode: Int) {
+                    onLog("scan failed with error $errorCode")
                     latch.countDown()
                 }
             }
-
-            override fun onScanFailed(errorCode: Int) {
-                onLog("scan failed with error $errorCode")
-                latch.countDown()
-            }
-        }
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()
-        val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-            .build()
+        val settings =
+            ScanSettings
+                .Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .build()
         try {
             scanner.startScan(listOf(filter), settings, callback)
             latch.await(SCAN_TIMEOUT_MS, TimeUnit.MILLISECONDS)
@@ -395,12 +420,13 @@ class DongleLink(
         versionRead.set(false)
         val latch = CountDownLatch(1)
         synchronized(connectLock) { connectLatch = latch }
-        val connection = target.connectGatt(
-            appContext,
-            false,
-            gattCallback,
-            BluetoothDevice.TRANSPORT_LE,
-        )
+        val connection =
+            target.connectGatt(
+                appContext,
+                false,
+                gattCallback,
+                BluetoothDevice.TRANSPORT_LE,
+            )
         if (connection == null) {
             return fail("connectGatt returned null")
         }

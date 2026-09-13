@@ -17,7 +17,6 @@ import org.junit.Test
  * the fire-once latch, the step plan and the store codec, all without Android.
  */
 class CommandsTest {
-
     private val registry = KeyRegistry()
     private val ctrlEnter = CommandStep("enter", Mods.CTRL.bits, 100L)
     private val sendNow = Command("command-1", "do send now", listOf(ctrlEnter, ctrlEnter))
@@ -286,11 +285,12 @@ class CommandsTest {
 
     @Test
     fun `plan steps resolve registry keys and carry their own modifiers`() {
-        val command = Command(
-            "command-1",
-            "go",
-            listOf(CommandStep("enter", Mods.CTRL.bits, 50L), CommandStep("enter")),
-        )
+        val command =
+            Command(
+                "command-1",
+                "go",
+                listOf(CommandStep("enter", Mods.CTRL.bits, 50L), CommandStep("enter")),
+            )
         val steps = planSteps(command, registry)
         assertEquals(2, steps.size)
         assertEquals("Enter", steps[0].label)
@@ -310,11 +310,12 @@ class CommandsTest {
 
     @Test
     fun `plan steps skip a key the registry no longer has`() {
-        val command = Command(
-            "command-1",
-            "go",
-            listOf(CommandStep("gone"), CommandStep("enter")),
-        )
+        val command =
+            Command(
+                "command-1",
+                "go",
+                listOf(CommandStep("gone"), CommandStep("enter")),
+            )
         val steps = planSteps(command, registry)
         assertEquals(listOf("Enter"), steps.map { it.label })
     }
@@ -324,10 +325,11 @@ class CommandsTest {
         val sent = mutableListOf<Frame>()
         val session = LinkSession({ sent.add(it) }, { true })
         session.start()
-        val steps = listOf(
-            PlannedStep("Enter", Mods.CTRL, ENTER, 0),
-            PlannedStep("Tab", Mods.NONE, TAB, 0),
-        )
+        val steps =
+            listOf(
+                PlannedStep("Enter", Mods.CTRL, ENTER, 0),
+                PlannedStep("Tab", Mods.NONE, TAB, 0),
+            )
         var active = true
         assertEquals(2, playSteps(session, steps, active = { active }))
         assertEquals(
@@ -344,18 +346,20 @@ class CommandsTest {
     fun `a failing step is reported and the next one still plays`() {
         val sent = mutableListOf<Frame>()
         val failures = mutableListOf<String>()
-        val session = LinkSession(
-            { frame ->
-                if (frame == Frame.Key(Mods.NONE, ENTER)) throw IllegalStateException("down")
-                sent.add(frame)
-            },
-            { true },
-        )
+        val session =
+            LinkSession(
+                { frame ->
+                    if (frame == Frame.Key(Mods.NONE, ENTER)) throw IllegalStateException("down")
+                    sent.add(frame)
+                },
+                { true },
+            )
         session.start()
-        val steps = listOf(
-            PlannedStep("Enter", Mods.NONE, ENTER, 0),
-            PlannedStep("Tab", Mods.NONE, TAB, 0),
-        )
+        val steps =
+            listOf(
+                PlannedStep("Enter", Mods.NONE, ENTER, 0),
+                PlannedStep("Tab", Mods.NONE, TAB, 0),
+            )
         assertEquals(1, playSteps(session, steps, onError = { message, _ -> failures.add(message) }))
         assertEquals(listOf(Frame.Reset, Frame.Key(Mods.NONE, TAB)), sent)
         assertEquals(1, failures.size)
@@ -408,9 +412,10 @@ class CommandsTest {
 
     @Test
     fun `add trims the trigger and numbers the ids`() {
-        val store = CommandStore()
-            .add(registry, "  do send now  ", listOf(ctrlEnter))
-            .add(registry, "go", emptyList())
+        val store =
+            CommandStore()
+                .add(registry, "  do send now  ", listOf(ctrlEnter))
+                .add(registry, "go", emptyList())
         assertEquals(listOf("command-1", "command-2"), store.commands.map { it.id })
         assertEquals("do send now", store.commands.first().trigger)
         assertTrue(store.commands.first().enabled)
@@ -423,7 +428,13 @@ class CommandsTest {
         assertEquals("command-1", edited.commands.single().id)
         assertEquals("there", edited.commands.single().trigger)
         assertFalse(edited.commands.single().enabled)
-        assertTrue(edited.setEnabled("command-1", true).commands.single().enabled)
+        assertTrue(
+            edited
+                .setEnabled("command-1", true)
+                .commands
+                .single()
+                .enabled,
+        )
         assertTrue(edited.remove("command-1").commands.isEmpty())
     }
 
@@ -437,20 +448,22 @@ class CommandsTest {
 
     @Test
     fun `the codec round trips commands with their steps`() {
-        val store = CommandStore()
-            .add(registry, "do send now", listOf(ctrlEnter, ctrlEnter))
-            .add(registry, "go", listOf(CommandStep("tab", 0, 0)))
-            .setEnabled("command-2", false)
+        val store =
+            CommandStore()
+                .add(registry, "do send now", listOf(ctrlEnter, ctrlEnter))
+                .add(registry, "go", listOf(CommandStep("tab", 0, 0)))
+                .setEnabled("command-2", false)
         assertEquals(store, decodeCommands(encodeCommands(store)))
     }
 
     @Test
     fun `the codec round trips wrapper words and opt-outs`() {
-        val store = CommandStore()
-            .add(registry, "do send now", listOf(ctrlEnter), usePreWord = false)
-            .add(registry, "go", listOf(CommandStep("tab")), usePostWord = false)
-            .setPreWord("  bro ")
-            .setPostWord("please")
+        val store =
+            CommandStore()
+                .add(registry, "do send now", listOf(ctrlEnter), usePreWord = false)
+                .add(registry, "go", listOf(CommandStep("tab")), usePostWord = false)
+                .setPreWord("  bro ")
+                .setPostWord("please")
         val decoded = decodeCommands(encodeCommands(store))
         assertEquals(store, decoded)
         assertFalse(decoded.commands[0].usePreWord)
@@ -488,20 +501,26 @@ class CommandsTest {
     @Test
     fun `decode drops damaged, duplicate and invalid records`() {
         val step = "enter\u001c1\u001c64"
-        val stored = listOf(
-            "command-1\u001fdo send now\u001f1\u001f" + step,
-            "command-1\u001fagain\u001f1\u001f" + step,
-            "command-2\u001fno steps\u001f1\u001fx",
-            "\u001fno id\u001f1\u001f" + step,
-            "command-3\u001f \u001f1\u001f" + step,
-            "command-4\u001fdo..send..now\u001f1\u001f" + step,
-            "command-5\u001fdamaged step\u001f1\u001fenter\u001czz\u001c0",
-            "command-6\u001fnegative pause\u001f1\u001fenter\u001c0\u001c-5",
-            "command-7\u001fgood\u001f0\u001fenter\u001c0\u001c100",
-        ).joinToString("\u001e")
+        val stored =
+            listOf(
+                "command-1\u001fdo send now\u001f1\u001f" + step,
+                "command-1\u001fagain\u001f1\u001f" + step,
+                "command-2\u001fno steps\u001f1\u001fx",
+                "\u001fno id\u001f1\u001f" + step,
+                "command-3\u001f \u001f1\u001f" + step,
+                "command-4\u001fdo..send..now\u001f1\u001f" + step,
+                "command-5\u001fdamaged step\u001f1\u001fenter\u001czz\u001c0",
+                "command-6\u001fnegative pause\u001f1\u001fenter\u001c0\u001c-5",
+                "command-7\u001fgood\u001f0\u001fenter\u001c0\u001c100",
+            ).joinToString("\u001e")
         val store = decodeCommands(stored)
         assertEquals(listOf("command-1", "command-7"), store.commands.map { it.id })
-        assertEquals(1, store.commands.first().steps.size)
+        assertEquals(
+            1,
+            store.commands
+                .first()
+                .steps.size,
+        )
         assertFalse(store.commands.last().enabled)
     }
 

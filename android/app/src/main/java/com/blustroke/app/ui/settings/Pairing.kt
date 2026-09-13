@@ -34,13 +34,14 @@ import com.blustroke.app.ui.StatusBadge
  * The SW1 hold steps, shared by the Settings pairing row and the first-run
  * overlay so the two cannot drift.
  */
-val PAIRING_STEPS: List<String> = listOf(
-    "Plug the dongle into the PC and run `just flash`.",
-    "Put the dongle near the phone and power it.",
-    "Hold the dongle's button (SW1) until it pairs.",
-    "The phone scans for the blustroke service UUID and bonds.",
-    "Once linked, your dictation keys reach the host.",
-)
+val PAIRING_STEPS: List<String> =
+    listOf(
+        "Plug the dongle into the PC and run `just flash`.",
+        "Put the dongle near the phone and power it.",
+        "Hold the dongle's button (SW1) until it pairs.",
+        "The phone scans for the blustroke service UUID and bonds.",
+        "Once linked, your dictation keys reach the host.",
+    )
 
 /** The numbered steps, rendered identically in the row and the overlay. */
 @Composable
@@ -60,7 +61,10 @@ fun PairingSteps(modifier: Modifier = Modifier) {
 
 /** The old-firmware warning, shown wherever the link reports version 0. */
 @Composable
-fun OldFirmwareWarning(link: LinkState, modifier: Modifier = Modifier) {
+fun OldFirmwareWarning(
+    link: LinkState,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalBlustrokeColors.current
     if (link is LinkState.Linked && !chordSupported(link.protocolVersion)) {
         StatusBadge(
@@ -78,15 +82,20 @@ fun OldFirmwareWarning(link: LinkState, modifier: Modifier = Modifier) {
  * choice persists the flag so it never returns.
  */
 @Composable
-fun PairingOverlay(link: LinkState, onPair: () -> Unit, onSkip: () -> Unit) {
+fun PairingOverlay(
+    link: LinkState,
+    onPair: () -> Unit,
+    onSkip: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.surface)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(colors.surface)
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
     ) {
         Icon(
             imageVector = BlustrokeMark,

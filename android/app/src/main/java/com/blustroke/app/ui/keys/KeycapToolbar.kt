@@ -87,19 +87,20 @@ fun KeycapToolbar(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(if (state.editing) colors.surfaceContainer else colors.surfaceContainerLow)
-            .focusRequester(focusRequester)
-            .focusable()
-            .onPreviewKeyEvent { event ->
-                if (state.editing && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                    onState(state.stopEditing())
-                    true
-                } else {
-                    false
-                }
-            },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(if (state.editing) colors.surfaceContainer else colors.surfaceContainerLow)
+                .focusRequester(focusRequester)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (state.editing && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        onState(state.stopEditing())
+                        true
+                    } else {
+                        false
+                    }
+                },
     ) {
         Box(
             Modifier
@@ -136,7 +137,11 @@ fun KeycapToolbar(
 
 /** The Caps badge with its send-off action, and the edit-mode note and Done. */
 @Composable
-private fun Banner(state: KeybarState, onState: (KeybarState) -> Unit, onCaps: (Boolean) -> Unit) {
+private fun Banner(
+    state: KeybarState,
+    onState: (KeybarState) -> Unit,
+    onCaps: (Boolean) -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Row(
         modifier = Modifier.fillMaxWidth().height(32.dp),
@@ -145,10 +150,11 @@ private fun Banner(state: KeybarState, onState: (KeybarState) -> Unit, onCaps: (
     ) {
         if (state.capsOn) {
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(colors.warning)
-                    .padding(start = 10.dp, end = 2.dp),
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(colors.warning)
+                        .padding(start = 10.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -162,13 +168,13 @@ private fun Banner(state: KeybarState, onState: (KeybarState) -> Unit, onCaps: (
                     color = colors.onWarning,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable {
-                            onState(state.clearCaps())
-                            onCaps(false)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable {
+                                onState(state.clearCaps())
+                                onCaps(false)
+                            }.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }
@@ -203,19 +209,20 @@ private fun KeyRow(
             KeycapButton(key, state, index, onState, onSend, onCaps, onCommand)
         }
         Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (helpShown) colors.primary else Color.Transparent)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = { onHelp(!helpShown) },
-                        onLongPress = {
-                            onHelp(false)
-                            onState(state.toggleEditing())
-                        },
-                    )
-                },
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (helpShown) colors.primary else Color.Transparent)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { onHelp(!helpShown) },
+                            onLongPress = {
+                                onHelp(false)
+                                onState(state.toggleEditing())
+                            },
+                        )
+                    },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -247,16 +254,16 @@ private fun KeycapButton(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
-            modifier = Modifier
-                .height(48.dp)
-                .widthIn(min = 48.dp, max = if (command) 160.dp else Dp.Unspecified)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tint.background)
-                .border(1.dp, tint.border, RoundedCornerShape(12.dp))
-                .clickable(enabled = !state.editing) {
-                    onKeycap(key, state, onState, onSend, onCaps, onCommand)
-                }
-                .padding(horizontal = 10.dp),
+            modifier =
+                Modifier
+                    .height(48.dp)
+                    .widthIn(min = 48.dp, max = if (command) 160.dp else Dp.Unspecified)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tint.background)
+                    .border(1.dp, tint.border, RoundedCornerShape(12.dp))
+                    .clickable(enabled = !state.editing) {
+                        onKeycap(key, state, onState, onSend, onCaps, onCommand)
+                    }.padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -299,7 +306,9 @@ private fun onKeycap(
     onCommand: (String) -> Unit,
 ) {
     when (key.kind) {
-        KeyKind.MOD -> onState(state.tapModifier(key.id, SystemClock.uptimeMillis()))
+        KeyKind.MOD -> {
+            onState(state.tapModifier(key.id, SystemClock.uptimeMillis()))
+        }
 
         KeyKind.CAPS -> {
             val next = state.toggleCaps()
@@ -313,45 +322,62 @@ private fun onKeycap(
             onSend(chord)
         }
 
-        KeyKind.COMMAND -> onCommand(key.commandId)
+        KeyKind.COMMAND -> {
+            onCommand(key.commandId)
+        }
     }
 }
 
 /** The keycap's background, content and border for its current role and mode. */
-private data class KeycapTint(val background: Color, val content: Color, val border: Color)
+private data class KeycapTint(
+    val background: Color,
+    val content: Color,
+    val border: Color,
+)
 
 private fun keycapTint(
     key: Keycap,
     mode: ModState,
     capsOn: Boolean,
     colors: BlustrokeColors,
-): KeycapTint = when {
-    key.kind == KeyKind.COMMAND ->
-        KeycapTint(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+): KeycapTint =
+    when {
+        key.kind == KeyKind.COMMAND -> {
+            KeycapTint(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+        }
 
-    key.kind == KeyKind.CAPS && capsOn ->
-        KeycapTint(colors.warning, colors.onWarning, colors.warning)
+        key.kind == KeyKind.CAPS && capsOn -> {
+            KeycapTint(colors.warning, colors.onWarning, colors.warning)
+        }
 
-    mode == ModState.LOCKED ->
-        KeycapTint(colors.primary, colors.onPrimary, colors.primary)
+        mode == ModState.LOCKED -> {
+            KeycapTint(colors.primary, colors.onPrimary, colors.primary)
+        }
 
-    mode == ModState.ONCE ->
-        KeycapTint(colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
+        mode == ModState.ONCE -> {
+            KeycapTint(colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
+        }
 
-    else ->
-        KeycapTint(colors.surfaceContainerHigh, colors.onSurface, colors.outlineVariant)
-}
+        else -> {
+            KeycapTint(colors.surfaceContainerHigh, colors.onSurface, colors.outlineVariant)
+        }
+    }
 
 /** A small reorder/remove control under a keycap in edit mode. */
 @Composable
-private fun MiniButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun MiniButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.surfaceContainerHighest)
-            .clickable(enabled = enabled, onClick = onClick),
+        modifier =
+            Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.surfaceContainerHighest)
+                .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -364,7 +390,11 @@ private fun MiniButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 
 /** The keycaps edit mode can still add, as one tap targets. */
 @Composable
-private fun AddRow(state: KeybarState, catalog: List<Keycap>, onState: (KeybarState) -> Unit) {
+private fun AddRow(
+    state: KeybarState,
+    catalog: List<Keycap>,
+    onState: (KeybarState) -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     val addable = state.addableKeys(catalog)
     if (addable.isEmpty()) return
@@ -376,13 +406,14 @@ private fun AddRow(state: KeybarState, catalog: List<Keycap>, onState: (KeybarSt
         Text("Add:", color = colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         addable.forEach { key ->
             Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.surfaceContainerHigh)
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
-                    .clickable { onState(state.addKey(key)) }
-                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.surfaceContainerHigh)
+                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))
+                        .clickable { onState(state.addKey(key)) }
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
             ) {
                 Text(
                     "+ ${if (key.kind == KeyKind.COMMAND) "▶ " else ""}${key.label}",
@@ -399,12 +430,13 @@ private fun AddRow(state: KeybarState, catalog: List<Keycap>, onState: (KeybarSt
 private fun HelpCard() {
     val colors = LocalBlustrokeColors.current
     Column(
-        modifier = Modifier
-            .width(240.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceContainerHighest)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .width(240.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceContainerHighest)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text("Tap once: next key only.", color = colors.onSurface, fontSize = 13.sp)

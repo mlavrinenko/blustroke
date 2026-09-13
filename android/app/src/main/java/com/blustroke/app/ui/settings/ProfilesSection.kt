@@ -110,9 +110,10 @@ fun ProfilesSection(controller: DictationController) {
                         editing = null
                     },
                     onSave = { name, layoutId, chosen, modelId ->
-                        val error = editing
-                            ?.let { profiles.update(it.id, name, layoutId, chosen, modelId) }
-                            ?: profiles.add(name, layoutId, chosen, modelId)
+                        val error =
+                            editing
+                                ?.let { profiles.update(it.id, name, layoutId, chosen, modelId) }
+                                ?: profiles.add(name, layoutId, chosen, modelId)
                         if (error == null) {
                             adding = false
                             editing = null
@@ -185,11 +186,12 @@ private fun profileSummary(
     models: List<ModelEntry>,
     languages: LanguageCatalog,
 ): String {
-    val listed = if (profile.languages.isEmpty()) {
-        "Any language"
-    } else {
-        languages.label(profile.languages)
-    }
+    val listed =
+        if (profile.languages.isEmpty()) {
+            "Any language"
+        } else {
+            languages.label(profile.languages)
+        }
     val model = if (models.isEmpty()) "no model" else resolveProfileModel(profile, models).name
     return "$listed · ${LayoutCatalog.name(profile.layoutId)} · $model"
 }
@@ -216,9 +218,10 @@ private fun ProfileEditor(
     val languageOptions = models.flatMap { it.languages.languages }.distinct()
     // A pin must cover every listed language; a partial entry is what Auto is
     // for, and the note under the picker says what the resolved one misses.
-    val pinnedOptions = models.filter { entry ->
-        chosen.isEmpty() || chosen.all { entry.languages.supports(it) }
-    }
+    val pinnedOptions =
+        models.filter { entry ->
+            chosen.isEmpty() || chosen.all { entry.languages.supports(it) }
+        }
     val draft = Profile("", name, layoutId, chosen, modelId)
 
     /** Replaces the list, dropping a pin the wider list outgrows. */
@@ -230,7 +233,10 @@ private fun ProfileEditor(
     }
 
     /** Moves one language one step; the buttons disable at the ends. */
-    fun move(index: Int, delta: Int) {
+    fun move(
+        index: Int,
+        delta: Int,
+    ) {
         val next = chosen.toMutableList()
         val moved = next.removeAt(index)
         next.add((index + delta).coerceIn(0, next.size), moved)

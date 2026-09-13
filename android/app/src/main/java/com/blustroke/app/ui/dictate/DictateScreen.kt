@@ -2,6 +2,8 @@
 
 package com.blustroke.app.ui.dictate
 
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -63,8 +65,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.os.Build
-import android.widget.Toast
 import com.blustroke.app.DictationBus
 import com.blustroke.app.DictationController
 import com.blustroke.app.LinkState
@@ -84,34 +84,40 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** The icon-only Copy control, drawn from Material's ContentCopy path. */
-private val CopyIcon: ImageVector = ImageVector.Builder(
-    name = "ContentCopy",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f,
-).addPath(
-    pathData = addPathNodes(
-        "M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 " +
-            "0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z",
-    ),
-    fill = SolidColor(Color.Black),
-).build()
+private val CopyIcon: ImageVector =
+    ImageVector
+        .Builder(
+            name = "ContentCopy",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).addPath(
+            pathData =
+                addPathNodes(
+                    "M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 " +
+                        "0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z",
+                ),
+            fill = SolidColor(Color.Black),
+        ).build()
 
 /** The icon-only Clear control, drawn from Material's Clear path. */
-private val ClearIcon: ImageVector = ImageVector.Builder(
-    name = "Clear",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f,
-).addPath(
-    pathData = addPathNodes(
-        "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 " +
-            "17.59,19 19,17.59 13.41,12z",
-    ),
-    fill = SolidColor(Color.Black),
-).build()
+private val ClearIcon: ImageVector =
+    ImageVector
+        .Builder(
+            name = "Clear",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).addPath(
+            pathData =
+                addPathNodes(
+                    "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 " +
+                        "17.59,19 19,17.59 13.41,12z",
+                ),
+            fill = SolidColor(Color.Black),
+        ).build()
 
 /**
  * Dictate: one controls row (status chip, Listen, Clear, Copy) over a
@@ -146,10 +152,11 @@ fun DictateScreen(controller: DictationController) {
             )
             if (keybar.editing) {
                 Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .clickable { keybar = keybar.stopEditing() },
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .background(Color.Black.copy(alpha = 0.28f))
+                            .clickable { keybar = keybar.stopEditing() },
                 )
             }
         }
@@ -217,10 +224,11 @@ private fun ControlsRow(
         Button(
             onClick = onListen,
             enabled = listenEnabled(modelReady),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ),
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ),
         ) {
             Text(listenLabel(verb), fontWeight = FontWeight.Bold)
         }
@@ -242,7 +250,10 @@ private fun ControlsRow(
 }
 
 /** Clears the transcript and the dongle shadow, and says where host text lives. */
-private fun clearTranscript(context: android.content.Context, controller: DictationController) {
+private fun clearTranscript(
+    context: android.content.Context,
+    controller: DictationController,
+) {
     controller.clearTranscript()
     Toast.makeText(context, R.string.clear_transcript_note, Toast.LENGTH_SHORT).show()
 }
@@ -275,11 +286,12 @@ private fun StatusChip(
     val colors = LocalBlustrokeColors.current
     val color = toneColor(state.tone, colors)
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(colors.surfaceContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.surfaceContainer)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -296,29 +308,40 @@ private fun StatusChip(
 
 /** The chip's dot: a shape, a glyph, and a pulse ring only while listening. */
 @Composable
-private fun StatusDot(state: ChipState, live: Boolean, color: Color) {
+private fun StatusDot(
+    state: ChipState,
+    live: Boolean,
+    color: Color,
+) {
     val colors = LocalBlustrokeColors.current
     Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
         if (state.pulses && live) {
             PulseRing(color)
         }
         when (state.shape) {
-            ChipShape.ROUND -> Box(
-                Modifier.size(12.dp).background(color, CircleShape),
-            )
+            ChipShape.ROUND -> {
+                Box(
+                    Modifier.size(12.dp).background(color, CircleShape),
+                )
+            }
 
-            ChipShape.SQUARE -> Box(
-                Modifier.size(12.dp).background(color, RoundedCornerShape(3.dp)),
-            )
+            ChipShape.SQUARE -> {
+                Box(
+                    Modifier.size(12.dp).background(color, RoundedCornerShape(3.dp)),
+                )
+            }
 
-            ChipShape.TRIANGLE -> Canvas(Modifier.size(12.dp)) {
-                val path = Path().apply {
-                    moveTo(size.width / 2f, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height)
-                    close()
+            ChipShape.TRIANGLE -> {
+                Canvas(Modifier.size(12.dp)) {
+                    val path =
+                        Path().apply {
+                            moveTo(size.width / 2f, 0f)
+                            lineTo(size.width, size.height)
+                            lineTo(0f, size.height)
+                            close()
+                        }
+                    drawPath(path, color)
                 }
-                drawPath(path, color)
             }
         }
         Text(
@@ -338,22 +361,23 @@ private fun PulseRing(color: Color) {
     val progress by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = 2000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
         label = "chip-pulse-progress",
     )
     Box(
-        modifier = Modifier
-            .size(18.dp)
-            .graphicsLayer {
-                val scale = 0.7f + progress * 0.8f
-                scaleX = scale
-                scaleY = scale
-                alpha = (1f - progress) * 0.8f
-            }
-            .border(2.dp, color, CircleShape),
+        modifier =
+            Modifier
+                .size(18.dp)
+                .graphicsLayer {
+                    val scale = 0.7f + progress * 0.8f
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = (1f - progress) * 0.8f
+                }.border(2.dp, color, CircleShape),
     )
 }
 
@@ -365,7 +389,11 @@ private fun PulseRing(color: Color) {
  * linger over an empty transcript.
  */
 @Composable
-private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifier) {
+private fun Transcript(
+    text: String,
+    live: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalBlustrokeColors.current
     val scroll = rememberScrollState()
     val bufferPx = with(LocalDensity.current) { FOLLOW_BUFFER_PX.dp.roundToPx() }
@@ -391,17 +419,19 @@ private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifie
             text = text.ifEmpty { "…" },
             color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
             fontSize = 24.sp,
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (!follow.following && follow.unseen > 0) {
             JumpPill(
                 count = follow.unseen,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 12.dp),
             ) {
                 scope.launch { scroll.animateScrollTo(scroll.maxValue) }
             }
@@ -411,14 +441,19 @@ private fun Transcript(text: String, live: Boolean, modifier: Modifier = Modifie
 
 /** The pill that resumes the follow and reports how much arrived unseen. */
 @Composable
-private fun JumpPill(count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun JumpPill(
+    count: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(colors.primary)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.primary)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -445,12 +480,13 @@ private fun StatusSheet(
         containerColor = colors.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxHeight(0.5f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxHeight(0.5f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
         ) {
             Text(
                 text = "Status",
@@ -482,7 +518,10 @@ private fun StatusSheet(
 
 /** One label/value line in the sheet. */
 @Composable
-private fun MetricRow(label: String, value: String) {
+private fun MetricRow(
+    label: String,
+    value: String,
+) {
     val colors = LocalBlustrokeColors.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -516,18 +555,21 @@ private fun ModelGate(controller: DictationController) {
             )
         }
 
-        controller.modelPhase == ModelPhase.READY -> Unit
+        controller.modelPhase == ModelPhase.READY -> {
+            Unit
+        }
 
         else -> {
             val entry = controller.active
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Text(
-                    text = stringResource(
-                        R.string.model_missing,
-                        entry?.name ?: "?",
-                        controller.activeMissing.joinToString(),
-                        controller.modelDir().absolutePath,
-                    ),
+                    text =
+                        stringResource(
+                            R.string.model_missing,
+                            entry?.name ?: "?",
+                            controller.activeMissing.joinToString(),
+                            controller.modelDir().absolutePath,
+                        ),
                     color = colors.warning,
                     fontSize = 13.sp,
                 )
@@ -568,7 +610,10 @@ private fun FirmwareWarning(link: LinkState) {
 }
 
 /** Maps the chip tone to the active palette's semantic colour. */
-private fun toneColor(tone: ChipTone, colors: com.blustroke.app.ui.BlustrokeColors): Color =
+private fun toneColor(
+    tone: ChipTone,
+    colors: com.blustroke.app.ui.BlustrokeColors,
+): Color =
     when (tone) {
         ChipTone.SUCCESS -> colors.success
         ChipTone.INFO -> colors.info

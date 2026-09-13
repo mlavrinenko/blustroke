@@ -13,7 +13,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FrameTransportTest {
-
     /** A raw transport that records each payload it is handed, in order. */
     private class Recording : RawTransport {
         val writes = mutableListOf<ByteArray>()
@@ -371,7 +370,10 @@ class FrameTransportTest {
      * types the rest of the new text. Asserts the host never loses text it
      * already committed and never diverges from [transcript].
      */
-    private fun simulate(frames: List<Frame>, transcript: String): String {
+    private fun simulate(
+        frames: List<Frame>,
+        transcript: String,
+    ): String {
         var shadow = ""
         var host = ""
         var committed = ""
@@ -396,7 +398,10 @@ class FrameTransportTest {
         return host
     }
 
-    private fun commonPrefixLength(a: String, b: String): Int {
+    private fun commonPrefixLength(
+        a: String,
+        b: String,
+    ): Int {
         var i = 0
         while (i < a.length && i < b.length && a[i] == b[i]) {
             i++
@@ -408,23 +413,25 @@ class FrameTransportTest {
     fun `a new modifier bit is refused by an old dongle`() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val old = LinkSession(
-            sender,
-            { true },
-            onError = { errors.add(it) },
-            protocolVersion = { 1 },
-        )
+        val old =
+            LinkSession(
+                sender,
+                { true },
+                onError = { errors.add(it) },
+                protocolVersion = { 1 },
+            )
         old.start()
         assertFalse(old.sendChord(Mods.RALT, ENTER), "the chord must not leave")
         assertEquals(listOf<Frame>(Frame.Reset), sender.frames, "only the session start went out")
         assertTrue(errors.any { it.contains("0x40") }, "the refusal names the bits: $errors")
 
-        val current = LinkSession(
-            sender,
-            { true },
-            onError = { errors.add(it) },
-            protocolVersion = { 2 },
-        )
+        val current =
+            LinkSession(
+                sender,
+                { true },
+                onError = { errors.add(it) },
+                protocolVersion = { 2 },
+            )
         current.start()
         assertTrue(current.sendChord(Mods.RALT, ENTER))
         assertEquals(Frame.Key(Mods.RALT, ENTER), sender.frames.last())

@@ -6,18 +6,20 @@ import kotlin.test.assertFailsWith
 
 /** The language registry, coverage labels and generated mixing notes. */
 class LanguageCatalogTest {
-
-    private val names = LanguageCatalog.parse(
-        """
+    private val names =
+        LanguageCatalog.parse(
+            """
             # a comment
             en English
             ru Russian
             zh Chinese
-        """.trimIndent(),
-    )
+            """.trimIndent(),
+        )
 
-    private fun coverage(vararg tags: String, mixing: Boolean = false) =
-        LanguageCoverage(tags.map { Language.parse(it) }, mixing)
+    private fun coverage(
+        vararg tags: String,
+        mixing: Boolean = false,
+    ) = LanguageCoverage(tags.map { Language.parse(it) }, mixing)
 
     @Test
     fun `parses tags to display names`() {

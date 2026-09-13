@@ -21,22 +21,31 @@ object ModelSelection {
     fun modelsRoot(base: File): File = File(base, MODELS_DIR)
 
     /** The directory holding [id]'s files. */
-    fun modelDir(base: File, id: String): File = File(modelsRoot(base), id)
+    fun modelDir(
+        base: File,
+        id: String,
+    ): File = File(modelsRoot(base), id)
 
     /**
      * The entry named by [storedId], or the default entry when it is null or no
      * longer in the catalog. Throws on an empty catalog.
      */
-    fun resolve(entries: List<ModelEntry>, storedId: String?): ModelEntry =
-        entries.firstOrNull { it.id == storedId } ?: entries.first { it.isDefault }
+    fun resolve(
+        entries: List<ModelEntry>,
+        storedId: String?,
+    ): ModelEntry = entries.firstOrNull { it.id == storedId } ?: entries.first { it.isDefault }
 
     /** True when every file of [entry] exists in its directory and hashes true. */
-    fun installed(base: File, entry: ModelEntry): Boolean =
-        ModelStore.missing(modelDir(base, entry.id), entry.files).isEmpty()
+    fun installed(
+        base: File,
+        entry: ModelEntry,
+    ): Boolean = ModelStore.missing(modelDir(base, entry.id), entry.files).isEmpty()
 
     /** The catalog files still missing or corrupt for [entry]. */
-    fun missing(base: File, entry: ModelEntry): List<ModelFile> =
-        ModelStore.missing(modelDir(base, entry.id), entry.files)
+    fun missing(
+        base: File,
+        entry: ModelEntry,
+    ): List<ModelFile> = ModelStore.missing(modelDir(base, entry.id), entry.files)
 
     /**
      * Moves a legacy flat install from [base]'s root into the default entry's
@@ -44,7 +53,10 @@ object ModelSelection {
      * are adopted, so an unrelated stray file is left alone. Returns the file
      * names moved; empty on a fresh install or when the default is complete.
      */
-    fun migrateLegacy(base: File, entries: List<ModelEntry>): List<String> {
+    fun migrateLegacy(
+        base: File,
+        entries: List<ModelEntry>,
+    ): List<String> {
         val default = entries.first { it.isDefault }
         val dir = modelDir(base, default.id)
         val moved = mutableListOf<String>()

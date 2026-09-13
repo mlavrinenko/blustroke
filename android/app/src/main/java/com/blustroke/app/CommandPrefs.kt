@@ -7,8 +7,9 @@ import android.content.Context
  * the app's default `SharedPreferences`. Reads are synchronous, like
  * `KeyRegistryPrefs`, so the first frame already has the stored commands.
  */
-class CommandPrefs(context: Context) {
-
+class CommandPrefs(
+    context: Context,
+) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
     /** The stored commands; the empty store when nothing valid is stored. */

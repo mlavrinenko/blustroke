@@ -4,6 +4,10 @@ plugins {
 
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        // A warning is a defect here: fail the build instead of letting it age.
+        allWarningsAsErrors.set(true)
+    }
 }
 
 dependencies {

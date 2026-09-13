@@ -7,7 +7,10 @@ import androidx.compose.runtime.saveable.Saver
  * [summary] says what lives there, so the list stays scannable as sections are
  * added. Declaration order is the order on screen.
  */
-enum class SettingsSection(val title: String, val summary: String) {
+enum class SettingsSection(
+    val title: String,
+    val summary: String,
+) {
     PROFILES("Profiles", "One per machine: languages, layout and model"),
     PAIRING("Pairing", "Connect, reconnect or forget the dongle"),
     APPEARANCE("Appearance", "Theme, light/dark and the custom colours"),
@@ -23,8 +26,9 @@ enum class SettingsSection(val title: String, val summary: String) {
  * section list. Small and pure, so the back behaviour is JVM-testable and the
  * open section survives process death through [SettingsNavSaver].
  */
-data class SettingsNav(val section: SettingsSection? = null) {
-
+data class SettingsNav(
+    val section: SettingsSection? = null,
+) {
     val onList: Boolean get() = section == null
 
     /** Opens [next] over the list; a section never stacks on a section. */
@@ -35,9 +39,10 @@ data class SettingsNav(val section: SettingsSection? = null) {
 }
 
 /** Persists the open section by name across process death. */
-val SettingsNavSaver: Saver<SettingsNav, String> = Saver(
-    save = { it.section?.name ?: "" },
-    restore = { name ->
-        SettingsNav(name.takeIf(String::isNotEmpty)?.let(SettingsSection::valueOf))
-    },
-)
+val SettingsNavSaver: Saver<SettingsNav, String> =
+    Saver(
+        save = { it.section?.name ?: "" },
+        restore = { name ->
+            SettingsNav(name.takeIf(String::isNotEmpty)?.let(SettingsSection::valueOf))
+        },
+    )

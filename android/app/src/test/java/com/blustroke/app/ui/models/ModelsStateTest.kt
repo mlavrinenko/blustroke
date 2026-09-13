@@ -15,8 +15,10 @@ import org.junit.Test
 
 /** Pins the pure mapping the Models screen renders, without Robolectric. */
 class ModelsStateTest {
-
-    private fun entry(id: String = "zipformer-en-int8", default: Boolean = false) = ModelEntry(
+    private fun entry(
+        id: String = "zipformer-en-int8",
+        default: Boolean = false,
+    ) = ModelEntry(
         id = id,
         name = "Streaming English zipformer int8",
         sizeMb = 73,
@@ -29,8 +31,10 @@ class ModelsStateTest {
         files = emptyList(),
     )
 
-    private fun download(entry: ModelEntry, verifying: Boolean = false) =
-        DownloadState(entry.id, "encoder.onnx", 10, 100, verifying)
+    private fun download(
+        entry: ModelEntry,
+        verifying: Boolean = false,
+    ) = DownloadState(entry.id, "encoder.onnx", 10, 100, verifying)
 
     @Test
     fun `state precedence runs verifying downloading error ready missing`() {

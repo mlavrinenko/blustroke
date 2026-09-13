@@ -9,7 +9,9 @@ import android.content.res.AssetManager
  * adding a language never means editing code.
  */
 @JvmInline
-value class Language private constructor(val tag: String) {
+value class Language private constructor(
+    val tag: String,
+) {
     companion object {
         /** Parses [tag], trimming and lowercasing it; rejects a blank tag. */
         fun parse(tag: String): Language {
@@ -48,18 +50,17 @@ data class LanguageCoverage(
  * a language the app has never heard of without a code change; [require] makes
  * an unregistered tag a load error rather than a raw tag reaching the screen.
  */
-class LanguageCatalog private constructor(private val names: Map<String, String>) {
-
+class LanguageCatalog private constructor(
+    private val names: Map<String, String>,
+) {
     /** The display name for [language], falling back to its tag. */
     fun name(language: Language): String = names[language.tag] ?: language.tag
 
     /** The compact label for a model's coverage, e.g. `Chinese + English`. */
-    fun label(coverage: LanguageCoverage): String =
-        coverage.languages.joinToString(" + ") { name(it) }
+    fun label(coverage: LanguageCoverage): String = coverage.languages.joinToString(" + ") { name(it) }
 
     /** The compact label for an ordered preference list, e.g. `English + Russian`. */
-    fun label(languages: List<Language>): String =
-        languages.joinToString(" + ") { name(it) }
+    fun label(languages: List<Language>): String = languages.joinToString(" + ") { name(it) }
 
     /**
      * One sentence on what the model covers and whether it mixes, generated
@@ -106,7 +107,6 @@ class LanguageCatalog private constructor(private val names: Map<String, String>
         }
 
         /** Loads [ASSET] and parses it. */
-        fun load(assets: AssetManager): LanguageCatalog =
-            assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
+        fun load(assets: AssetManager): LanguageCatalog = assets.open(ASSET).bufferedReader().use { parse(it.readText()) }
     }
 }

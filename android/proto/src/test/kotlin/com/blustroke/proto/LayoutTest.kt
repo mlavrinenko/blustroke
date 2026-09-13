@@ -6,7 +6,6 @@ import kotlin.test.assertTrue
 
 /** Pins the structural chord-key rule and the named defaults the UI groups. */
 class LayoutTest {
-
     @Test
     fun defaultChordKeysAreValid() {
         assertTrue(DEFAULT_CHORD_KEYS.isNotEmpty())

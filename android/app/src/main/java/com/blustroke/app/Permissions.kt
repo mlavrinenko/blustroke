@@ -7,7 +7,6 @@ import android.os.Build
 
 /** The runtime permissions the app asks for, split by API level. */
 object Permissions {
-
     /**
      * The permissions needed to scan, connect and listen.
      *
@@ -16,7 +15,10 @@ object Permissions {
      * `BLUETOOTH_CONNECT` pair; below that, scanning needs fine location.
      * `POST_NOTIFICATIONS` is a runtime permission only from API 33.
      */
-    fun runtime(api: Int, withNotifications: Boolean): List<String> {
+    fun runtime(
+        api: Int,
+        withNotifications: Boolean,
+    ): List<String> {
         val permissions = mutableListOf<String>()
         if (api >= Build.VERSION_CODES.S) {
             permissions.add(Manifest.permission.BLUETOOTH_SCAN)
@@ -32,7 +34,10 @@ object Permissions {
     }
 
     /** The subset of [permissions] not yet granted to [context]. */
-    fun missing(context: Context, permissions: List<String>): List<String> =
+    fun missing(
+        context: Context,
+        permissions: List<String>,
+    ): List<String> =
         permissions.filter {
             context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }

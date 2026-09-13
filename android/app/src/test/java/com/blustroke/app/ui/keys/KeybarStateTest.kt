@@ -14,7 +14,6 @@ import org.junit.Test
 
 /** Pins the toolbar's modifier and edit rules without Robolectric. */
 class KeybarStateTest {
-
     private val enter = DEFAULT_KEYS.first { it.id == "enter" }
     private val shift = DEFAULT_KEYS.first { it.id == "shift" }
     private val caps = DEFAULT_KEYS.first { it.id == "caps" }
@@ -39,17 +38,19 @@ class KeybarStateTest {
 
     @Test
     fun `a double tap locks the modifier`() {
-        val locked = KeybarState()
-            .tapModifier("shift", 1000L)
-            .tapModifier("shift", 1100L)
+        val locked =
+            KeybarState()
+                .tapModifier("shift", 1000L)
+                .tapModifier("shift", 1100L)
         assertEquals(ModState.LOCKED, locked.mods["shift"])
     }
 
     @Test
     fun `a tap after the window turns a locked modifier off`() {
-        val locked = KeybarState()
-            .tapModifier("shift", 1000L)
-            .tapModifier("shift", 1100L)
+        val locked =
+            KeybarState()
+                .tapModifier("shift", 1000L)
+                .tapModifier("shift", 1100L)
         assertEquals(ModState.OFF, locked.tapModifier("shift", 2000L).mods["shift"])
     }
 
@@ -68,9 +69,10 @@ class KeybarStateTest {
 
     @Test
     fun `active mods combine the shift and ctrl bits`() {
-        val state = KeybarState()
-            .tapModifier("shift", 1000L)
-            .tapModifier("ctrl", 1000L)
+        val state =
+            KeybarState()
+                .tapModifier("shift", 1000L)
+                .tapModifier("ctrl", 1000L)
         assertEquals(0x03, state.activeMods().bits)
     }
 
@@ -85,9 +87,10 @@ class KeybarStateTest {
 
     @Test
     fun `a locked modifier survives one key`() {
-        val locked = KeybarState()
-            .tapModifier("ctrl", 1000L)
-            .tapModifier("ctrl", 1100L)
+        val locked =
+            KeybarState()
+                .tapModifier("ctrl", 1000L)
+                .tapModifier("ctrl", 1100L)
         val first = requireNotNull(locked.chord(enter))
         assertEquals(ModState.LOCKED, first.state.mods["ctrl"])
         val second = requireNotNull(first.state.chord(enter))
@@ -141,7 +144,13 @@ class KeybarStateTest {
         val addable = KeybarState().addableKeys(catalog).map { it.id }
         assertTrue(addable.contains("escape"))
         assertFalse(addable.contains("enter"))
-        assertTrue(KeybarState().removeKey("caps").addableKeys(catalog).map { it.id }.contains("caps"))
+        assertTrue(
+            KeybarState()
+                .removeKey("caps")
+                .addableKeys(catalog)
+                .map { it.id }
+                .contains("caps"),
+        )
     }
 
     @Test

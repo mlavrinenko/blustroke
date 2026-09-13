@@ -10,7 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class LogLevel { INFO, WARN, ERROR }
 
 /** One buffered event: when it happened, how bad, and a privacy-safe line. */
-data class LogEntry(val at: Long, val level: LogLevel, val message: String)
+data class LogEntry(
+    val at: Long,
+    val level: LogLevel,
+    val message: String,
+)
 
 /**
  * The in-app log ring buffer, oldest entries falling off at [capacity].
@@ -18,8 +22,9 @@ data class LogEntry(val at: Long, val level: LogLevel, val message: String)
  * Pure and JVM-testable: [LogBus] owns one and mirrors the platform log lines
  * into it, but the eviction and ordering rules live here.
  */
-class LogRing(private val capacity: Int = 400) {
-
+class LogRing(
+    private val capacity: Int = 400,
+) {
     init {
         require(capacity > 0) { "capacity must be positive" }
     }
@@ -57,7 +62,6 @@ class LogRing(private val capacity: Int = 400) {
  * narrowed.
  */
 object LogBus {
-
     /** A few hundred entries, as the task asks. */
     const val CAPACITY: Int = 400
 
@@ -71,12 +75,16 @@ object LogBus {
     val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
 
     /** Buffers one line and schedules the observable update. */
-    fun log(level: LogLevel, message: String) {
+    fun log(
+        level: LogLevel,
+        message: String,
+    ) {
         if (message.isEmpty()) return
-        val next = synchronized(lock) {
-            ring.add(LogEntry(System.currentTimeMillis(), level, message))
-            ring.snapshot()
-        }
+        val next =
+            synchronized(lock) {
+                ring.add(LogEntry(System.currentTimeMillis(), level, message))
+                ring.snapshot()
+            }
         main.post { _entries.value = next }
     }
 

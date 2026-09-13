@@ -41,7 +41,6 @@ import kotlin.math.max
  * notification.
  */
 class DictationService : Service() {
-
     companion object {
         const val TAG = "BlustrokeService"
 
@@ -145,7 +144,11 @@ class DictationService : Service() {
         createChannel()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         when (intent?.action) {
             ACTION_STOP -> stopListening()
             ACTION_RESTART -> restartListening(intent.getBooleanExtra(EXTRA_FRESH_LINK, false))
@@ -346,10 +349,11 @@ class DictationService : Service() {
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
 
-            val audio = openRecorder() ?: run {
-                fail("Microphone unavailable")
-                return
-            }
+            val audio =
+                openRecorder() ?: run {
+                    fail("Microphone unavailable")
+                    return
+                }
             record = audio
             audio.startRecording()
             logInfo("mic capture started")
@@ -414,11 +418,12 @@ class DictationService : Service() {
             return
         }
         existing?.close()
-        val current = DongleLink(
-            this,
-            { state -> onLinkState(state) },
-            { message -> logInfo(message) },
-        )
+        val current =
+            DongleLink(
+                this,
+                { state -> onLinkState(state) },
+                { message -> logInfo(message) },
+            )
         link = current
         current.connect()
     }
@@ -436,23 +441,25 @@ class DictationService : Service() {
     }
 
     private fun openRecorder(): AudioRecord? {
-        val minBuffer = AudioRecord.getMinBufferSize(
-            SherpaSession.SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
+        val minBuffer =
+            AudioRecord.getMinBufferSize(
+                SherpaSession.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
         val buffer = max(minBuffer, CHUNK_SAMPLES * 2 * 4)
         for (source in intArrayOf(
             MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.MIC,
         )) {
-            val audio = AudioRecord(
-                source,
-                SherpaSession.SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                buffer,
-            )
+            val audio =
+                AudioRecord(
+                    source,
+                    SherpaSession.SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    buffer,
+                )
             if (audio.state == AudioRecord.STATE_INITIALIZED) {
                 return audio
             }
@@ -500,10 +507,11 @@ class DictationService : Service() {
      * The command id is logged, never its trigger or the dictated text.
      */
     private fun scheduleCommand(command: Command) {
-        val handler = sender ?: run {
-            logWarn("command ${command.id} dropped: sender thread is not up")
-            return
-        }
+        val handler =
+            sender ?: run {
+                logWarn("command ${command.id} dropped: sender thread is not up")
+                return
+            }
         handler.post {
             drain()
             play(command)
@@ -523,18 +531,20 @@ class DictationService : Service() {
             logWarn("command $id dropped: no such enabled command")
             return
         }
-        val handler = sender ?: run {
-            logWarn("command $id dropped: sender thread is not up")
-            return
-        }
+        val handler =
+            sender ?: run {
+                logWarn("command $id dropped: sender thread is not up")
+                return
+            }
         handler.post { play(command) }
     }
 
     private fun play(command: Command) {
-        val session = ensureSession() ?: run {
-            logWarn("command ${command.id} dropped: link is not ready")
-            return
-        }
+        val session =
+            ensureSession() ?: run {
+                logWarn("command ${command.id} dropped: link is not ready")
+                return
+            }
         val steps = planSteps(command, registryPrefs.load())
         logInfo("command ${command.id}: playing ${steps.size} step(s)")
         playSteps(
@@ -578,19 +588,21 @@ class DictationService : Service() {
         val bits = intent.getIntExtra(EXTRA_MODS, 0)
         val scancode = intent.getIntExtra(EXTRA_SCANCODE, -1)
         val mods = Mods.fromBits(bits)
-        if (mods == null || !registryPrefs.load().containsUsage(scancode)) {
+        if (!registryPrefs.load().containsUsage(scancode)) {
             logWarn("chord refused: mods=$bits scancode=$scancode")
             return
         }
-        val handler = sender ?: run {
-            logWarn("chord dropped: sender thread is not up")
-            return
-        }
-        handler.post {
-            val session = ensureSession() ?: run {
-                logWarn("chord dropped: link is not ready")
-                return@post
+        val handler =
+            sender ?: run {
+                logWarn("chord dropped: sender thread is not up")
+                return
             }
+        handler.post {
+            val session =
+                ensureSession() ?: run {
+                    logWarn("chord dropped: link is not ready")
+                    return@post
+                }
             runCatching { session.sendChord(mods, scancode) }
                 .onFailure { logWarn("chord send failed", it) }
         }
@@ -613,13 +625,14 @@ class DictationService : Service() {
             linkSessionLayout = null
         }
         if (session == null) {
-            session = LinkSession(
-                current,
-                { registryPrefs.load().containsUsage(it) },
-                { message -> logError(message) },
-                layout,
-                { current.protocolVersion },
-            )
+            session =
+                LinkSession(
+                    current,
+                    { registryPrefs.load().containsUsage(it) },
+                    { message -> logError(message) },
+                    layout,
+                    { current.protocolVersion },
+                )
             linkSession = session
             linkSessionLayout = layout
         }
@@ -634,11 +647,12 @@ class DictationService : Service() {
 
     private fun createChannel() {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.channel_dictation),
-            NotificationManager.IMPORTANCE_LOW,
-        )
+        val channel =
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.channel_dictation),
+                NotificationManager.IMPORTANCE_LOW,
+            )
         manager.createNotificationChannel(channel)
     }
 
@@ -661,24 +675,29 @@ class DictationService : Service() {
     }
 
     private fun buildNotification(text: String): Notification {
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stop = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, DictationService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stopAction = Notification.Action.Builder(
-            Icon.createWithResource(this, R.drawable.ic_mic),
-            getString(R.string.stop),
-            stop,
-        ).build()
-        return Notification.Builder(this, CHANNEL_ID)
+        val open =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val stop =
+            PendingIntent.getService(
+                this,
+                1,
+                Intent(this, DictationService::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val stopAction =
+            Notification.Action
+                .Builder(
+                    Icon.createWithResource(this, R.drawable.ic_mic),
+                    getString(R.string.stop),
+                    stop,
+                ).build()
+        return Notification
+            .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_mic)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
@@ -707,7 +726,10 @@ class DictationService : Service() {
         LogBus.log(LogLevel.INFO, message)
     }
 
-    private fun logWarn(message: String, t: Throwable? = null) {
+    private fun logWarn(
+        message: String,
+        t: Throwable? = null,
+    ) {
         if (t != null) Log.w(TAG, message, t) else Log.w(TAG, message)
         LogBus.log(LogLevel.WARN, message)
     }

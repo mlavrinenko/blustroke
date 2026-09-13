@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
-
     @Test
     fun `chip precedence runs no-dongle searching link firmware model linked`() {
         assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle, modelReady = true).noun)

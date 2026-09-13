@@ -5,16 +5,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ModelCatalogTest {
-
-    private val names = LanguageCatalog.parse(
-        """
+    private val names =
+        LanguageCatalog.parse(
+            """
             en English
             ru Russian
             zh Chinese
-        """.trimIndent(),
-    )
+            """.trimIndent(),
+        )
 
-    private val text = """
+    private val text =
+        """
         # a comment
         [model small]
         name Small English
@@ -38,7 +39,7 @@ class ModelCatalogTest {
         memory 900
         default false
         file encoder enc.onnx eeff https://example.test/enc-fp32
-    """.trimIndent()
+        """.trimIndent()
 
     @Test
     fun parse_reads_multiple_entries_with_metadata_and_files() {
@@ -78,11 +79,11 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    mode whisper
-                    languages en
-                    default true
-                    file encoder e a u
+                [model x]
+                mode whisper
+                languages en
+                default true
+                file encoder e a u
                 """.trimIndent(),
                 names,
             )
@@ -94,11 +95,11 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    family whisper
-                    languages en
-                    default true
-                    file encoder e a u
+                [model x]
+                family whisper
+                languages en
+                default true
+                file encoder e a u
                 """.trimIndent(),
                 names,
             )
@@ -110,11 +111,11 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    colour blue
-                    languages en
-                    default true
-                    file encoder e a u
+                [model x]
+                colour blue
+                languages en
+                default true
+                file encoder e a u
                 """.trimIndent(),
                 names,
             )
@@ -126,9 +127,9 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    default true
-                    file encoder e a u
+                [model x]
+                default true
+                file encoder e a u
                 """.trimIndent(),
                 names,
             )
@@ -140,10 +141,10 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    languages en xx
-                    default true
-                    file encoder e a u
+                [model x]
+                languages en xx
+                default true
+                file encoder e a u
                 """.trimIndent(),
                 names,
             )
@@ -155,10 +156,10 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    languages en
-                    default true
-                    file encoder only-three-fields
+                [model x]
+                languages en
+                default true
+                file encoder only-three-fields
                 """.trimIndent(),
                 names,
             )
@@ -173,12 +174,12 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    languages en
-                    default true
-                    [model y]
-                    languages en
-                    default true
+                [model x]
+                languages en
+                default true
+                [model y]
+                languages en
+                default true
                 """.trimIndent(),
                 names,
             )
@@ -190,11 +191,11 @@ class ModelCatalogTest {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
                 """
-                    [model x]
-                    languages en
-                    default true
-                    [model x]
-                    languages en
+                [model x]
+                languages en
+                default true
+                [model x]
+                languages en
                 """.trimIndent(),
                 names,
             )

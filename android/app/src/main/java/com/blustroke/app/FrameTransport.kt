@@ -41,7 +41,9 @@ fun interface FrameSender {
  * several. The size is the ATT default MTU (23) less the write-request header
  * (3); no MTU exchange is negotiated. This mirrors the Rust CLI's transport.
  */
-class FrameTransport(private val raw: RawTransport) : FrameSender {
+class FrameTransport(
+    private val raw: RawTransport,
+) : FrameSender {
     /** Encodes [frame] and writes it as one or more payloads, in order. */
     override fun send(frame: Frame) {
         val encoded = ByteArray(frame.encodedLength())
@@ -116,17 +118,18 @@ class LinkSession(
         if (!open) {
             return
         }
-        val effective = if (committedHead.isNotEmpty() && segment.startsWith(committedHead)) {
-            segment.substring(committedHead.length)
-        } else {
-            // The recognizer rewrote text already committed; start a fresh
-            // shadow rather than diffing an unrelated one.
-            if (committedHead.isNotEmpty()) {
-                onError("segment no longer starts with the committed prefix; resending it")
-                committedHead = ""
+        val effective =
+            if (committedHead.isNotEmpty() && segment.startsWith(committedHead)) {
+                segment.substring(committedHead.length)
+            } else {
+                // The recognizer rewrote text already committed; start a fresh
+                // shadow rather than diffing an unrelated one.
+                if (committedHead.isNotEmpty()) {
+                    onError("segment no longer starts with the committed prefix; resending it")
+                    committedHead = ""
+                }
+                segment
             }
-            segment
-        }
         if (effective == shadow) {
             return
         }
@@ -182,12 +185,15 @@ class LinkSession(
         val target = typed.toString()
         plan(previous, target, layout) { stroke ->
             when (stroke) {
-                is Stroke.Key ->
+                is Stroke.Key -> {
                     if (maySendMods(stroke.mods)) {
                         sender.send(Frame.Key(stroke.mods, stroke.scancode))
                     }
-                is Stroke.SwitchLayout ->
+                }
+
+                is Stroke.SwitchLayout -> {
                     onError("layout switch key 0x${stroke.scancode.toString(16)} is not supported")
+                }
             }
         }
         shadow = target
@@ -230,7 +236,10 @@ class LinkSession(
      * disturbs the current segment. Returns false, without sending, when no
      * session is open or [knownKey] refuses the usage.
      */
-    fun sendChord(mods: Mods, scancode: Int): Boolean {
+    fun sendChord(
+        mods: Mods,
+        scancode: Int,
+    ): Boolean {
         if (!open) {
             return false
         }
@@ -316,11 +325,12 @@ class LinkSession(
         }
 
         /** UTF-8 length of [ch], over-counting a surrogate pair at worst. */
-        fun utf8Length(ch: Char): Int = when {
-            ch.code < 0x80 -> 1
-            ch.code < 0x800 -> 2
-            else -> 3
-        }
+        fun utf8Length(ch: Char): Int =
+            when {
+                ch.code < 0x80 -> 1
+                ch.code < 0x800 -> 2
+                else -> 3
+            }
     }
 }
 

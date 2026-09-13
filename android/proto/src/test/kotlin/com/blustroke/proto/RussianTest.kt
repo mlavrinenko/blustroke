@@ -6,11 +6,12 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class RussianTest {
+    private fun key(
+        scancode: Int,
+        mods: Mods = Mods.NONE,
+    ): Stroke = Stroke.Key(scancode, mods)
 
-    private fun key(scancode: Int, mods: Mods = Mods.NONE): Stroke = Stroke.Key(scancode, mods)
-
-    private fun strokes(character: Char): List<Stroke> =
-        Russian.strokesFor(character).asList()
+    private fun strokes(character: Char): List<Stroke> = Russian.strokesFor(character).asList()
 
     @Test
     fun `every letter sits on its qwerty key`() {
