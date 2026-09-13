@@ -4,7 +4,7 @@
   title: "Stop shipping a default profile",
   priority: 6,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
 )
 
 == AS-IS
@@ -65,3 +65,17 @@ an existing store.
 - The empty state must not read as an error, and the no-profile path must
 - stay covered by tests so dictation never depends on a profile existing.
 
+
+
+== Outcome
+
+Done 2026-09-13. `ProfileController` loads the stored book as-is and seeds
+nothing, so an empty book has no active profile. `resolveDictationModel`
+resolves a profile through its pin and language and, with none, follows the
+global `active_model` (the catalog default when unset); the service defaults
+to US English in that case. The Models screen's Activate writes the global
+choice when no profile exists, and Delete clears it; the Profiles screen shows
+an empty state and `profileDraft` seeds the first add from the model in force.
+New JVM cases cover the empty book, an untouched store, global/default
+resolution and the draft. `just android-test` and `just check` green.
+Committed `6b2384f`.
