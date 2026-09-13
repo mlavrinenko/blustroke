@@ -38,6 +38,17 @@ jobs:
           purge-created: 0
           purge-primary-key: never
 
+      # The android shell puts GRADLE_USER_HOME in the checkout (see flake.nix),
+      # so this caches the wrapper distribution and the dependency/build caches
+      # across runs instead of re-downloading them. Keyed on the build scripts,
+      # which is what decides which artifacts get resolved. The SDK itself is in
+      # the nix store, already covered by cache-nix-action above.
+      - uses: actions/cache@v6.1.0
+        with:
+          path: android/.gradle
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       # Same dev shell as local development, so CI and `just check` match. The
       # check includes the `android-compile` arm, which enters the android
       # shell itself, so this job fetches the SDK on the first run too.
@@ -59,6 +70,14 @@ jobs:
           purge-prefixes: nix-${{ runner.os }}-
           purge-created: 0
           purge-primary-key: never
+
+      # Same Gradle cache as the check job: both compile the same modules, so
+      # they share one key and whichever saves first wins; the other restores it.
+      - uses: actions/cache@v6.1.0
+        with:
+          path: android/.gradle
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       # The check job's `android-compile` arm only compiles. The JVM tests are
       # the app's device-free verification, so they get their own job with the

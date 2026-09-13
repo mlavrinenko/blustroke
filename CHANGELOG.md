@@ -248,7 +248,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `allWarningsAsErrors` (`just android-compile`), entering the android shell
   itself so the check still runs without the SDK installed; `just android-check`
   runs both by hand, and CI gained a dedicated Android job for the JVM tests.
-  The first detekt run removed a handful of dead members and an unused
+  Both CI jobs that run Gradle now cache `android/.gradle` — the wrapper
+  distribution and the dependency/build caches — keyed on the build scripts, so
+  a run re-downloads only what changed. The first detekt run removed a handful
+  of dead members and an unused
   `validate` parameter pair, and `detekt.yml` keeps only rules the tree
   satisfies — the complexity metrics stay off because the process owners and
   Compose screens are deliberately large. Vendored sherpa code stays excluded.
