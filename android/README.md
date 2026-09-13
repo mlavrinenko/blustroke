@@ -75,15 +75,21 @@ alone.
   (missing / downloading percent / verifying / ready / error) and offers
   Download, Retry, Activate and confirmed Delete. With no profile yet,
   activating stores the global model choice. Activating pins the entry on the
-  **active profile**: a model that does not cover that profile's language is
-  refused with a pointer to the profile editor, and a profile with no pin
-  follows its language to the catalog default that covers it.
-- Settings -> Profiles is one entry per computer: a name, a language (`Any` or a
-  tag from the registry), a host keyboard layout (`English (US)` or
-  `Russian (ЙЦУКЕН)`) and an optional model pin (`Auto` follows the language).
-  The active profile is remembered across restarts, drives both the recognizer
-  and the host layout, and switching it restarts a live session so the model
-  reloads; a rename or another profile's edit does not interrupt dictation.
+  **active profile**: an entry that does not cover every language the profile
+  lists is refused with a pointer to the profile editor, and a profile with no
+  pin resolves against its ordered list — the first language is what dictation
+  recognizes, so the entry covering the most of the list wins and the catalog
+  default breaks a tie.
+- Settings -> Profiles is one entry per computer: a name, an ordered language
+  preference list (`Any`, or registry tags added, removed and reordered in the
+  editor), a host keyboard layout (`English (US)` or `Russian (ЙЦУКЕН)`) and an
+  optional model pin (`Auto` follows the languages). The editor filters the pin
+  choices to entries covering the whole list and names the languages the
+  resolved model cannot switch to, so a partial model is never mistaken for a
+  full one. The active profile is remembered across restarts, drives both the
+  recognizer and the host layout, and switching it restarts a live session so
+  the model reloads; a rename or another profile's edit does not interrupt
+  dictation.
   Profiles are pure user content: a fresh install starts with an empty list,
   dictating with the global model choice (the catalog default when unset) and
   US English, and the screen's empty state says so. The first profile the user
@@ -220,39 +226,9 @@ screen's own; a send or decode failure is a logged line.
 
 ## Accuracy A/B (maintainer)
 
-The bundled int8 model is weak on non-native, accented English; the fp32 encoder
-(`zipformer-en-fp32`) is the higher-accuracy option. A generated TTS clip is
-not an accent, so the accented comparison is a maintainer step and the audio
-never leaves the device:
-
-1. Fetch and install both models: `just android-models`,
-   `just android-model zipformer-en-fp32`, `just android-install`,
-   `just android-push-models` (or download fp32 from the in-app picker).
-2. Push one accented clip over the existing WAV path, never into the repo:
-   `adb push /tmp/accented.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`
-   (16 kHz mono PCM; it overwrites `sample.wav`; the probe resamples linearly).
-3. Activate the int8 entry in the picker, run **Run WAV probe** (or
-   `--ez autorun true`), and record the transcript and the `BlustrokeProbe`
-   metric line.
-4. Activate `zipformer-en-fp32`, repeat, and compare the words. For reference,
-   the Honor's synthetic sample measured int8 RTF 0.09 / 253 MB peak RSS and
-   fp32 RTF 0.14 / 548 MB.
-5. Remove the clip from the device when done and re-push the generated sample
-   with `just android-push-models`.
-
-The same swap-and-run path measured the multilingual entries: generate the
-language clip, push it under its own name
-(`adb push android/models/sample-ru.wav /sdcard/Android/data/com.blustroke.app/files/`),
-give the active profile that language and run the WAV probe — the probe takes
-`sample-<tag>.wav` when it exists, so there is no rename. T-one (Russian,
-streaming CTC) measured RTF ~0.18 and ~628 MB peak on its 6.36 s reference
-clip; the bilingual zh-en zipformer measured RTF ~0.46 and ~442 MB on the
-code-switched `sample-zh-en.wav`, transcribing its Chinese/English mix.
-`SherpaSession.finish()` feeds a bounded one-second silence pad before
-flushing, so the model's right context drains and the last words survive: the
-T-one reference recovered its `давай я жду` tail and the bilingual clip its
-closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
-(T-one) of wall time over the same clip without the pad.
+The accented-English int8-vs-fp32 comparison and the multilingual measurements
+are a device-local procedure, kept in
+[docs/android-accuracy.md](../docs/android-accuracy.md).
 
 ## Theme, Settings and logs
 

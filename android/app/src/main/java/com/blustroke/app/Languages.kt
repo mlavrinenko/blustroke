@@ -57,6 +57,10 @@ class LanguageCatalog private constructor(private val names: Map<String, String>
     fun label(coverage: LanguageCoverage): String =
         coverage.languages.joinToString(" + ") { name(it) }
 
+    /** The compact label for an ordered preference list, e.g. `English + Russian`. */
+    fun label(languages: List<Language>): String =
+        languages.joinToString(" + ") { name(it) }
+
     /**
      * One sentence on what the model covers and whether it mixes, generated
      * from the coverage so the UI never restates what the catalog cannot check.

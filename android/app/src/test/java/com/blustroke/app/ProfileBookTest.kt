@@ -26,16 +26,36 @@ class ProfileBookTest {
 
     private val en = Language.parse("en")
     private val ru = Language.parse("ru")
+    private val de = Language.parse("de")
 
     private val profiles = listOf(
-        Profile("profile-1", "Desk", "us", en, "zipformer-en"),
-        Profile("profile-2", "Laptop", "ru", ru, null),
+        Profile("profile-1", "Desk", "us", listOf(en), "zipformer-en"),
+        Profile("profile-2", "Laptop", "ru", listOf(ru), null),
     )
 
     @Test
     fun `encode and decode keep every field`() {
         val decoded = decodeProfiles(encodeProfiles(profiles))
         assertEquals(profiles, decoded)
+    }
+
+    @Test
+    fun `encode and decode keep several languages in order`() {
+        val mixed = Profile("profile-3", "Bilingual", "ru", listOf(en, ru), null)
+        val decoded = decodeProfiles(encodeProfiles(listOf(mixed)))
+        assertEquals(listOf(en, ru), decoded.single().languages)
+    }
+
+    @Test
+    fun `decode migrates a single-tag record to a one-language list`() {
+        val stored = "profile-1\u001fDesk\u001fus\u001fen\u001fzipformer-en"
+        assertEquals(listOf(en), decodeProfiles(stored).single().languages)
+    }
+
+    @Test
+    fun `decode drops blank and duplicate language tags, keeping order`() {
+        val stored = "profile-1\u001fDesk\u001fus\u001fen, ,ru,en\u001f"
+        assertEquals(listOf(en, ru), decodeProfiles(stored).single().languages)
     }
 
     @Test
@@ -49,8 +69,8 @@ class ProfileBookTest {
         ).joinToString("\u001e")
         assertEquals(
             listOf(
-                Profile("profile-1", "Desk", "us", en, "zipformer-en"),
-                Profile("profile-4", "Laptop", "ru", ru, null),
+                Profile("profile-1", "Desk", "us", listOf(en), "zipformer-en"),
+                Profile("profile-4", "Laptop", "ru", listOf(ru), null),
             ),
             decodeProfiles(stored),
         )
@@ -67,9 +87,9 @@ class ProfileBookTest {
 
     @Test
     fun `add makes the first profile active and keeps a later active`() {
-        val fresh = ProfileBook(emptyList(), null).add("One", "us", en, null)
+        val fresh = ProfileBook(emptyList(), null).add("One", "us", listOf(en), null)
         assertEquals("profile-1", fresh.active?.id)
-        val added = fresh.add("Two", "ru", ru, null)
+        val added = fresh.add("Two", "ru", listOf(ru), null)
         assertEquals("profile-1", added.active?.id)
         assertEquals(listOf("One", "Two"), added.profiles.map { it.name })
         assertEquals("Two", added.profiles[1].name)
@@ -81,11 +101,11 @@ class ProfileBookTest {
             "profile-2",
             "  Laptop  ",
             "us",
-            en,
+            listOf(en, ru),
             "zipformer-en",
         )
         assertEquals("Laptop", book.profiles[1].name)
-        assertEquals(en, book.profiles[1].language)
+        assertEquals(listOf(en, ru), book.profiles[1].languages)
         assertEquals("zipformer-en", book.profiles[1].modelId)
         assertEquals("Desk", book.profiles[0].name)
     }
@@ -136,11 +156,11 @@ class ProfileBookTest {
     }
 
     @Test
-    fun `a draft carries the current model and the US layout`() {
+    fun `a draft carries the current model, no language and the US layout`() {
         val draft = profileDraft("t-one-ru")
         assertEquals("", draft.name)
         assertEquals("us", draft.layoutId)
-        assertNull(draft.language)
+        assertTrue(draft.languages.isEmpty())
         assertEquals("t-one-ru", draft.modelId)
     }
 
@@ -160,14 +180,14 @@ class ProfileBookTest {
     @Test
     fun `resolveDictationModel defers to a profile pin`() {
         val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
-        val profile = Profile("profile-1", "Desk", "us", en, "b")
+        val profile = Profile("profile-1", "Desk", "us", listOf(en), "b")
         assertEquals("b", resolveDictationModel(profile, "a", entries).id)
     }
 
     @Test
     fun `resolve prefers the pinned model`() {
         val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
-        val profile = Profile("profile-2", "Desk", "us", en, "b")
+        val profile = Profile("profile-2", "Desk", "us", listOf(en), "b")
         assertEquals("b", resolveProfileModel(profile, entries).id)
     }
 
@@ -179,14 +199,14 @@ class ProfileBookTest {
             entry("ru-two", listOf("ru")),
             entry("mixed", listOf("en", "ru")),
         )
-        val profile = Profile("profile-2", "Laptop", "ru", ru, "en-default")
+        val profile = Profile("profile-2", "Laptop", "ru", listOf(ru), "en-default")
         assertEquals("ru-one", resolveProfileModel(profile, entries).id)
     }
 
     @Test
     fun `resolve falls back to the catalog default for an unknown language`() {
         val entries = listOf(entry("en-default", listOf("en"), default = true), entry("ru-one", listOf("ru")))
-        val profile = Profile("profile-2", "Laptop", "us", Language.parse("de"), null)
+        val profile = Profile("profile-2", "Laptop", "us", listOf(de), null)
         assertEquals("en-default", resolveProfileModel(profile, entries).id)
     }
 
@@ -197,7 +217,70 @@ class ProfileBookTest {
             entry("ru-default", listOf("ru"), default = true),
             entry("en-default", listOf("en"), default = true),
         )
-        val profile = Profile("profile-2", "Laptop", "ru", ru, null)
+        val profile = Profile("profile-2", "Laptop", "ru", listOf(ru), null)
         assertEquals("ru-default", resolveProfileModel(profile, entries).id)
+    }
+
+    @Test
+    fun `resolve ignores a pin that covers only part of the list`() {
+        val entries = listOf(entry("en-only", listOf("en")), entry("mixed", listOf("en", "ru")))
+        val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), "en-only")
+        assertEquals("mixed", resolveProfileModel(profile, entries).id)
+    }
+
+    @Test
+    fun `resolve picks the entry covering the most listed languages`() {
+        val entries = listOf(entry("en", listOf("en")), entry("en-ru", listOf("en", "ru")))
+        val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), null)
+        assertEquals("en-ru", resolveProfileModel(profile, entries).id)
+    }
+
+    @Test
+    fun `resolve keeps the first language when no entry covers the set`() {
+        val entries = listOf(
+            entry("en-default", listOf("en"), default = true),
+            entry("ru-one", listOf("ru")),
+        )
+        val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), null)
+        assertEquals("en-default", resolveProfileModel(profile, entries).id)
+    }
+
+    @Test
+    fun `resolve falls back to the default when the first language has no model`() {
+        val entries = listOf(
+            entry("en-default", listOf("en"), default = true),
+            entry("ru-one", listOf("ru")),
+        )
+        val profile = Profile("profile-1", "Desk", "us", listOf(de, ru), null)
+        assertEquals("en-default", resolveProfileModel(profile, entries).id)
+    }
+
+    @Test
+    fun `note is silent when the model covers the list`() {
+        val catalog = LanguageCatalog.parse("en English\nru Russian")
+        val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), null)
+        assertNull(profileModelNote(profile, entry("mixed", listOf("en", "ru")), catalog))
+        val any = Profile("profile-2", "Desk", "us", emptyList(), null)
+        assertNull(profileModelNote(any, entry("en", listOf("en")), catalog))
+    }
+
+    @Test
+    fun `note names the languages the model cannot switch to`() {
+        val catalog = LanguageCatalog.parse("en English\nru Russian")
+        val profile = Profile("profile-1", "Desk", "us", listOf(en, ru), null)
+        assertEquals(
+            "en-only covers English; cannot switch to Russian.",
+            profileModelNote(profile, entry("en-only", listOf("en")), catalog),
+        )
+    }
+
+    @Test
+    fun `note reports when no model covers the first language`() {
+        val catalog = LanguageCatalog.parse("de German\nen English")
+        val profile = Profile("profile-1", "Desk", "us", listOf(de), null)
+        assertEquals(
+            "No catalog model covers German; dictation falls back to en-default.",
+            profileModelNote(profile, entry("en-default", listOf("en")), catalog),
+        )
     }
 }

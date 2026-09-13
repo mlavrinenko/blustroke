@@ -32,14 +32,16 @@ import com.blustroke.app.ModelEntry
 import com.blustroke.app.Profile
 import com.blustroke.app.ProfileError
 import com.blustroke.app.profileDraft
+import com.blustroke.app.profileModelNote
+import com.blustroke.app.resolveProfileModel
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
  * Settings -> Profiles: one row per remote machine and an inline add/edit form.
  *
- * A profile names the language to recognize, the host keyboard layout to type
- * on, and the model to load; activating one reloads the recognizer, so the
- * switch is a deliberate tap and never happens on its own.
+ * A profile names the languages to recognize (in preference order), the host
+ * keyboard layout to type on, and the model to load; activating one reloads the
+ * recognizer, so the switch is a deliberate tap and never happens on its own.
  */
 @Composable
 fun ProfilesSection(controller: DictationController) {
@@ -107,10 +109,10 @@ fun ProfilesSection(controller: DictationController) {
                         adding = false
                         editing = null
                     },
-                    onSave = { name, layoutId, language, modelId ->
+                    onSave = { name, layoutId, chosen, modelId ->
                         val error = editing
-                            ?.let { profiles.update(it.id, name, layoutId, language, modelId) }
-                            ?: profiles.add(name, layoutId, language, modelId)
+                            ?.let { profiles.update(it.id, name, layoutId, chosen, modelId) }
+                            ?: profiles.add(name, layoutId, chosen, modelId)
                         if (error == null) {
                             adding = false
                             editing = null
@@ -175,7 +177,7 @@ private fun ProfileRow(
 }
 
 /**
- * One line for a row: language, layout and the model the profile resolves to,
+ * One line for a row: languages, layout and the model the profile resolves to,
  * so the list says what a switch would change without opening the editor.
  */
 private fun profileSummary(
@@ -183,20 +185,13 @@ private fun profileSummary(
     models: List<ModelEntry>,
     languages: LanguageCatalog,
 ): String {
-    val language = profile.language?.let { languages.name(it) } ?: "Any language"
-    val pinned = models.firstOrNull { it.id == profile.modelId }
-    val model = when {
-        pinned != null && (profile.language == null || pinned.languages.supports(profile.language)) ->
-            pinned.name
-
-        else -> {
-            val covering = models.filter {
-                profile.language == null || it.languages.supports(profile.language)
-            }
-            (covering.firstOrNull { it.isDefault } ?: covering.firstOrNull())?.name ?: "no model"
-        }
+    val listed = if (profile.languages.isEmpty()) {
+        "Any language"
+    } else {
+        languages.label(profile.languages)
     }
-    return "$language · ${LayoutCatalog.name(profile.layoutId)} · $model"
+    val model = if (models.isEmpty()) "no model" else resolveProfileModel(profile, models).name
+    return "$listed · ${LayoutCatalog.name(profile.layoutId)} · $model"
 }
 
 /** The inline add/edit form; [onSave] returns a refusal or null when saved. */
@@ -207,19 +202,40 @@ private fun ProfileEditor(
     models: List<ModelEntry>,
     languages: LanguageCatalog,
     onCancel: () -> Unit,
-    onSave: (name: String, layoutId: String, language: Language?, modelId: String?) -> ProfileError?,
+    onSave: (name: String, layoutId: String, languages: List<Language>, modelId: String?) -> ProfileError?,
 ) {
     val colors = LocalBlustrokeColors.current
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var layoutId by remember(initial) { mutableStateOf(initial?.layoutId ?: seed.layoutId) }
-    var language by remember(initial) { mutableStateOf(initial?.language ?: seed.language) }
+    var chosen by remember(initial) { mutableStateOf(initial?.languages ?: seed.languages) }
     var modelId by remember(initial) { mutableStateOf(initial?.modelId ?: seed.modelId) }
     var refusal by remember(initial) { mutableStateOf<ProfileError?>(null) }
 
     // Only languages some model recognizes can be chosen, so a profile never
     // points at a language the catalog cannot serve.
     val languageOptions = models.flatMap { it.languages.languages }.distinct()
-    val modelOptions = models.filter { language == null || it.languages.supports(language!!) }
+    // A pin must cover every listed language; a partial entry is what Auto is
+    // for, and the note under the picker says what the resolved one misses.
+    val pinnedOptions = models.filter { entry ->
+        chosen.isEmpty() || chosen.all { entry.languages.supports(it) }
+    }
+    val draft = Profile("", name, layoutId, chosen, modelId)
+
+    /** Replaces the list, dropping a pin the wider list outgrows. */
+    fun choose(next: List<Language>) {
+        chosen = next
+        val pinned = models.firstOrNull { it.id == modelId }
+        if (pinned != null && next.any { !pinned.languages.supports(it) }) modelId = null
+        refusal = null
+    }
+
+    /** Moves one language one step; the buttons disable at the ends. */
+    fun move(index: Int, delta: Int) {
+        val next = chosen.toMutableList()
+        val moved = next.removeAt(index)
+        next.add((index + delta).coerceIn(0, next.size), moved)
+        choose(next)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -236,31 +252,67 @@ private fun ProfileEditor(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Language", color = colors.onSurfaceVariant, fontSize = 12.sp)
-        ChipRow {
-            FilterChip(
-                selected = language == null,
-                onClick = {
-                    language = null
-                    refusal = null
-                },
-                label = { Text("Any") },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-            for (option in languageOptions) {
-                FilterChip(
-                    selected = language == option,
-                    onClick = {
-                        language = option
-                        // Keep a pinned model only while it still covers the
-                        // language; otherwise let resolution pick one.
-                        val pinned = models.firstOrNull { it.id == modelId }
-                        if (pinned != null && !pinned.languages.supports(option)) modelId = null
-                        refusal = null
-                    },
-                    label = { Text(languages.name(option)) },
-                    modifier = Modifier.heightIn(min = 48.dp),
+        Text("Languages", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(
+            "In preference order: dictation recognizes the first, the rest are " +
+                "what a model should switch to when it can.",
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        if (chosen.isEmpty()) {
+            Text("Any language.", color = colors.onSurface, fontSize = 13.sp)
+        }
+        chosen.forEachIndexed { index, option ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    languages.name(option),
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f),
                 )
+                TextButton(
+                    enabled = index > 0,
+                    onClick = { move(index, -1) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Up")
+                }
+                TextButton(
+                    enabled = index < chosen.lastIndex,
+                    onClick = { move(index, 1) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Down")
+                }
+                TextButton(
+                    onClick = { choose(chosen.filterNot { it == option }) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Remove", color = colors.error)
+                }
+            }
+        }
+        val addable = languageOptions.filterNot { it in chosen }
+        if (chosen.isNotEmpty() || addable.isNotEmpty()) {
+            ChipRow {
+                if (chosen.isNotEmpty()) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { choose(emptyList()) },
+                        label = { Text("Any") },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+                for (option in addable) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { choose(chosen + option) },
+                        label = { Text(languages.name(option)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
             }
         }
 
@@ -280,8 +332,8 @@ private fun ProfileEditor(
         }
 
         Text("Model", color = colors.onSurfaceVariant, fontSize = 12.sp)
-        if (modelOptions.isEmpty()) {
-            Text("No model covers this language yet.", color = colors.error, fontSize = 12.sp)
+        if (models.isEmpty()) {
+            Text("No models in the catalog yet.", color = colors.error, fontSize = 12.sp)
         } else {
             ChipRow {
                 FilterChip(
@@ -293,7 +345,7 @@ private fun ProfileEditor(
                     label = { Text("Auto") },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
-                for (entry in modelOptions) {
+                for (entry in pinnedOptions) {
                     FilterChip(
                         selected = modelId == entry.id,
                         onClick = {
@@ -305,12 +357,15 @@ private fun ProfileEditor(
                     )
                 }
             }
+            profileModelNote(draft, resolveProfileModel(draft, models), languages)?.let {
+                Text(it, color = colors.onSurfaceVariant, fontSize = 12.sp)
+            }
         }
 
         refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { refusal = onSave(name, layoutId, language, modelId) },
+                onClick = { refusal = onSave(name, layoutId, chosen, modelId) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(if (initial == null) "Add" else "Save")

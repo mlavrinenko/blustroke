@@ -296,10 +296,13 @@ class DictationController(private val activity: ComponentActivity) {
             appendLog("active model: ${entry.name}")
             return
         }
-        val language = profile.language
-        if (language != null && !entry.languages.supports(language)) {
+        val wanted = profile.languages
+        val missing = wanted.filterNot { entry.languages.supports(it) }
+        if (missing.isNotEmpty()) {
             appendLog(
-                "${entry.name} does not cover ${languages.name(language)}; edit the active profile",
+                "${entry.name} does not cover " +
+                    missing.joinToString(", ") { languages.name(it) } +
+                    "; edit the active profile",
             )
             return
         }
@@ -788,11 +791,12 @@ class DictationController(private val activity: ComponentActivity) {
 
     /**
      * The probe clip for the active profile: `sample-<language>.wav` when the
-     * profile names a language and that file is present, else the generic
-     * `sample.wav`, so a measurement uses speech in the model's language.
+     * profile's first language names one and that file is present, else the
+     * generic `sample.wav`, so a measurement uses speech in the model's
+     * language.
      */
-    private fun sampleFile(base: File, language: Language?): File {
-        val tagged = language?.let { File(base, "sample-${it.tag}.wav") }
+    private fun sampleFile(base: File, languages: List<Language>): File {
+        val tagged = languages.firstOrNull()?.let { File(base, "sample-${it.tag}.wav") }
         return if (tagged != null && tagged.isFile) tagged else File(base, WAV)
     }
 
@@ -803,7 +807,7 @@ class DictationController(private val activity: ComponentActivity) {
             return
         }
         val base = modelDir()
-        val file = sampleFile(base, profiles.active?.language)
+        val file = sampleFile(base, profiles.active?.languages.orEmpty())
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return

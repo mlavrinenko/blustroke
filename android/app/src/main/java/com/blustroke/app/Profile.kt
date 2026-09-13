@@ -1,9 +1,15 @@
 package com.blustroke.app
 
 /**
- * One remote machine's typing setup: what to recognize ([language]), which
- * host keyboard layout the dongle should type on ([layoutId]), and which model
- * to load ([modelId], a pin that may be null to follow the language).
+ * One remote machine's typing setup: what to recognize ([languages], in
+ * preference order), which host keyboard layout the dongle should type on
+ * ([layoutId]), and which model to load ([modelId], a pin that may be null to
+ * follow the languages).
+ *
+ * An empty [languages] means any language: the global or catalog model choice
+ * decides. A non-empty list is a preference, not a promise: no single model
+ * may cover every entry, so [profileModelNote] says what the chosen one
+ * cannot switch to.
  *
  * A profile is deliberately just data: the resolution rules and the tolerant
  * store live in [ProfileBook], and the Android store lives in [ProfilePrefs],
@@ -13,7 +19,7 @@ data class Profile(
     val id: String,
     val name: String,
     val layoutId: String,
-    val language: Language?,
+    val languages: List<Language>,
     val modelId: String?,
 )
 
@@ -47,8 +53,13 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
     }
 
     /** Appends a profile; the first one becomes active. */
-    fun add(name: String, layoutId: String, language: Language?, modelId: String?): ProfileBook {
-        val profile = Profile(nextId(), name.trim(), layoutId, language, modelId)
+    fun add(
+        name: String,
+        layoutId: String,
+        languages: List<Language>,
+        modelId: String?,
+    ): ProfileBook {
+        val profile = Profile(nextId(), name.trim(), layoutId, languages.distinct(), modelId)
         return copy(profiles = profiles + profile, activeId = activeId ?: profile.id)
     }
 
@@ -57,7 +68,7 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
         id: String,
         name: String,
         layoutId: String,
-        language: Language?,
+        languages: List<Language>,
         modelId: String?,
     ): ProfileBook = copy(
         profiles = profiles.map { profile ->
@@ -65,7 +76,7 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
                 profile.copy(
                     name = name.trim(),
                     layoutId = layoutId,
-                    language = language,
+                    languages = languages.distinct(),
                     modelId = modelId,
                 )
             } else {
@@ -112,15 +123,15 @@ data class ProfileBook(val profiles: List<Profile>, val activeId: String?) {
 }
 
 /**
- * The starting values a new profile's editor opens with: the US layout, any
- * language, and [modelId] as the pin, so the first profile a user adds carries
- * the model already in force instead of starting from Auto.
+ * The starting values a new profile's editor opens with: the US layout, no
+ * language preference, and [modelId] as the pin, so the first profile a user
+ * adds carries the model already in force instead of starting from Auto.
  */
 fun profileDraft(modelId: String?): Profile = Profile(
     id = "",
     name = "",
     layoutId = LayoutCatalog.DEFAULT_ID,
-    language = null,
+    languages = emptyList(),
     modelId = modelId,
 )
 
@@ -132,19 +143,54 @@ fun profileDraft(modelId: String?): Profile = Profile(
 fun profileBook(stored: ProfileBook?): ProfileBook = stored ?: ProfileBook(emptyList(), null)
 
 /**
- * The catalog entry [profile] dictates with: its pinned model when that entry
- * exists and covers the language, otherwise a model that covers the language
- * (the catalog default first), otherwise the catalog default.
+ * The catalog entry [profile] dictates with. The languages are a preference
+ * order, so with several listed the rule is:
+ *
+ * - a pinned entry wins when it covers every listed language;
+ * - otherwise the entry covering the most of them wins, the catalog default
+ *   breaking a tie, so the first language is the one dictation falls back to;
+ * - when no entry covers the first language at all, the catalog default wins,
+ *   exactly as it did for a single unknown language.
+ *
+ * An empty list means any language: the pin wins, else the catalog default.
  */
 fun resolveProfileModel(profile: Profile, entries: List<ModelEntry>): ModelEntry {
     require(entries.isNotEmpty()) { "the model catalog is empty" }
-    val language = profile.language
-    val covering = entries.filter { language == null || it.languages.supports(language) }
+    val first = profile.languages.firstOrNull()
+        ?: return entries.firstOrNull { it.id == profile.modelId } ?: entries.first { it.isDefault }
     val pinned = entries.firstOrNull { it.id == profile.modelId }
-    if (pinned != null && (language == null || pinned.languages.supports(language))) return pinned
-    return covering.firstOrNull { it.isDefault }
-        ?: covering.firstOrNull()
-        ?: entries.first { it.isDefault }
+    if (pinned != null && profile.languages.all { pinned.languages.supports(it) }) return pinned
+    val covering = entries.filter { it.languages.supports(first) }
+    if (covering.isEmpty()) return entries.first { it.isDefault }
+    val rank = compareBy<ModelEntry> { entry ->
+        profile.languages.count { entry.languages.supports(it) }
+    }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
+    return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }
+}
+
+/**
+ * One sentence on how well the resolved [entry] matches [profile]'s language
+ * list, for the profile editor: null when the entry covers every listed
+ * language (or the list is empty), otherwise what it can and cannot switch to,
+ * so a partial model is never mistaken for a full one. The UI shows the loaded
+ * entry's own coverage next to it; this names the gap in the user's terms.
+ */
+fun profileModelNote(
+    profile: Profile,
+    entry: ModelEntry,
+    languages: LanguageCatalog,
+): String? {
+    if (profile.languages.isEmpty()) return null
+    val covered = profile.languages.filter { entry.languages.supports(it) }
+    if (covered.size == profile.languages.size) return null
+    val coveredLabel = covered.joinToString(", ") { languages.name(it) }
+    val missing = profile.languages.filterNot { entry.languages.supports(it) }
+    val missingLabel = missing.joinToString(", ") { languages.name(it) }
+    return if (covered.isEmpty()) {
+        "No catalog model covers $missingLabel; dictation falls back to ${entry.name}."
+    } else {
+        "${entry.name} covers $coveredLabel; cannot switch to $missingLabel."
+    }
 }
 
 /**
@@ -166,22 +212,29 @@ fun resolveDictationModel(
 
 private const val RECORD_SEPARATOR = '\u001e'
 private const val FIELD_SEPARATOR = '\u001f'
+private const val LANGUAGE_SEPARATOR = ','
 
-/** Encodes the profiles, one record per line: `id, name, layout, language, model`. */
+/**
+ * Encodes the profiles, one record per line: `id, name, layout, languages,
+ * model`. The languages are one comma-separated, ordered preference list.
+ */
 fun encodeProfiles(profiles: List<Profile>): String =
     profiles.joinToString(RECORD_SEPARATOR.toString()) { profile ->
         listOf(
             profile.id,
             profile.name,
             profile.layoutId,
-            profile.language?.tag.orEmpty(),
+            profile.languages.joinToString(LANGUAGE_SEPARATOR.toString()) { it.tag },
             profile.modelId.orEmpty(),
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
 /**
  * Decodes stored profiles, dropping every malformed or duplicate record so a
- * damaged store degrades to fewer profiles instead of poisoning the app.
+ * damaged store degrades to fewer profiles instead of poisoning the app. One
+ * record's language field is the ordered list, so a record from an older build
+ * (one tag) simply migrates to a one-language list; blank tags and repeats are
+ * dropped.
  */
 fun decodeProfiles(stored: String?): List<Profile> {
     if (stored.isNullOrEmpty()) return emptyList()
@@ -195,10 +248,12 @@ fun decodeProfiles(stored: String?): List<Profile> {
         val layoutId = fields[2]
         if (id.isEmpty() || name.isEmpty() || layoutId.isEmpty()) continue
         if (profiles.any { it.id == id }) continue
-        val language = fields[3].takeIf { it.isNotEmpty() }?.let {
-            runCatching { Language.parse(it) }.getOrNull()
-        }
-        profiles.add(Profile(id, name, layoutId, language, fields[4].takeIf { it.isNotEmpty() }))
+        val languages = fields[3].split(LANGUAGE_SEPARATOR)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { runCatching { Language.parse(it) }.getOrNull() }
+            .distinct()
+        profiles.add(Profile(id, name, layoutId, languages, fields[4].takeIf { it.isNotEmpty() }))
     }
     return profiles
 }

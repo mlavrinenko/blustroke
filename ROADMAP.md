@@ -207,9 +207,12 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
    accuracy mode. Per-machine profiles landed: each profile is
-   a name, a recognized language, a host keyboard layout id and an optional
-   model pin; one active profile drives model resolution and the live session,
-   an active-model change reloads the recognizer (a profile switch to a
+   a name, an ordered language preference list, a host keyboard layout id and
+   an optional model pin; one active profile drives model resolution and the
+   live session, a pin must cover the whole list, and with no full match the
+   entry covering the most of it wins so dictation recognizes the first
+   language (the editor says what it cannot switch). An active-model change
+   reloads the recognizer (a profile switch to a
    different model stops and starts the service), and profiles are pure user
    content — the app creates none, so a fresh install dictates with the global
    model choice and US English, and the first profile the user adds is seeded

@@ -243,6 +243,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Android profiles: the single recognized language is now an ordered list. A
+  profile resolves its model against the whole list — a pin wins only when it
+  covers every entry, otherwise the entry covering the most of them wins with
+  the catalog default breaking a tie, so dictation falls back to the first
+  language — and the editor shows add/remove/reorder controls plus a note
+  naming the languages the chosen model cannot switch to. An empty list still
+  means Any, an explicit activation must cover every listed language, and an
+  older one-tag store migrates to a one-language list.
 - Android profiles: the app creates none of its own. A fresh or cleared
   install starts with an empty profile list and dictates with the global model
   choice (the catalog default when unset) and US English; the profiles list

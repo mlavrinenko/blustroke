@@ -290,8 +290,10 @@ private fun AboutSection(controller: DictationController) {
             AboutLine("Profile", controller.profiles.active?.name ?: "none")
             AboutLine("Active model", active?.name ?: "none")
             AboutLine(
-                label = "Language",
-                value = controller.profiles.active?.language?.let { controller.languages.name(it) }
+                label = "Languages",
+                value = controller.profiles.active?.languages
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { controller.languages.label(it) }
                     ?: "Any",
             )
             AboutLine("Host layout", LayoutCatalog.name(controller.profiles.active?.layoutId))

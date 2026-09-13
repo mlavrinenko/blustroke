@@ -23,9 +23,14 @@ class ProfileController(
     val active: Profile? get() = book.active
 
     /** Appends a profile; returns a refusal or null when saved. */
-    fun add(name: String, layoutId: String, language: Language?, modelId: String?): ProfileError? {
+    fun add(
+        name: String,
+        layoutId: String,
+        languages: List<Language>,
+        modelId: String?,
+    ): ProfileError? {
         book.validate(name)?.let { return it }
-        book = book.add(name, layoutId, language, modelId)
+        book = book.add(name, layoutId, languages, modelId)
         save()
         return null
     }
@@ -35,11 +40,11 @@ class ProfileController(
         id: String,
         name: String,
         layoutId: String,
-        language: Language?,
+        languages: List<Language>,
         modelId: String?,
     ): ProfileError? {
         book.validate(name, exceptId = id)?.let { return it }
-        val next = book.update(id, name, layoutId, language, modelId)
+        val next = book.update(id, name, layoutId, languages, modelId)
         if (next == book) return null
         book = next
         save()
@@ -74,7 +79,7 @@ class ProfileController(
     fun setModel(modelId: String?) {
         val profile = book.active ?: return
         if (profile.modelId == modelId) return
-        book = book.update(profile.id, profile.name, profile.layoutId, profile.language, modelId)
+        book = book.update(profile.id, profile.name, profile.layoutId, profile.languages, modelId)
         save()
     }
 

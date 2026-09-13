@@ -114,3 +114,4 @@ groups:
     dependents:
       - AGENTS.md
       - ROADMAP.md
+      - docs/android-accuracy.md

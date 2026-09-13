@@ -8,7 +8,7 @@ import androidx.compose.runtime.saveable.Saver
  * added. Declaration order is the order on screen.
  */
 enum class SettingsSection(val title: String, val summary: String) {
-    PROFILES("Profiles", "One per machine: language, layout and model"),
+    PROFILES("Profiles", "One per machine: languages, layout and model"),
     PAIRING("Pairing", "Connect, reconnect or forget the dongle"),
     APPEARANCE("Appearance", "Theme, light/dark and the custom colours"),
     KEYS("Keys", "The keys the keybar and the commands can press"),

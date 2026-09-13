@@ -7,13 +7,16 @@ limits:
 # The living documents — the changelog, the roadmap, the agent instructions and
 # the Android guide — grow by appending a real entry, phase or capability and
 # read as one page. Splitting them by topic would scatter the single place a
-# reader looks, so each gets its own ceiling: 300, still bounded, past which the
-# answer is to split rather than append. CONTRIBUTING.md is deliberately not
-# listed — it documents this policy and stays the tight one at 200. Patterns are
-# matched against the `./`-prefixed path, hence the leading `**/`.
+# reader looks, so each gets its own ceiling, still bounded. The roadmap, agent
+# instructions and Android guide sit at 300, past which the answer is to split
+# rather than append; the changelog is append-only until 0.1.0 ships and its
+# entries freeze into per-release files, so it gets 400 until that split
+# happens. CONTRIBUTING.md is deliberately not listed — it documents this policy
+# and stays the tight one at 200. Patterns are matched against the `./`-prefixed
+# path, hence the leading `**/`.
 overrides:
   - pattern: "**/CHANGELOG.md"
-    limit: 300
+    limit: 400
   - pattern: "**/ROADMAP.md"
     limit: 300
   - pattern: "**/AGENTS.md"
