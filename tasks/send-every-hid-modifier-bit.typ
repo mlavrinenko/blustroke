@@ -55,8 +55,13 @@ instead of sending.
   with no phone in the loop; the modifier list covers both hands and aliases
   (`ralt`/`altgr`, `gui`/`super`), the key is a US position, a named key or a
   hex usage. This is the verification tool the acceptance step needs.
-- Open: verify AltGr and Super+Space type on the host with `blustroke chord`
-  (the dongle only advertises while the phone is disconnected).
+- 2026-09-13: host verification hit the one-bond rule: the dongle stores a
+  single bond and is only bondable while SW1 is held, so this host (Paired but
+  not Bonded) has its writes disconnected with ATT `0x0e`, per the security
+  model. Two paths remain: swap the bond (hold SW1 to clear, pair the host,
+  then re-pair the phone) or prove AltGr through the phone once a layout table
+  (de/fr/es) uses it. The app half is already pinned by
+  `FrameTransportTest.a new modifier bit is refused by an old dongle`.
 
 == Acceptance
 
