@@ -155,6 +155,18 @@ class DongleLink(
             transport.send(frame)
         } catch (refused: AuthRequiredException) {
             onLog("write refused; pairing window may be closed")
+            if (device?.bondState == BluetoothDevice.BOND_BONDED) {
+                // The OS still holds a bond the dongle just refused, so the two
+                // sides disagree. `createBond()` is a no-op on an already-bonded
+                // device, so retrying cannot repair it. Say so and stop instead
+                // of looping with a false "Bonded".
+                fail(
+                    "bond is stale: forget the dongle in Bluetooth settings, " +
+                        "then hold SW1 and pair again",
+                )
+                closeGatt()
+                throw refused
+            }
             if (!requestPairing()) {
                 throw refused
             }
