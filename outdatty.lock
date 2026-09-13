@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: c541cd65fb9cc2a0e6486b3d92a662b703b6ef74377156745d2cb61739e13559
+      android/README.md: 5135ff6b4b82e1f4c4a9c319f6639374575438b54171680f977d5207993ccd2d
       android/app/build.gradle.kts: 0de9c50e128a60deed4fd18a1f6301bcf94d05b067f5289d44224958102f5616
       android/app/src/main/AndroidManifest.xml: 00d7533ee9c7f719047fde862de91f71ddcd9b168586981dabc7c638c56dbe53
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -196,4 +196,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 5ad60a1da025beddeb300780dee692aba05c8f79f51894065e843aded1f7e227
+      CHANGELOG.md: d71892b36522cfb4c81cf31ed712392331049cafbfc8c6461dc4719029fb8276

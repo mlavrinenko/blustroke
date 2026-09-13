@@ -132,12 +132,12 @@ adb shell am start -n com.blustroke.app/.MainActivity --ez autolisten true
 adb shell am start -n com.blustroke.app/.MainActivity --ez selftest true
 adb shell am start -n com.blustroke.app/.MainActivity --ez download true
 adb shell am start -n com.blustroke.app/.MainActivity --es sendchord ctrl+enter
-adb shell am start -n com.blustroke.app/.MainActivity --es sendcommand "do send now"
+adb shell 'am start -n com.blustroke.app/.MainActivity --es sendcommand "do send now"'
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
-The `sendchord` hook presses once; while the assistant is still generating, run
+Quote the whole device command: `adb shell` splits on spaces, so a multi-word `sendcommand` phrase reaches the app as only its first word. The `sendchord` hook presses once; while the assistant is still generating, run
 the same command again. `sendcommand` exercises a stored text command without
 speaking, with dictation stopped: it types the phrase as a normal `Text`
 snapshot over the screen's own link, then runs the same matching and plan a
