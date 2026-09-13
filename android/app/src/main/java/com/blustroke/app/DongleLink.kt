@@ -78,6 +78,13 @@ class DongleLink(
     @Volatile
     private var version = 0
 
+    /**
+     * Set by [close] so a dead link's late GATT callbacks cannot publish over
+     * the link that replaced it.
+     */
+    @Volatile
+    private var closed = false
+
     /** Guards the one version read per connection; the read is best-effort. */
     private val versionRead = AtomicBoolean(false)
 
@@ -120,6 +127,7 @@ class DongleLink(
     fun connectPairing(): Boolean = connect(ensureBond = true)
 
     private fun connect(ensureBond: Boolean): Boolean {
+        closed = false
         val bluetooth = adapter
         if (bluetooth == null) {
             return fail("no Bluetooth adapter")
@@ -156,6 +164,7 @@ class DongleLink(
 
     /** Drops the GATT link and returns to [LinkState.Idle]. */
     fun close() {
+        closed = true
         closeGatt()
         device = null
         publish(LinkState.Idle)
@@ -235,6 +244,9 @@ class DongleLink(
                 status: Int,
                 newState: Int,
             ) {
+                if (closed) {
+                    return
+                }
                 when (newState) {
                     BluetoothProfile.STATE_CONNECTED -> {
                         onLog("connected; discovering services")
@@ -242,6 +254,11 @@ class DongleLink(
                     }
 
                     BluetoothProfile.STATE_DISCONNECTED -> {
+                        if (gatt !== connection) {
+                            // A link this object already closed or replaced;
+                            // its late callback must not clobber the state.
+                            return
+                        }
                         onLog("disconnected (status $status)")
                         synchronized(writeLock) {
                             if (writeLatch != null && status != BluetoothGatt.GATT_SUCCESS) {
@@ -267,6 +284,9 @@ class DongleLink(
                 connection: BluetoothGatt,
                 status: Int,
             ) {
+                if (closed) {
+                    return
+                }
                 val service = connection.getService(SERVICE_UUID)
                 val characteristic = service?.getCharacteristic(RX_UUID)
                 if (status != BluetoothGatt.GATT_SUCCESS || service == null || characteristic == null) {
@@ -316,6 +336,9 @@ class DongleLink(
                 characteristic: BluetoothGattCharacteristic,
                 status: Int,
             ) {
+                if (closed) {
+                    return
+                }
                 synchronized(writeLock) {
                     writeStatus = status
                     writeLatch?.countDown()
@@ -335,6 +358,9 @@ class DongleLink(
         status: Int,
         value: ByteArray?,
     ) {
+        if (closed) {
+            return
+        }
         if (characteristic.uuid != VERSION_UUID) {
             return
         }

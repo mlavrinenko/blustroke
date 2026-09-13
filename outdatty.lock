@@ -13,9 +13,9 @@ groups:
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: e37c1661f8759920c0f40fc35493c4ae548889cfc876d913a8e445587bd9ef59
       android/app/src/main/java/com/blustroke/app/Commands.kt: 2dd7924566331a57836e481ee409b552cdc5598c9b27fe2fa41cb3d4ddc11847
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 5bbaa809c0245486d2b127980532abd471808284d9952c0deb474fbda9299683
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: 1f118b5babce894d2ce710fbf881f902bd2236733dc1516482a158dc147ebfc5
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: a45aab3b4f751545ee6500d7be5f541b60855e3023c381c5365010e64326895f
       android/app/src/main/java/com/blustroke/app/DictationService.kt: dfb657a307fa7c4ba9f62066262c86faae331e07febb0c4999fcd297008fd744
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: f04a27c70a3a6c6910386c6544ccc3c941c7937af6ff32c6854a4af82598afcc
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: a1a587bc01eb5e03bc10c49caad06175e4faba4851768f5b4fb730b0f8029050
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 409fc6de47a70cfb9877420d02a4332ee5b756259b596df86ae27c638624fece
       android/app/src/main/java/com/blustroke/app/Languages.kt: 7ae1aa5ccd46d0b025f442c9757d17686c1c8597caaefe692104a1c9e90d7acd
       android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt: ea94fc13936a65b0b44124a230beb7768966dedc7ab6060fca6cbe12f543f0c4
@@ -140,7 +140,7 @@ groups:
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
       AGENTS.md: ccdde435a335600947983d90089cbd476e4cbbb2fff72d720ca2a7342f15f5bb
-      ROADMAP.md: b481dfe3f6362bb621d166b514bd90ad2aec606aed7e77daf95c277ed3baa492
+      ROADMAP.md: 931b76239437eabc8bc303a8e3daa5127cdb7131ee64dc22f496e3aa4b97c725
       docs/android-accuracy.md: a473d13448ea3162213259a253008534ddd4fb86866342f08458185476c56124
   cli-docs:
     source:
@@ -149,18 +149,18 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: 508b1e9e1829442ab13839bdde656efc9ec444643fdcb5e9107c40d82f3d5eb4
+      docs/development.md: 08bc57dd9bb515e168a2609cae9f30ddb6ca54ff0b5faf076ccda8c8dd040208
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: f9e403ff722a24e4d6cdcc9660905978e71bd2e52d6b20b62ac96b25cc8b8d0e
       Justfile: 260b56c82c50cf1c25aad2bb1d3a53de2a82012d9ab5d221c20d3d4f552a7344
-      flake.nix: 184d5713d23102c0039dc237d19185507b3698a9ca267e9f6e7f098ef00c9b18
+      flake.nix: a385177fe911316d6311d0375b003433feab8ef9c2c312f54e61e0767a7bd105
     dependents:
       AGENTS.md: ccdde435a335600947983d90089cbd476e4cbbb2fff72d720ca2a7342f15f5bb
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/development.md: 508b1e9e1829442ab13839bdde656efc9ec444643fdcb5e9107c40d82f3d5eb4
+      docs/development.md: 08bc57dd9bb515e168a2609cae9f30ddb6ca54ff0b5faf076ccda8c8dd040208
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -199,9 +199,9 @@ groups:
       proto/testdata/vectors.txt: b1737cd2091d69eb844673aab153726dcb0926fb5c1deeb272b322ea4670b96c
       proto/tests/golden.rs: b96c61e67fe779bab936d1d999e2b534b6f4821e7cafbababc33824127eb76f1
     dependents:
-      ROADMAP.md: b481dfe3f6362bb621d166b514bd90ad2aec606aed7e77daf95c277ed3baa492
+      ROADMAP.md: 931b76239437eabc8bc303a8e3daa5127cdb7131ee64dc22f496e3aa4b97c725
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 0c46dfeb49ab49ec5803fe56ad3bc2450d6105656434f71c8bad7a4961e46366
+      CHANGELOG.md: af398356a055c82b93a651857a3aaefbea4b81c63eab263222b5107ccf3e35e4

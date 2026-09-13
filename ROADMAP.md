@@ -215,7 +215,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    release-readiness work is task-owned: pairing is
    `tasks/make-pairing-reliable.typ`, user flashing moves off the repo in
    `tasks/ship-firmware-updates-without-the-repo.typ`, and host-side undo is
-   `tasks/undo-the-last-phrase-on-the-host.typ`.
+   `tasks/undo-the-last-phrase-on-the-host.typ`. The link handoff has landed:
+   starting dictation closes the screen's GATT link before the service scans,
+   and a closed link ignores its late callbacks, so one owner holds the radio
+   at a time; `tasks/make-pairing-reliable.typ` carries the device
+   verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
    accuracy mode (`tasks/add-a-two-pass-stt-mode.typ`). Per-machine profiles
    landed: each profile is

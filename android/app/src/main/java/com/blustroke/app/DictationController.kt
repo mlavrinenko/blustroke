@@ -434,6 +434,11 @@ class DictationController(
         liveProfileId = profiles.active?.id
         liveLayoutId = profiles.active?.layoutId
         liveModelId = active?.id
+        // The service owns the radio while dictating. Close the screen's link
+        // first: the dongle advertises only while unconnected, so a link held
+        // here keeps the service's own scan from ever finding it.
+        link?.close()
+        link = null
         activity.startForegroundService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
         )

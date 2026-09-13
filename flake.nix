@@ -156,6 +156,11 @@
             # Formatting is `just fmt-kotlin`.
             ktlint
             detekt
+            # `adb` for inspecting and driving an attached device (`adb
+            # logcat`, `am force-stop`) without leaving the default shell. It
+            # is the standalone tools package, not the SDK, so the Android SDK
+            # closure stays in the `android` shell above.
+            android-tools
             nixd
             rust-analyzer
             # btleplug's Linux backend (bluez-async) links libdbus through

@@ -17,7 +17,9 @@ just install-hooks   # pre-commit hook running the memoized gate
 
 Run the recipes inside that shell. An allowed `.envrc` loads it for
 non-interactive commands too, so call recipes bare; a missing tool means the
-`.envrc` is blocked — run `direnv allow`. A bare `just` lists them.
+`.envrc` is blocked — run `direnv allow`. A bare `just` lists them. `adb` is on
+the default shell's PATH for inspecting an attached device (`adb logcat`, `am
+force-stop`); the Android SDK itself stays in the separate `android` shell.
 
 ## Build, test and gate
 
