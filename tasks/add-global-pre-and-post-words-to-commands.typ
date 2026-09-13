@@ -4,7 +4,11 @@
   title: "Add global pre- and post-words to commands",
   priority: 6,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 13),
+  status: wip(
+    2026,
+    9,
+    13,
+  )[started: extend the command model, codec, matcher and editor with global pre/post words],
   links: related(
     "run-user-configured-text-commands.typ",
   )[wraps the existing trigger matcher],
@@ -106,4 +110,18 @@
   revised occurrence can re-fire.
 - A common global word fires commands mid-dictation; empty defaults keep the
   feature opt-in.
+
+
+== Progress
+
+2026-09-13: model, codec, matcher, editor and tests landed; `just android-test`
+(42 `CommandsTest` cases) and `just check` are green. The on-device probe is
+the one open acceptance item: the attached Honor has Bluetooth off (shell
+`svc bluetooth enable` is killed) and this host holds the dongle's single
+bond, so the phone cannot reach the dongle without a physical SW1 re-pair.
+The app is installed and `shared_prefs` is seeded with `pre=bro`, `post=please`
+and a `do send now` command; once Bluetooth is on and the phone is paired, run
+`adb shell am start -n com.blustroke.app/.MainActivity --es sendcommand
+"bro do send now please"` and check the `BlustrokeProbe` log reports
+`command-1`, with `do send now please` alone reporting `no match`.
 
