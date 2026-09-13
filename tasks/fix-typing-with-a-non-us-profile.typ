@@ -4,7 +4,7 @@
   title: "Fix typing with a non-US profile",
   priority: 7,
   tags: ("android",),
-  status: proposed(2026, 9, 13),
+  status: done(2026, 9, 13),
   links: related(
     "fix-the-session-restart-when-a-profile-switches.typ",
   )[both surfaced on one profile switch],
@@ -43,6 +43,15 @@ is typed without a restart. Verified by dictating Russian through the dongle.
 + Switching profiles changes the typed layout without an app restart.
 + English still types under the US default profile.
 
+
+== Outcome
+
+- The service resolves the active profile and its layout before
+  `connectLink()`, and a `LinkSession` built with a stale layout is rebuilt
+  when the layout changes (bb087c7).
+- Verified on the host: with the Russian layout active, dictating under the
+  Russian profile types Russian, and English still types under the US
+  profile. User-confirmed on 2026-09-13.
 
 == Non-goals
 
