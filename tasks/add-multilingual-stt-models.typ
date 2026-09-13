@@ -4,7 +4,11 @@
   title: "Add multilingual STT models",
   priority: 7,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    13,
+  )[closed: catalog carries language coverage and a languages.txt registry; T-one Russian (RTF 0.18, 628 MB) and bilingual zh-en (RTF 0.46, 442 MB) measured on the Honor; language selection lands with profiles],
   links: related("carry-blustroke-beyond-english-and-one-pc.typ")[beyond v1]
     + related("add-profiles-per-remote-machine.typ")[language per profile],
 )
