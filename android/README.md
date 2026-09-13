@@ -214,17 +214,22 @@ tracks the fix.
 
 ## Theme, Settings and logs
 
-`app` is a Compose shell over Dictate, Models and Settings, plus a full-screen
-Logs page fed by an in-app `LogBus` ring that never carries a bond, an address
-or transcript text. The prototype's semantic tokens are one Kotlin file
-(`ui/DesignTokens.kt`) driving dark (the default), light and a contrast-checked
-custom palette; Settings holds pairing (Pair, Forget, the SW1 steps and the
-old-firmware warning), the Keys card that adds, edits and deletes custom
+`app` is a Compose shell over Dictate, Models and Settings. Settings is a short
+list of sections — Pairing, Appearance, Keys, Commands, Logs, Debug and About —
+and tapping a row opens that subject alone, with the back gesture or the
+header's Back returning to the list; `ui/settings/SettingsNav.kt` owns the
+registry and the pure navigation, so a new section is one enum value and one
+`when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
+warning; Appearance holds the dark (the default), light and custom palette
+editor, whose semantic tokens are one Kotlin file (`ui/DesignTokens.kt`) and
+whose custom values are contrast-checked; Keys adds, edits and deletes custom
 registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
-defaults, the Commands card (a trigger phrase plus ordered pick-a-key steps
-with Ctrl/Shift/Alt toggles and an optional per-step pause, each command
-enabled or disabled), a disabled English row and the Debug heading that now
-owns the WAV probe. A command fires when its words trail the recognized text:
+defaults; Commands holds the trigger list and the pick-a-key step editor (a
+trigger phrase plus ordered steps with Ctrl/Shift/Alt toggles and an optional
+per-step pause, each command enabled or disabled); Logs is the in-app `LogBus`
+ring that never carries a bond, an address or transcript text; Debug owns the
+WAV probe; About states the version, the engine and the active model's
+language. A command fires when its words trail the recognized text:
 the match is case- and punctuation-insensitive over whole words, the longer
 trigger wins a suffix tie, the trigger is removed from the snapshot so the
 dongle's diff backspaces it, and the steps play as `0x05` chords in the same

@@ -190,7 +190,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    pure and JVM-tested. Commands then joined the keybar: a labelled,
    secondary-tinted command keycap plays its steps directly, no trigger text
    typed and the dictation shadow untouched, kept as an `@command-N` reference
-   that drops at load when its command is deleted. The proto chord check is now
+   that drops at load when its command is deleted. Settings itself became a
+   list of sections (Pairing, Appearance, Keys, Commands, Logs, Debug, About)
+   over a hand-rolled stack, so each subject owns its screen and profiles have
+   a home. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`):

@@ -1,10 +1,8 @@
 package com.blustroke.app.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,214 +11,164 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
 import com.blustroke.app.LinkState
-import com.blustroke.app.ui.BlustrokeColors
-import com.blustroke.app.ui.ColorContrast
+import com.blustroke.app.LogBus
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SectionTitle
-import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.ThemeController
-import com.blustroke.app.ui.ThemeMode
 import com.blustroke.app.ui.dictate.chipLabel
 import com.blustroke.app.ui.dictate.chipState
-import com.blustroke.app.ui.parseHexColor
-import com.blustroke.app.ui.resolvePalette
-import com.blustroke.app.ui.toHexString
-
-/** The preset accents offered in the custom editor, all light enough for the
- * dark scheme's `onPrimary`. */
-private val presetAccents = listOf(
-    Color(0xFF5BD8C7),
-    Color(0xFF7FB8FF),
-    Color(0xFFD3B8E8),
-    Color(0xFFFFD166),
-    Color(0xFFFFB4AB),
-)
+import com.blustroke.app.ui.logs.LogsScreen
 
 /**
- * Settings: the pairing row (pair, forget and the SW1 steps) that follows the
- * live link, the theme picker and its contrast-checked custom editor, the
- * language row that follows the active model, the Logs entry and the Debug
- * heading.
+ * Settings: a list of sections. The list is short; tapping a row opens that
+ * subject alone, and the back gesture or the header's Back returns to the list.
+ * State that belongs to one subject (the colour editor, a key or command
+ * draft) lives in that section, so leaving it discards only its draft.
  */
 @Composable
-fun SettingsScreen(
-    controller: DictationController,
-    theme: ThemeController,
-    onOpenLogs: () -> Unit,
-) {
-    val colors = LocalBlustrokeColors.current
-    val link = controller.dictation.link
-    val linkNoun = chipLabel(chipState(link, modelReady = true).noun)
+fun SettingsScreen(controller: DictationController, theme: ThemeController) {
+    var nav by rememberSaveable(stateSaver = SettingsNavSaver) { mutableStateOf(SettingsNav()) }
+    val section = nav.section ?: run {
+        SettingsList(onOpen = { nav = nav.open(it) })
+        return
+    }
+    BackHandler { nav = nav.back() }
+    when (section) {
+        SettingsSection.PAIRING -> SectionScaffold(section, { nav = nav.back() }) {
+            PairingSection(controller)
+        }
+        SettingsSection.APPEARANCE -> SectionScaffold(section, { nav = nav.back() }) {
+            AppearanceSection(theme)
+        }
+        SettingsSection.KEYS -> SectionScaffold(section, { nav = nav.back() }) {
+            KeysSection(controller.keyRegistry)
+        }
+        SettingsSection.COMMANDS -> SectionScaffold(section, { nav = nav.back() }) {
+            CommandsSection(controller.commands, controller.keyRegistry)
+        }
+        SettingsSection.LOGS -> LogsScreen(
+            entries = LogBus.entries,
+            onBack = { nav = nav.back() },
+            onClear = { LogBus.clear() },
+        )
+        SettingsSection.DEBUG -> SectionScaffold(section, { nav = nav.back() }) {
+            DebugSection(controller)
+        }
+        SettingsSection.ABOUT -> SectionScaffold(section, { nav = nav.back() }) {
+            AboutSection(controller)
+        }
+    }
+}
 
+/** The section list: one tappable row per [SettingsSection], in declaration order. */
+@Composable
+private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        SectionTitle("Pairing")
+        SectionTitle("Settings")
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(linkNoun, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = describeBond(link),
-                            color = colors.onSurfaceVariant,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
+            Column {
+                for ((index, section) in SettingsSection.entries.withIndex()) {
+                    SettingsRow(section, onClick = { onOpen(section) })
+                    if (index != SettingsSection.entries.lastIndex) {
+                        HorizontalDivider()
                     }
-                    Button(
-                        onClick = { if (link is LinkState.Linked) controller.reconnect() else controller.pair() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(if (link is LinkState.Linked) "Reconnect" else "Pair")
-                    }
-                    if (link is LinkState.Linked && link.bonded) {
-                        TextButton(
-                            onClick = { controller.forget() },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text("Forget", color = colors.error)
-                        }
-                    }
-                }
-                PairingSteps(Modifier.padding(top = 12.dp))
-                OldFirmwareWarning(link, Modifier.padding(top = 12.dp))
-            }
-        }
-
-        SectionTitle("Theme")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text("Appearance", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Dark is the default.",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (mode in ThemeMode.entries) {
-                        FilterChip(
-                            selected = theme.mode == mode,
-                            onClick = { theme.selectMode(mode) },
-                            label = { Text(mode.label) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-                if (theme.mode == ThemeMode.CUSTOM) {
-                    CustomEditor(theme)
-                }
-            }
-        }
-
-        SectionTitle("Keys")
-        KeysSection(controller.keyRegistry)
-
-        SectionTitle("Commands")
-        CommandsSection(controller.commands, controller.keyRegistry)
-
-        SectionTitle("Language")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.padding(14.dp).heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Dictation language", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Follows the active speech model",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 12.sp,
-                    )
-                }
-                StatusBadge(
-                    "i",
-                    controller.active?.let { controller.languages.label(it.languages) } ?: "\u2013",
-                    colors.info,
-                )
-            }
-        }
-
-        SectionTitle("Diagnostics")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenLogs)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Logs", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Link events, service state, frames, downloads.",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                Text("›", color = colors.onSurfaceVariant, fontSize = 22.sp)
-            }
-        }
-
-        SectionTitle("Debug")
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    "Measurement tools. Not needed for normal use.",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-                Button(
-                    onClick = { controller.startWav() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurface,
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("Run WAV probe")
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** One section row: its title, what lives there, and a chevron. */
+@Composable
+private fun SettingsRow(section: SettingsSection, onClick: () -> Unit) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(section.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = section.summary,
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Text("›", color = colors.onSurfaceVariant, fontSize = 22.sp)
+    }
+}
+
+/** A section screen: its header, then its content in one scrollable column. */
+@Composable
+private fun SectionScaffold(
+    section: SettingsSection,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        SectionHeader(section.title, onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            content()
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** The shared section header: Back, then the section title. */
+@Composable
+private fun SectionHeader(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Back")
+        }
+        Text(
+            title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
     }
 }
 
@@ -231,201 +179,127 @@ private fun describeBond(link: LinkState): String = when (link) {
     else -> "Not bonded"
 }
 
-/** The base choice, the editable token list and the presets. */
+/**
+ * Settings -> Pairing: the live bond state, Pair/Reconnect and Forget, then the
+ * SW1 hold steps and the old-firmware warning.
+ */
 @Composable
-private fun CustomEditor(theme: ThemeController) {
+private fun PairingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    Column(modifier = Modifier.padding(top = 12.dp)) {
-        Text(
-            "Custom inherits from",
-            color = colors.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
-        ) {
-            for (base in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) {
-                FilterChip(
-                    selected = theme.customBase == base,
-                    onClick = { theme.selectCustomBase(base) },
-                    label = { Text(base.label) },
+    val link = controller.dictation.link
+    val linkNoun = chipLabel(chipState(link, modelReady = true).noun)
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(linkNoun, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = describeBond(link),
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp),
+            ) {
+                Button(
+                    onClick = { if (link is LinkState.Linked) controller.reconnect() else controller.pair() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ),
                     modifier = Modifier.heightIn(min = 48.dp),
-                )
-            }
-        }
-        Text(
-            "Text tokens below 4.5:1 are rejected; boundaries below 3:1 warn.",
-            color = colors.onSurfaceVariant,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        for (rule in TokenRules.all) {
-            TokenRow(theme, rule)
-        }
-        Text(
-            "Accent presets",
-            color = colors.onSurfaceVariant,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (accent in presetAccents) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clickable {
-                            theme.setCustomOverride("primary", accent.toHexString())
-                            deriveDependents(theme, "primary")
-                        },
-                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(accent, CircleShape)
-                            .border(1.dp, colors.outline, CircleShape),
-                    )
+                    Text(if (link is LinkState.Linked) "Reconnect" else "Pair")
+                }
+                if (link is LinkState.Linked && link.bonded) {
+                    TextButton(
+                        onClick = { controller.forget() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("Forget", color = colors.error)
+                    }
                 }
             }
-        }
-        TextButton(
-            onClick = { theme.clearCustom() },
-            modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
-        ) {
-            Text("Reset custom to base")
+            PairingSteps(Modifier.padding(top = 12.dp))
+            OldFirmwareWarning(link, Modifier.padding(top = 12.dp))
         }
     }
 }
 
 /**
- * One editable token: swatch, label, live ratio and the `#RRGGBB` field. A text
- * value below 4.5:1 is refused and the previous colour kept; a boundary below
- * 3:1 is shown as a warning but allowed.
+ * Settings -> Debug: the measurement tools, kept out of normal use. The WAV
+ * probe runs the active model over the pushed sample.
  */
 @Composable
-private fun TokenRow(theme: ThemeController, rule: TokenRule) {
+private fun DebugSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    val current = colors.get(rule.key) ?: Color.Black
-    val background = rule.against?.let { colors.get(it) }
-    val storedHex = theme.customHex[rule.key]
-    var text by remember(rule.key, theme.customBase, storedHex) {
-        mutableStateOf(storedHex ?: current.toHexString())
-    }
-    var blockedAt by remember(rule.key) { mutableStateOf<Double?>(null) }
-    val parsed = parseHexColor(text) ?: current
-
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(parsed, RoundedCornerShape(8.dp))
-                    .border(1.dp, colors.outline, RoundedCornerShape(8.dp)),
-            )
-            Text(rule.label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            if (rule.role != TokenRole.BACKGROUND && background != null) {
-                RatioBadge(rule.role, ColorContrast.contrastRatio(parsed, background))
-            }
-            if (rule.role == TokenRole.TEXT && background != null) {
-                TextButton(
-                    onClick = {
-                        val on = ColorContrast.bestOn(background)
-                        theme.setCustomOverride(rule.key, on.toHexString())
-                        text = on.toHexString()
-                        blockedAt = null
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("Derive")
-                }
-            }
-        }
-        OutlinedTextField(
-            value = text,
-            onValueChange = { raw ->
-                val candidate = parseHexColor(raw)
-                val tooLow = candidate != null && rule.role == TokenRole.TEXT && background != null &&
-                    !ColorContrast.passesText(ColorContrast.contrastRatio(candidate, background))
-                if (tooLow) {
-                    blockedAt = ColorContrast.contrastRatio(candidate!!, background!!)
-                } else {
-                    blockedAt = null
-                    text = raw
-                    candidate?.let {
-                        theme.setCustomOverride(rule.key, it.toHexString())
-                        if (rule.role == TokenRole.BACKGROUND) {
-                            deriveDependents(theme, rule.key)
-                        }
-                    }
-                }
-            },
-            singleLine = true,
-            isError = blockedAt != null,
-            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
-        blockedAt?.let { ratio ->
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Text(
-                text = "Blocked: %.2f:1 is below 4.5:1; kept the previous colour.".format(ratio),
-                color = colors.error,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 2.dp),
+                "Measurement tools. Not needed for normal use.",
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(bottom = 6.dp),
             )
-        }
-        if (rule.role == TokenRole.BOUNDARY && background != null) {
-            val ratio = ColorContrast.contrastRatio(parsed, background)
-            if (ColorContrast.warnsBoundary(ratio)) {
-                Text(
-                    text = "%.2f:1 is below the 3:1 boundary advisory.".format(ratio),
-                    color = colors.warning,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+            Button(
+                onClick = { controller.startWav() },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                ),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text("Run WAV probe")
             }
         }
     }
 }
 
-/** A ratio with a pass/fail glyph, so the number is never colour alone. */
+/**
+ * Settings -> About: the version, the compiled engine and the active model's
+ * language. The dictation language has no control of its own — it follows the
+ * active model — so it is stated here rather than given a section.
+ */
 @Composable
-private fun RatioBadge(role: TokenRole, ratio: Double) {
+private fun AboutSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    val passing = if (role == TokenRole.BOUNDARY) {
-        !ColorContrast.warnsBoundary(ratio)
-    } else {
-        ColorContrast.passesText(ratio)
+    val context = LocalContext.current
+    val version = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "unknown"
     }
-    val color = when {
-        role == TokenRole.BOUNDARY && !passing -> colors.warning
-        !passing -> colors.error
-        else -> colors.success
+    val active = controller.active
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            AboutLine("Version", version)
+            AboutLine("Engine", DictationController.ENGINE)
+            AboutLine("Active model", active?.name ?: "none")
+            AboutLine(
+                label = "Dictation language",
+                value = active?.let { controller.languages.label(it.languages) } ?: "\u2013",
+            )
+        }
     }
-    StatusBadge(
-        glyph = if (passing) "✓" else "!",
-        text = "%.2f:1".format(ratio),
-        color = color,
+    Text(
+        text = "Logs never carry a bond, a device address or transcript text.",
+        color = colors.onSurfaceVariant,
+        fontSize = 12.sp,
+        modifier = Modifier.padding(top = 12.dp),
     )
 }
 
-/**
- * After a fill changes, any on-colour that no longer clears 4.5:1 is clamped
- * to the best black/white, so the user's pair can never leave the transcript
- * unreadable.
- */
-private fun deriveDependents(theme: ThemeController, backgroundKey: String) {
-    val colors: BlustrokeColors =
-        resolvePalette(theme.mode, theme.customBase, theme.customOverrides).second
-    val background = colors.get(backgroundKey) ?: return
-    for (rule in TokenRules.all) {
-        if (rule.role != TokenRole.TEXT || rule.against != backgroundKey) continue
-        val on = colors.get(rule.key) ?: continue
-        if (!ColorContrast.passesText(ColorContrast.contrastRatio(on, background))) {
-            theme.setCustomOverride(rule.key, ColorContrast.bestOn(background).toHexString())
-        }
+/** One label/value line in About. */
+@Composable
+private fun AboutLine(label: String, value: String) {
+    val colors = LocalBlustrokeColors.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
