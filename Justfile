@@ -112,6 +112,10 @@ check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
 # `cargo nextest` with ARGS — and the `just test` rule is `match: exact`, so
 # even a stray `just mmz test <filter>` cannot record the full-suite identity
 # off a filtered subset.
+#
+# `[no-exit-message]`: on a miss mmz prints its own reason, and just's
+# `error: Recipe 'mmz' failed` line above the real output only buries it.
+[no-exit-message]
 mmz *ARGS:
     mmz just {{ ARGS }}
 
@@ -518,14 +522,64 @@ cover:
     cargo llvm-cov report --workspace --ignore-filename-regex '{{ cover_ignore }}' --fail-under-lines 70
 
 # Gate complex, undertested functions via CRAP metric. Needs lcov from `just
-# cover` first. Threshold 30 is a sane greenfield default; tune per repo.
-# `--exclude main.rs` is harmless for libs (where the file doesn't exist).
-# `--workspace` walks each member crate's root recursively, so it also picks
-# up the nested firmware workspace; that crate is `no_std` with no
-# host-runnable tests, so it is excluded rather than scored as 0% covered.
+# cover` first, and REFUSES a stale one rather than scoring it — see
+# `_lcov-stale-reason` below. Threshold 30 is a sane greenfield default; tune
+# per repo. `--exclude main.rs` is harmless for libs (where the file doesn't
+# exist).
+#
+# `--workspace` walks each member crate's root recursively, so it also picks up
+# the nested firmware workspace; that crate is `no_std` with no host-runnable
+# tests, so it is excluded rather than scored as 0% covered. cargo-crap's
+# default `--missing pessimistic` scores a function with NO coverage record as
+# 0%, and test code has none: llvm-cov instruments what is under test, not the
+# suite, so `tests/` and `proto/tests/` are excluded rather than grading test
+# helpers.
+#
+# `--min 30` matched to `--threshold 30` is what makes a green run quiet: the
+# table prints only what is at or above the cutoff, so there is nothing to say
+# when nothing is wrong, and a red run still names every offender.
 crap:
+    #!/usr/bin/env bash
+    set -eo pipefail
+    reason=$(just _lcov-stale-reason)
+    if [ -n "$reason" ]; then
+        echo "just crap: $reason — run \`just cover\` first" >&2
+        echo "  (a source the lcov never saw scores as 0% covered, not as unknown)" >&2
+        exit 1
+    fi
     cargo crap --lcov target/coverage/lcov.info --workspace \
-        --exclude 'src/main.rs' --exclude 'firmware/**' --threshold 30 --fail-above
+        --exclude 'src/main.rs' --exclude 'firmware/**' \
+        --exclude 'tests/**' --exclude 'proto/tests/**' --exclude '**/*_tests.rs' \
+        --min 30 --threshold 30 --fail-above
+
+# Is target/coverage/lcov.info usable against the tree in front of it? Empty
+# stdout means yes; any other line names why not. It ALWAYS exits 0 — the exit
+# status is not the channel, so a caller that treats a reason as ordinary does
+# not also get just's own `error: Recipe ... failed` line. One recipe rather
+# than a copied `find`, because two staleness tests that could disagree are
+# worse than none.
+#
+# The set is what `cover` measures plus what exercises it: `src` and `proto`
+# are rendered, `tests` and `proto/tests` are the instrument, so a changed test
+# moves the coverage of files it never edited.
+#
+# Why a refusal and not a `cover` dependency: that recipe is minutes of
+# instrumented CPU and this gate is seconds, so someone iterating on one
+# function's tests must be able to re-read the existing report. The refusal
+# says the number would be a lie and leaves paying for a true one to the
+# caller.
+_lcov-stale-reason:
+    #!/usr/bin/env bash
+    set -eo pipefail
+    lcov=target/coverage/lcov.info
+    if [ ! -f "$lcov" ]; then
+        echo "$lcov is missing"
+        exit 0
+    fi
+    newer=$(find src tests proto -name '*.rs' -newer "$lcov" -print -quit)
+    if [ -n "$newer" ]; then
+        echo "$lcov predates $newer"
+    fi
 
 # Format code
 fmt:
@@ -628,9 +682,15 @@ secrets-history:
 # CI runs it in its own job, and `just validate` (in the template repo) runs it
 # against a freshly generated project, so deny.toml can't silently rot out of
 # schema.
+#
+# `--hide-inclusion-graph` because the default prints the full inclusion tree
+# for every crate it has anything to say about, and a `bans` warning prints one
+# per duplicate version in the lock: 693 lines on this repo to say `advisories
+# ok, bans ok, licenses ok`. The graph is what you want while chasing one
+# finding — re-run without the flag then.
 deny:
-    cargo deny check advisories licenses bans
-    cd firmware && cargo deny check advisories licenses bans
+    cargo deny check --hide-inclusion-graph advisories licenses bans
+    cd firmware && cargo deny check --hide-inclusion-graph advisories licenses bans
 
 # List dependencies with newer versions available. Needs network, and is a dev
 # aid rather than a gate: an upstream release is not a reason for CI to go red.

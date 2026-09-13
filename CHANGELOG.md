@@ -236,6 +236,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   passing test, and both share one output level from `.config/nextest.toml`.
   `just count-tests` reads nextest's JSON listing; the `just nextest` dev-aid
   recipe is gone.
+- Dev tooling: `just crap` prints only rows at or above the threshold and
+  refuses an lcov older than the sources instead of scoring it; `just deny`
+  hides cargo-deny's inclusion graph; `just mmz` no longer adds just's own
+  failure line above the real one.
 - `0x05 Key`: the chord key check is structural in both codecs — usage
   0x01-0xFF except the modifier usages 0xE0-0xE7, with the left-hand modifier
   mask and the payload-length rule unchanged — and the named defaults stay as

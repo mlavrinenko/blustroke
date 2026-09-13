@@ -25,7 +25,7 @@ just check           # fmt, clippy, tests, unused deps, size, drift, copy-paste,
 just test            # the workspace suite via nextest; green prints only its summary
 just fix-check       # clippy autofix, fmt, then `just check`
 just cover           # coverage via cargo-llvm-cov, on the same nextest runner
-just crap            # the CRAP gate; needs the lcov `just cover` wrote
+just crap            # the CRAP gate; needs a fresh lcov from `just cover`
 just deny            # cargo-deny: advisories, licenses, bans (needs network)
 ```
 

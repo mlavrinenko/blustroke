@@ -74,9 +74,11 @@ attribute correctly — unlike tarpaulin, which misses them.
 (cyclomatic complexity weighted by test coverage) and fails above 30. A global
 coverage threshold can stay green while one branchy, untested function rots;
 CRAP catches that. It reads `target/coverage/lcov.info`, so run `just cover`
-first (CI and `just validate` chain them); firmware is excluded (no
-host-runnable tests). Fix a flagged function by adding tests or reducing its
-branching. Tune the threshold per repo via `--threshold` or `.cargo-crap.toml`.
+first (CI and `just validate` chain them), and it refuses an lcov older than
+the sources rather than scoring it as 0% covered; firmware is excluded (no
+host-runnable tests). A green run prints only rows at or above the threshold.
+Fix a flagged function by adding tests or reducing its branching. Tune the
+threshold per repo via `--threshold` or `.cargo-crap.toml`.
 
 ## File Size Limits
 

@@ -4,7 +4,7 @@
   title: "Make crap, deny and mmz report their verdict",
   priority: 4,
   tags: ("tooling", "ci"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 13)[quieting the remaining gates],
 )
 
 == AS-IS

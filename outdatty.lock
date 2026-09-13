@@ -141,18 +141,18 @@ groups:
       src/main.rs: 7f014e242cd42f75e599ce5cd31b3adc5b3a5faf8b5187fe2a9c1df92548fe5f
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: ebdaee84c40734c0108e44dad09bc91b7d7e5c4759e5282595b0e589ac54a82a
+      docs/development.md: c991b99ae3d9f1a29b4942e0a577151c133fa3c326964025554f583dd0155366
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 494be309fef0f16c525571464ea6d91f67df813e1738fe852de715537bb76a54
-      Justfile: 86e8a125330d4f78f0093e5b1e01258af8488be054c648bc680339b71863ebcc
+      Justfile: e3bbff2b8c36347bf468bb3fbb363e3d5849d99bba11492c4e58858f0bae0af8
       flake.nix: c5570975d9100f5db9ca94e828838c3ace31f6fbed0dd3996032c9cefe99fc0b
     dependents:
       AGENTS.md: bf6b1efe69d6d4c1e804cbe537e42e2507e21b214eb928292bb42fec8ea165b0
-      CONTRIBUTING.md: f9f0cb586972cc80c652be05c7dd1beb872788e92fa7e8d1f3e7b9b4b0fd192c
-      docs/development.md: ebdaee84c40734c0108e44dad09bc91b7d7e5c4759e5282595b0e589ac54a82a
+      CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
+      docs/development.md: c991b99ae3d9f1a29b4942e0a577151c133fa3c326964025554f583dd0155366
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -170,7 +170,7 @@ groups:
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
       AGENTS.md: bf6b1efe69d6d4c1e804cbe537e42e2507e21b214eb928292bb42fec8ea165b0
-      CONTRIBUTING.md: f9f0cb586972cc80c652be05c7dd1beb872788e92fa7e8d1f3e7b9b4b0fd192c
+      CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
       docs/firmware.md: 26f915bd739fb879093525708839b0bf613612d04c7e3aa227e99d518a9a2e41
   gate-scripts:
     source:
@@ -196,4 +196,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 24a22274357445e81b23ad2b338ab10cbf58e6ff643ae84a12820be31b4e775c
+      CHANGELOG.md: 27144e6c86ff4c1307d7c07e9c655cb1223f36f6afd6567a0d944844cc5e22ad
