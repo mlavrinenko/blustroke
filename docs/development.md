@@ -1,0 +1,71 @@
+# Developing blustroke
+
+How to set up, build, test and flash blustroke. [CONTRIBUTING.md](../CONTRIBUTING.md)
+holds the conventions every change must follow, and
+[firmware.md](firmware.md) covers the dongle's board, memory map and security
+model. The Android assets, app and probes are detailed in
+[android/README.md](../android/README.md).
+
+## Dev shell
+
+The toolchain lives in the Nix flake:
+
+```bash
+direnv allow         # or: nix develop
+just install-hooks   # pre-commit hook running the memoized gate
+```
+
+Run the recipes inside that shell; from outside it, prefix every command with
+`direnv exec .`. A bare `just` lists them.
+
+## Build, test and gate
+
+```bash
+just check           # fmt, clippy, tests, unused deps, size, drift, copy-paste, privacy
+just test            # the workspace suite, doctests included
+just nextest         # the same suite, isolated and easier to read
+just fix-check       # clippy autofix, fmt, then `just check`
+just cover           # coverage via cargo-llvm-cov
+just crap            # the CRAP gate; needs the lcov `just cover` wrote
+just deny            # cargo-deny: advisories, licenses, bans (needs network)
+```
+
+`firmware/` is its own cargo workspace for `thumbv7em-none-eabi`, so root
+`cargo --workspace` does not build it: use `just firmware` or
+`just firmware-release`, never root cargo against the manifest. The Android
+project builds from a separate `android` dev shell that the `just android-*`
+recipes enter. After editing a file that outdatty couples, run
+`just outdatty-update` before `just check`. Flashing and diagnosing the dongle:
+[firmware.md](firmware.md).
+
+## Android assets
+
+The app builds against pinned assets that are never committed; fetch them once:
+
+```bash
+just android-sherpa         # sherpa-onnx .so files and the vendored Kotlin API
+just android-models         # the default catalog entry, fetched by pinned hash
+just android-build          # assemble the debug APK
+just android-install        # build and push it over adb (wakes the phone first)
+```
+
+`just android-model <id>` fetches any other catalog entry (`all` for every one),
+`just android-push-models` copies the fetched models to the app's external files
+dir, and `just android-test` runs the Kotlin codec and app JVM tests. The catalog
+is one tracked list the recipes and the in-app download share. The probes
+(`android-probe`, `android-moonshine-*`) and the asset details are in
+[android/README.md](../android/README.md).
+
+## Host CLI
+
+`blustroke` speaks the same protocol from a desktop, for testing without the
+phone:
+
+```bash
+blustroke type "hello" --dry-run   # print the encoded frames; no radio
+blustroke type "hello"             # find the dongle and type it
+blustroke type "hello wrold" "hello world" "hel"   # corrections in one session
+```
+
+Because the dongle diffs snapshots, only the changed tail is retyped. The CLI is
+a developer tool, not part of the phone-to-dongle path.

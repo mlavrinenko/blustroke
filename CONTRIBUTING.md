@@ -1,5 +1,8 @@
 # Contributing to blustroke
 
+Building, testing and flashing are in [docs/development.md](docs/development.md);
+this file is the conventions a change must follow.
+
 ## Code Style
 
 All clippy lints are set to `deny` level — the project will not compile with violations.

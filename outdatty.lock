@@ -131,7 +131,8 @@ groups:
       src/lib.rs: 3cd8a2a003c8487a92598f7bd1c1cff312d94885477776e781bd2f07ccf41f5c
       src/main.rs: 7f014e242cd42f75e599ce5cd31b3adc5b3a5faf8b5187fe2a9c1df92548fe5f
     dependents:
-      README.md: d7414ae24ef15e7401a416a142f19e4300fc8eea32178a70eb465603bd8ff348
+      README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
+      docs/development.md: fda7675f2e6c63fd7cec28f3e282943425e85bc5624bd6623a2bc77defcec314
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
@@ -140,7 +141,8 @@ groups:
       flake.nix: dc5741020a38614f7efe0346da0b65690cc2dce5fa49c0586045d263e1302863
     dependents:
       AGENTS.md: 68e85af0a32d0c9b51697cc6b7d857a1e5988528852604e517843107b74c0810
-      CONTRIBUTING.md: 8ed28339dddb60ceedf05ff9bb4edc1d7614ca6413aecfecb4023e0eb16da7d9
+      CONTRIBUTING.md: ece983144fde38e3f0d4f3036e22bb2d902ff73ea9041bb449adcce24c04f907
+      docs/development.md: fda7675f2e6c63fd7cec28f3e282943425e85bc5624bd6623a2bc77defcec314
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -158,7 +160,7 @@ groups:
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
       AGENTS.md: 68e85af0a32d0c9b51697cc6b7d857a1e5988528852604e517843107b74c0810
-      CONTRIBUTING.md: 8ed28339dddb60ceedf05ff9bb4edc1d7614ca6413aecfecb4023e0eb16da7d9
+      CONTRIBUTING.md: ece983144fde38e3f0d4f3036e22bb2d902ff73ea9041bb449adcce24c04f907
       docs/firmware.md: 26f915bd739fb879093525708839b0bf613612d04c7e3aa227e99d518a9a2e41
   gate-scripts:
     source:

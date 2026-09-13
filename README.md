@@ -42,11 +42,7 @@ just firmware-release             # build the dongle image
 # put the dongle in DFU (hold RESET, replug), then:
 just flash
 
-just android-build                # build the app
-just android-install              # push over adb, or sideload the APK
-just android-sherpa               # vendored sherpa-onnx .so files and Kotlin API
-just android-models               # the default model, fetched by pinned hash
-just android-push-models          # or download it in the app itself
+just android-install              # build the app and push it over adb, or sideload the APK
 ```
 
 Pair once: hold SW1 until the LED marks the window, then connect from the app.
@@ -54,19 +50,12 @@ A long press of SW1 (three blinks) clears the bond; flashing a new app image
 does not.
 
 To dictate, open blustroke, press **Listen**, and speak; the text appears in the
-focused field on the PC. **Send Enter** and **Ctrl+Enter** submit it.
+focused field on the PC. **Send Enter** and **Ctrl+Enter** submit it. Open
+**Models** to download a speech model if the app has none yet.
 
-## Host CLI
-
-The same protocol from a desktop, for testing without the phone:
-
-```bash
-blustroke type "hello" --dry-run   # print the encoded frames; no radio
-blustroke type "hello"             # find the dongle and type it
-blustroke type "hello wrold" "hello world" "hel"   # corrections in one session
-```
-
-Because the dongle diffs snapshots, only the changed tail is retyped.
+Building the app from source needs its pinned sherpa-onnx libraries and a model
+fetched first; [docs/development.md](docs/development.md) does that and covers
+the rest of the development workflow.
 
 ## Privacy
 
@@ -77,26 +66,10 @@ native libraries are gitignored and fetched by pinned hash. `just privacy-check`
 and `just secrets-check` enforce this on every commit, while
 `just secrets-history` audits the whole history before publishing.
 
-## Development
-
-```bash
-direnv allow         # or: nix develop
-just install-hooks   # pre-commit hook running the (memoized) gate
-
-just check           # fmt, clippy, tests, unused deps, size, drift, copy-paste, privacy
-just test            # the workspace suite, doctests included
-just firmware        # cross-compile the dongle image (never root cargo)
-just cover           # coverage via cargo-llvm-cov
-just crap            # the CRAP gate for the Rust workspace
-just deny            # cargo-deny: advisories, licenses, bans (needs network)
-```
-
-`firmware/` is its own cargo workspace for `thumbv7em-none-eabi`, and the
-Android project builds from a separate `android` dev shell. After editing a file
-that outdatty couples, run `just outdatty-update` before `just check`.
-
 ## Documentation
 
+- [docs/development.md](docs/development.md) — build, test, flash, assets and the host CLI
+- [docs/firmware.md](docs/firmware.md) — the dongle: board, memory map and security
 - [ROADMAP.md](ROADMAP.md) — phases, pins and standing risks
 - [CONTRIBUTING.md](CONTRIBUTING.md) — code conventions
 - [AGENTS.md](AGENTS.md) — project and agent rules

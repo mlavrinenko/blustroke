@@ -39,6 +39,7 @@ groups:
       - src/ble.rs
     dependents:
       - README.md
+      - docs/development.md
       - www/index.html
 
   # A package change (version, dependencies, metadata) should land in the
@@ -60,6 +61,7 @@ groups:
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
+      - docs/development.md
 
   # The privacy and secret gate scripts and the gitleaks config are the
   # enforced half of the privacy policy, and AGENTS.md names them as such; an
