@@ -34,6 +34,9 @@ keyboard; the phone does the speech-to-text and streams text to it.
   because the STT engine ships as an Android library; the boundary is the
   protocol, not a shared runtime.
 
+Open work is tracked as MindTape tasks in `tasks/`; this file stays the durable
+map and points at the task that owns each open decision.
+
 ## Pinned stack
 
 Firmware — nRF52840 (PCA10059), `thumbv7em-none-eabi`, `no_std`:
@@ -71,7 +74,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - Bonding is off by default. The pairing window opens only while the dongle
   button is held (LED); long-press clears bonds. `set_bondable` is set in the
   Connected event while the window is open, so a peer connecting later cannot
-  start pairing.
+  start pairing. Clearing the dongle's bond from the app, without SW1, is
+  `tasks/clear-the-dongle-bond-from-the-app.typ`.
 - GATT writes require `is_bonded_peer() && security_level()?.encrypted()`
   ourselves — trouble's `EncryptionRequired` also accepts unauthenticated
   Just Works.
@@ -207,9 +211,14 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    logo on the pairing overlay, and wired as the adaptive launcher icon with a
    monochrome themed-icon layer. The proto chord check is now
    structural, so the app is the only gate; a custom key needs the reflashed
-   dongle because the flashed image still rejects off-default usages.
+   dongle because the flashed image still rejects off-default usages. The
+   release-readiness work is task-owned: pairing is
+   `tasks/make-pairing-reliable.typ`, user flashing moves off the repo in
+   `tasks/ship-firmware-updates-without-the-repo.typ`, and host-side undo is
+   `tasks/undo-the-last-phrase-on-the-host.typ`.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
-   accuracy mode. Per-machine profiles landed: each profile is
+   accuracy mode (`tasks/add-a-two-pass-stt-mode.typ`). Per-machine profiles
+   landed: each profile is
    a name, an ordered language preference list, a host keyboard layout id and
    an optional model pin; one active profile drives model resolution and the
    live session, a pin must cover the whole list, and with no full match the
@@ -223,10 +232,15 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    dongle-typed path could already carry: US keeps the dongle-side snapshot diff
    (it heals after a drop), and any other layout is planned on the phone and
    sent as key presses — the Russian ЙЦУКЕН table ships first, golden-tested
-   against the Rust planner in `android/proto`. Still open: the de/fr/es tables
-   (they need right-Alt/AltGr, which `Mods` deliberately excludes), a
-   user-defined layout editor, and CJK — Hanzi cannot be typed by a plain HID
-   keyboard without a host IME, so zh is recognition-only. Streaming languages
+   against the Rust planner in `android/proto`. The remaining layout work is
+   task-owned and generated, not hand-written: de/fr/es and the xkb generator
+   are `tasks/generate-keyboard-layout-data-from-xkb.typ`, user tables are
+   `tasks/let-users-define-their-own-keyboard-layouts.typ`, mixed-script runs
+   are `tasks/switch-host-layouts-between-words.typ`, all verified on
+   `tasks/add-a-pinned-vm-for-host-layout-tests.typ`; the umbrella closes when
+   adding a language or a layout is configuration plus `just layouts`. CJK
+   stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
+   without a host IME. Streaming languages
    landed earlier: a tracked `languages.txt` registry, per-model coverage with a
    code-switching flag, a focused Russian T-one CTC entry and a bilingual
    Chinese-English zipformer, both measured on the Honor. Offline multilingual
@@ -251,7 +265,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - Recognition is weak on non-native, accented English with the bundled small
    int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
    picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
-   maintainer's to run; a 2-pass rewrite is the next lever if fp32 is not enough.
+   maintainer's to run; `tasks/add-a-two-pass-stt-mode.typ` is the next lever if
+  fp32 is not enough.
 - Streaming models have a finite right context: a stream flushed with no
    trailing silence drops its last words (measured on T-one and the bilingual
    zh-en clip). The WAV probe is the worst case; the live mic usually has
@@ -261,7 +276,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - Non-US layouts are planned on the phone and sent as individual key presses, so
   a dropped link cannot heal the way a US text snapshot does: the plan shadow
   advances optimistically and a stroke lost in flight is not repeated. A
-  reconnect deliberately does not retype the whole session.
+  reconnect deliberately does not retype the whole session;
+  `tasks/recover-a-lost-non-us-plan-on-reconnect.typ` is the bounded fix.
 - The radio start once died silently on a shipped image and the cause was never
    isolated. Two host-side effects explain the same symptom and must be ruled
    out first: a connected phone stops the dongle advertising, and a stale host
