@@ -259,7 +259,7 @@ class CommandsTest {
         val existing = CommandStore().add(registry, "do send now", listOf(ctrlEnter), usePreWord = false)
         assertEquals(
             CommandError.DUPLICATE_TRIGGER,
-            existing.validate(registry, "do send now", listOf(ctrlEnter), usePostWord = false),
+            existing.validate(registry, "do send now", listOf(ctrlEnter)),
         )
     }
 
@@ -349,7 +349,7 @@ class CommandsTest {
         val session =
             LinkSession(
                 { frame ->
-                    if (frame == Frame.Key(Mods.NONE, ENTER)) throw IllegalStateException("down")
+                    if (frame == Frame.Key(Mods.NONE, ENTER)) error("down")
                     sent.add(frame)
                 },
                 { true },

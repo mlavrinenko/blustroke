@@ -24,12 +24,13 @@ detail in the code or in `docs/`.
   a module along its seams; never shave.
 - `just check-dry` (jscpd): duplicated Rust of 70 tokens or more. Extract a
   shared helper.
-- Kotlin follows the same "one linter" rule: `just lint-kotlin` (ktlint, from
-  the default shell, so CI runs it) is a `just check` arm and `just fmt-kotlin`
-  fixes what it reports. Every Kotlin module compiles with
-  `allWarningsAsErrors`, so `just android-check` — lint plus the compile, and
-  not an arm because it needs the Android SDK — and every `just android-*`
-  build fail on a warning instead of printing one.
+- Kotlin follows the same "one linter" rule: `just lint-kotlin` (ktlint and
+  detekt, from the default shell, so CI runs it) is a `just check` arm and
+  `just fmt-kotlin` fixes what ktlint reports; `.editorconfig` and `detekt.yml`
+  carry the deliberate exceptions. `just android-compile` is the second Kotlin
+  arm — the Gradle compile with `allWarningsAsErrors`, entering the android
+  shell itself — so a warning fails `just check` and every `just android-*`
+  build; `just android-check` runs both by hand.
 - `just deny` (advisories, licences, bans) and `just outdated` need network and
   are not gates; run `deny` after touching dependencies. `just test` is the
   gate and runs through nextest; `just cover` instruments the same runner, and
@@ -59,10 +60,10 @@ detail in the code or in `docs/`.
 - `android/` is a separate Gradle project, not a workspace member. `:proto`
   mirrors the Rust codec against the same `proto/testdata/vectors.txt`, so the
   two cannot drift; `just android-test` runs the JVM tests. `just check` lints
-  the Kotlin (ktlint) without building it; the compile gate is
-  `just android-check`, and modules compile with warnings as errors. Its mmz
-  scope also keeps an Android edit busting outdatty. App details:
-  [android/README.md](android/README.md).
+  and compiles the Kotlin (the compile enters the android shell itself);
+  `just android-check` runs both by hand, and modules compile with warnings as
+  errors. Its mmz scope also keeps an Android edit busting outdatty. App
+  details: [android/README.md](android/README.md).
 
 ## Privacy
 

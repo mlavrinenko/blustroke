@@ -1,0 +1,47 @@
+# detekt's rules for the Kotlin tree, run by `just lint-kotlin` after ktlint.
+# It extends detekt's default ruleset (`--build-upon-default-config`) and
+# overrides only where the codebase's shape is deliberate; each override says
+# why. detekt earns its place on the rules ktlint and the compiler cannot see —
+# unused members, swallowed exceptions, empty blocks — so the metric rules that
+# would force those seams stay off.
+
+complexity:
+  # The Android process owners and Compose screens are deliberately large: one
+  # class or screen per concern reads better than a bag of fragments, and
+  # thresholds like 60 lines, 6 parameters and complexity 15 fight that on
+  # almost every composable. The Rust side carries its own clippy and CRAP
+  # limits; Kotlin's complexity is a review question.
+  active: false
+
+exceptions:
+  # The dictation service and the BLE link catch Throwable on purpose, so a
+  # failure in either cannot take the process down; the object is logged or
+  # carried into the failure state.
+  TooGenericExceptionCaught:
+    active: false
+
+naming:
+  # Compose functions are PascalCase by convention; backtick JUnit test names
+  # are already exempt.
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+
+style:
+  # ktlint enforces the same 140-column limit for the tree.
+  MaxLineLength:
+    maxLineLength: 140
+  # Guard-clause returns and multi-break search loops are the house style,
+  # matching the Rust side's early returns.
+  ReturnCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+  # UI sizes, alphas and dp/sp values are not worth a named constant each;
+  # protocol constants live next to their opcode in the codec.
+  MagicNumber:
+    active: false
+  # Frame.decode throws once per structural error, which is the codec's
+  # contract: a damaged stream must fail loudly, never be skipped.
+  ThrowsCount:
+    active: false

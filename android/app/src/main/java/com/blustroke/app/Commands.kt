@@ -306,16 +306,14 @@ data class CommandStore(
 ) {
     /**
      * Validates a candidate command against [registry], ignoring the command
-     * named by [exceptId] when editing. The opt-out flags are stored, not
-     * checked; two commands stay mutually exclusive on their triggers alone.
-     * Returns null when the command may be saved.
+     * named by [exceptId] when editing. The opt-out flags are the update's
+     * business, not the candidate's; two commands stay mutually exclusive on
+     * their triggers alone. Returns null when the command may be saved.
      */
     fun validate(
         registry: KeyRegistry,
         trigger: String,
         steps: List<CommandStep>,
-        usePreWord: Boolean = true,
-        usePostWord: Boolean = true,
         exceptId: String? = null,
     ): CommandError? {
         val words = commandWords(trigger)
@@ -339,7 +337,7 @@ data class CommandStore(
         usePreWord: Boolean = true,
         usePostWord: Boolean = true,
     ): CommandStore {
-        require(validate(registry, trigger, steps, usePreWord, usePostWord) == null) {
+        require(validate(registry, trigger, steps) == null) {
             "invalid command"
         }
         val command =
@@ -362,7 +360,7 @@ data class CommandStore(
         usePreWord: Boolean = true,
         usePostWord: Boolean = true,
     ): CommandStore {
-        require(validate(registry, trigger, steps, usePreWord, usePostWord, exceptId = id) == null) {
+        require(validate(registry, trigger, steps, exceptId = id) == null) {
             "invalid command"
         }
         return copy(

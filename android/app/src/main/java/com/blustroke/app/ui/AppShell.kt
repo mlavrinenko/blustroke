@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,24 +30,6 @@ import com.blustroke.app.ui.dictate.DictateScreen
 import com.blustroke.app.ui.models.ModelsScreen
 import com.blustroke.app.ui.settings.PairingOverlay
 import com.blustroke.app.ui.settings.SettingsScreen
-
-/** The three bottom-bar destinations. */
-enum class Destination(
-    val label: String,
-) {
-    DICTATE("Dictate"),
-    MODELS("Models"),
-    SETTINGS("Settings"),
-    ;
-
-    val icon: ImageVector
-        get() =
-            when (this) {
-                DICTATE -> Icons.Filled.PlayArrow
-                MODELS -> Icons.AutoMirrored.Filled.List
-                SETTINGS -> Icons.Filled.Settings
-            }
-}
 
 /**
  * The Compose shell: a three-destination bottom bar over the shared

@@ -19,7 +19,7 @@ Key restrictions:
 
 - Use `anyhow::Result` for application-level code (binaries, CLI)
 - Use `thiserror::Error` for library error types that callers will match on
-- Propagate errors with `?` — never `unwrap()` or `expect()`
+- Propagate with `?`; never `unwrap()` or `expect()`
 
 ## Project Structure
 
@@ -55,8 +55,8 @@ directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. O
   `#[cfg(test)]` module into a sibling `_tests.rs` file via
   [ejectest](https://github.com/mlavrinenko/ejectest), driven by `linecop --baseline`.
   This keeps source files under the limit without losing the inline-test workflow.
-- Kotlin is linted by ktlint (`just lint-kotlin`, a `just check` arm; fix with
-  `just fmt-kotlin`) and every module compiles with `allWarningsAsErrors`.
+- Kotlin is linted by ktlint and detekt (`just lint-kotlin`, a `just check`
+  arm) and compiles with `allWarningsAsErrors`; `just fmt-kotlin` fixes.
 - The Android `:proto` codec mirror is a plain `kotlin("jvm")` module — no SDK
   or device; `just android-test` reads the same `proto/testdata/vectors.txt`
   corpus as the Rust suite, so a wire-format change fails on either side.

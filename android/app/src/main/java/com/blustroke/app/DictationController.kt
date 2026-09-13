@@ -119,7 +119,6 @@ class DictationController(
 
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
-    private var lastMessage = ""
 
     private var worker: Thread? = null
     private var modelThread: Thread? = null

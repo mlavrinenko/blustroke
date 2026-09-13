@@ -243,6 +243,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Kotlin gates: `just check` now lints with detekt beside ktlint
+  (`just lint-kotlin`) and compiles every source set with
+  `allWarningsAsErrors` (`just android-compile`), entering the android shell
+  itself so the check still runs without the SDK installed; `just android-check`
+  runs both by hand, and CI gained a dedicated Android job for the JVM tests.
+  The first detekt run removed a handful of dead members and an unused
+  `validate` parameter pair, and `detekt.yml` keeps only rules the tree
+  satisfies — the complexity metrics stay off because the process owners and
+  Compose screens are deliberately large. Vendored sherpa code stays excluded.
 - Kotlin: every module now compiles with `allWarningsAsErrors` and ktlint lints
   the tree. `just lint-kotlin` is a `just check` arm that runs without the
   Android SDK, `just fmt-kotlin` fixes what it reports, and `just android-check`

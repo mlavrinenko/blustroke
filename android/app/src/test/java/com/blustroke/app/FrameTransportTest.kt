@@ -48,19 +48,6 @@ class FrameTransportTest {
         return out
     }
 
-    /** Decodes every frame from a transport's raw payload stream, in order. */
-    private fun framesOf(recording: Recording): List<Frame> {
-        val joined = recording.joined()
-        val out = mutableListOf<Frame>()
-        var offset = 0
-        while (offset < joined.size) {
-            val (frame, consumed) = Frame.decode(joined.copyOfRange(offset, joined.size))
-            out.add(frame)
-            offset += consumed
-        }
-        return out
-    }
-
     @Test
     fun keeps_a_short_frame_in_one_payload() {
         val recording = Recording()

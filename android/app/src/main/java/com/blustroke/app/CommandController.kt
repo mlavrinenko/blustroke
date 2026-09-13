@@ -30,7 +30,7 @@ class CommandController(
         usePreWord: Boolean = true,
         usePostWord: Boolean = true,
     ): CommandError? {
-        val error = store.validate(registry(), trigger, steps, usePreWord, usePostWord)
+        val error = store.validate(registry(), trigger, steps)
         if (error != null) return error
         commit(store.add(registry(), trigger, steps, usePreWord, usePostWord))
         return null
@@ -44,7 +44,7 @@ class CommandController(
         usePreWord: Boolean = true,
         usePostWord: Boolean = true,
     ): CommandError? {
-        val error = store.validate(registry(), trigger, steps, usePreWord, usePostWord, exceptId = id)
+        val error = store.validate(registry(), trigger, steps, exceptId = id)
         if (error != null) return error
         commit(store.update(registry(), id, trigger, steps, usePreWord, usePostWord))
         return null

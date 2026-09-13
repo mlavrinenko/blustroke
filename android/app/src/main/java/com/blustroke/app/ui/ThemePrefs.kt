@@ -37,7 +37,7 @@ class ThemePrefs(
     }
 
     fun customBase(): ThemeMode =
-        when (val stored = mode()) {
+        when (mode()) {
             ThemeMode.LIGHT -> ThemeMode.LIGHT
             else -> ThemeMode.fromKey(prefs.getString(KEY_CUSTOM_BASE, null))
         }

@@ -49,19 +49,20 @@ scopes:
     - "firmware/.cargo/config.toml"
     - "rust-toolchain.toml"
 
-  # The Android project. No `just check` arm builds it — the SDK is
-  # multi-hundred-MB and Gradle needs the network — but outdatty couples it to
-  # the docs that describe it, so a source-only edit must still bust
-  # `just outdatty-check`; that rule lists this scope for exactly that reason.
-  # `just lint-kotlin` reads this scope too: ktlint lints Kotlin without
-  # building anything, so it stays a cheap default-shell arm.
+  # The Android project. `just lint-kotlin` runs ktlint without building
+  # anything; `just android-compile` needs the SDK but the recipe enters the
+  # android shell itself, so both arms start from the default shell. outdatty
+  # also couples this tree to the docs that describe it, so a source-only edit
+  # must still bust `just outdatty-check`.
   android:
     - "android/**"
 
-  # ktlint's config: a style value or an ignore path changes what the Kotlin
-  # lint reports, so the lint arm must not stay fresh across an edit.
+  # The Kotlin linters' config: a ktlint style value, its ignore paths, or a
+  # detekt rule change alters what the lint arm reports, so the arm must not
+  # stay fresh across an edit.
   kotlin-style:
     - ".editorconfig"
+    - "detekt.yml"
 
   # cargo fmt's config — edits change what "formatted" means.
   rust-fmt:
@@ -157,16 +158,23 @@ commands:
     tags: [gate]
     inputs: [manifests, gates-meta]
 
-  # ktlint over the Kotlin tree and the Gradle scripts. The rule is named for
-  # the lint recipe only: `just fmt-kotlin` rewrites files and must never be
-  # recorded as the gate, so it is not memoized at all. The Android compile
-  # gate with `allWarningsAsErrors` is `just android-check`, deliberately not
-  # an arm here — it needs the SDK, which the default shell and CI's check job
-  # do not carry.
+  # ktlint and detekt over the Kotlin tree. The rule is named for the lint
+  # recipe only: `just fmt-kotlin` rewrites files and must never be recorded as
+  # the gate, so it is not memoized at all.
   - name: just lint-kotlin
     match: exact
     tags: [gate]
     inputs: [android, kotlin-style, gates-meta]
+
+  # The Kotlin compile with `allWarningsAsErrors`. It needs the Android SDK, so
+  # the recipe enters `nix develop .#android` itself; a check re-run on
+  # unchanged inputs skips the Gradle call like any other arm. `android-test`
+  # (the JVM tests) is deliberately not an arm: it is the Android CI job's, and
+  # two jobs running the same tests would only duplicate the Gradle download.
+  - name: just android-compile
+    match: exact
+    tags: [gate]
+    inputs: [android, gates-meta]
 
   # The firmware workspace is built outside the root workspace, so its three
   # gates are their own recipes and rules. `match: exact` keeps each rule's

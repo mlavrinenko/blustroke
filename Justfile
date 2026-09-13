@@ -93,17 +93,20 @@ cut +snapshots:
 # Run fixes, then other checks
 fix-check: eject clippy-fix fmt fmt-kotlin check
 
-# Run all checks in parallel (fmt + clippy + tests + unused deps + Kotlin lint +
-# file size + drift + copy-paste + privacy + secrets, each also for the separate
-# firmware workspace). Each arm is `just mmz <subgate>` — mmz wraps it, so a
-# no-op `just check` re-run skips every arm whose declared inputs are unchanged,
-# and `mmz --is-fresh --tag gate` asserts they all passed without running any.
-# Per-rule scopes and the `gate` tag live in .mmz/config.yaml.
+# Run all checks in parallel (fmt + clippy + tests + unused deps + Kotlin lint
+# + Kotlin compile + file size + drift + copy-paste + privacy + secrets, each
+# also for the separate firmware workspace). Each arm is `just mmz <subgate>` —
+# mmz wraps it, so a no-op `just check` re-run skips every arm whose declared
+# inputs are unchanged, and `mmz --is-fresh --tag gate` asserts they all passed
+# without running any. Per-rule scopes and the `gate` tag live in
+# .mmz/config.yaml. The Kotlin compile arm enters the android dev shell itself,
+# so the check job still starts from the default shell.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
-       (mmz "lint-kotlin") (mmz "check-file-size") (mmz "check-dry") \
-       (mmz "privacy-check") (mmz "secrets-check") (mmz "outdatty-check") \
-       (mmz "firmware-fmt") (mmz "firmware-clippy") (mmz "firmware-machete")
+       (mmz "lint-kotlin") (mmz "android-compile") (mmz "check-file-size") \
+       (mmz "check-dry") (mmz "privacy-check") (mmz "secrets-check") \
+       (mmz "outdatty-check") (mmz "firmware-fmt") (mmz "firmware-clippy") \
+       (mmz "firmware-machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
@@ -436,23 +439,30 @@ android-test:
 # the globs itself; a bare `**` would be a single `*` to the shell.
 kotlin_sources := '"android/app/src/main/java/com/blustroke/app/**/*.kt" "android/app/src/test/java/com/blustroke/app/**/*.kt" "android/proto/src/**/*.kt" "android/moonshine/src/**/*.kt" "android/build.gradle.kts" "android/settings.gradle.kts" "android/app/build.gradle.kts" "android/moonshine/build.gradle.kts" "android/proto/build.gradle.kts"'
 
-# Check the Kotlin tree with ktlint. The arm of `just check` deliberately runs
-# from the default shell: ktlint carries its own JRE, so no Android SDK is
-# needed, and CI's check job stays as it is.
+# The same tree for detekt, which takes one comma-separated --input and does
+# not need the Gradle scripts (ktlint owns those).
+detekt_sources := "android/app/src/main/java/com/blustroke/app,android/app/src/test/java/com/blustroke/app,android/proto/src,android/moonshine/src"
+
+# Check the Kotlin tree with ktlint and detekt. The arm of `just check`
+# deliberately runs from the default shell: both linters carry their own JRE,
+# so no Android SDK is needed, and CI's check job stays as it is.
 lint-kotlin:
     ktlint {{ kotlin_sources }}
+    detekt --build-upon-default-config --config detekt.yml --parallel --jvm-target 17 --input {{ detekt_sources }}
 
 # Fix everything `lint-kotlin` reports; idempotent, so safe in `fix-check`.
 fmt-kotlin:
     ktlint -F {{ kotlin_sources }}
 
-# The Android gate: the lint plus a compile of every Kotlin source set. The
-# modules compile with `allWarningsAsErrors`, so a warning fails here. It is
-# not an arm of `just check` because it needs the Android SDK, which the
-# default shell and CI's check job do not carry; `just android-test` and
-# `just android-build` compile the same sources and fail on the same warnings.
-android-check: lint-kotlin
+# Compile every Kotlin source set. The modules set `allWarningsAsErrors`, so a
+# warning fails here. This is a `just check` arm, which is why it enters the
+# android shell itself: the check job runs from the default shell.
+android-compile:
     nix develop .#android -c bash -c 'cd android && ./gradlew :proto:compileTestKotlin :app:compileDebugUnitTestKotlin :moonshine:compileDebugKotlin'
+
+# The Android gate for app work: the lint plus the compile. The check job runs
+# both arms; this is one command to run them by hand.
+android-check: lint-kotlin android-compile
 
 # Install the debug APK on the device `adb devices` reports. Builds first; the
 # android shell carries adb, so no extra `nix shell` hop is needed. Push then

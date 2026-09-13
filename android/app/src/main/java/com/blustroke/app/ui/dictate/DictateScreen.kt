@@ -147,7 +147,6 @@ fun DictateScreen(controller: DictationController) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Transcript(
                 text = state.text,
-                live = live,
                 modifier = Modifier.fillMaxSize(),
             )
             if (keybar.editing) {
@@ -391,7 +390,6 @@ private fun PulseRing(color: Color) {
 @Composable
 private fun Transcript(
     text: String,
-    live: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalBlustrokeColors.current

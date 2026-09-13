@@ -403,7 +403,7 @@ class DongleLink(
             scanner.startScan(listOf(filter), settings, callback)
             latch.await(SCAN_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         } catch (denied: SecurityException) {
-            fail("Bluetooth scan permission denied")
+            fail("Bluetooth scan permission denied: ${denied.message ?: denied.javaClass.simpleName}")
         } finally {
             runCatching { scanner.stopScan(callback) }
             scanning.set(false)
