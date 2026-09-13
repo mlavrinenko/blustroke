@@ -34,14 +34,25 @@ alone.
   (`app/src/main/assets/model-catalog.txt`) and downloads the **default**
   entry — the 2023-06-26 chunk-16-left-64 int8 zipformer (encoder + joiner
   int8, decoder float32) and `tokens.txt` — into `models/sherpa/<id>/`, then
-  generates a 16 kHz mono `sample.wav` with espeak-ng + sox. The catalog is the
+  generates the WAV probe fixtures (below). The catalog is the
   single source for model ids, metadata, file names, URLs and sha256 pins, so
   the recipe and the in-app download cannot drift; a `[model <id>]` section
   carries the display name, size, mode, `family` (transducer, or tone-ctc for
   T-one), `languages` (one or more tags from `assets/languages.txt`), `mix`
   (true when the model code-switches inside one utterance), measured RTF/RSS
-  and `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
+  and   `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
   fetches any other entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB).
+- `just android-samples` synthesizes the WAV probe fixtures through
+  `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
+  `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
+  PCM: `sample.wav` (en), `sample-ru.wav`, `sample-de.wav`, `sample-fr.wav`,
+  `sample-es.wav` and the code-switched `sample-zh-en.wav` (the zh-en model is
+  measured on it). The endpoint defaults to `http://localhost:8086` and is
+  overridden with `$TTS_URL`; `$TTS_MODEL` and `$TTS_VOICE` override the model
+  and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
+  the texts, names and per-language voice picks for the default model. The
+  fixtures are synthetic and uncommitted — `android-models` calls this recipe,
+  which keeps files that already exist.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
   a tag-to-display-name mapping lives, so adding a language is a data change.
   `ModelCatalog.load` fails when a model names a tag it does not list, and the
@@ -184,9 +195,9 @@ screen's own; a send or decode failure is a logged line.
 ## Accuracy A/B (maintainer)
 
 The bundled int8 model is weak on non-native, accented English; the fp32 encoder
-(`zipformer-en-fp32`) is the higher-accuracy option. The synthetic espeak-ng
-`sample.wav` is out of domain and does not separate the two, so the accented
-comparison is a maintainer step and the audio never leaves the device:
+(`zipformer-en-fp32`) is the higher-accuracy option. A generated TTS clip is
+not an accent, so the accented comparison is a maintainer step and the audio
+never leaves the device:
 
 1. Fetch and install both models: `just android-models`,
    `just android-model zipformer-en-fp32`, `just android-install`,
@@ -203,11 +214,13 @@ comparison is a maintainer step and the audio never leaves the device:
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.
 
-The same swap-and-run path measured the multilingual entries: push the entry's
-reference clip as `sample.wav`, activate the entry in the picker, run the WAV
-probe. T-one (Russian, streaming CTC) measured RTF ~0.18 and ~628 MB peak on
-its 6.36 s reference clip; the bilingual zh-en zipformer measured RTF ~0.46 and
-~442 MB on the code-switched clip, transcribing its Chinese/English mix.
+The same swap-and-run path measured the multilingual entries: push a generated
+language clip over the probe's name
+(`adb push android/models/sample-ru.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`),
+activate the entry in the picker, run the WAV probe. T-one (Russian, streaming
+CTC) measured RTF ~0.18 and ~628 MB peak on its 6.36 s reference clip; the
+bilingual zh-en zipformer measured RTF ~0.46 and ~442 MB on the code-switched
+`sample-zh-en.wav`, transcribing its Chinese/English mix.
 `SherpaSession.finish()` feeds a bounded one-second silence pad before
 flushing, so the model's right context drains and the last words survive: the
 T-one reference recovered its `давай я жду` tail and the bilingual clip its

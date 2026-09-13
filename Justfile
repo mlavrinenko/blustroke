@@ -175,10 +175,11 @@ flash ELF='firmware/target/thumbv7em-none-eabi/release/firmware': firmware-relea
     nrfdfu {{ ELF }}
 
 # --- Android STT probe assets ------------------------------------------------
-# Every payload is pinned by URL and sha256. `android-sherpa` and `android-models`
-# are idempotent: a file already on disk with the recorded hash is left alone, so
-# a re-run touches the network only for what is missing or corrupt, and a
-# substituted artifact fails the hash check instead of shipping silently.
+# Every model payload is pinned by URL and sha256. `android-sherpa` and
+# `android-models` are idempotent: a file already on disk with the recorded hash
+# is left alone, so a re-run touches the network only for what is missing or
+# corrupt, and a substituted artifact fails the hash check instead of shipping
+# silently. The WAV fixtures are generated, never committed.
 
 # sherpa-onnx v1.13.8 Android release. The tarball carries the arm64-v8a .so
 # files; the Kotlin API is a separate checkout at the same tag (there is no
@@ -278,25 +279,28 @@ android-sherpa:
     cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
     echo "sherpa-onnx {{ sherpa_tag }}: $(ls "$jni"/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
 
+# Generate the 16 kHz mono WAV probe fixtures, one per wave-1 language, with
+# the scripts/say.sh TTS generator. $TTS_URL points at an OpenAI-compatible
+# /v1/audio/speech endpoint (default http://localhost:8086); $TTS_MODEL and
+# $TTS_VOICE override the model and voice, and the script picks a per-language
+# voice for the default model. Existing fixtures are kept, so an offline
+# `android-models` re-run still works once they are on disk.
+android-samples:
+    nix shell nixpkgs#sox -c scripts/say.sh all
+
 # Fetch the pinned streaming zipformer int8 default into the gitignored
-# android/models/, and generate the 16 kHz mono sample WAV with espeak-ng
-# (resampled with sox). Both are pushed to the device, never bundled. Fetch a
-# non-default entry with `just android-model <id>`; MODEL=all fetches every
-# entry (the fp32 encoder is ~262 MB on its own).
-android-models:
+# android/models/, then generate the sample WAVs. Both are pushed to the
+# device, never bundled. Fetch a non-default entry with `just android-model
+# <id>`; MODEL=all fetches every entry (the fp32 encoder is ~262 MB on its
+# own).
+android-models: android-samples
     #!/usr/bin/env bash
     set -euo pipefail
     while read -r id role name sha url; do
         just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
     done < <(just android-catalog-files default)
-    if [ ! -f android/models/sample.wav ]; then
-        mkdir -p android/models
-        nix shell nixpkgs#espeak-ng nixpkgs#sox -c bash -c \
-            'espeak-ng -w android/models/sample.raw.wav "$1" && sox android/models/sample.raw.wav -r 16000 -c 1 -b 16 android/models/sample.wav && rm -f android/models/sample.raw.wav' \
-            bash "The quick brown fox jumps over the lazy dog. Blustroke measures speech recognition on the phone and types it on the computer."
-    fi
     find {{ models_root }} -type f | sort
-    ls -lh android/models/sample.wav
+    ls -lh android/models/sample*.wav
 
 # Fetch one named catalog entry (or `all`) into the gitignored android/models/.
 # Separate from `android-models` so the default install stays small.
