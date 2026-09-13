@@ -13,8 +13,9 @@ because both engines bundle a `libonnxruntime.so`.
   not a product flavor: both engines package a `libonnxruntime.so`, and one
   module per engine avoids the clash without `pickFirsts`; it is `arm64-v8a`.
 - `proto` is not a probe: it is a plain `kotlin("jvm")` module mirroring the Rust
-  `proto` crate's frame codec, US layout and snapshot diff, so the phone can
-  build wire frames. It carries no Android plugin and no SDK dependency;
+  `proto` crate's frame codec, layout tables and diff engine, so the phone can
+  build wire frames and plan non-US strokes. It carries no Android plugin and no
+  SDK dependency;
   `just android-test` runs its JVM tests, which read `../proto/testdata/vectors.txt`,
   the same golden corpus as the Rust suite.
 
@@ -70,9 +71,27 @@ alone.
 - The app's Models screen lists each entry (size, mode, language coverage, RTF,
   RAM and the generated mixing note), marks the active one, shows its live state
   (missing / downloading percent / verifying / ready / error) and offers
-  Download, Retry, Activate and confirmed Delete; the active choice, fallback
-  and Listen gate are unchanged. Settings' "Dictation language" badge follows
-  the active model's coverage until profiles can select a language.
+  Download, Retry, Activate and confirmed Delete. Activating pins the entry on
+  the **active profile**: a model that does not cover that profile's language is
+  refused with a pointer to the profile editor, and a profile with no pin
+  follows its language to the catalog default that covers it.
+- Settings -> Profiles is one entry per computer: a name, a language (`Any` or a
+  tag from the registry), a host keyboard layout (`English (US)` or
+  `Russian (ЙЦУКЕН)`) and an optional model pin (`Auto` follows the language).
+  The active profile is remembered across restarts, drives both the recognizer
+  and the host layout, and switching it restarts a live session so the model
+  reloads; a rename or another profile's edit does not interrupt dictation. A
+  fresh install migrates the old global active model into a `Default` profile.
+  The section states that the dongle cannot see which computer it is plugged
+  into — USB HID carries no host identity — so the pick is manual.
+- A non-US profile plans strokes on the phone: one `0x05` key press per stroke
+  with the scancode and modifiers the host layout needs. US English keeps the
+  dongle-side snapshot diff, which heals a text frame lost in flight; the phone
+  path advances optimistically and a stroke lost there is not repeated. Russian
+  types its letters, digits and punctuation (characters no table expresses are
+  reported, never silently mistyped); German, French and Spanish wait on
+  right-Alt (AltGr) support in the protocol, and a user-defined layout editor is
+  tracked by `let-users-define-their-own-keyboard-layouts`.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English
