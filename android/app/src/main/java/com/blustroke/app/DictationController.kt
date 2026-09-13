@@ -337,16 +337,21 @@ class DictationController(private val activity: ComponentActivity) {
         if (liveChanged) restartSession()
     }
 
-    /** Stops and starts a live session, reloading the recognizer. */
+    /**
+     * Rebuilds a live session in place so the service reloads the recognizer
+     * and the host layout. One [DictationService.ACTION_RESTART] intent, so the
+     * stop and the start cannot race; an idle service is left for the next
+     * start, which reads the profile itself.
+     */
     private fun restartSession() {
         val phase = dictation.phase
         if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
             return
         }
-        activity.startService(
-            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+        activity.startForegroundService(
+            Intent(activity, DictationService::class.java)
+                .setAction(DictationService.ACTION_RESTART),
         )
-        startListening()
     }
 
     private fun progressLine(name: String, done: Long, total: Long): String =
@@ -409,10 +414,11 @@ class DictationController(private val activity: ComponentActivity) {
         appendLog("reconnect requested")
         val phase = dictation.phase
         if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
-            activity.startService(
-                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+            activity.startForegroundService(
+                Intent(activity, DictationService::class.java)
+                    .setAction(DictationService.ACTION_RESTART)
+                    .putExtra(DictationService.EXTRA_FRESH_LINK, true),
             )
-            startListening()
             return
         }
         Thread {

@@ -48,6 +48,15 @@ class DictationService : Service() {
         const val ACTION_START = "com.blustroke.app.action.START"
         const val ACTION_STOP = "com.blustroke.app.action.STOP"
 
+        /**
+         * Rebuilds a live session in place: the worker and the recognizer are
+         * replaced so a profile switch reloads the model and the host layout,
+         * while the dongle link is kept unless [EXTRA_FRESH_LINK] asks for a
+         * reconnect. One intent, so no stop/start race.
+         */
+        const val ACTION_RESTART = "com.blustroke.app.action.RESTART"
+        const val EXTRA_FRESH_LINK = "fresh_link"
+
         /** Sends one registry chord through the live link, instead of typing. */
         const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
         const val EXTRA_MODS = "mods"
@@ -83,6 +92,14 @@ class DictationService : Service() {
 
     @Volatile
     private var linkSession: LinkSession? = null
+
+    /**
+     * The layout [linkSession] was built with. A session created before the
+     * profile was read (the link can report Linked while the worker is still
+     * resolving it) would otherwise keep the previous layout for the whole run.
+     */
+    @Volatile
+    private var linkSessionLayout: Layout? = null
 
     @Volatile
     private var sherpa: SherpaSession? = null
@@ -131,6 +148,7 @@ class DictationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> stopListening()
+            ACTION_RESTART -> restartListening(intent.getBooleanExtra(EXTRA_FRESH_LINK, false))
             ACTION_CLEAR -> clearSession()
             ACTION_SEND_KEY -> sendChord(intent)
             ACTION_SEND_COMMAND -> sendCommand(intent)
@@ -176,7 +194,25 @@ class DictationService : Service() {
 
     private fun stopListening() {
         if (!listening) {
+            // A stop that arrives after the worker already died must still
+            // clear a listening-shaped state, or the screen stays on Listen
+            // and every later stop is a no-op. A terminal state (an error) is
+            // left alone.
+            DictationBus.update {
+                if (it.phase == DictationBus.Phase.LISTENING || it.phase == DictationBus.Phase.STARTING) {
+                    it.copy(
+                        phase = DictationBus.Phase.IDLE,
+                        text = "",
+                        link = LinkState.Idle,
+                        message = "",
+                        metrics = DictationBus.Metrics(),
+                    )
+                } else {
+                    it
+                }
+            }
             stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
             return
         }
         listening = false
@@ -188,6 +224,7 @@ class DictationService : Service() {
             runCatching { session.stop() }
         }
         linkSession = null
+        linkSessionLayout = null
         sessionStarted = false
         commandState = CommandState()
         link?.close()
@@ -206,6 +243,50 @@ class DictationService : Service() {
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /**
+     * Rebuilds a live session without going through stop/start: the reader and
+     * the sender are replaced, and the recognizer and typing session are
+     * rebuilt by the new worker, so a profile switch picks up its model and
+     * host layout. The dongle link is kept (a switch is not a reconnect)
+     * unless [freshLink] asks for one; an idle service just starts.
+     */
+    private fun restartListening(freshLink: Boolean) {
+        if (!listening) {
+            if (freshLink) {
+                link?.close()
+                link = null
+            }
+            startListening()
+            return
+        }
+        listening = false
+        runCatching { record?.stop() }
+        val reader = worker
+        worker = null
+        reader?.join(3_000)
+        if (reader?.isAlive == true) {
+            logWarn("restart: the reader did not stop within 3 s")
+            fail("could not restart dictation; try Listen again")
+            return
+        }
+        val session = linkSession
+        if (session != null) {
+            runCatching { session.stop() }
+        }
+        linkSession = null
+        linkSessionLayout = null
+        sessionStarted = false
+        commandState = CommandState()
+        if (freshLink) {
+            link?.close()
+            link = null
+        }
+        senderThread?.quitSafely()
+        senderThread = null
+        sender = null
+        startListening()
     }
 
     // --- clear ------------------------------------------------------------
@@ -243,13 +324,15 @@ class DictationService : Service() {
 
     private fun runSession() {
         try {
-            connectLink()
             val base = getExternalFilesDir(null) ?: filesDir
+            // The profile comes first: the layout field must be current before
+            // the link can report Linked and the sender can build its session.
+            val profile = profileBook(ProfilePrefs(this).load(), ModelPrefs(this).activeId()).active
+            layout = LayoutCatalog.resolve(profile?.layoutId).layout
+            connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
-            val profile = profileBook(ProfilePrefs(this).load(), ModelPrefs(this).activeId()).active
             val active = resolveProfileModel(profile, catalog)
-            layout = LayoutCatalog.resolve(profile?.layoutId).layout
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo("model ${active.id} (${active.mode.label}), layout ${profile?.layoutId ?: "us"}")
             val missing = ModelStore.absent(dir, active.files)
@@ -323,6 +406,13 @@ class DictationService : Service() {
     }
 
     private fun connectLink() {
+        val existing = link
+        if (existing != null && existing.isLinked()) {
+            // A restart keeps the dongle link: only the recognizer and the
+            // typing session change with a profile.
+            return
+        }
+        existing?.close()
         val current = DongleLink(
             this,
             { state -> onLinkState(state) },
@@ -511,6 +601,16 @@ class DictationService : Service() {
             return null
         }
         var session = linkSession
+        if (session != null && linkSessionLayout !== layout) {
+            // The session predates the current layout (it can be built from the
+            // link callback before the worker resolves the profile); rebuild it
+            // rather than type the wrong table's strokes.
+            runCatching { session.stop() }
+            session = null
+            linkSession = null
+            sessionStarted = false
+            linkSessionLayout = null
+        }
         if (session == null) {
             session = LinkSession(
                 current,
@@ -519,6 +619,7 @@ class DictationService : Service() {
                 layout,
             )
             linkSession = session
+            linkSessionLayout = layout
         }
         if (!sessionStarted) {
             session.start()
