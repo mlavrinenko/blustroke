@@ -4,7 +4,7 @@
   title: "Make crap, deny and mmz report their verdict",
   priority: 4,
   tags: ("tooling", "ci"),
-  status: wip(2026, 9, 13)[quieting the remaining gates],
+  status: done(2026, 9, 13)[verdict-only gates; just check green],
 )
 
 == AS-IS
@@ -53,6 +53,17 @@ sources, and `just mmz` is silent, like mindtape's.
 == Files
 
 - Justfile, CHANGELOG.md
+
+
+== Outcome
+
+- Commit 24bdf56. `just crap` refuses a stale lcov via `_lcov-stale-reason`,
+  excludes test code, and prints only rows at or above `--min 30`; `just deny`
+  hides the inclusion graph on both workspaces; `mmz` carries
+  `[no-exit-message]`.
+- Measured: `just crap` 191 -> 12 lines green; touching `src/lib.rs` makes it
+  refuse with `lcov predates src/lib.rs` and exit 1; `just deny` 693 -> 92
+  lines; `just check` green.
 
 
 == Risks
