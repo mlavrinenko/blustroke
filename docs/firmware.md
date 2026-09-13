@@ -51,7 +51,11 @@ the pins and their rationale: ROADMAP.md.
 
 ## Security model
 
-- LESC Just Works; `set_bondable(true)` only while SW1 is held.
+- LESC Just Works; `set_bondable(true)` only while SW1 is held. The pairing
+  window does not ask the central for security — the phone initiates with
+  `createBond()`, so Android shows one pairing prompt, not two. A stored bond
+  is still requested on connect while the button is up, so a returning peer
+  resumes encryption silently.
 - A write requires `is_bonded_peer() && security_level()?.encrypted()`; anything
   else is disconnected with ATT `0x0e`.
 - One bond. It persists in the store pages, survives an app-only DFU update, and

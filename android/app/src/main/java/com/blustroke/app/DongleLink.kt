@@ -430,9 +430,11 @@ class DongleLink(
     }
 
     /**
-     * Opens the pairing window: the dongle is bondable only while SW1 is held,
-     * so ask the OS to bond, wait, then reconnect (the dongle drops a link it
-     * refused) and let the caller retry.
+     * Runs the pairing window: the dongle is bondable only while SW1 is held,
+     * so ask the OS to bond, wait for the held button, and reconnect. The app
+     * is the only initiator: the firmware's pairing window only flips
+     * `bondable` and never sends a security request while the button is down,
+     * so Android shows one pairing dialog, not two.
      */
     private fun requestPairing(): Boolean {
         val target = device ?: return false

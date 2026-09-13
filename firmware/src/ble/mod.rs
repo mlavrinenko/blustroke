@@ -104,7 +104,10 @@ async fn run_gatt<C: Controller>(
                 // reconnect: ask for security even with the window closed, so
                 // a returning peer reaches `authorized` without the button.
                 // `bondable` stays false, so this cannot create a new bond.
-                if load_bond().is_some() {
+                // With SW1 held, `pairing_window` below opens the window and
+                // asks itself; asking here too sends a second security request
+                // and Android shows two pairing dialogs.
+                if load_bond().is_some() && !button.is_low() {
                     let _ = conn.raw().request_security();
                 }
                 let _ = select(

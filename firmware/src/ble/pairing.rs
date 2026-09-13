@@ -130,15 +130,14 @@ pub(super) async fn button_task<C: Controller>(
 }
 
 /// Applies one pairing-window state to the live connection.
+///
+/// Only `bondable` changes: the central discovers the dongle and initiates
+/// the bond itself, and calling `request_security` here as well would send a
+/// second security request (the connect path already asks for a stored bond),
+/// which Android shows as two pairing dialogs.
 fn set_window(conn: &GattConnection<'_, '_, DefaultPacketPool>, open: bool) {
     if conn.raw().set_bondable(open).is_err() {
         // The connection is already gone; `select` drops this task next.
-        return;
-    }
-    if open {
-        // Ask the central to pair now that we are bondable. Errors when the
-        // link is already encrypted, which is fine.
-        let _ = conn.raw().request_security();
     }
 }
 

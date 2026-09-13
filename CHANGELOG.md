@@ -271,6 +271,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pairing prompt: the firmware asked for security twice at connection setup —
+  once at connect for a stored bond and again from the pairing window when SW1
+  was held — so Android showed two pairing dialogs. The window now only flips
+  `bondable`, the connect-path request runs only with the button up (silent
+  resumption for a returning peer), and the app's `createBond()` is the single
+  initiator, so a fresh pair prompts once.
 - Android pairing: Settings -> Pairing -> Pair now now completes an unbonded
   peer's bond itself. `connectPairing()` runs the SW1 pairing flow after a ready
   connection instead of leaving an unencrypted link whose first write was

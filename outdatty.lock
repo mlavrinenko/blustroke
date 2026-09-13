@@ -15,7 +15,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 346f3e522e6950f9da53cd9998f66cef908deb64ea4fc5720102bbceeba111f4
       android/app/src/main/java/com/blustroke/app/DictationController.kt: 0cea6128169a146ba10d35681e801dbbbcd0a347c5ab06efec83f5d5e4e9c214
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 597822303adc1a19514a1187d26875cacc45dc3253e2dabe8594fe6499d80a0d
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 21c70efbcc98a9705b18b76b9b1c65ebc837e60fd1b2602ebc4c13b9969baf52
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 384ad645703ca578c69443700611710decad8e77f67a6191d1d026b0bea5e3f1
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 5fed045588f895decea8e88f0cb6c83ae7fb36bf19116059ba8206b6d7c7d275
       android/app/src/main/java/com/blustroke/app/Languages.kt: fa0d31b30cebcc09ff235856763c7ed71b09619230f7b3427e773419aec451e3
       android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt: 4904dcf6df448e351da6e1f8adefefa58e7f4e33d5794452b4b3b86be819d110
@@ -163,15 +163,15 @@ groups:
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
       firmware/src/ble/frames.rs: c2942add3df0e1fda7083f1887310d19af7f3348f8e4586282fa14f37fb1ba8b
       firmware/src/ble/gatt.rs: 2e6f809dc76db96ee92dfa38996f065d0cb8aac4acea8c3b6eb1f6b7c7437cbd
-      firmware/src/ble/mod.rs: 4c68ef4199782e2cedf4a06270f27ecb68e7e64b728088746d74413d11861f44
-      firmware/src/ble/pairing.rs: d599bcd6f02ee3df9d927170e8640574616dd83e773fba803c9902a82925b8d2
+      firmware/src/ble/mod.rs: 95ac9ef4fa462afaa20fd7ee9c97f9cca6df7ef1f3c55c748916e0ff0ef5a609
+      firmware/src/ble/pairing.rs: da5d8a954b0e06270d6ab8ec18de40e5e7058c9e0fabfc4fb766f00dacaff383
       firmware/src/led.rs: 652050e9675580bbd029f650043fc74eeb77e370cc99f3651dda04c93066e6ea
       firmware/src/main.rs: b340e8290586335107ba293d6fe62a3537ea38e9a6b8ad01d0660905041e899a
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
       AGENTS.md: 2a2d5b0c75d0982a070c1065801d93266d7d96fe7ad6a664fda686b5700ca488
       CONTRIBUTING.md: 8e1ec5e464dc81fc26f0ac559bc640300aa9c4676a82cdc3151247d124c09c8b
-      docs/firmware.md: 632657b012bcf67baae07254323cc21935a880e0c7b9ea71f65f95133d50f8b3
+      docs/firmware.md: d7a81f3bcd18d7640836b5edda4959b7316099adc4402dfd12bd30cdc2b8e85e
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
@@ -196,4 +196,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 33f40d87931396cdbb668f9fdcdbf12d7bed398150e4dd820f61f14c130664b7
+      CHANGELOG.md: 8317c572103fd045ea581ded33c91ecf172db3dfbbc615a6eccc2a4673c0855a
