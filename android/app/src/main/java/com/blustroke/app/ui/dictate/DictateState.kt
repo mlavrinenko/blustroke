@@ -2,6 +2,7 @@ package com.blustroke.app.ui.dictate
 
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
+import com.blustroke.app.EXTENDED_MODIFIER_VERSION
 import com.blustroke.app.chordSupported
 
 /**
@@ -181,5 +182,9 @@ fun bondWord(link: LinkState): String =
 /** The sheet's firmware row, naming the fix for an old dongle. */
 fun firmwareWord(link: LinkState): String {
     val version = (link as? LinkState.Linked)?.protocolVersion ?: 0
-    return if (version > 0) "v$version (chords supported)" else "v0 (old — just flash)"
+    return when {
+        version >= EXTENDED_MODIFIER_VERSION -> "v$version (every modifier)"
+        version > 0 -> "v$version (chords supported)"
+        else -> "v0 (old — just flash)"
+    }
 }

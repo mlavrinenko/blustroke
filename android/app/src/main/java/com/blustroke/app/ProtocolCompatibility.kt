@@ -1,12 +1,24 @@
 package com.blustroke.app
 
 import com.blustroke.proto.Frame
+import com.blustroke.proto.Mods
 
 /**
  * The dongle protocol version this app needs for its newest feature, the key
  * chord. Mirrors Rust `proto::PROTOCOL_VERSION`.
  */
 const val REQUIRED_PROTOCOL_VERSION: Int = 1
+
+/**
+ * The first protocol version whose chord modifier byte carries all eight HID
+ * bits. Version 1 accepted only left Ctrl/Shift/Alt; an older dongle rejects
+ * any other bit as a decode error, which loses the frame, so the app must
+ * never send one.
+ */
+const val EXTENDED_MODIFIER_VERSION: Int = 2
+
+/** The modifier bits every protocol version carries: left Ctrl, Shift and Alt. */
+private const val LEGACY_MODIFIER_MASK: Int = 0x07
 
 /**
  * Whether a dongle reporting [version] supports the Send Enter / Ctrl+Enter
@@ -17,6 +29,10 @@ const val REQUIRED_PROTOCOL_VERSION: Int = 1
  * chord silently, so the controls are disabled and the screen names the fix.
  */
 fun chordSupported(version: Int): Boolean = version >= REQUIRED_PROTOCOL_VERSION
+
+/** The bits in [mods] that a dongle reporting [version] cannot decode. */
+fun unsupportedModifierBits(mods: Mods, version: Int): Int =
+    if (version >= EXTENDED_MODIFIER_VERSION) 0 else mods.bits and LEGACY_MODIFIER_MASK.inv()
 
 /**
  * Reads the dongle's protocol version from the version characteristic's raw

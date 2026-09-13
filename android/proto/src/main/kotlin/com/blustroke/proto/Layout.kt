@@ -99,14 +99,26 @@ data class Mods(val bits: Int) {
         /** Left Alt held. */
         val ALT: Mods = Mods(0x04)
 
-        /**
-         * Every modifier bit a chord may hold. The Gui bits are deliberately
-         * absent: only left-hand modifiers are part of the chord mask.
-         */
-        const val ALLOWED: Int = 0x01 or 0x02 or 0x04
+        /** Left Gui held — Super on Linux, Windows on Windows, Command on macOS. */
+        val GUI: Mods = Mods(0x08)
 
-        /** Builds [Mods], or `null` when [bits] sets a bit outside [ALLOWED]. */
-        fun fromBits(bits: Int): Mods? = if (bits and ALLOWED == bits) Mods(bits) else null
+        /** Right Ctrl held. */
+        val RCTRL: Mods = Mods(0x10)
+
+        /** Right Shift held. */
+        val RSHIFT: Mods = Mods(0x20)
+
+        /** Right Alt held; AltGr on the layouts that put level 3 there. */
+        val RALT: Mods = Mods(0x40)
+
+        /** Right Gui held. */
+        val RGUI: Mods = Mods(0x80)
+
+        /** The whole HID modifier byte; every value is valid. */
+        const val ALL: Int = 0xFF
+
+        /** Builds [Mods] from a raw HID modifier byte. */
+        fun fromBits(bits: Int): Mods = Mods(bits and ALL)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import com.blustroke.app.ui.keys.CHORD_MODIFIER_MASK
 import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.proto.Mods
 
@@ -198,7 +199,7 @@ fun planSteps(command: Command, registry: KeyRegistry): List<PlannedStep> =
         val key = registry.entries.firstOrNull { it.id == step.keyId } ?: return@mapNotNull null
         PlannedStep(
             label = key.label,
-            mods = Mods.fromBits(step.modifiers) ?: Mods.NONE,
+            mods = Mods.fromBits(step.modifiers),
             scancode = key.usageId,
             pauseMs = step.pauseMs.coerceIn(0L, MAX_COMMAND_PAUSE_MS),
         )
@@ -249,7 +250,7 @@ data class CommandStore(val commands: List<Command> = emptyList()) {
         val duplicate = commands.any { it.id != exceptId && commandWords(it.trigger) == words }
         if (duplicate) return CommandError.DUPLICATE_TRIGGER
         for (step in steps) {
-            if (Mods.fromBits(step.modifiers) == null) return CommandError.BAD_MODIFIERS
+            if (step.modifiers and CHORD_MODIFIER_MASK.inv() != 0) return CommandError.BAD_MODIFIERS
             if (step.pauseMs !in 0..MAX_COMMAND_PAUSE_MS) return CommandError.PAUSE_OUT_OF_RANGE
             if (registry.entries.none { it.id == step.keyId }) return CommandError.UNKNOWN_KEY
         }

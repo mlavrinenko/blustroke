@@ -4,7 +4,7 @@
   title: "Send every HID modifier bit",
   priority: 5,
   tags: ("proto", "android", "firmware"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 13),
 )
 
 == AS-IS
@@ -36,6 +36,19 @@ instead of sending.
 + with a new bit on old firmware warns and is never sent.
 + Rebuild and flash the dongle; verify AltGr and Super+Space on the host.
 
+
+== Progress
+
+- 2026-09-13: `Mods` is the whole HID byte in Rust and Kotlin (`GUI`, `RCTRL`,
+  `RSHIFT`, `RALT`, `RGUI` named; `from_bits` infallible), so
+  `DecodeError::DisallowedModifiers` is gone. The golden vectors carry LGui,
+  RCtrl, RShift, RAlt, RGui and an all-bits chord, and both suites agree.
+  `PROTOCOL_VERSION` is 2, which the dongle's read-only `0x06` value follows
+  from. The app gates a new bit behind `EXTENDED_MODIFIER_VERSION`: a v1 dongle
+  gets a log line and no frame, from both `sendChord` and the phone-side plan.
+  The key registry and command editors still offer the left-hand three
+  (`CHORD_MODIFIER_MASK`); the layout-switch chord owns the wider picker.
+- Open: `just flash` the dongle and verify AltGr and Super+Space on the host.
 
 == Acceptance
 

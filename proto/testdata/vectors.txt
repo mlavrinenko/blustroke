@@ -12,8 +12,9 @@ frame	ping		010003
 frame	reset		010004
 
 # chord <mods-hex> <scancode-hex> <encoded-frame-hex>
-#   One structurally valid key chord: Ctrl=0x01, Shift=0x02, Alt=0x04 in the
-#   modifier byte, then the HID usage ID. Any usage 0x01-0xFF works except the
+#   One structurally valid key chord: the HID modifier byte (LCTRL=0x01,
+#   LSHIFT=0x02, LALT=0x04, LGUI=0x08, RCTRL=0x10, RSHIFT=0x20, RALT=0x40,
+#   RGUI=0x80), then the HID usage ID. Any usage 0x01-0xFF works except the
 #   modifier usages 0xE0-0xE7; F5 (0x3E) is off the keybar defaults.
 chord	00	28	0300050028
 chord	00	29	0300050029
@@ -34,18 +35,24 @@ chord	01	28	0300050128
 chord	02	2b	030005022b
 chord	04	4f	030005044f
 chord	07	52	0300050752
+chord	08	04	0300050804
+chord	10	28	0300051028
+chord	20	52	0300052052
+chord	40	2b	030005402b
+chord	80	1e	030005801e
+chord	ff	3e	030005ff3e
 
 # version <value-decimal> <encoded-frame-hex>
 #   The read-only GATT version value: a two-byte length, opcode 0x06, then the
-#   one-byte protocol version. `PROTOCOL_VERSION` is 1.
-version	1	02000601
+#   one-byte protocol version. `PROTOCOL_VERSION` is 2.
+version	2	02000602
 
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3
 
 # decode_err <buffer-hex> <error>
 #   error is one of incomplete|empty|invalid_utf8|unexpected_payload|too_large:<n>|
-#   unknown_opcode:0x<hex>|disallowed_modifiers:0x<hex>|disallowed_key:0x<hex>.
+#   unknown_opcode:0x<hex>|disallowed_key:0x<hex>.
 decode_err	06	incomplete
 decode_err	06000168	incomplete
 decode_err	0000	empty
@@ -57,8 +64,6 @@ decode_err	02000400	unexpected_payload
 decode_err	02000528	unexpected_payload
 decode_err	0300050000	disallowed_key:0x00
 decode_err	03000500e0	disallowed_key:0xe0
-decode_err	0300050828	disallowed_modifiers:0x08
-decode_err	0300051028	disallowed_modifiers:0x10
 
 # encode_err <kind> <text-utf8-hex> <buffer-len> <error>
 #   error is one of too_large|buffer_too_small:<needed>:<got>.

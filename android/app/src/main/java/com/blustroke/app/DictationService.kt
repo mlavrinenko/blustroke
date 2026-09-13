@@ -617,6 +617,7 @@ class DictationService : Service() {
                 { registryPrefs.load().containsUsage(it) },
                 { message -> logError(message) },
                 layout,
+                { current.protocolVersion },
             )
             linkSession = session
             linkSessionLayout = layout

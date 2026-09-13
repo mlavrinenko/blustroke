@@ -109,9 +109,6 @@ fn decode_error(token: &str) -> DecodeError {
         ("unknown_opcode", |argument| {
             DecodeError::UnknownOpcode(parse_hex_u8(argument))
         }),
-        ("disallowed_modifiers", |argument| {
-            DecodeError::DisallowedModifiers(parse_hex_u8(argument))
-        }),
         ("disallowed_key", |argument| {
             DecodeError::DisallowedKey(parse_hex_u8(argument))
         }),
@@ -197,7 +194,7 @@ fn frame_vectors_encode_and_round_trip() {
 fn chord_vectors_encode_and_round_trip() {
     for record in records().iter().filter(|record| record.kind == "chord") {
         let bits = parse_hex_u8(field(&record.fields, 0));
-        let mods = Mods::from_bits(bits).expect("vector modifier byte is allowed");
+        let mods = Mods::from_bits(bits);
         let scancode = parse_hex_u8(field(&record.fields, 1));
         assert!(is_chord_key(scancode), "vector key is allowed");
         let encoded = hex_to_bytes(field(&record.fields, 2));

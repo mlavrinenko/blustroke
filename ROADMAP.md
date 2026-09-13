@@ -19,9 +19,11 @@ keyboard; the phone does the speech-to-text and streams text to it.
 - Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (one
   modifier byte then one scancode), `06` version (one byte, read-only on the
   dongle so the app can gate old firmware). Chords allow Enter, Tab, Escape,
-  Backspace, Delete, the arrows, Home/End/PageUp/Down, Caps Lock and Ctrl/Shift/Alt.
+  Backspace, Delete, the arrows, Home/End/PageUp/Down, Caps Lock and every HID
+  modifier bit (protocol 2): left and right Ctrl/Shift/Alt and both Gui keys,
+  so a chord can be Super+Space and a table can reach `AltGr`.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
-  module mirroring the Rust frame codec, US layout and snapshot diff. Both
+  module mirroring the Rust frame codec, layout tables and diff engine. Both
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
   for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
@@ -219,7 +221,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    families (Whisper, SenseVoice) wait for the 2-pass mode. Windows/macOS
    layouts and more engines live inside those tasks; the protocol-version
    handshake is closed (read-only `0x06` on `…b7e3`, old firmware warns instead
-   of dropping Send).
+   of dropping Send). Protocol 2 widened the chord's modifier byte to all eight
+   HID bits; the app refuses a new bit to an older dongle rather than lose the
+   frame.
 
 ## Standing risks
 

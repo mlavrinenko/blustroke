@@ -403,4 +403,30 @@ class FrameTransportTest {
         }
         return i
     }
+
+    @Test
+    fun `a new modifier bit is refused by an old dongle`() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val old = LinkSession(
+            sender,
+            { true },
+            onError = { errors.add(it) },
+            protocolVersion = { 1 },
+        )
+        old.start()
+        assertFalse(old.sendChord(Mods.RALT, ENTER), "the chord must not leave")
+        assertEquals(listOf<Frame>(Frame.Reset), sender.frames, "only the session start went out")
+        assertTrue(errors.any { it.contains("0x40") }, "the refusal names the bits: $errors")
+
+        val current = LinkSession(
+            sender,
+            { true },
+            onError = { errors.add(it) },
+            protocolVersion = { 2 },
+        )
+        current.start()
+        assertTrue(current.sendChord(Mods.RALT, ENTER))
+        assertEquals(Frame.Key(Mods.RALT, ENTER), sender.frames.last())
+    }
 }

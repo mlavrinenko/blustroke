@@ -78,12 +78,16 @@ class FrameTransport(private val raw: RawTransport) : FrameSender {
  * dongle keeps its own shadow and heals a snapshot after a dropped link; any
  * other layout is planned here, on the phone, and sent as key presses, because
  * the dongle knows no table but its own.
+ *
+ * [protocolVersion] reports the linked dongle's version; a chord whose
+ * modifier byte it cannot decode is refused and reported instead of sent.
  */
 class LinkSession(
     private val sender: FrameSender,
     private val knownKey: (Int) -> Boolean,
     private val onError: (String) -> Unit = {},
     private val layout: Layout = UsEnglish,
+    private val protocolVersion: () -> Int = { 0 },
 ) {
     private var open = false
     private var shadow: String? = null
@@ -178,7 +182,10 @@ class LinkSession(
         val target = typed.toString()
         plan(previous, target, layout) { stroke ->
             when (stroke) {
-                is Stroke.Key -> sender.send(Frame.Key(stroke.mods, stroke.scancode))
+                is Stroke.Key ->
+                    if (maySendMods(stroke.mods)) {
+                        sender.send(Frame.Key(stroke.mods, stroke.scancode))
+                    }
                 is Stroke.SwitchLayout ->
                     onError("layout switch key 0x${stroke.scancode.toString(16)} is not supported")
             }
@@ -231,8 +238,29 @@ class LinkSession(
             onError("refusing key 0x${scancode.toString(16)}: not in the key registry")
             return false
         }
+        if (!maySendMods(mods)) {
+            return false
+        }
         sender.send(Frame.Key(mods, scancode))
         return true
+    }
+
+    /**
+     * Whether the dongle can decode [mods]' byte. Refuses and reports the bits
+     * it cannot, so a chord never leaves for firmware that would lose framing
+     * on it.
+     */
+    private fun maySendMods(mods: Mods): Boolean {
+        val version = protocolVersion()
+        val unsupported = unsupportedModifierBits(mods, version)
+        if (unsupported == 0) {
+            return true
+        }
+        onError(
+            "dongle protocol v$version cannot send modifier bits 0x${unsupported.toString(16)}; " +
+                "flash the dongle",
+        )
+        return false
     }
 
     /** Closes the session, releasing every key the dongle holds. */

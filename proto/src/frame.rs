@@ -169,19 +169,18 @@ impl<'a> Frame<'a> {
         }
     }
 
-    /// Decodes the two-byte chord payload, enforcing the modifier mask and the
-    /// structural key range.
+    /// Decodes the two-byte chord payload, enforcing the structural key range.
+    ///
+    /// The modifier byte travels whole: every bit is a real HID modifier, so
+    /// there is nothing to reject.
     fn chord(body: &[u8]) -> Result<(Mods, u8), DecodeError> {
         let [mods_bits, scancode] = body else {
             return Err(DecodeError::UnexpectedPayload);
         };
-        let Some(mods) = Mods::from_bits(*mods_bits) else {
-            return Err(DecodeError::DisallowedModifiers(*mods_bits));
-        };
         if !is_chord_key(*scancode) {
             return Err(DecodeError::DisallowedKey(*scancode));
         }
-        Ok((mods, *scancode))
+        Ok((Mods::from_bits(*mods_bits), *scancode))
     }
 
     /// Decodes the one-byte version payload.
@@ -219,8 +218,6 @@ pub enum DecodeError {
     InvalidUtf8,
     /// A payload-less frame arrived with a payload.
     UnexpectedPayload,
-    /// A chord sets a modifier bit outside the allowlist.
-    DisallowedModifiers(u8),
     /// A chord names the reserved usage `0x00` or a modifier usage `0xE0..=0xE7`.
     DisallowedKey(u8),
 }
@@ -234,9 +231,6 @@ impl fmt::Display for DecodeError {
             Self::UnknownOpcode(opcode) => write!(f, "unknown opcode {opcode:#04x}"),
             Self::InvalidUtf8 => f.write_str("text payload is not valid UTF-8"),
             Self::UnexpectedPayload => f.write_str("frame carries an unexpected payload"),
-            Self::DisallowedModifiers(bits) => {
-                write!(f, "modifier byte {bits:#04x} is not allowed")
-            }
             Self::DisallowedKey(scancode) => {
                 write!(f, "key scancode {scancode:#04x} is not allowed")
             }
@@ -306,10 +300,6 @@ mod tests {
                 "frame carries an unexpected payload",
             ),
             (
-                DecodeError::DisallowedModifiers(0x08),
-                "modifier byte 0x08 is not allowed",
-            ),
-            (
                 DecodeError::DisallowedKey(0x04),
                 "key scancode 0x04 is not allowed",
             ),
@@ -345,7 +335,7 @@ mod tests {
         let frame = Frame::Version(crate::PROTOCOL_VERSION);
         let mut out = [0_u8; 4];
         assert_eq!(frame.encode(&mut out), Ok(4));
-        assert_eq!(out, [0x02, 0x00, 0x06, 0x01]);
+        assert_eq!(out, [0x02, 0x00, 0x06, crate::PROTOCOL_VERSION]);
         assert_eq!(Frame::decode(&out), Ok((frame, 4)));
         assert_eq!(version_bytes(crate::PROTOCOL_VERSION), out);
     }
@@ -389,11 +379,16 @@ mod tests {
     }
 
     #[test]
-    fn a_chord_with_disallowed_modifiers_is_refused() {
-        // 0x08 is Left Gui, not on the modifier allowlist.
-        assert_eq!(
-            Frame::decode(&[0x03, 0x00, 0x05, 0x08, 0x28]),
-            Err(DecodeError::DisallowedModifiers(0x08))
-        );
+    fn a_chord_with_any_modifier_bit_round_trips() {
+        // Left Gui (Super) and Right Alt (AltGr) now travel like Ctrl.
+        for mods in [Mods::GUI, Mods::RALT, Mods::RGUI, Mods::from_bits(0xff)] {
+            let frame = Frame::Key {
+                mods,
+                scancode: crate::layout::ENTER,
+            };
+            let mut out = [0_u8; 5];
+            assert_eq!(frame.encode(&mut out), Ok(5));
+            assert_eq!(Frame::decode(&out), Ok((frame, 5)));
+        }
     }
 }

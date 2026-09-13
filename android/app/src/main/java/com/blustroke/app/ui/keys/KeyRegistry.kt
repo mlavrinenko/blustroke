@@ -46,6 +46,14 @@ fun modifierPrefix(modifiers: Int): String = buildString {
     if (modifiers and Mods.ALT.bits != 0) append("Alt+")
 }
 
+/**
+ * The modifier bits the key registry and the command editor offer: the
+ * left-hand Ctrl/Shift/Alt combination a keycap can hold. The wire carries the
+ * whole HID byte; the right-hand and Gui bits arrive with the layout-switch
+ * chord, which owns its own picker.
+ */
+val CHORD_MODIFIER_MASK: Int = 0x01 or 0x02 or 0x04
+
 /** Why a registry edit was refused. */
 enum class KeyRegistryError {
     /** The label is blank after trimming. */
@@ -121,7 +129,7 @@ data class KeyRegistry(val custom: List<RegistryKey> = emptyList()) {
         if (usageId in MODIFIER_USAGE_FIRST..MODIFIER_USAGE_LAST) {
             return KeyRegistryError.MODIFIER_USAGE
         }
-        if (Mods.fromBits(modifiers) == null) return KeyRegistryError.BAD_MODIFIERS
+        if (modifiers and CHORD_MODIFIER_MASK.inv() != 0) return KeyRegistryError.BAD_MODIFIERS
         val duplicate = entries.any {
             it.id != exceptId && it.usageId == usageId && it.modifiers == modifiers
         }

@@ -11,7 +11,7 @@ const val MAX_FRAME_LEN: Int = 1024
 const val MAX_TEXT_LEN: Int = MAX_FRAME_LEN - 1
 
 /** The protocol version this build speaks; mirrors Rust `proto::PROTOCOL_VERSION`. */
-const val PROTOCOL_VERSION: Int = 1
+const val PROTOCOL_VERSION: Int = 2
 
 private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02
@@ -149,7 +149,7 @@ sealed class Frame {
                 throw DecodeException.UnexpectedPayload
             }
             val bits = body[0].toInt() and 0xff
-            val mods = Mods.fromBits(bits) ?: throw DecodeException.DisallowedModifiers(bits)
+            val mods = Mods.fromBits(bits)
             val scancode = body[1].toInt() and 0xff
             if (!isChordKey(scancode)) {
                 throw DecodeException.DisallowedKey(scancode)
@@ -198,10 +198,6 @@ sealed class DecodeException(message: String) : Exception(message) {
 
     /** A payload-less frame arrived with a payload. */
     data object UnexpectedPayload : DecodeException("frame carries an unexpected payload")
-
-    /** A chord sets a modifier bit outside the allowlist. */
-    data class DisallowedModifiers(val bits: Int) :
-        DecodeException("modifier byte 0x${bits.toString(16).padStart(2, '0')} is not allowed")
 
     /** A chord names a scancode outside the allowlist. */
     data class DisallowedKey(val scancode: Int) :

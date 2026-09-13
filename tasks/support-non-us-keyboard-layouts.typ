@@ -35,9 +35,9 @@
   Kotlin proto mirror, selected by the active profile, planned on the phone as
   one `0x05` key press per stroke. US keeps the dongle-side snapshot diff, so
   no protocol change was needed. Typing on a real host is still to verify.
-- Open: de/fr/es need right-Alt/AltGr, which `Mods.ALLOWED` excludes
-  (Ctrl|Shift|Alt only), so those tables wait on a protocol change. A
-  user-defined layout editor is filed as its own task.
+- Open: de/fr/es need right-Alt/AltGr; the wire now carries every modifier
+  bit (`send-every-hid-modifier-bit`), so only the tables themselves are
+  missing. A user-defined layout editor is filed as its own task.
 
 == Acceptance
 

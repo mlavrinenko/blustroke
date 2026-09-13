@@ -16,6 +16,10 @@ use core::fmt;
 pub const MAX_STROKES_PER_CHAR: usize = 4;
 
 /// The HID keyboard modifier byte, as held bits.
+///
+/// The whole byte is the wire format: a boot report puts it first, and each bit
+/// names one held key — left and right Ctrl, Shift and Alt (`AltGr` is right
+/// Alt), and both Gui keys. No bit is reserved, so every byte value is valid.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Mods(u8);
 
@@ -32,9 +36,20 @@ impl Mods {
     /// Left Alt held.
     pub const ALT: Self = Self(0x04);
 
-    /// Every modifier bit a chord may hold. The Gui bits are deliberately
-    /// absent: only left-hand modifiers are part of the chord mask.
-    pub const ALLOWED: u8 = Self::CTRL.0 | Self::SHIFT.0 | Self::ALT.0;
+    /// Left Gui held — Super on Linux, Windows on Windows, Command on macOS.
+    pub const GUI: Self = Self(0x08);
+
+    /// Right Ctrl held.
+    pub const RCTRL: Self = Self(0x10);
+
+    /// Right Shift held.
+    pub const RSHIFT: Self = Self(0x20);
+
+    /// Right Alt held; `AltGr` on the layouts that put level 3 there.
+    pub const RALT: Self = Self(0x40);
+
+    /// Right Gui held.
+    pub const RGUI: Self = Self(0x80);
 
     /// Returns the raw modifier byte for a HID report.
     #[must_use]
@@ -44,15 +59,11 @@ impl Mods {
 
     /// Builds `Mods` from a raw HID modifier byte.
     ///
-    /// Returns `None` when `bits` sets a bit outside [`Self::ALLOWED`], so a
-    /// peer cannot smuggle the Gui modifiers into a chord.
+    /// Every value is valid — the field *is* the report's modifier byte — so
+    /// there is no bit to reject.
     #[must_use]
-    pub const fn from_bits(bits: u8) -> Option<Self> {
-        if bits & !Self::ALLOWED == 0 {
-            Some(Self(bits))
-        } else {
-            None
-        }
+    pub const fn from_bits(bits: u8) -> Self {
+        Self(bits)
     }
 }
 
@@ -418,16 +429,19 @@ mod tests {
         assert_eq!(Mods::CTRL.bits(), 0x01);
         assert_eq!(Mods::SHIFT.bits(), 0x02);
         assert_eq!(Mods::ALT.bits(), 0x04);
-        assert_eq!(Mods::ALLOWED, 0x07);
+        assert_eq!(Mods::GUI.bits(), 0x08);
+        assert_eq!(Mods::RCTRL.bits(), 0x10);
+        assert_eq!(Mods::RSHIFT.bits(), 0x20);
+        assert_eq!(Mods::RALT.bits(), 0x40);
+        assert_eq!(Mods::RGUI.bits(), 0x80);
     }
 
     #[test]
-    fn mods_reject_bits_outside_the_allowlist() {
-        for bits in [0x00, 0x01, 0x02, 0x04, 0x07] {
-            assert_eq!(Mods::from_bits(bits), Some(Mods(bits)));
-        }
-        for bits in [0x08, 0x10, 0x20, 0x40, 0x80, 0xff] {
-            assert_eq!(Mods::from_bits(bits), None, "{bits:#04x}");
+    fn every_modifier_byte_round_trips() {
+        for bits in [
+            0x00, 0x01, 0x02, 0x04, 0x07, 0x08, 0x10, 0x20, 0x40, 0x80, 0xff,
+        ] {
+            assert_eq!(Mods::from_bits(bits).bits(), bits, "{bits:#04x}");
         }
     }
 

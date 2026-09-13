@@ -120,7 +120,7 @@ fun KeybarState.activeMods(): Mods {
     var bits = 0
     if (held("ctrl")) bits = bits or Mods.CTRL.bits
     if (held("shift")) bits = bits or Mods.SHIFT.bits
-    return Mods.fromBits(bits) ?: Mods.NONE
+    return Mods.fromBits(bits)
 }
 
 /** A send key's chord: the modifiers it carries and the state after the press. */
@@ -130,7 +130,7 @@ data class KeyChord(val label: String, val mods: Mods, val scancode: Int, val st
 fun KeybarState.chord(key: Keycap): KeyChord? {
     if (key.kind != KeyKind.SEND) return null
     val active = activeMods()
-    val mods = Mods.fromBits(active.bits or key.mods) ?: active
+    val mods = Mods.fromBits(active.bits or key.mods)
     return KeyChord(key.label, mods, key.scancode, clearOneShot())
 }
 

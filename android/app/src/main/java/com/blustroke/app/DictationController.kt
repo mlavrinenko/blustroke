@@ -572,6 +572,7 @@ class DictationController(private val activity: ComponentActivity) {
                 current,
                 { keyRegistry.registry.containsUsage(it) },
                 onError = { appendLog(it) },
+                protocolVersion = { current.protocolVersion },
             )
             runCatching {
                 session.start()
@@ -704,6 +705,7 @@ class DictationController(private val activity: ComponentActivity) {
                 current,
                 { keyRegistry.registry.containsUsage(it) },
                 onError = { appendLog(it) },
+                protocolVersion = { current.protocolVersion },
             )
             val tick = CommandState().tick(commands.store.commands, phrase)
             runCatching {
