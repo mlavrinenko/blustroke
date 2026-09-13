@@ -57,7 +57,9 @@ is one tracked list the recipes and the in-app download share. `android-samples`
 synthesizes one clean clip per wave-1 language through an OpenAI-compatible TTS
 endpoint (`$TTS_URL`, default `http://localhost:8086`; `$TTS_MODEL`/`$TTS_VOICE`
 override the model and voice) and keeps files that already exist, so the
-fixtures are generated, never committed. The probes
+fixtures are generated, never committed. Copy `.env.example` to `.env`
+(gitignored, loaded by `.envrc`) to set the endpoint per machine; an exported
+variable wins over the file. The probes
 (`android-probe`, `android-moonshine-*`) and the asset details are in
 [android/README.md](../android/README.md).
 

@@ -42,6 +42,20 @@ if [ -n "${2:-}" ]; then
     outdir="$2"
 fi
 
+# A machine-local .env (gitignored) can carry these; an already-exported
+# variable wins over the file, so a one-off `TTS_URL=... just android-samples`
+# still overrides it.
+if [ -f "$repo/.env" ]; then
+    while IFS='=' read -r key value; do
+        case "$key" in
+        '' | '#'*) continue ;;
+        esac
+        if [ -z "${!key:-}" ]; then
+            export "$key=$value"
+        fi
+    done <"$repo/.env"
+fi
+
 TTS_URL="${TTS_URL:-http://localhost:8086}"
 TTS_MODEL="${TTS_MODEL:-qwen3_tts_1_7b_customvoice_q8_0}"
 TTS_VOICE="${TTS_VOICE:-}"

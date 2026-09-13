@@ -51,7 +51,9 @@ alone.
   measured on it). The endpoint defaults to `http://localhost:8086` and is
   overridden with `$TTS_URL`; `$TTS_MODEL` and `$TTS_VOICE` override the model
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
-  the texts, names and per-language voice picks for the default model. The
+  the texts, names and per-language voice picks for the default model. Copy
+  `.env.example` to `.env` (gitignored; `.envrc` and `scripts/say.sh` both load
+  it) to point this machine at its own server. The
   fixtures are synthetic and uncommitted; `android-probe` calls this recipe,
   the model fetches stay offline beside it, and an existing fixture is kept.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
