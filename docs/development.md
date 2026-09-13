@@ -19,7 +19,8 @@ Run the recipes inside that shell. An allowed `.envrc` loads it for
 non-interactive commands too, so call recipes bare; a missing tool means the
 `.envrc` is blocked — run `direnv allow`. A bare `just` lists them. `adb` is on
 the default shell's PATH for inspecting an attached device (`adb logcat`, `am
-force-stop`); the Android SDK itself stays in the separate `android` shell.
+force-stop`), and so do the JDK, Gradle and the Android SDK — one shell for
+both Rust and Android work.
 
 ## Build, test and gate
 
@@ -35,8 +36,9 @@ just deny            # cargo-deny: advisories, licenses, bans (needs network)
 `firmware/` is its own cargo workspace for `thumbv7em-none-eabi`, so root
 `cargo --workspace` does not build it: use `just firmware` or
 `just firmware-release`, never root cargo against the manifest. The Android
-project builds from a separate `android` dev shell that the `just android-*`
-recipes enter. After editing a file that outdatty couples, run
+project's JDK, Gradle and SDK live in the same default shell, so the
+`just android-*` recipes run bare. After editing a file that outdatty couples,
+run
 `just outdatty-update` before `just check`. Flashing and diagnosing the dongle:
 [firmware.md](firmware.md).
 

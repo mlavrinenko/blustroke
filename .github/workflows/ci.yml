@@ -38,7 +38,7 @@ jobs:
           purge-created: 0
           purge-primary-key: never
 
-      # The android shell puts GRADLE_USER_HOME in the checkout (see flake.nix),
+      # The default shell puts GRADLE_USER_HOME in the checkout (see flake.nix),
       # so this caches the wrapper distribution and the dependency/build caches
       # across runs instead of re-downloading them. Keyed on the build scripts,
       # which is what decides which artifacts get resolved. The SDK itself is in
@@ -49,9 +49,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      # Same dev shell as local development, so CI and `just check` match. The
-      # check includes the `android-compile` arm, which enters the android
-      # shell itself, so this job fetches the SDK on the first run too.
+      # Same dev shell as local development, so CI and `just check` match. That
+      # shell now carries the Android SDK, so this job realizes it on the first
+      # run along with the Rust toolchain.
       - name: Check
         run: nix develop --command just check
 
@@ -80,10 +80,10 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       # The check job's `android-compile` arm only compiles. The JVM tests are
-      # the app's device-free verification, so they get their own job with the
-      # SDK in its own shell rather than making the check job run Gradle twice.
+      # the app's device-free verification, so they get their own job rather
+      # than making the check job run Gradle twice.
       - name: JVM tests
-        run: nix develop .#android --command just android-test
+        run: nix develop --command just android-test
 
   coverage:
     name: Coverage

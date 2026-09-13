@@ -99,8 +99,7 @@ fix-check: eject clippy-fix fmt fmt-kotlin check
 # mmz wraps it, so a no-op `just check` re-run skips every arm whose declared
 # inputs are unchanged, and `mmz --is-fresh --tag gate` asserts they all passed
 # without running any. Per-rule scopes and the `gate` tag live in
-# .mmz/config.yaml. The Kotlin compile arm enters the android dev shell itself,
-# so the check job still starts from the default shell.
+# .mmz/config.yaml. The shell is one default shell, so every arm starts there.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
        (mmz "lint-kotlin") (mmz "android-compile") (mmz "check-file-size") \
@@ -358,18 +357,18 @@ android-push-models: android-models
     #!/usr/bin/env bash
     set -euo pipefail
     dest=/sdcard/Android/data/com.blustroke.app/files
-    nix develop .#android -c adb shell mkdir -p "$dest/models"
+    adb shell mkdir -p "$dest/models"
     shopt -s nullglob
     for dir in {{ models_root }}/*/; do
         id="$(basename "$dir")"
-        nix develop .#android -c adb shell mkdir -p "$dest/models/$id"
-        nix develop .#android -c adb push "$dir." "$dest/models/$id/"
+        adb shell mkdir -p "$dest/models/$id"
+        adb push "$dir." "$dest/models/$id/"
     done
     samples=(android/models/sample*.wav)
     if [ ${#samples[@]} -gt 0 ]; then
-        nix develop .#android -c adb push "${samples[@]}" "$dest/"
+        adb push "${samples[@]}" "$dest/"
     fi
-    nix develop .#android -c adb shell ls -l "$dest"
+    adb shell ls -l "$dest"
 
 # Push the Moonshine model and sample WAV to the moonshine app's external files
 # dir. Same contract as `android-push-models`, different applicationId; the
@@ -378,12 +377,12 @@ android-push-moonshine-models: android-moonshine-models android-models
     #!/usr/bin/env bash
     set -euo pipefail
     dest=/sdcard/Android/data/com.blustroke.moonshine/files
-    nix develop .#android -c adb shell mkdir -p "$dest"
-    nix develop .#android -c adb push "{{ moonshine_dir }}/." "$dest/"
+    adb shell mkdir -p "$dest"
+    adb push "{{ moonshine_dir }}/." "$dest/"
     if [ -f android/models/sample.wav ]; then
-        nix develop .#android -c adb push android/models/sample.wav "$dest/sample.wav"
+        adb push android/models/sample.wav "$dest/sample.wav"
     fi
-    nix develop .#android -c adb shell ls -l "$dest"
+    adb shell ls -l "$dest"
 
 # One-shot: fetch assets, synthesize the WAV fixtures, build and install the
 # APK, push the models and fixtures. Needs a TTS server (see android-samples).
@@ -396,7 +395,7 @@ android-probe: android-sherpa android-samples android-models android-install and
 android-alert:
     #!/usr/bin/env bash
     set -uo pipefail
-    nix develop .#android -c bash -c '
+    bash -c '
         adb shell input keyevent KEYCODE_WAKEUP
         adb shell cmd vibrator vibrate 400 || true
         sleep 1
@@ -409,19 +408,19 @@ android-alert:
 # on-device-confirmation reason `android-install` does.
 android-install-moonshine: android-build
     just android-alert
-    nix develop .#android -c adb push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
-    nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke-moonshine.apk
-    nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
+    adb push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
+    adb shell pm install -r /data/local/tmp/blustroke-moonshine.apk
+    adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
 
 # One-shot for the Moonshine probe: fetch model, install, push assets.
 android-moonshine-probe: android-samples android-moonshine-models android-install-moonshine android-push-moonshine-models
 
-# Build the Android debug APK. Enters the separate `android` dev shell (the
-# Rust shell stays free of the unfree Android SDK); the wrapper fetches Gradle
-# 9.7.1 on first run, then AGP 9.4.0 builds against the SDK's build-tools 36.
-# `cd` matters: Gradle's project dir is `android/` and the wrapper lives there.
+# Build the Android debug APK from the default shell, which carries JDK 17,
+# Gradle 9.7.1 and the SDK. The wrapper fetches Gradle on first run, then AGP
+# 9.4.0 builds against the SDK's build-tools 36. `cd` matters: Gradle's project
+# dir is `android/` and the wrapper lives there.
 android-build:
-    nix develop .#android -c bash -c 'cd android && ./gradlew assembleDebug'
+    bash -c 'cd android && ./gradlew assembleDebug'
 
 # Run the Kotlin proto codec's and app's JVM tests. `:proto` is a plain
 # `kotlin("jvm")` module — no Android plugin, no SDK, no device — and its test
@@ -429,9 +428,9 @@ android-build:
 # Rust `proto` suite reads, so the two codecs cannot drift. `:app`'s unit tests
 # cover the pure BLE chunking and session logic; the test task compiles the app
 # module but needs no device or emulator. The wrapper still lives under
-# `android/`, and the android shell supplies JDK 17 and Gradle 9.7.1.
+# `android/`, and the default shell supplies JDK 17 and Gradle 9.7.1.
 android-test:
-    nix develop .#android -c bash -c 'cd android && ./gradlew :proto:test :app:testDebugUnitTest'
+    bash -c 'cd android && ./gradlew :proto:test :app:testDebugUnitTest'
 
 # Every Kotlin source ktlint owns: the app's own package (the vendored sherpa
 # API under `com/k2fsa` is disabled in `.editorconfig`), the `:proto` and
@@ -443,9 +442,8 @@ kotlin_sources := '"android/app/src/main/java/com/blustroke/app/**/*.kt" "androi
 # not need the Gradle scripts (ktlint owns those).
 detekt_sources := "android/app/src/main/java/com/blustroke/app,android/app/src/test/java/com/blustroke/app,android/proto/src,android/moonshine/src"
 
-# Check the Kotlin tree with ktlint and detekt. The arm of `just check`
-# deliberately runs from the default shell: both linters carry their own JRE,
-# so no Android SDK is needed, and CI's check job stays as it is.
+# Check the Kotlin tree with ktlint and detekt. Both linters carry their own
+# JRE and run from the default shell, like every other `just check` arm.
 lint-kotlin:
     ktlint {{ kotlin_sources }}
     detekt --build-upon-default-config --config detekt.yml --parallel --jvm-target 17 --input {{ detekt_sources }}
@@ -455,34 +453,34 @@ fmt-kotlin:
     ktlint -F {{ kotlin_sources }}
 
 # Compile every Kotlin source set. The modules set `allWarningsAsErrors`, so a
-# warning fails here. This is a `just check` arm, which is why it enters the
-# android shell itself: the check job runs from the default shell.
+# warning fails here. This is a `just check` arm; the default shell carries the
+# SDK, so it runs bare.
 android-compile:
-    nix develop .#android -c bash -c 'cd android && ./gradlew :proto:compileTestKotlin :app:compileDebugUnitTestKotlin :moonshine:compileDebugKotlin'
+    bash -c 'cd android && ./gradlew :proto:compileTestKotlin :app:compileDebugUnitTestKotlin :moonshine:compileDebugKotlin'
 
 # The Android gate for app work: the lint plus the compile. The check job runs
 # both arms; this is one command to run them by hand.
 android-check: lint-kotlin android-compile
 
 # Install the debug APK on the device `adb devices` reports. Builds first; the
-# android shell carries adb, so no extra `nix shell` hop is needed. Push then
+# default shell carries adb, so no extra hop is needed. Push then
 # `pm install` rather than `adb install`: the Honor (BMH-AN10) asks for an
 # on-device confirmation, and the streaming form waited without returning.
 android-install: android-build
     just android-alert
-    nix develop .#android -c adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
-    nix develop .#android -c adb shell pm install -r /data/local/tmp/blustroke.apk
-    nix develop .#android -c adb shell rm -f /data/local/tmp/blustroke.apk
+    adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
+    adb shell pm install -r /data/local/tmp/blustroke.apk
+    adb shell rm -f /data/local/tmp/blustroke.apk
 
 # Show the devices adb sees and whether each is authorized.
 android-devices:
-    nix develop .#android -c adb devices -l
+    adb devices -l
 
 # Follow the app's logcat tags (link, service, probe). Ctrl-C to stop. Use this
 # when the app says "no dongle": the scan lines show whether the phone's radio
 # sees anything at all, before blaming the dongle.
 android-logs:
-    nix develop .#android -c adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
+    adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
 
 # Scan from this host and say whether the dongle advertises. Only meaningful
 # while no phone is connected: a connected peripheral stops advertising, so a

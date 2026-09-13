@@ -50,10 +50,10 @@ scopes:
     - "rust-toolchain.toml"
 
   # The Android project. `just lint-kotlin` runs ktlint without building
-  # anything; `just android-compile` needs the SDK but the recipe enters the
-  # android shell itself, so both arms start from the default shell. outdatty
-  # also couples this tree to the docs that describe it, so a source-only edit
-  # must still bust `just outdatty-check`.
+  # anything; `just android-compile` needs the SDK, which the default shell now
+  # carries, so both arms run bare. outdatty also couples this tree to the docs
+  # that describe it, so a source-only edit must still bust
+  # `just outdatty-check`.
   android:
     - "android/**"
 
@@ -166,11 +166,11 @@ commands:
     tags: [gate]
     inputs: [android, kotlin-style, gates-meta]
 
-  # The Kotlin compile with `allWarningsAsErrors`. It needs the Android SDK, so
-  # the recipe enters `nix develop .#android` itself; a check re-run on
-  # unchanged inputs skips the Gradle call like any other arm. `android-test`
-  # (the JVM tests) is deliberately not an arm: it is the Android CI job's, and
-  # two jobs running the same tests would only duplicate the Gradle download.
+  # The Kotlin compile with `allWarningsAsErrors`. It needs the Android SDK,
+  # which the default shell carries; a check re-run on unchanged inputs skips
+  # the Gradle call like any other arm. `android-test` (the JVM tests) is
+  # deliberately not an arm: it is the Android CI job's, and two jobs running
+  # the same tests would only duplicate the Gradle download.
   - name: just android-compile
     match: exact
     tags: [gate]
