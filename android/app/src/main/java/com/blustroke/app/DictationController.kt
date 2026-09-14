@@ -146,6 +146,10 @@ class DictationController(
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
 
+    /** One pairing attempt at a time; a second tap would race the first's bond. */
+    @Volatile
+    private var pairing = false
+
     private var worker: Thread? = null
     private var modelThread: Thread? = null
     private var modelGeneration = 0
@@ -535,9 +539,18 @@ class DictationController(
             reconnect()
             return
         }
+        if (pairing) {
+            appendLog("pairing is already running; keep SW1 held")
+            return
+        }
+        pairing = true
         Thread {
-            if (!screenLink().connectPairing()) {
-                appendLog("pairing failed; hold SW1 and retry")
+            try {
+                if (!screenLink().connectPairing()) {
+                    appendLog("pairing failed; hold SW1 and retry")
+                }
+            } finally {
+                pairing = false
             }
         }.start()
     }

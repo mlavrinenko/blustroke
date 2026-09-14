@@ -79,6 +79,9 @@ class DongleLink(
         /** How long to let the OS and the held SW1 finish pairing. */
         const val BOND_TIMEOUT_MS = 45_000L
 
+        /** How often the wait re-asks for the bond while SW1 is held. */
+        const val BOND_RETRY_MS = 2_500L
+
         val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
         val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
         val VERSION_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3")
@@ -552,13 +555,21 @@ class DongleLink(
      */
     private fun requestPairing(): Boolean {
         val target = device ?: return false
-        onLog("pairing required; hold SW1")
+        onLog("pairing required; hold SW1 (OS bond state ${target.bondState})")
         publish(LinkState.Pairing("Hold the dongle's button (SW1) until it pairs"))
         if (target.bondState != BluetoothDevice.BOND_BONDED) {
             target.createBond()
         }
         if (!awaitBond(target)) {
             publish(LinkState.Failed("pairing not complete; hold SW1 and retry"))
+            return false
+        }
+        // The successful attempt may have been a retry, and a pairing that
+        // completed outside the window drops the link the caller connected on,
+        // so prove on a fresh connection: the dongle requests security for a
+        // stored bond, and the Ping is served only once it is encrypted.
+        onLog("bonded; reconnecting")
+        if (!connectTo(target)) {
             return false
         }
         if (!proveBond()) {
@@ -574,8 +585,7 @@ class DongleLink(
             )
             return false
         }
-        onLog("bonded; reconnecting")
-        return connectTo(target)
+        return true
     }
 
     /**
@@ -586,11 +596,26 @@ class DongleLink(
      */
     private fun proveBond(): Boolean = runCatching { transport.send(Frame.Ping) }.isSuccess
 
+    /**
+     * Waits for the OS to record a bond, re-asking every [BOND_RETRY_MS] while
+     * the user holds SW1: the dongle's window is a physical button that may go
+     * down after the first `createBond()` lands, and a retry inside the held
+     * window is what makes one Pair tap work instead of demanding that the
+     * button already be down. A `BOND_BONDING` state is left alone, since a
+     * second request while the stack is pairing is a no-op.
+     */
     private fun awaitBond(target: BluetoothDevice): Boolean {
         val deadline = SystemClock.elapsedRealtime() + BOND_TIMEOUT_MS
+        var nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
         while (SystemClock.elapsedRealtime() < deadline) {
             if (target.bondState == BluetoothDevice.BOND_BONDED) {
                 return true
+            }
+            if (SystemClock.elapsedRealtime() >= nextAttempt) {
+                nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
+                if (target.bondState == BluetoothDevice.BOND_NONE && !target.createBond()) {
+                    onLog("the OS did not start a bond; is another pairing running?")
+                }
             }
             SystemClock.sleep(200)
         }
