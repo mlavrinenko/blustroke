@@ -36,6 +36,52 @@ class ProfileBookTest {
             Profile("profile-2", "Laptop", listOf("ru"), listOf(ru), null),
         )
 
+    private val fixture: Map<String, String> by lazy { readFixture() }
+
+    private fun readFixture(): Map<String, String> {
+        val text =
+            checkNotNull(ProfileBookTest::class.java.getResourceAsStream("/profiles.txt")) {
+                "android/fixtures/profiles.txt is not on the unit-test classpath"
+            }.bufferedReader()
+                .use { it.readText() }
+        return text
+            .lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { line ->
+                val split = line.indexOf('=')
+                require(split > 0) { "malformed fixture line: $line" }
+                line.substring(0, split) to line.substring(split + 1)
+            }
+    }
+
+    private val fixtureProfiles =
+        listOf(
+            Profile("profile-1", "Desk", listOf("us"), listOf(en), null),
+            Profile("profile-2", "Laptop", listOf("ru"), listOf(ru), "t-one-ru"),
+            Profile(
+                "profile-3",
+                "Bilingual",
+                listOf("ru", "us"),
+                listOf(en, ru),
+                null,
+                SwitchChord(Mods.GUI, 0x2c),
+            ),
+        )
+
+    @Test
+    fun `the tracked fixture is exactly what the codec encodes`() {
+        val stored = fixture.getValue("profiles")
+        assertEquals(fixtureProfiles, decodeProfiles(stored))
+        assertEquals(stored, encodeProfiles(fixtureProfiles))
+    }
+
+    @Test
+    fun `the tracked fixture pins the resolved active profile`() {
+        val activeId = fixture.getValue("active_profile")
+        assertEquals("profile-3", activeId)
+        assertEquals(fixtureProfiles[2], ProfileBook(decodeProfiles(fixture.getValue("profiles")), activeId).active)
+    }
+
     @Test
     fun `encode and decode keep every field`() {
         val decoded = decodeProfiles(encodeProfiles(profiles))

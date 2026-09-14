@@ -19,6 +19,16 @@ android {
         compose = true
     }
 
+    // The tracked profile fixture lives at `android/fixtures/` so the seed
+    // recipe and the JVM test read one file. Wire the directory in as a test
+    // resource root, the way `:proto` wires in the golden vectors: Gradle
+    // reads it in place, no copy step, and the file never reaches the APK.
+    sourceSets {
+        getByName("test") {
+            resources.srcDir(rootProject.projectDir.resolve("fixtures"))
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

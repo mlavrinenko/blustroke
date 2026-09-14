@@ -247,11 +247,12 @@ reference that is dropped at load when the command was deleted. A chord or
 command goes through the service's live link while listening, else the
 screen's own; a send or decode failure is a logged line.
 
-## Accuracy A/B (maintainer)
+## Device checks (maintainer)
 
-The accented-English int8-vs-fp32 comparison and the multilingual measurements
-are a device-local procedure, kept in
-[docs/android-accuracy.md](../docs/android-accuracy.md).
+The accuracy and multilingual device procedures are in
+[docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
+language host checks, `just android-profile-fixtures` seeds the tracked
+`fixtures/profiles.txt` (US, Russian, bilingual) onto a debug build.
 
 ## Theme, Settings and logs
 

@@ -3,8 +3,8 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: ba42ce18ba374c6008a361ce955700351249c8d9e27863f4fcc3d40c58a68a9a
-      android/app/build.gradle.kts: 20ac0b72f7deb1fd5603d29c79d26e91619c01a2bda5f9729cdc8301e2bda9f6
+      android/README.md: ac8b74a3ac9dc8f9bb55e36b15180fa9f1cde9cd7e2d180039b89f0dd265a650
+      android/app/build.gradle.kts: 22e182898a647987d6e0bb3331caec9726ba5656ce5ad825b324365a878cd6f1
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
       android/app/src/main/assets/model-catalog.txt: 7a6746b1b706e5d0848949908cd8a2f5e2e471f88b0b41cc26730853116bbd6c
@@ -114,7 +114,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ModelCatalogTest.kt: a713a38fc1ac47301925561edd9d97572ccec8970307b2452057de0913d55fa5
       android/app/src/test/java/com/blustroke/app/ModelSelectionTest.kt: 904fe91a80a9d1575b6da4557e93d42ed2eec4a84ee9a9e82f3092b8dd930789
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: afabc7582897996c6b6a95e4c68d0318564c59eab388e66d7898b7cf71482b60
-      android/app/src/test/java/com/blustroke/app/ProfileBookTest.kt: 6e3bc4be5ffc406f5e52158ecb415d3f366051512cf318c429445e6a3bd66820
+      android/app/src/test/java/com/blustroke/app/ProfileBookTest.kt: b2928351f52133019ed1910c713357bd469bdc4ba97fb94f6d42b6e69eb4f682
       android/app/src/test/java/com/blustroke/app/ProtocolCompatibilityTest.kt: 6eecc197736de570768eaf1299bb3743bcdeaa6e75959eedc6d2633590279154
       android/app/src/test/java/com/blustroke/app/RestartCarryTest.kt: 13968c871014f8818b3c30b9b190e452c144a070449431815d65655bc5f33fb8
       android/app/src/test/java/com/blustroke/app/SessionMetricsTest.kt: 7e7704b1f7cd6e257bd46a3a48ae9a5a04290ef271b1f8f4e7fc3ecff21886be
@@ -130,6 +130,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ui/settings/SettingsNavTest.kt: 66855503a35e1d53bd3af568cd09f6b77cc0fa00794953d1b6ce7c861c19dead
       android/app/src/test/java/com/blustroke/app/ui/settings/TokenRulesTest.kt: 2d9dc983c5070c70e47ff5a184ae51401faab5d12a11b087e825a4a74a72dd5b
       android/build.gradle.kts: e1f563363799fe4f3b1cdfd4ff15b2c9600410792a8b9a62360ec1cae201f79a
+      android/fixtures/profiles.txt: aba6da3bc9a120c2cc0f0f5b4dd41f72e46ece154148cbdcde6ecf81895f7c8a
       android/gradle.properties: 255e262d069f1581b50554989acf17edf21600f52b7efcc53680358229128a1c
       android/gradle/wrapper/gradle-wrapper.jar: 23ab1faadacfb64cadc484debd2da699df01ecef760d39a5e94856b994521d14
       android/gradle/wrapper/gradle-wrapper.properties: 12e15fd105021e2f05d686c0d6a25ebe87f204ff2da743271652cb761f329baf
@@ -171,7 +172,7 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 6a9c93053c80c6cb7c7e3d098cddcc89639897630a8913d7cfb98c512777a5c9
-      Justfile: b90afc4a95cdf08d2cc73a595eb953b0fb36fe6210475bcb769db86b68699172
+      Justfile: d23118866c8406927a8304298b322ffa55cab72353b71e1fd4814b17dd0aa601
       flake.nix: 100827d4a9abea85eb75a2a83eade44f4ae300377e3b4328eaf0118ae823bf8f
     dependents:
       AGENTS.md: 8af53c47baa70ade34fc13b9020aecf393a4bc98d379e1dc23e9c99c70e7605d

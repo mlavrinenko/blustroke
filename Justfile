@@ -442,6 +442,125 @@ android-build:
 android-test:
     bash -c 'cd android && ./gradlew :proto:test :app:testDebugUnitTest'
 
+# Seed the tracked profile fixture (android/fixtures/profiles.txt) onto an
+# attached debug device, so a device check starts from a known book — Russian
+# typing, two layouts, several languages — instead of manual tapping. The
+# fixture is validated through ProfileBookTest first, so a malformed file
+# aborts before the device is touched. Needs a debuggable `com.blustroke.app`
+# (`run-as`); it writes the two profile keys into shared_prefs/blustroke.xml,
+# leaves the app's other settings alone, then reads the file back and fails
+# loudly when the bytes did not land.
+android-profile-fixtures:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pkg=com.blustroke.app
+    fixture=android/fixtures/profiles.txt
+
+    (cd android && ./gradlew -q :app:testDebugUnitTest --tests 'com.blustroke.app.ProfileBookTest')
+
+    if ! adb get-state >/dev/null 2>&1; then
+        echo 'android-profile-fixtures: no device or emulator attached (adb get-state failed)' >&2
+        exit 1
+    fi
+    if ! adb shell run-as "$pkg" true >/dev/null 2>&1; then
+        echo "android-profile-fixtures: $pkg is missing or not debuggable (run-as failed)" >&2
+        exit 1
+    fi
+
+    existing=$(mktemp)
+    xml=$(mktemp)
+    back=$(mktemp)
+    trap 'rm -f "$existing" "$xml" "$back"' EXIT
+
+    # Stop the app BEFORE touching the store: a live process holds it in memory
+    # and would flush it back over the file.
+    adb shell am force-stop "$pkg"
+    adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml > "$existing" 2>/dev/null || true
+
+    # Encode the fixture as the SharedPreferences XML Android reads, reusing the
+    # existing file so the app's other settings survive. Android's writer
+    # escapes `&`, `<`, `>` and every C0 control byte as a decimal reference
+    # (U+001F becomes `&#31;`), so the store the codec tolerates round-trips
+    # through the platform's own format.
+    python3 - "$fixture" "$existing" > "$xml" <<'PY'
+    import re
+    import sys
+
+    values = {}
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        for raw in handle:
+            line = raw.rstrip("\n")
+            if not line or line.startswith("#"):
+                continue
+            key, _, value = line.partition("=")
+            values[key] = value
+    missing = {"active_profile", "profiles"} - values.keys()
+    if missing:
+        raise SystemExit("fixture is missing: " + ", ".join(sorted(missing)))
+
+    def escape(value):
+        out = []
+        for ch in value:
+            if ch == "&":
+                out.append("&amp;")
+            elif ch == "<":
+                out.append("&lt;")
+            elif ch == ">":
+                out.append("&gt;")
+            elif ch == '"':
+                out.append("&quot;")
+            elif ord(ch) < 0x20:
+                out.append("&#%d;" % ord(ch))
+            else:
+                out.append(ch)
+        return "".join(out)
+
+    def element(key):
+        return '<string name="%s">%s</string>' % (key, escape(values[key]))
+
+    try:
+        with open(sys.argv[2], encoding="utf-8") as handle:
+            xml = handle.read()
+    except FileNotFoundError:
+        xml = ""
+
+    if xml.strip():
+        for key in ("active_profile", "profiles"):
+            pattern = re.compile(r'<string name="%s">.*?</string>' % re.escape(key), re.S)
+            if pattern.search(xml):
+                xml = pattern.sub(lambda _match, e=element(key): e, xml)
+            else:
+                xml = xml.replace("</map>", "    " + element(key) + "\n</map>", 1)
+        for key in ("active_profile", "profiles"):
+            if element(key) not in xml:
+                raise SystemExit("could not place " + key + " in the existing store")
+    else:
+        xml = (
+            "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
+            + "<map>\n"
+            + "".join("    " + element(key) + "\n" for key in ("active_profile", "profiles"))
+            + "</map>\n"
+        )
+    sys.stdout.write(xml)
+    PY
+
+    adb shell run-as "$pkg" mkdir -p shared_prefs
+    adb shell "run-as $pkg sh -c 'cat > shared_prefs/blustroke.xml'" < "$xml"
+
+    # Read the store back rather than trust the write: the XML is Android's
+    # format, not ours, and `run-as` truncates silently if it cannot write. The
+    # file compared against still carries every setting the merge preserved.
+    adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml > "$back"
+    if ! cmp -s "$xml" "$back"; then
+        echo 'android-profile-fixtures: seeded file did not read back unchanged' >&2
+        diff -u "$xml" "$back" >&2 || true
+        exit 1
+    fi
+    adb shell am force-stop "$pkg"
+
+    active=$(sed -n 's/^active_profile=//p' "$fixture")
+    echo "seeded $fixture onto $pkg (active $active)"
+
 # Every Kotlin source ktlint owns: the app's own package (the vendored sherpa
 # API under `com/k2fsa` is disabled in `.editorconfig`), the `:proto` and
 # `:moonshine` modules, and the Gradle scripts. Quoted because ktlint expands
