@@ -4,7 +4,11 @@
   title: "Keep the transcript across a reconnect",
   priority: 5,
   tags: ("android", "ui"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    14,
+  )[A link-only Reconnect carries the transcript and types nothing at the host; a profile switch and Clear still start fresh. The forced-disconnect device check waits on the maintainer.],
   links: related(
     "make-pairing-reliable.typ",
   )[observed while verifying reconnect recovery],
@@ -44,6 +48,25 @@ Clear, or a profile switch to a different model, starts a new transcript.
   during the outage, and the host text is unchanged.
 + Clear still empties the transcript.
 + A profile or model switch still starts a fresh transcript.
+
+
+== Outcome
+
+- Commits 6b9a5d1 (the carry and the recognizer seed), 3664124 (the guide and
+  outdatty).
+- A link-only restart (`EXTRA_FRESH_LINK`) carries `DictationBus.text` across:
+  `RestartCarry.of` keeps it for a reconnect and drops it for a profile or
+  model switch, `startListening` seeds the rebuilt recognizer through
+  `SherpaSession.seed` as committed text, and `restartListening` clears
+  `latestSegment` and `finalizedSegments`, so the next utterance opens a new
+  segment after the surviving transcript and the host is not retyped. Clear
+  still empties the transcript; a profile or model switch still starts fresh.
+- `RestartCarryTest` (4 tests) pins the decision without the service;
+  `just android-test`, `just lint-kotlin`, `just android-compile` and
+  `just fix-check` green. `SherpaSession.kt` joins the Files list: the seed
+  lives where the recognizer text lives.
+- The forced-disconnect check on the Honor (transcript survives, host text
+  unchanged) waits on the maintainer.
 
 
 == Non-goals
