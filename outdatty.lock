@@ -7,7 +7,7 @@ groups:
       android/app/build.gradle.kts: 20ac0b72f7deb1fd5603d29c79d26e91619c01a2bda5f9729cdc8301e2bda9f6
       android/app/src/main/AndroidManifest.xml: 5d3aa409c114af05160315486c87cdafa9c01585d1272a0cb6c15521ba1797db
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
-      android/app/src/main/assets/layouts.txt: bf8ea5f3290e91246b629ee5cf93dc0feb1a883453b2c9593f49ee0ff3e28b1d
+      android/app/src/main/assets/layouts.txt: 5a2d10649f6c571d268a1cd25ac45ceb5151b002782becd86b78cc8117380dce
       android/app/src/main/assets/model-catalog.txt: 7a6746b1b706e5d0848949908cd8a2f5e2e471f88b0b41cc26730853116bbd6c
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
@@ -185,7 +185,7 @@ groups:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
       .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
-      scripts/generate-layouts.py: 1becabd7082867192f2fce2ce16b36940b66cecb4762710e5c44db55981d202c
+      scripts/generate-layouts.py: 9ec50a4a42354c56b72f451e0c149fc93b002bec82dcba4952b23d0275d24987
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
       scripts/layouts.tsv: 60ecd382e0e6ede4fdb58df7a9c72a0265bf29478503997abd16549637a2834c

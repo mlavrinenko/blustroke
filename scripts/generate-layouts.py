@@ -145,7 +145,12 @@ def symbol_names(keymap: str) -> list[str]:
     for group in SYMBOL_LIST.findall(keymap[marker:]):
         for token in group.split(","):
             token = token.strip()
-            if token and token != "NoSymbol" and SYMBOL_TOKEN.fullmatch(token):
+            # The keypad repeats characters the main block already carries, and
+            # a `KP_` name sorts before its lowercase twin, so it would shadow
+            # the chord the corpus and the hand tables pin. The main block wins.
+            if not token or token == "NoSymbol" or token.startswith("KP_"):
+                continue
+            if SYMBOL_TOKEN.fullmatch(token):
                 names.add(token)
     return sorted(names)
 
