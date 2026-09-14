@@ -54,8 +54,8 @@ express is reported, never mistyped.
 + table, keeping the golden vectors.
 + Add de/fr/es with their AltGr levels; document the Windows and macOS
 + variants and the characters that remain refused.
-+ Verify on the pinned host VM (`add-a-pinned-vm-for-host-layout-tests`),
-+ never against the developer's own session.
++ Verify against `scripts/layout-chords.tsv` with nixpkgs `xkbcli`, never
++ against the developer's own session.
 
 == Acceptance
 
@@ -66,7 +66,7 @@ express is reported, never mistyped.
 + `just layouts`, with no Kotlin or Rust table written by hand.
 + The generated Russian table matches `Russian.kt` row for row, or every
 + difference is explained in the task outcome.
-+ At least one AltGr layout (de) types a sample on the pinned VM.
++ At least one AltGr layout (de) satisfies its rows in the corpus.
 
 == Non-goals
 
@@ -75,7 +75,7 @@ express is reported, never mistyped.
 
 == Files
 
-- scripts/ (the generator and the layout list)
+- scripts/ (the generator, the layout list and layout-chords.tsv)
 - Justfile
 - android/app/src/main/assets/layouts.txt (generated)
 - android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt

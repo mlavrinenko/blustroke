@@ -88,3 +88,13 @@ rather than a human squinting at a text field.
 - `docs/development.md` documents the recipe, the hardware answer and how to
   add a layout. The vector file is the seam the generated tables from
   `generate-keyboard-layout-data-from-xkb` extend.
+
+== Revision (2026, 9, 14)
+
+The VM was removed the day it landed. `xkbcli --layout` compiles a keymap
+without the host carrying that layout, so the premise — a machine whose layout
+is known — never needed a guest; and the check ran no blustroke code, only the
+hand-written rows through a copied standard descriptor. The 13 rows survive as
+`scripts/layout-chords.tsv`, the golden data
+`generate-keyboard-layout-data-from-xkb` is measured against, verified with
+`xkbcli how-to-type` from the pinned nixpkgs instead of a guest.
