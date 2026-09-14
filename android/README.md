@@ -208,7 +208,10 @@ split at a word boundary (logged), never truncated.
 empties the transcript and starts a fresh session without stopping dictation:
 it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,
 so the dongle's shadow clears and no key stays held, while text already typed
-on the host is untouched — `Reset` clears only the dongle's shadow.
+on the host is untouched — `Reset` clears only the dongle's shadow. **Hold
+Clear** instead deletes the current phrase: the dongle backspaces what it typed
+for the segment, the recognizer discards it and the transcript drops it, while
+earlier text is kept; a failed delete is logged and leaves the phrase intact.
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot.
