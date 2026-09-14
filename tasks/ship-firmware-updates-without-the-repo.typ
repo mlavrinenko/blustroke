@@ -4,7 +4,11 @@
   title: "Ship firmware updates without the repo",
   priority: 5,
   tags: ("release", "docs", "android", "firmware"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    14,
+  )[release attaches the firmware ELF; app and README flash it with nrfdfu],
 )
 
 == AS-IS
@@ -79,4 +83,34 @@ first run, not a firmware build.
   firmware independently or exercise it on a non-publishing tag.
 - The current pairing step conflates first-run with firmware flashing; keep
   the two stories separate.
+
+
+== Outcome
+
+- A tagged release builds `just firmware-release` in its own Nix job and
+  uploads the ELF as `blustroke-firmware.elf` beside the CLI binaries
+  (`.github/workflows/release.yml`); the crates.io publish now waits on it,
+  and the release body carries the `nrfdfu` install-and-flash steps. The
+  firmware job only builds and uploads, so it never publishes.
+- The app copy no longer names `just flash`: the five SW1 steps move from
+  Kotlin literals into `pairing_step_*` string resources and describe a
+  normal first run, and the old-firmware badge, the metrics sheet row and the
+  transport error point at the release image and `nrfdfu` (`strings.xml`,
+  `Pairing.kt`, `DictateState.kt`, `FrameTransport.kt`; the state test
+  follows).
+- README, `docs/firmware.md` and `docs/development.md` document
+  `cargo install nrfdfu --version 0.2.1 --locked` and
+  `nrfdfu blustroke-firmware.elf` as the path on a clean machine with no
+  clone and no Nix; the maintainer `just flash` recipe is untouched.
+- Commits `14d2f66` (ci), `3c8a459` (android), `c463cbf` (docs), and this
+  task close.
+- Verified without hardware: `.github/workflows/release.yml` parses under
+  PyYAML; `just firmware-release` builds the ELF at the path the job copies;
+  `just android-test`, `just lint-kotlin`, `just check` and `just fix-check`
+  green, with outdatty re-confirmed for the `android-build`, `cli-docs`,
+  `dev-docs` and `firmware-build` dependents. No app string or top-level
+  user-facing doc names `just flash`; the recipe stays in the developer docs.
+- Left to the maintainer: dry-run the release path on a pre-release tag and
+  flash the downloaded image on a clean machine without the repo or Nix — no
+  tag, push or hardware here.
 
