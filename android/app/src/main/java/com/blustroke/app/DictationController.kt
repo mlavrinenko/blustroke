@@ -108,6 +108,19 @@ class DictationController(
     val profiles = ProfileController(ProfilePrefs(activity)) { onProfilesChanged() }
 
     /**
+     * The user's own keyboard layouts. An edit re-resolves the registry and
+     * restarts a live session, so a profile that names the layout picks the
+     * change up immediately. A layout a profile names is refused deletion here,
+     * where the profile book is in reach.
+     */
+    val layoutStore =
+        LayoutController(
+            LayoutPrefs(activity),
+            inUse = { id -> profiles.book.profiles.any { id in it.layoutIds } },
+            onChanged = { onLayoutsChanged() },
+        )
+
+    /**
      * What the live session started with, so a profile edit that leaves that
      * alone (a rename, another profile's edit) skips the recognizer reload.
      */
@@ -223,7 +236,7 @@ class DictationController(
         runCatching {
             val registry = LanguageCatalog.load(activity.assets)
             languages = registry
-            layouts = LayoutCatalog.load()
+            layouts = LayoutCatalog.load(layoutStore.book.layouts)
             ModelCatalog.load(activity.assets, registry)
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)
@@ -370,6 +383,18 @@ class DictationController(
                 profile?.layoutSignature() != liveLayoutSignature ||
                 next?.id != liveModelId
         if (liveChanged) restartSession()
+    }
+
+    /**
+     * Re-resolves the layout registry after a user-layout edit and restarts a
+     * live session so the service rebuilds its tables. Layout content is not
+     * part of [Profile.layoutSignature], so an edit needs its own restart; a
+     * profile that names the edited layout picks it up on the next start either
+     * way.
+     */
+    private fun onLayoutsChanged() {
+        layouts = LayoutCatalog.load(layoutStore.book.layouts)
+        restartSession()
     }
 
     /**
