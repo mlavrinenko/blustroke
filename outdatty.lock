@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: b9b31f923522f6d7b3edf3870f52bf926ac6b56d52375a7c4edcf62a6fca8210
+      android/README.md: 6c29c90b4bfc1794d637685fc0db200a0ff42a668e6ebf5fd3f6ccfbb362dece
       android/app/build.gradle.kts: 20ac0b72f7deb1fd5603d29c79d26e91619c01a2bda5f9729cdc8301e2bda9f6
       android/app/src/main/AndroidManifest.xml: 5d3aa409c114af05160315486c87cdafa9c01585d1272a0cb6c15521ba1797db
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -12,9 +12,9 @@ groups:
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: e37c1661f8759920c0f40fc35493c4ae548889cfc876d913a8e445587bd9ef59
       android/app/src/main/java/com/blustroke/app/Commands.kt: 2dd7924566331a57836e481ee409b552cdc5598c9b27fe2fa41cb3d4ddc11847
-      android/app/src/main/java/com/blustroke/app/DictationBus.kt: 5bbaa809c0245486d2b127980532abd471808284d9952c0deb474fbda9299683
+      android/app/src/main/java/com/blustroke/app/DictationBus.kt: eceed76698fea15886dbd06d29d46b39147fb1b9a880737310e86ad42dd7ea4d
       android/app/src/main/java/com/blustroke/app/DictationController.kt: 8f7b7f2b71b6d1c187f01440665c5e791ca4a48a89151f20ec2a885ba2b1b79e
-      android/app/src/main/java/com/blustroke/app/DictationService.kt: a42cab969272ac4cac40f63edb3e3cf41377c41930dda6bd0ee121b36e2ab955
+      android/app/src/main/java/com/blustroke/app/DictationService.kt: 39f3aab30737e7b4a211809b9b3996fdad4b60b5d733ff94f7a1fce478b56ac3
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: bd529983c75380d8a8c8d37cd1fb1829938ea6465af6e45ff41326d9f3950d8b
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: 3eb84b0323295b941a7bb53d8b0276cead812d0567029c7da48f716f19e6c3ed
       android/app/src/main/java/com/blustroke/app/Languages.kt: 7ae1aa5ccd46d0b025f442c9757d17686c1c8597caaefe692104a1c9e90d7acd
@@ -32,7 +32,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/ProfilePrefs.kt: 971af08a80de37ea723edb93231c39da7186feda9b826b8a1a4f4fd6d1c5845b
       android/app/src/main/java/com/blustroke/app/ProtocolCompatibility.kt: f4936ca49cd195015b1ff09c1d19d7988846e7e5b51c9ab3fb780ebe00f48436
       android/app/src/main/java/com/blustroke/app/SessionMetrics.kt: ec77d95875ee33b9f083b7c5c97a1156992278e87d174ed83835943f0e4676a0
-      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: c7576f2395fa3e60b8475e1262cb610f619f4a9dde3a845181003172f952cdbc
+      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: 5ae9d41201a77bcd0565b23941aaf06f68d17efd46d405e16771a738db1c0143
       android/app/src/main/java/com/blustroke/app/ui/AppShell.kt: c39d454ecc539e91262301d7256c9ed043014b6e2e8068e04f07e6a107e78cdd
       android/app/src/main/java/com/blustroke/app/ui/BlustrokeMark.kt: c056a9c54b294345ee1df30cf6a1df8ce1c80ef0a432fe32520ca979958f7bb2
       android/app/src/main/java/com/blustroke/app/ui/BlustrokeTheme.kt: d1475ba2ff23f02fd09651ed70e6920a22562313a504532676ca6ba7ebe6b196
@@ -103,6 +103,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: afabc7582897996c6b6a95e4c68d0318564c59eab388e66d7898b7cf71482b60
       android/app/src/test/java/com/blustroke/app/ProfileBookTest.kt: e2bbd7652d01c96eddbebe2caa42c056b3d9cc49f2075e06c6b1985365a2183d
       android/app/src/test/java/com/blustroke/app/ProtocolCompatibilityTest.kt: 6eecc197736de570768eaf1299bb3743bcdeaa6e75959eedc6d2633590279154
+      android/app/src/test/java/com/blustroke/app/RestartCarryTest.kt: 13968c871014f8818b3c30b9b190e452c144a070449431815d65655bc5f33fb8
       android/app/src/test/java/com/blustroke/app/SessionMetricsTest.kt: 7e7704b1f7cd6e257bd46a3a48ae9a5a04290ef271b1f8f4e7fc3ecff21886be
       android/app/src/test/java/com/blustroke/app/SherpaSessionTest.kt: 0a86589f45a041b3d07c057028ce6ac41c99b81169609f010d38e5f8942b3c2c
       android/app/src/test/java/com/blustroke/app/ui/BlustrokeMarkTest.kt: cdac6694223ab9890976ad5bf4b876b3f960d0a35eff19afe9e03dbc7c6e1b42

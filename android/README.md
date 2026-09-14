@@ -210,8 +210,12 @@ it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,
 so the dongle's shadow clears and no key stays held, while text already typed
 on the host is untouched — `Reset` clears only the dongle's shadow.
 
-On a link drop the service resends the current segment on reconnect; the
-dongle's shadow survives a RAM drop, not a reboot, so a session reset retypes.
+While the service keeps running, a link drop resends the current segment when
+the link returns; the dongle's shadow survives a RAM drop, not a reboot.
+**Reconnect** rebuilds the link and the recognizer without losing the
+transcript: the on-screen text is re-seeded as committed and the segment queues
+are dropped, so it survives and the host is not retyped. A **Clear**, or a
+profile or model switch, starts a fresh transcript.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
