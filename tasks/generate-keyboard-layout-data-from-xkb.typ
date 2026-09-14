@@ -4,7 +4,7 @@
   title: "Generate keyboard layout data from xkb",
   priority: 6,
   tags: ("android", "proto"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 14),
   links: depends-on("add-a-pinned-vm-for-host-layout-tests.typ"),
 )
 
