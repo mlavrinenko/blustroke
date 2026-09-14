@@ -4,7 +4,7 @@
   title: "Move the layout asset into the proto resources",
   priority: 4,
   tags: ("android",),
-  status: proposed(2026, 9, 14),
+  status: done(2026, 9, 14),
   links: related(
     "generate-keyboard-layout-data-from-xkb.typ",
   )[follows the mirror reading the generated data],
