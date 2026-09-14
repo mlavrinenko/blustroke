@@ -252,7 +252,7 @@ screen's own; a send or decode failure is a logged line.
 The accuracy and multilingual device procedures are in
 [docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
 language host checks, `just android-profile-fixtures` seeds the tracked
-`fixtures/profiles.txt` (US, Russian, bilingual) onto a debug build.
+`fixtures/profiles.txt` (US, Russian, bilingual) onto a current debug build.
 
 ## Theme, Settings and logs
 

@@ -449,21 +449,40 @@ android-test:
 # aborts before the device is touched. Needs a debuggable `com.blustroke.app`
 # (`run-as`); it writes the two profile keys into shared_prefs/blustroke.xml,
 # leaves the app's other settings alone, then reads the file back and fails
-# loudly when the bytes did not land.
+# loudly when the bytes did not land. It stops when the installed build is
+# older than the APK it just built, so a stale codec cannot drop the fixture.
 android-profile-fixtures:
     #!/usr/bin/env bash
     set -euo pipefail
     pkg=com.blustroke.app
     fixture=android/fixtures/profiles.txt
-
-    (cd android && ./gradlew -q :app:testDebugUnitTest --tests 'com.blustroke.app.ProfileBookTest')
+    apk=android/app/build/outputs/apk/debug/app-debug.apk
 
     if ! adb get-state >/dev/null 2>&1; then
         echo 'android-profile-fixtures: no device or emulator attached (adb get-state failed)' >&2
         exit 1
     fi
+
+    # One Gradle call validates the fixture and builds the APK: the fixture is
+    # pinned to the current codec, so the device must be running that build.
+    (cd android && ./gradlew -q :app:assembleDebug :app:testDebugUnitTest --tests 'com.blustroke.app.ProfileBookTest')
+
+    installed=$(adb shell pm path "$pkg" 2>/dev/null | sed 's/^package://' | tr -d '\r')
+    if [ -z "$installed" ]; then
+        echo "android-profile-fixtures: $pkg is not installed; run \`just android-install\`" >&2
+        exit 1
+    fi
     if ! adb shell run-as "$pkg" true >/dev/null 2>&1; then
-        echo "android-profile-fixtures: $pkg is missing or not debuggable (run-as failed)" >&2
+        echo "android-profile-fixtures: $pkg is not debuggable (run-as failed)" >&2
+        exit 1
+    fi
+
+    # A stale install silently drops records the current codec wrote — an older
+    # build may not know the field count — so compare the installed APK to the
+    # one just built and stop rather than seed a store the app cannot read.
+    installed_mtime=$(adb shell stat -c %Y "$installed" | tr -d '\r')
+    if [ "$installed_mtime" -lt "$(stat -c %Y "$apk")" ]; then
+        echo "android-profile-fixtures: the installed $pkg predates $apk; run \`just android-install\` so the device codec matches the fixture" >&2
         exit 1
     fi
 
