@@ -4,7 +4,11 @@
   title: "Localize the app UI",
   priority: 4,
   tags: ("android", "i18n"),
-  status: wip(2026, 9, 14),
+  status: done(
+    2026,
+    9,
+    14,
+  )[per-app lang selector (ru/zh) + extraction guard in android-test; Honor check deferred],
   links: related(
     "carry-blustroke-beyond-english-and-one-pc.typ",
   )[the UI should follow the languages a profile targets],
