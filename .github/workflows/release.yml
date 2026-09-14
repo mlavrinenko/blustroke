@@ -52,6 +52,37 @@ jobs:
       - name: Check
         run: nix develop --command just check
 
+  # Builds the dongle image on the tag and attaches it to the release, so a
+  # non-developer can flash from the release page without a clone or Nix. The
+  # job only builds and uploads; it never publishes to crates.io.
+  firmware:
+    name: Build firmware
+    needs: [check, name]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.3
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/flake.lock', '**/*.nix') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 5G
+          purge: true
+          purge-prefixes: nix-${{ runner.os }}-
+          purge-created: 0
+          purge-primary-key: never
+
+      - name: Build release firmware
+        run: nix develop --command just firmware-release
+
+      - name: Name the image for the release
+        run: cp firmware/target/thumbv7em-none-eabi/release/firmware blustroke-firmware.elf
+
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: blustroke-firmware
+          path: blustroke-firmware.elf
+
   build:
     name: Build (${{ matrix.target }})
     needs: [check, name]
@@ -110,8 +141,9 @@ jobs:
 
   publish:
     name: Publish to crates.io
-    # Depends on build so a failed target stops the (irreversible) crates.io push.
-    needs: [check, name, build]
+    # Depends on build and firmware so a failed target or image stops the
+    # (irreversible) crates.io push.
+    needs: [check, name, build, firmware]
     runs-on: ubuntu-latest
     environment: crates-io
     steps:
@@ -131,7 +163,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [name, build, publish]
+    needs: [name, build, firmware, publish]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8.0.1
@@ -142,4 +174,18 @@ jobs:
         uses: softprops/action-gh-release@v3.0.0
         with:
           generate_release_notes: true
-          files: ${{ needs.name.outputs.binary }}-*
+          # Prepended to the generated notes, so a release page explains how to
+          # flash the firmware image it carries.
+          body: |
+            ## Flashing the dongle
+
+            Download `blustroke-firmware.elf`, put the dongle in DFU (hold RESET,
+            replug), then flash it with [`nrfdfu`](https://crates.io/crates/nrfdfu):
+
+            ```bash
+            cargo install nrfdfu --version 0.2.1 --locked
+            nrfdfu blustroke-firmware.elf
+            ```
+          files: |
+            ${{ needs.name.outputs.binary }}-*
+            blustroke-firmware.elf
