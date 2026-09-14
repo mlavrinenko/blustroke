@@ -4,7 +4,7 @@
   title: "Localize the app UI",
   priority: 4,
   tags: ("android", "i18n"),
-  status: proposed(2026, 9, 13),
+  status: wip(2026, 9, 14),
   links: related(
     "carry-blustroke-beyond-english-and-one-pc.typ",
   )[the UI should follow the languages a profile targets],
@@ -43,6 +43,25 @@ where the platform supports it.
   lint catches a new one.
 + The pairing, models and settings screens are all covered.
 
+
+== Outcome
+
+- Every user-facing Compose/Kotlin literal now lives in `res/values/strings.xml`
+  (English source) referenced via `stringResource`/`getString`; new `values-ru`
+  and `values-zh-rCN` folders carry exact-key translations. `UiText` centralizes
+  the pairs the screens reuse.
+- A per-app language selector (`AppLanguage`, Settings -> Language) drives
+  Android 13+ through `LocaleManager` + `locales_config`, and Android 10-12
+  through `LanguagePrefs` plus an `attachBaseContext` locale override in
+  `MainActivity`, so the Honor (Android 10) follows the pick on the next start.
+- `LocalizationTest` guards against rot inside `just android-test`: every
+  translated locale must carry exactly the default key set, keep the same
+  format placeholders, and no `Text`/`contentDescription` literal with a letter
+  stays hard-coded (a deliberately narrow regex; templates and arguments fall
+  to review).
+- `just android-test`, `just lint-kotlin`, `just check` and `just fix-check`
+  green. Switching locale on the Honor to confirm no English chrome remains is
+  left to the maintainer.
 
 == Non-goals
 
