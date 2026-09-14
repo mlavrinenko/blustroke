@@ -82,6 +82,7 @@ import com.blustroke.app.ui.keys.KeycapPrefs
 import com.blustroke.app.ui.keys.KeycapToolbar
 import com.blustroke.app.ui.keys.keybarCatalog
 import com.blustroke.app.ui.keys.stopEditing
+import com.blustroke.app.ui.text
 import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -240,7 +241,7 @@ private fun ControlsRow(
                     contentColor = colors.onPrimaryContainer,
                 ),
         ) {
-            Text(listenLabel(verb), fontWeight = FontWeight.Bold)
+            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold)
         }
         Box(
             modifier =
@@ -322,7 +323,7 @@ private fun StatusChip(
     ) {
         StatusDot(state, live, color)
         Text(
-            text = chipLabel(state.noun),
+            text = stringResource(chipLabel(state.noun)),
             color = colors.onSurface,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -481,8 +482,8 @@ private fun JumpPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("Jump to latest", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text("($count)", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.jump_to_latest), color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.jump_to_latest_count, count), color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -513,28 +514,41 @@ private fun StatusSheet(
                     .padding(bottom = 24.dp),
         ) {
             Text(
-                text = "Status",
+                text = stringResource(R.string.status_title),
                 color = colors.onSurface,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
-            MetricRow("Link", linkWord(link))
-            MetricRow("Bond", bondWord(link))
-            MetricRow("Engine", DictationController.ENGINE)
-            MetricRow("Model", controller.active?.name ?: "none")
-            MetricRow("Firmware protocol", firmwareWord(link))
-            MetricRow("RTF", if (metrics.rtf > 0) "%.3f".format(metrics.rtf) else "—")
-            MetricRow("Peak RSS", if (metrics.peakRssMb > 0) "%.0f MB".format(metrics.peakRssMb) else "—")
+            MetricRow(stringResource(R.string.status_link), stringResource(linkWord(link)))
+            MetricRow(stringResource(R.string.status_bond), stringResource(bondWord(link)))
+            MetricRow(stringResource(R.string.status_engine), DictationController.ENGINE)
             MetricRow(
-                "Partial latency",
-                if (metrics.partialLatencyMs > 0) "%.0f ms".format(metrics.partialLatencyMs) else "—",
+                stringResource(R.string.status_model),
+                controller.active?.name ?: stringResource(R.string.common_none),
+            )
+            MetricRow(stringResource(R.string.status_firmware), firmwareWord(link).text())
+            MetricRow(
+                stringResource(R.string.status_rtf),
+                if (metrics.rtf > 0) stringResource(R.string.metric_rtf_value, metrics.rtf) else "—",
+            )
+            MetricRow(
+                stringResource(R.string.status_peak_rss),
+                if (metrics.peakRssMb > 0) stringResource(R.string.metric_rss_value, metrics.peakRssMb) else "—",
+            )
+            MetricRow(
+                stringResource(R.string.status_partial_latency),
+                if (metrics.partialLatencyMs > 0) {
+                    stringResource(R.string.metric_latency_value, metrics.partialLatencyMs)
+                } else {
+                    "—"
+                },
             )
             Button(
                 onClick = onReconnect,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             ) {
-                Text("Reconnect")
+                Text(stringResource(R.string.action_reconnect))
             }
         }
     }

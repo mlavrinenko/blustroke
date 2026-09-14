@@ -1,25 +1,27 @@
 package com.blustroke.app.ui.settings
 
 import androidx.compose.runtime.saveable.Saver
+import com.blustroke.app.R
 
 /**
- * One row on the Settings list. [title] heads the row and the screen it opens;
- * [summary] says what lives there, so the list stays scannable as sections are
- * added. Declaration order is the order on screen.
+ * One row on the Settings list. [titleRes] heads the row and the screen it
+ * opens; [summaryRes] says what lives there, so the list stays scannable as
+ * sections are added. Declaration order is the order on screen.
  */
 enum class SettingsSection(
-    val title: String,
-    val summary: String,
+    val titleRes: Int,
+    val summaryRes: Int,
 ) {
-    PROFILES("Profiles", "One per machine: languages, layout and model"),
-    KEYBOARD_LAYOUTS("Keyboard layouts", "Define your own layouts from a drawn keyboard"),
-    PAIRING("Pairing", "Connect, reconnect or forget the dongle"),
-    APPEARANCE("Appearance", "Theme, light/dark and the custom colours"),
-    KEYS("Keys", "The keys the keybar and the commands can press"),
-    COMMANDS("Commands", "Trigger phrases that press keys for you"),
-    LOGS("Logs", "Link, service, download and command events"),
-    DEBUG("Debug", "Measurement tools; not needed for normal use"),
-    ABOUT("About", "Version, engine and the active model"),
+    PROFILES(R.string.settings_profiles_title, R.string.settings_profiles_summary),
+    KEYBOARD_LAYOUTS(R.string.settings_keyboard_layouts_title, R.string.settings_keyboard_layouts_summary),
+    PAIRING(R.string.settings_pairing_title, R.string.settings_pairing_summary),
+    APPEARANCE(R.string.settings_appearance_title, R.string.settings_appearance_summary),
+    LANGUAGE(R.string.settings_language_title, R.string.settings_language_summary),
+    KEYS(R.string.settings_keys_title, R.string.settings_keys_summary),
+    COMMANDS(R.string.settings_commands_title, R.string.settings_commands_summary),
+    LOGS(R.string.settings_logs_title, R.string.settings_logs_summary),
+    DEBUG(R.string.settings_debug_title, R.string.settings_debug_summary),
+    ABOUT(R.string.settings_about_title, R.string.settings_about_summary),
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import com.blustroke.app.ui.UiText
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 
@@ -41,11 +42,11 @@ fun Profile.layoutSignature(): String {
 
 /** A refused profile edit, with the plain-language reason the screen shows. */
 enum class ProfileError(
-    val description: String,
+    val descriptionRes: Int,
 ) {
-    NAME_REQUIRED("Give the profile a name."),
-    NAME_TAKEN("Another profile already has that name."),
-    LAST_PROFILE("Keep at least one profile."),
+    NAME_REQUIRED(R.string.profile_error_name),
+    NAME_TAKEN(R.string.profile_error_taken),
+    LAST_PROFILE(R.string.profile_error_last),
 }
 
 /**
@@ -213,7 +214,7 @@ fun profileModelNote(
     profile: Profile,
     entry: ModelEntry,
     languages: LanguageCatalog,
-): String? {
+): UiText? {
     if (profile.languages.isEmpty()) return null
     val covered = profile.languages.filter { entry.languages.supports(it) }
     if (covered.size == profile.languages.size) return null
@@ -221,9 +222,9 @@ fun profileModelNote(
     val missing = profile.languages.filterNot { entry.languages.supports(it) }
     val missingLabel = missing.joinToString(", ") { languages.name(it) }
     return if (covered.isEmpty()) {
-        "No catalog model covers $missingLabel; dictation falls back to ${entry.name}."
+        UiText(R.string.profiles_note_no_cover, missingLabel, entry.name)
     } else {
-        "${entry.name} covers $coveredLabel; cannot switch to $missingLabel."
+        UiText(R.string.profiles_note_partial, entry.name, coveredLabel, missingLabel)
     }
 }
 

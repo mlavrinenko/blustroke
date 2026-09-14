@@ -5,14 +5,15 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.blustroke.app.R
 
 /** The three bottom-bar destinations. */
 enum class Destination(
-    val label: String,
+    val labelRes: Int,
 ) {
-    DICTATE("Dictate"),
-    MODELS("Models"),
-    SETTINGS("Settings"),
+    DICTATE(R.string.destination_dictate),
+    MODELS(R.string.destination_models),
+    SETTINGS(R.string.destination_settings),
     ;
 
     val icon: ImageVector

@@ -189,9 +189,9 @@ class KeyRegistryTest {
     }
 
     @Test
-    fun `every refusal reads as a sentence`() {
-        for (error in KeyRegistryError.entries) {
-            assertTrue("$error", error.description.endsWith("."))
-        }
+    fun `every refusal names a message resource`() {
+        val ids = KeyRegistryError.entries.map { it.descriptionRes }
+        assertTrue("$ids", ids.none { it == 0 })
+        assertEquals(ids.size, ids.distinct().size)
     }
 }

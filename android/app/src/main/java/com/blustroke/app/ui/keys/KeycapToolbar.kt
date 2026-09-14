@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.blustroke.app.R
 import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.LocalBlustrokeColors
 
@@ -158,7 +160,7 @@ private fun Banner(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "CAPS ON",
+                    stringResource(R.string.keybar_caps_on),
                     color = colors.onWarning,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -179,11 +181,11 @@ private fun Banner(
             }
         }
         if (state.editing) {
-            Text("EDITING KEYS", color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.keybar_editing_keys), color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.weight(1f))
         if (state.editing) {
-            TextButton(onClick = { onState(state.stopEditing()) }) { Text("Done") }
+            TextButton(onClick = { onState(state.stopEditing()) }) { Text(stringResource(R.string.action_done)) }
         }
     }
 }
@@ -227,7 +229,7 @@ private fun KeyRow(
         ) {
             Icon(
                 imageVector = Icons.Filled.Info,
-                contentDescription = "Modifier help — hold to edit keys",
+                contentDescription = stringResource(R.string.keybar_help_description),
                 tint = if (helpShown) colors.onPrimary else colors.onSurfaceVariant,
             )
         }
@@ -276,7 +278,7 @@ private fun KeycapButton(
             )
             if (mode == ModState.LOCKED) {
                 Text(
-                    "LOCKED",
+                    stringResource(R.string.keybar_locked),
                     color = tint.content,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Black,
@@ -403,7 +405,7 @@ private fun AddRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Add:", color = colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.keybar_add), color = colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         addable.forEach { key ->
             Box(
                 modifier =
@@ -439,8 +441,8 @@ private fun HelpCard() {
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text("Tap once: next key only.", color = colors.onSurface, fontSize = 13.sp)
-        Text("Double-tap: stays on.", color = colors.onSurface, fontSize = 13.sp)
-        Text("Hold this button to enter edit mode", color = colors.onSurface, fontSize = 13.sp)
+        Text(stringResource(R.string.keybar_help_tap), color = colors.onSurface, fontSize = 13.sp)
+        Text(stringResource(R.string.keybar_help_double), color = colors.onSurface, fontSize = 13.sp)
+        Text(stringResource(R.string.keybar_help_hold), color = colors.onSurface, fontSize = 13.sp)
     }
 }

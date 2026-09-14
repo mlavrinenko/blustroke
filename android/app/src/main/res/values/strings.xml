@@ -7,6 +7,146 @@
     <string name="notification_starting">Starting…</string>
     <string name="notification_listening">Listening</string>
     <string name="instructions">1. Plug the dongle into the PC.\n2. Hold its button (SW1) until the blue LED blinks, then release.\n3. Press Listen and speak — your words type on the PC.</string>
+
+    <!-- Shared actions and words. -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_add">Add</string>
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_use">Use</string>
+    <string name="action_up">Up</string>
+    <string name="action_down">Down</string>
+    <string name="action_done">Done</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_reconnect">Reconnect</string>
+    <string name="action_pair">Pair</string>
+    <string name="action_forget">Forget</string>
+    <string name="common_none">None</string>
+    <string name="common_any">Any</string>
+    <string name="common_active">active</string>
+    <string name="common_unknown">unknown</string>
+
+    <!-- Bottom-bar destinations. -->
+    <string name="destination_dictate">Dictate</string>
+    <string name="destination_models">Models</string>
+    <string name="destination_settings">Settings</string>
+
+    <!-- Appearance mode names. -->
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_custom">Custom</string>
+
+    <!-- The custom-palette token editor labels. -->
+    <string name="token_surface">Surface</string>
+    <string name="token_on_surface">On surface</string>
+    <string name="token_primary">Primary</string>
+    <string name="token_on_primary">On primary</string>
+    <string name="token_primary_container">Primary container</string>
+    <string name="token_on_primary_container">On primary container</string>
+    <string name="token_error">Error</string>
+    <string name="token_on_error">On error</string>
+    <string name="token_surface_container">Surface container</string>
+    <string name="token_surface_container_high">Surface container high</string>
+    <string name="token_on_surface_variant">On surface variant</string>
+    <string name="token_outline">Outline</string>
+
+    <!-- Settings: the section list and its screens. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_profiles_title">Profiles</string>
+    <string name="settings_profiles_summary">One per machine: languages, layout and model</string>
+    <string name="settings_keyboard_layouts_title">Keyboard layouts</string>
+    <string name="settings_keyboard_layouts_summary">Define your own layouts from a drawn keyboard</string>
+    <string name="settings_pairing_title">Pairing</string>
+    <string name="settings_pairing_summary">Connect, reconnect or forget the dongle</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_summary">Theme, light/dark and the custom colours</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_summary">The language of the app interface</string>
+    <string name="settings_keys_title">Keys</string>
+    <string name="settings_keys_summary">The keys the keybar and the commands can press</string>
+    <string name="settings_commands_title">Commands</string>
+    <string name="settings_commands_summary">Trigger phrases that press keys for you</string>
+    <string name="settings_logs_title">Logs</string>
+    <string name="settings_logs_summary">Link, service, download and command events</string>
+    <string name="settings_debug_title">Debug</string>
+    <string name="settings_debug_summary">Measurement tools; not needed for normal use</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_summary">Version, engine and the active model</string>
+
+    <!-- Settings -> Pairing. -->
+    <string name="bond_bonded">Bonded</string>
+    <string name="bond_not_bonded">Not bonded</string>
+    <string name="bond_needed">Bond needed</string>
+    <string name="pairing_title">Pair your dongle</string>
+    <string name="pairing_blurb">blustroke turns a tiny USB dongle into a wireless keycap bridge for your phone.</string>
+    <string name="pairing_pair_now">Pair now</string>
+    <string name="pairing_skip">Skip for now</string>
+
+    <!-- Settings -> Debug. -->
+    <string name="debug_tools_note">Measurement tools. Not needed for normal use.</string>
+    <string name="debug_run_wav">Run WAV probe</string>
+
+    <!-- Settings -> About. -->
+    <string name="about_version">Version</string>
+    <string name="about_engine">Engine</string>
+    <string name="about_profile">Profile</string>
+    <string name="about_active_model">Active model</string>
+    <string name="about_languages">Languages</string>
+    <string name="about_host_layouts">Host layouts</string>
+    <string name="about_logs_privacy">Logs never carry a bond, a device address or transcript text.</string>
+
+    <!-- Language selector. -->
+    <string name="language_system_default">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_label">App interface language</string>
+    <string name="language_note">Choose the language of the app. Dictation language follows the active model.</string>
+
+    <!-- Dictate: the transcript and status sheet. -->
+    <string name="jump_to_latest">Jump to latest</string>
+    <string name="jump_to_latest_count">(%1$d)</string>
+    <string name="status_title">Status</string>
+    <string name="status_link">Link</string>
+    <string name="status_bond">Bond</string>
+    <string name="status_engine">Engine</string>
+    <string name="status_model">Model</string>
+    <string name="status_firmware">Firmware protocol</string>
+    <string name="status_rtf">RTF</string>
+    <string name="status_peak_rss">Peak RSS</string>
+    <string name="status_partial_latency">Partial latency</string>
+    <string name="metric_rtf_value">%1$.3f</string>
+    <string name="metric_rss_value">%1$.0f MB</string>
+    <string name="metric_latency_value">%1$.0f ms</string>
+
+    <!-- The status chip's nouns and the Listen verbs. -->
+    <string name="chip_linked">Linked</string>
+    <string name="chip_searching">Searching</string>
+    <string name="chip_no_dongle">No dongle</string>
+    <string name="chip_no_link">No link</string>
+    <string name="chip_old_firmware">Old firmware</string>
+    <string name="chip_no_model">No model</string>
+    <string name="listen">Listen</string>
+    <string name="listening">Listening</string>
+    <string name="listen_starting">Starting</string>
+    <string name="listen_paused">Paused</string>
+
+    <!-- The status sheet's lower-case link and bond words. -->
+    <string name="link_word_no_dongle">no dongle</string>
+    <string name="link_word_searching">searching</string>
+    <string name="link_word_linked">linked</string>
+    <string name="link_word_no_link">no link</string>
+    <string name="bond_word_bonded">bonded</string>
+    <string name="bond_word_not_bonded">not bonded</string>
+    <string name="firmware_word_all">v%1$d (every modifier)</string>
+    <string name="firmware_word_chords">v%1$d (chords supported)</string>
+    <string name="firmware_word_old">v0 (old — download image)</string>
+
+    <!-- Models screen. -->
     <string name="model_missing">Model “%1$s” files missing (%2$s). Expected in %3$s. Download over Wi-Fi, or push with “just android-push-models”.</string>
     <string name="model_checking">Checking model files…</string>
     <string name="model_download">Download active model</string>
@@ -20,6 +160,21 @@
     <string name="model_download_failed">Download failed: %1$s. Check the connection and retry.</string>
     <string name="model_progress">Downloading %1$s… %2$d%% (%3$s/%4$s MB)</string>
     <string name="model_progress_unknown">Downloading %1$s… %2$s MB</string>
+    <string name="models_title">Speech models</string>
+    <string name="model_state_not_downloaded">not downloaded</string>
+    <string name="model_state_downloading">downloading</string>
+    <string name="model_state_verifying">verifying</string>
+    <string name="model_state_ready">ready</string>
+    <string name="model_state_error">error</string>
+    <string name="model_active_badge">active</string>
+    <string name="model_percent">%1$d%%</string>
+    <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB RAM</string>
+    <string name="models_note_ready">The active model is what the active profile dictates with. Deleting a pinned model falls back to one covering the profile\'s language.</string>
+    <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
+    <string name="model_delete_title">Delete model</string>
+    <string name="model_delete_message">Delete “%1$s” from this device?</string>
+
+    <!-- Pairing help, shared by the Settings row and the first-run overlay. -->
     <string name="step_plug">Getting started: plug in the dongle, hold its button (SW1) until the blue LED blinks, then press Listen.</string>
     <string name="step_searching">Looking for the dongle…</string>
     <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
@@ -29,12 +184,123 @@
     <string name="pairing_step_scan">The phone scans for the blustroke service UUID and bonds.</string>
     <string name="pairing_step_linked">Once linked, your dictation keys reach the host.</string>
     <string name="step_firmware_old">Dongle firmware is older; download the latest image from the release page and flash it with `nrfdfu`.</string>
+
+    <!-- Dictate: transcript actions. -->
     <string name="copy_transcript">Copy transcript</string>
     <string name="transcript_copied">Transcript copied</string>
     <string name="clear_transcript">Clear transcript</string>
     <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
     <string name="undo_phrase">Delete last phrase</string>
     <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
+
+    <!-- Keycap toolbar. -->
+    <string name="keybar_caps_on">CAPS ON</string>
+    <string name="keybar_editing_keys">EDITING KEYS</string>
+    <string name="keybar_locked">LOCKED</string>
+    <string name="keybar_add">Add:</string>
+    <string name="keybar_help_tap">Tap once: next key only.</string>
+    <string name="keybar_help_double">Double-tap: stays on.</string>
+    <string name="keybar_help_hold">Hold this button to enter edit mode</string>
+    <string name="keybar_help_description">Modifier help — hold to edit keys</string>
+
+    <!-- Logs screen. -->
+    <string name="logs_title">Logs</string>
+    <string name="logs_empty">No events at this filter.</string>
+    <string name="log_level_info">info</string>
+    <string name="log_level_warn">warn</string>
+    <string name="log_level_error">error</string>
+
+    <!-- Settings -> Keys. -->
+    <string name="keys_title">Key registry</string>
+    <string name="keys_intro">The keybar can offer every key below. Defaults are fixed; add your own for anything else.</string>
+    <string name="keys_defaults">Default keys</string>
+    <string name="keys_yours">Your keys</string>
+    <string name="keys_none">No custom keys yet.</string>
+    <string name="keys_add">Add key</string>
+    <string name="keys_label">Label</string>
+    <string name="keys_usage">Usage ID (hex, e.g. 3E)</string>
+    <string name="keys_modifiers">Modifiers</string>
+    <string name="keys_usage_note">Usage 01-FF; E0-E7 are modifier usages, not keys.</string>
+    <string name="keys_error_empty">Enter a label.</string>
+    <string name="keys_error_control">The label cannot contain tabs or line breaks.</string>
+    <string name="keys_error_range">Usage ID must be 01-FF.</string>
+    <string name="keys_error_modifier">E0-E7 are modifier usages, not keys.</string>
+    <string name="keys_error_bad_modifiers">Only the left-hand modifiers are allowed.</string>
+    <string name="keys_error_duplicate">Another key already presses that usage.</string>
+
+    <!-- Settings -> Commands. -->
+    <string name="commands_title">Text commands</string>
+    <string name="commands_intro">Say a trigger phrase; the app removes those words and presses the keys you choose. A common phrase fires whenever it trails your speech.</string>
+    <string name="commands_wrappers">Global wrapper words</string>
+    <string name="commands_wrappers_note">A word here wraps every command that uses it: the phrase `pre trigger post` fires and is removed whole. Leave a field empty to switch that side off.</string>
+    <string name="commands_pre_word">Pre-word</string>
+    <string name="commands_post_word">Post-word</string>
+    <string name="commands_none">No commands yet.</string>
+    <string name="commands_add">Add command</string>
+    <string name="commands_no_steps">No steps: removes the trigger only</string>
+    <string name="commands_missing_key">missing key</string>
+    <string name="commands_pause_suffix"> +%1$d ms</string>
+    <string name="commands_trigger">Trigger phrase</string>
+    <string name="commands_use_wrappers">Use the global wrapper words</string>
+    <string name="commands_require_before">Require \"%1$s\" before</string>
+    <string name="commands_require_after">Require \"%1$s\" after</string>
+    <string name="commands_steps">Steps</string>
+    <string name="commands_add_step">Add step</string>
+    <string name="commands_pause_note">Pause is after the step, 0-10000 ms.</string>
+    <string name="commands_step">Step %1$d</string>
+    <string name="commands_pick_key">Pick a key</string>
+    <string name="commands_pause_after">Pause after (ms)</string>
+    <string name="command_error_empty">Enter a trigger phrase.</string>
+    <string name="command_error_control">The trigger cannot contain tabs or line breaks.</string>
+    <string name="command_error_duplicate">Another command already uses those words.</string>
+    <string name="command_error_unknown_key">Pick a key from the registry.</string>
+    <string name="command_error_bad_modifiers">Only the left-hand modifiers are allowed.</string>
+    <string name="command_error_pause">The pause must be 0-10000 ms.</string>
+    <string name="command_error_bad_pre_word">The pre-word needs a word and no tabs or line breaks.</string>
+    <string name="command_error_bad_post_word">The post-word needs a word and no tabs or line breaks.</string>
+
+    <!-- Settings -> Profiles. -->
+    <string name="profiles_title">Profiles</string>
+    <string name="profiles_intro">Each profile is one computer: what to recognize and the layout its keyboard uses.</string>
+    <string name="profiles_dongle_note">The dongle cannot see which computer it is plugged into, so pick the profile yourself.</string>
+    <string name="profiles_empty">No profiles yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
+    <string name="profiles_add">Add profile</string>
+    <string name="profiles_summary_any_language">Any language</string>
+    <string name="profiles_summary_no_model">no model</string>
+    <string name="profiles_name">Name</string>
+    <string name="profiles_languages">Languages</string>
+    <string name="profiles_languages_note">In preference order: dictation recognizes the first, the rest are what a model should switch to when it can.</string>
+    <string name="profiles_any_language">Any language.</string>
+    <string name="profiles_host_layouts">Host keyboard layouts</string>
+    <string name="profiles_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>
+    <string name="profiles_switch_hotkey">Layout switch hotkey</string>
+    <string name="profiles_switch_required">With more than one layout, set the switch hotkey so dictation can move between them.</string>
+    <string name="profiles_model">Model</string>
+    <string name="profiles_no_models">No models in the catalog yet.</string>
+    <string name="profiles_auto">Auto</string>
+    <string name="profiles_switching_note">Switching to a profile reloads the model; dictation stops while it starts.</string>
+    <string name="profiles_key_usage_error">Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys.</string>
+    <string name="profiles_chord_note">The chord your host uses to cycle layouts, pressed between runs. Set the host to a key-based hotkey such as Super+Space.</string>
+    <string name="profiles_key_usage_label">Key usage (hex, e.g. 2C for Space)</string>
+    <string name="profiles_note_no_cover">No catalog model covers %1$s; dictation falls back to %2$s.</string>
+    <string name="profiles_note_partial">%1$s covers %2$s; cannot switch to %3$s.</string>
+    <string name="profile_error_name">Give the profile a name.</string>
+    <string name="profile_error_taken">Another profile already has that name.</string>
+    <string name="profile_error_last">Keep at least one profile.</string>
+
+    <!-- Settings -> Appearance. -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_intro">Dark is the default.</string>
+    <string name="appearance_inherits">Custom inherits from</string>
+    <string name="appearance_contrast_note">Text tokens below 4.5:1 are rejected; boundaries below 3:1 warn.</string>
+    <string name="appearance_presets">Accent presets</string>
+    <string name="appearance_reset">Reset custom to base</string>
+    <string name="appearance_derive">Derive</string>
+    <string name="appearance_blocked">Blocked: %1$.2f:1 is below 4.5:1; kept the previous colour.</string>
+    <string name="appearance_boundary_warn">%1$.2f:1 is below the 3:1 boundary advisory.</string>
+    <string name="appearance_ratio">%1$.2f:1</string>
+
+    <!-- Settings -> Keyboard layouts, and the user-layout errors. -->
     <string name="keyboard_layouts_title">Keyboard layouts</string>
     <string name="keyboard_layouts_intro">Built-in layouts ship read-only. Define your own as a table of character to key; a profile selects one like any built-in.</string>
     <string name="keyboard_layouts_builtin">Built-in</string>
@@ -62,4 +328,8 @@
     <string name="keyboard_layouts_cancel">Cancel</string>
     <string name="keyboard_layouts_none">None</string>
     <string name="keyboard_layouts_mods_help">The level the editor opens on: hold this when assigning, so a key can carry its shift or AltGr character too.</string>
+    <string name="keyboard_layouts_copy_name">%1$s copy</string>
+    <string name="keyboard_layouts_error_name">Give the layout a name.</string>
+    <string name="keyboard_layouts_error_taken">Another layout already has that name.</string>
+    <string name="keyboard_layouts_error_in_use">A profile uses this layout; repoint the profile first.</string>
 </resources>

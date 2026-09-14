@@ -525,9 +525,9 @@ class CommandsTest {
     }
 
     @Test
-    fun `every refusal reads as a sentence`() {
-        for (error in CommandError.entries) {
-            assertTrue("$error", error.description.endsWith("."))
-        }
+    fun `every refusal names a message resource`() {
+        val ids = CommandError.entries.map { it.descriptionRes }
+        assertTrue("$ids", ids.none { it == 0 })
+        assertEquals(ids.size, ids.distinct().size)
     }
 }

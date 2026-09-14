@@ -3,6 +3,8 @@ package com.blustroke.app.ui.models
 import com.blustroke.app.DownloadState
 import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.R
+import com.blustroke.app.ui.UiText
 
 // The pure Models-screen state model: a catalog row to its visual state, the
 // status label and tone, which action it offers, the download progress text and
@@ -22,7 +24,7 @@ enum class ModelAction { DOWNLOAD, RETRY, ACTIVATE, DELETE }
 data class ModelRowUi(
     val state: ModelRowState,
     val active: Boolean,
-    val label: String,
+    val labelRes: Int,
     val glyph: String,
     val tone: ModelTone,
     val progressPercent: Int?,
@@ -69,7 +71,7 @@ fun modelRow(
     return ModelRowUi(
         state = state,
         active = active,
-        label = modelLabel(state),
+        labelRes = modelLabel(state),
         glyph = modelGlyph(state),
         tone = modelTone(state),
         progressPercent = percent,
@@ -104,13 +106,13 @@ private fun deletable(
         }
 
 /** The status word the badge shows; the active marker is separate. */
-fun modelLabel(state: ModelRowState): String =
+fun modelLabel(state: ModelRowState): Int =
     when (state) {
-        ModelRowState.NOT_DOWNLOADED -> "not downloaded"
-        ModelRowState.DOWNLOADING -> "downloading"
-        ModelRowState.VERIFYING -> "verifying"
-        ModelRowState.READY -> "ready"
-        ModelRowState.ERROR -> "error"
+        ModelRowState.NOT_DOWNLOADED -> R.string.model_state_not_downloaded
+        ModelRowState.DOWNLOADING -> R.string.model_state_downloading
+        ModelRowState.VERIFYING -> R.string.model_state_verifying
+        ModelRowState.READY -> R.string.model_state_ready
+        ModelRowState.ERROR -> R.string.model_state_error
     }
 
 /** The glyph that pairs with the tone, so state is never colour alone. */
@@ -136,21 +138,21 @@ fun modelTone(state: ModelRowState): ModelTone =
 fun modelMeta(
     entry: ModelEntry,
     languages: LanguageCatalog,
-): String =
-    "%d MB · %s · %s · RTF %.2f · ~%d MB RAM"
-        .format(entry.sizeMb, entry.mode.label, languages.label(entry.languages), entry.rtf, entry.memoryMb)
+): UiText =
+    UiText(
+        R.string.models_meta,
+        entry.sizeMb,
+        entry.mode.label,
+        languages.label(entry.languages),
+        entry.rtf,
+        entry.memoryMb,
+    )
 
 /** The note under the list, given whether any entry verifies clean. */
-fun modelsNote(anyReady: Boolean): String =
-    if (anyReady) {
-        "The active model is what the active profile dictates with. Deleting a pinned " +
-            "model falls back to one covering the profile's language."
-    } else {
-        "No verified model is installed. Download one to enable dictation."
-    }
+fun modelsNote(anyReady: Boolean): Int = if (anyReady) R.string.models_note_ready else R.string.models_note_none
 
 /** The delete dialog's title. */
-const val DELETE_TITLE: String = "Delete model"
+val DELETE_TITLE: Int = R.string.model_delete_title
 
 /** The delete dialog's body, naming the entry. */
-fun deleteMessage(name: String): String = "Delete \u201C$name\u201D from this device?"
+fun deleteMessage(name: String): UiText = UiText(R.string.model_delete_message, name)

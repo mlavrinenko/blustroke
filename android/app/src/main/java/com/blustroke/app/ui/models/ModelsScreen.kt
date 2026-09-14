@@ -41,6 +41,7 @@ import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SectionTitle
 import com.blustroke.app.ui.StatusBadge
+import com.blustroke.app.ui.text
 
 /**
  * Models: the catalog rows with their live download state, the download /
@@ -59,7 +60,7 @@ fun ModelsScreen(controller: DictationController) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        SectionTitle("Speech models")
+        SectionTitle(stringResource(R.string.models_title))
         if (controller.catalog.isEmpty()) {
             Text(
                 text = stringResource(R.string.model_catalog_error),
@@ -84,7 +85,7 @@ fun ModelsScreen(controller: DictationController) {
         }
 
         Text(
-            text = modelsNote(controller.installed.values.any { it }),
+            text = stringResource(modelsNote(controller.installed.values.any { it })),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
@@ -125,14 +126,14 @@ private fun ModelRow(
                     modifier = Modifier.weight(1f),
                 )
                 if (row.active) {
-                    StatusBadge("i", "active", colors.info)
+                    StatusBadge("i", stringResource(R.string.model_active_badge), colors.info)
                 }
                 Box(modifier = Modifier.padding(start = 6.dp)) {
                     StateBadge(row, colors)
                 }
             }
             Text(
-                text = modelMeta(entry, controller.languages),
+                text = modelMeta(entry, controller.languages).text(),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 6.dp),
@@ -191,7 +192,7 @@ private fun DownloadProgress(row: ModelRowUi) {
     }
     val line =
         listOfNotNull(
-            row.progressPercent?.let { "$it%" },
+            if (row.progressPercent != null) stringResource(R.string.model_percent, row.progressPercent) else null,
             row.bytes,
         ).joinToString(" · ")
     if (line.isNotEmpty()) {
@@ -239,7 +240,7 @@ private fun StateBadge(
             ModelTone.SUCCESS -> colors.success
             ModelTone.ERROR -> colors.error
         }
-    StatusBadge(row.glyph, row.label, color)
+    StatusBadge(row.glyph, stringResource(row.labelRes), color)
 }
 
 /** One row action, each a touch target of at least 48dp. */
@@ -305,8 +306,8 @@ private fun DeleteDialog(
     val colors = LocalBlustrokeColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(DELETE_TITLE) },
-        text = { Text(deleteMessage(entry.name)) },
+        title = { Text(stringResource(DELETE_TITLE)) },
+        text = { Text(deleteMessage(entry.name).text()) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.model_delete), color = colors.error)
@@ -314,7 +315,7 @@ private fun DeleteDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

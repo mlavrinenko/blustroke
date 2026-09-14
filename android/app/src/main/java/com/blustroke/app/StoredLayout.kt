@@ -56,11 +56,11 @@ data class StoredLayout(
  * it would leave the profile pointing at nothing.
  */
 enum class LayoutError(
-    val description: String,
+    val descriptionRes: Int,
 ) {
-    NAME_REQUIRED("Give the layout a name."),
-    NAME_TAKEN("Another layout already has that name."),
-    IN_USE("A profile uses this layout; repoint the profile first."),
+    NAME_REQUIRED(R.string.keyboard_layouts_error_name),
+    NAME_TAKEN(R.string.keyboard_layouts_error_taken),
+    IN_USE(R.string.keyboard_layouts_error_in_use),
 }
 
 /**

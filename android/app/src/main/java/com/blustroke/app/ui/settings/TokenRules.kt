@@ -17,7 +17,7 @@ enum class TokenRole {
 /** One editable token: its key, label, role and the token it is read against. */
 data class TokenRule(
     val key: String,
-    val label: String,
+    val labelRes: Int,
     val role: TokenRole,
     val against: String? = null,
 )
@@ -58,7 +58,7 @@ object TokenRules {
         BlustrokeColors.customKeys.map { key ->
             TokenRule(
                 key = key,
-                label = BlustrokeColors.customLabels[key] ?: key,
+                labelRes = BlustrokeColors.customLabels.getValue(key),
                 role = roles.getValue(key),
                 against = against[key],
             )

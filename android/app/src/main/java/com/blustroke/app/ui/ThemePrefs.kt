@@ -1,15 +1,16 @@
 package com.blustroke.app.ui
 
 import android.content.Context
+import com.blustroke.app.R
 
 /** The three appearance choices; [CUSTOM] inherits from one of the two bases. */
 enum class ThemeMode(
     val key: String,
-    val label: String,
+    val labelRes: Int,
 ) {
-    DARK("dark", "Dark"),
-    LIGHT("light", "Light"),
-    CUSTOM("custom", "Custom"),
+    DARK("dark", R.string.theme_dark),
+    LIGHT("light", R.string.theme_light),
+    CUSTOM("custom", R.string.theme_custom),
     ;
 
     companion object {

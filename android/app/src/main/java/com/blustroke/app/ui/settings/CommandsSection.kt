@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -33,7 +34,8 @@ import com.blustroke.app.Command
 import com.blustroke.app.CommandController
 import com.blustroke.app.CommandError
 import com.blustroke.app.CommandStep
-import com.blustroke.app.description
+import com.blustroke.app.R
+import com.blustroke.app.descriptionRes
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.app.ui.keys.KeyRegistryController
@@ -66,23 +68,21 @@ fun CommandsSection(
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Text commands", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.commands_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Say a trigger phrase; the app removes those words and presses the keys you choose. " +
-                    "A common phrase fires whenever it trails your speech.",
+                stringResource(R.string.commands_intro),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
 
             Text(
-                "Global wrapper words",
+                stringResource(R.string.commands_wrappers),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 6.dp),
             )
             Text(
-                "A word here wraps every command that uses it: the phrase `pre trigger post` " +
-                    "fires and is removed whole. Leave a field empty to switch that side off.",
+                stringResource(R.string.commands_wrappers_note),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
             )
@@ -92,28 +92,28 @@ fun CommandsSection(
                     preWord = it
                     preRefusal = commands.setPreWord(it)
                 },
-                label = { Text("Pre-word") },
+                label = { Text(stringResource(R.string.commands_pre_word)) },
                 singleLine = true,
                 isError = preRefusal != null,
                 modifier = Modifier.fillMaxWidth(),
             )
-            preRefusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+            preRefusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
             OutlinedTextField(
                 value = postWord,
                 onValueChange = {
                     postWord = it
                     postRefusal = commands.setPostWord(it)
                 },
-                label = { Text("Post-word") },
+                label = { Text(stringResource(R.string.commands_post_word)) },
                 singleLine = true,
                 isError = postRefusal != null,
                 modifier = Modifier.fillMaxWidth(),
             )
-            postRefusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+            postRefusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
 
             if (store.commands.isEmpty() && !adding && editing == null) {
                 Text(
-                    "No commands yet.",
+                    stringResource(R.string.commands_none),
                     color = colors.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 6.dp),
@@ -162,7 +162,7 @@ fun CommandsSection(
                     onClick = { adding = true },
                     modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
                 ) {
-                    Text("Add command")
+                    Text(stringResource(R.string.commands_add))
                 }
             }
         }
@@ -189,25 +189,29 @@ private fun CommandRow(
             Text(summary, color = colors.onSurfaceVariant, fontSize = 12.sp)
         }
         TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Edit")
+            Text(stringResource(R.string.action_edit))
         }
         TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Delete", color = colors.error)
+            Text(stringResource(R.string.action_delete), color = colors.error)
         }
     }
 }
 
 /** `Ctrl+Enter +100 ms · Enter` for the row's second line. */
+@Composable
 private fun commandSummary(
     command: Command,
     registry: KeyRegistry,
 ): String {
-    if (command.steps.isEmpty()) return "No steps: removes the trigger only"
-    return command.steps.joinToString(" · ") { step ->
-        val label = registry.entries.firstOrNull { it.id == step.keyId }?.label ?: "missing key"
-        val pause = if (step.pauseMs > 0) " +${step.pauseMs} ms" else ""
-        modifierPrefix(step.modifiers) + label + pause
+    if (command.steps.isEmpty()) return stringResource(R.string.commands_no_steps)
+    val missingKey = stringResource(R.string.commands_missing_key)
+    val parts = mutableListOf<String>()
+    for (step in command.steps) {
+        val label = registry.entries.firstOrNull { it.id == step.keyId }?.label ?: missingKey
+        val pause = if (step.pauseMs > 0) stringResource(R.string.commands_pause_suffix, step.pauseMs) else ""
+        parts.add(modifierPrefix(step.modifiers) + label + pause)
     }
+    return parts.joinToString(" · ")
 }
 
 /** A draft step whose pause is edited as text, converted on save. */
@@ -252,25 +256,30 @@ private fun CommandEditor(
                 trigger = it
                 refusal = null
             },
-            label = { Text("Trigger phrase") },
+            label = { Text(stringResource(R.string.commands_trigger)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         if (preWord.isNotBlank() || postWord.isNotBlank()) {
             Text(
-                "Use the global wrapper words",
+                stringResource(R.string.commands_use_wrappers),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
             if (preWord.isNotBlank()) {
-                WrapperSwitch("Require \"$preWord\" before", usePreWord) { usePreWord = it }
+                WrapperSwitch(stringResource(R.string.commands_require_before, preWord), usePreWord) { usePreWord = it }
             }
             if (postWord.isNotBlank()) {
-                WrapperSwitch("Require \"$postWord\" after", usePostWord) { usePostWord = it }
+                WrapperSwitch(stringResource(R.string.commands_require_after, postWord), usePostWord) { usePostWord = it }
             }
         }
-        Text("Steps", color = colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.commands_steps),
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
         drafts.forEachIndexed { index, draft ->
             StepEditor(
                 index = index,
@@ -284,9 +293,9 @@ private fun CommandEditor(
             onClick = { drafts = drafts + defaultDraft(registry) },
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text("Add step")
+            Text(stringResource(R.string.commands_add_step))
         }
-        refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+        refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
@@ -303,14 +312,14 @@ private fun CommandEditor(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(if (initial == null) "Add" else "Save")
+                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
             }
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
         Text(
-            "Pause is after the step, 0-10000 ms.",
+            stringResource(R.string.commands_pause_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -352,14 +361,14 @@ private fun StepEditor(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Step ${index + 1}",
+                stringResource(R.string.commands_step, index + 1),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Remove", color = colors.error)
+                Text(stringResource(R.string.action_remove), color = colors.error)
             }
         }
         Box {
@@ -367,7 +376,7 @@ private fun StepEditor(
                 onClick = { picking = true },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(selected?.let { modifierPrefix(it.modifiers) + it.label } ?: "Pick a key")
+                Text(selected?.let { modifierPrefix(it.modifiers) + it.label } ?: stringResource(R.string.commands_pick_key))
             }
             DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
                 for (entry in registry.entries) {
@@ -397,7 +406,7 @@ private fun StepEditor(
             onValueChange = { raw ->
                 onChange(draft.copy(pauseText = raw.filter { it.isDigit() }.take(5)))
             },
-            label = { Text("Pause after (ms)") },
+            label = { Text(stringResource(R.string.commands_pause_after)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),

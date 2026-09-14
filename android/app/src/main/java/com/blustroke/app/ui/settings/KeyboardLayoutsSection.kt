@@ -82,6 +82,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                 modifier = Modifier.padding(top = 4.dp),
             )
             for (choice in catalog.builtIn) {
+                val copyName = stringResource(R.string.keyboard_layouts_copy_name, choice.name)
                 BuiltInLayoutRow(
                     choice = choice,
                     onCopy = {
@@ -91,7 +92,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                         copying =
                             StoredLayout(
                                 id = "",
-                                name = "${choice.name} copy",
+                                name = copyName,
                                 defaultMods = Mods.NONE,
                                 entries = choice.entries,
                             )
@@ -130,7 +131,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                     },
                 )
             }
-            refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+            refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
 
             if (adding || editing != null || copying != null) {
                 LayoutEditor(
@@ -380,7 +381,7 @@ private fun LayoutEditor(
             }
         }
 
-        refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+        refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { refusal = onSave(name, mods, entries) },

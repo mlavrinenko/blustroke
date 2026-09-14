@@ -29,12 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
 import com.blustroke.app.LinkState
 import com.blustroke.app.LogBus
+import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SectionTitle
 import com.blustroke.app.ui.ThemeController
@@ -85,6 +87,12 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection.LANGUAGE -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                LanguageSection()
+            }
+        }
+
         SettingsSection.KEYS -> {
             SectionScaffold(section, { nav = nav.back() }) {
                 KeysSection(controller.keyRegistry)
@@ -130,7 +138,7 @@ private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        SectionTitle("Settings")
+        SectionTitle(stringResource(R.string.settings_title))
         Card(modifier = Modifier.fillMaxWidth()) {
             Column {
                 for ((index, section) in SettingsSection.entries.withIndex()) {
@@ -162,9 +170,9 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(section.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(section.titleRes), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                text = section.summary,
+                text = stringResource(section.summaryRes),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -182,7 +190,7 @@ private fun SectionScaffold(
     content: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        SectionHeader(section.title, onBack)
+        SectionHeader(stringResource(section.titleRes), onBack)
         Column(
             modifier =
                 Modifier
@@ -208,7 +216,7 @@ private fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Back")
+            Text(stringResource(R.string.action_back))
         }
         Text(
             title,
@@ -220,11 +228,11 @@ private fun SectionHeader(
 }
 
 /** The bond half of the pairing row, without the service/notification noise. */
-private fun describeBond(link: LinkState): String =
+private fun describeBond(link: LinkState): Int =
     when (link) {
-        is LinkState.Linked -> if (link.bonded) "Bonded" else "Not bonded"
-        is LinkState.Pairing -> "Bond needed"
-        else -> "Not bonded"
+        is LinkState.Linked -> if (link.bonded) R.string.bond_bonded else R.string.bond_not_bonded
+        is LinkState.Pairing -> R.string.bond_needed
+        else -> R.string.bond_not_bonded
     }
 
 /**
@@ -239,9 +247,9 @@ private fun PairingSection(controller: DictationController) {
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text(linkNoun, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(linkNoun), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                text = describeBond(link),
+                text = stringResource(describeBond(link)),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -259,14 +267,14 @@ private fun PairingSection(controller: DictationController) {
                         ),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (link is LinkState.Linked) "Reconnect" else "Pair")
+                    Text(stringResource(if (link is LinkState.Linked) R.string.action_reconnect else R.string.action_pair))
                 }
                 if (link is LinkState.Linked && link.bonded) {
                     TextButton(
                         onClick = { controller.forget() },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("Forget", color = colors.error)
+                        Text(stringResource(R.string.action_forget), color = colors.error)
                     }
                 }
             }
@@ -286,7 +294,7 @@ private fun DebugSection(controller: DictationController) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
-                "Measurement tools. Not needed for normal use.",
+                stringResource(R.string.debug_tools_note),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -300,7 +308,7 @@ private fun DebugSection(controller: DictationController) {
                     ),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Run WAV probe")
+                Text(stringResource(R.string.debug_run_wav))
             }
         }
     }
@@ -319,7 +327,7 @@ private fun AboutSection(controller: DictationController) {
         remember(context) {
             runCatching {
                 context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            }.getOrNull() ?: "unknown"
+            }.getOrNull() ?: context.getString(R.string.common_unknown)
         }
     val active = controller.active
 
@@ -328,21 +336,27 @@ private fun AboutSection(controller: DictationController) {
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AboutLine("Version", version)
-            AboutLine("Engine", DictationController.ENGINE)
-            AboutLine("Profile", controller.profiles.active?.name ?: "none")
-            AboutLine("Active model", active?.name ?: "none")
+            AboutLine(stringResource(R.string.about_version), version)
+            AboutLine(stringResource(R.string.about_engine), DictationController.ENGINE)
             AboutLine(
-                label = "Languages",
+                stringResource(R.string.about_profile),
+                controller.profiles.active?.name ?: context.getString(R.string.common_none),
+            )
+            AboutLine(
+                stringResource(R.string.about_active_model),
+                active?.name ?: context.getString(R.string.common_none),
+            )
+            AboutLine(
+                label = stringResource(R.string.about_languages),
                 value =
                     controller.profiles.active
                         ?.languages
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { controller.languages.label(it) }
-                        ?: "Any",
+                        ?: context.getString(R.string.common_any),
             )
             AboutLine(
-                label = "Host layouts",
+                label = stringResource(R.string.about_host_layouts),
                 value =
                     controller.profiles.active
                         ?.layoutIds
@@ -353,7 +367,7 @@ private fun AboutSection(controller: DictationController) {
         }
     }
     Text(
-        text = "Logs never carry a bond, a device address or transcript text.",
+        text = stringResource(R.string.about_logs_privacy),
         color = colors.onSurfaceVariant,
         fontSize = 12.sp,
         modifier = Modifier.padding(top = 12.dp),

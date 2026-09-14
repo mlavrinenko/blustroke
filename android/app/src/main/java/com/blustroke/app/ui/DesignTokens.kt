@@ -2,6 +2,7 @@ package com.blustroke.app.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.blustroke.app.R
 
 /**
  * The semantic colour set, defined once and read by both schemes.
@@ -134,20 +135,20 @@ data class BlustrokeColors(
             )
 
         /** Human labels for the custom editor, keyed by token. */
-        val customLabels: Map<String, String> =
+        val customLabels: Map<String, Int> =
             mapOf(
-                "surface" to "Surface",
-                "onSurface" to "On surface",
-                "primary" to "Primary",
-                "onPrimary" to "On primary",
-                "primaryContainer" to "Primary container",
-                "onPrimaryContainer" to "On primary container",
-                "error" to "Error",
-                "onError" to "On error",
-                "surfaceContainer" to "Surface container",
-                "surfaceContainerHigh" to "Surface container high",
-                "onSurfaceVariant" to "On surface variant",
-                "outline" to "Outline",
+                "surface" to R.string.token_surface,
+                "onSurface" to R.string.token_on_surface,
+                "primary" to R.string.token_primary,
+                "onPrimary" to R.string.token_on_primary,
+                "primaryContainer" to R.string.token_primary_container,
+                "onPrimaryContainer" to R.string.token_on_primary_container,
+                "error" to R.string.token_error,
+                "onError" to R.string.token_on_error,
+                "surfaceContainer" to R.string.token_surface_container,
+                "surfaceContainerHigh" to R.string.token_surface_container_high,
+                "onSurfaceVariant" to R.string.token_on_surface_variant,
+                "outline" to R.string.token_outline,
             )
     }
 }

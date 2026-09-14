@@ -76,17 +76,17 @@ enum class CommandError {
 }
 
 /** The plain-language refusal the Settings editor shows. */
-val CommandError.description: String
+val CommandError.descriptionRes: Int
     get() =
         when (this) {
-            CommandError.EMPTY_TRIGGER -> "Enter a trigger phrase."
-            CommandError.TRIGGER_CONTROL -> "The trigger cannot contain tabs or line breaks."
-            CommandError.DUPLICATE_TRIGGER -> "Another command already uses those words."
-            CommandError.UNKNOWN_KEY -> "Pick a key from the registry."
-            CommandError.BAD_MODIFIERS -> "Only the left-hand modifiers are allowed."
-            CommandError.PAUSE_OUT_OF_RANGE -> "The pause must be 0-10000 ms."
-            CommandError.BAD_PRE_WORD -> "The pre-word needs a word and no tabs or line breaks."
-            CommandError.BAD_POST_WORD -> "The post-word needs a word and no tabs or line breaks."
+            CommandError.EMPTY_TRIGGER -> R.string.command_error_empty
+            CommandError.TRIGGER_CONTROL -> R.string.command_error_control
+            CommandError.DUPLICATE_TRIGGER -> R.string.command_error_duplicate
+            CommandError.UNKNOWN_KEY -> R.string.command_error_unknown_key
+            CommandError.BAD_MODIFIERS -> R.string.command_error_bad_modifiers
+            CommandError.PAUSE_OUT_OF_RANGE -> R.string.command_error_pause
+            CommandError.BAD_PRE_WORD -> R.string.command_error_bad_pre_word
+            CommandError.BAD_POST_WORD -> R.string.command_error_bad_post_word
         }
 
 /** Lowercased word tokens: letters, digits and inner apostrophes. */

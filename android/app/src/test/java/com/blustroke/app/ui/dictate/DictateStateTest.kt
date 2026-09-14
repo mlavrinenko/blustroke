@@ -2,6 +2,8 @@ package com.blustroke.app.ui.dictate
 
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
+import com.blustroke.app.R
+import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -139,15 +141,15 @@ class DictateStateTest {
 
     @Test
     fun `sheet words follow the link state`() {
-        assertEquals("linked", linkWord(LinkState.Linked(true, 1)))
-        assertEquals("searching", linkWord(LinkState.Scanning))
-        assertEquals("no dongle", linkWord(LinkState.Idle))
-        assertEquals("no link", linkWord(LinkState.Failed("x")))
-        assertEquals("bonded", bondWord(LinkState.Linked(true, 1)))
-        assertEquals("not bonded", bondWord(LinkState.Linked(false, 1)))
-        assertEquals("v2 (every modifier)", firmwareWord(LinkState.Linked(true, 2)))
-        assertEquals("v1 (chords supported)", firmwareWord(LinkState.Linked(true, 1)))
-        assertEquals("v0 (old — download image)", firmwareWord(LinkState.Linked(true, 0)))
-        assertEquals("v0 (old — download image)", firmwareWord(LinkState.Idle))
+        assertEquals(R.string.link_word_linked, linkWord(LinkState.Linked(true, 1)))
+        assertEquals(R.string.link_word_searching, linkWord(LinkState.Scanning))
+        assertEquals(R.string.link_word_no_dongle, linkWord(LinkState.Idle))
+        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Failed("x")))
+        assertEquals(R.string.bond_word_bonded, bondWord(LinkState.Linked(true, 1)))
+        assertEquals(R.string.bond_word_not_bonded, bondWord(LinkState.Linked(false, 1)))
+        assertEquals(UiText(R.string.firmware_word_all, 2), firmwareWord(LinkState.Linked(true, 2)))
+        assertEquals(UiText(R.string.firmware_word_chords, 1), firmwareWord(LinkState.Linked(true, 1)))
+        assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Linked(true, 0)))
+        assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Idle))
     }
 }

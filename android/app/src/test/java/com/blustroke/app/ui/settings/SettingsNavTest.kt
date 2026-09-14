@@ -36,14 +36,14 @@ class SettingsNavTest {
     fun `every section is labelled and described`() {
         assertTrue(SettingsSection.entries.isNotEmpty())
         for (section in SettingsSection.entries) {
-            assertTrue("${section.name} has no title", section.title.isNotBlank())
-            assertTrue("${section.name} has no summary", section.summary.isNotBlank())
+            assertTrue("${section.name} has no title", section.titleRes != 0)
+            assertTrue("${section.name} has no summary", section.summaryRes != 0)
         }
     }
 
     @Test
     fun `section titles are unique`() {
-        val titles = SettingsSection.entries.map { it.title }
+        val titles = SettingsSection.entries.map { it.titleRes }
         assertEquals(titles.size, titles.distinct().size)
     }
 
@@ -51,17 +51,18 @@ class SettingsNavTest {
     fun `the registry lists every current subject in order`() {
         assertEquals(
             listOf(
-                "Profiles",
-                "Keyboard layouts",
-                "Pairing",
-                "Appearance",
-                "Keys",
-                "Commands",
-                "Logs",
-                "Debug",
-                "About",
+                SettingsSection.PROFILES,
+                SettingsSection.KEYBOARD_LAYOUTS,
+                SettingsSection.PAIRING,
+                SettingsSection.APPEARANCE,
+                SettingsSection.LANGUAGE,
+                SettingsSection.KEYS,
+                SettingsSection.COMMANDS,
+                SettingsSection.LOGS,
+                SettingsSection.DEBUG,
+                SettingsSection.ABOUT,
             ),
-            SettingsSection.entries.map { it.title },
+            SettingsSection.entries,
         )
     }
 }

@@ -1,12 +1,18 @@
 package com.blustroke.app
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.blustroke.app.ui.BlustrokeApp
 import com.blustroke.app.ui.BlustrokeTheme
 import com.blustroke.app.ui.ThemeController
+import com.blustroke.app.ui.settings.LanguagePrefs
+import java.util.Locale
 
 /**
  * The app's single activity: it owns the [DictationController] and the
@@ -17,6 +23,26 @@ import com.blustroke.app.ui.ThemeController
 class MainActivity : ComponentActivity() {
     private lateinit var controller: DictationController
     private lateinit var theme: ThemeController
+
+    /**
+     * Applies the stored per-app language on Android 12 and below, where there
+     * is no framework `LocaleManager`; Android 13+ handles it in the platform
+     * and must not be overridden here.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val tag = LanguagePrefs(newBase).load()
+            if (tag.isNotEmpty()) {
+                val locale = Locale.forLanguageTag(tag)
+                val configuration = Configuration(newBase.resources.configuration)
+                configuration.setLocale(locale)
+                configuration.setLocales(LocaleList(locale))
+                super.attachBaseContext(newBase.createConfigurationContext(configuration))
+                return
+            }
+        }
+        super.attachBaseContext(newBase)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

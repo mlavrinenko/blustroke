@@ -26,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.R
 import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.ColorContrast
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -61,9 +63,9 @@ fun AppearanceSection(theme: ThemeController) {
     val colors = LocalBlustrokeColors.current
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Text("Appearance", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.appearance_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Dark is the default.",
+                stringResource(R.string.appearance_intro),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
@@ -73,7 +75,7 @@ fun AppearanceSection(theme: ThemeController) {
                     FilterChip(
                         selected = theme.mode == mode,
                         onClick = { theme.selectMode(mode) },
-                        label = { Text(mode.label) },
+                        label = { Text(stringResource(mode.labelRes)) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
@@ -91,7 +93,7 @@ private fun CustomEditor(theme: ThemeController) {
     val colors = LocalBlustrokeColors.current
     Column(modifier = Modifier.padding(top = 12.dp)) {
         Text(
-            "Custom inherits from",
+            stringResource(R.string.appearance_inherits),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -103,13 +105,13 @@ private fun CustomEditor(theme: ThemeController) {
                 FilterChip(
                     selected = theme.customBase == base,
                     onClick = { theme.selectCustomBase(base) },
-                    label = { Text(base.label) },
+                    label = { Text(stringResource(base.labelRes)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
         }
         Text(
-            "Text tokens below 4.5:1 are rejected; boundaries below 3:1 warn.",
+            stringResource(R.string.appearance_contrast_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.padding(bottom = 6.dp),
@@ -118,7 +120,7 @@ private fun CustomEditor(theme: ThemeController) {
             TokenRow(theme, rule)
         }
         Text(
-            "Accent presets",
+            stringResource(R.string.appearance_presets),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
@@ -149,7 +151,7 @@ private fun CustomEditor(theme: ThemeController) {
             onClick = { theme.clearCustom() },
             modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
         ) {
-            Text("Reset custom to base")
+            Text(stringResource(R.string.appearance_reset))
         }
     }
 }
@@ -187,7 +189,7 @@ private fun TokenRow(
                         .background(parsed, RoundedCornerShape(8.dp))
                         .border(1.dp, colors.outline, RoundedCornerShape(8.dp)),
             )
-            Text(rule.label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(rule.labelRes), fontSize = 14.sp, modifier = Modifier.weight(1f))
             if (rule.role != TokenRole.BACKGROUND && background != null) {
                 RatioBadge(rule.role, ColorContrast.contrastRatio(parsed, background))
             }
@@ -201,7 +203,7 @@ private fun TokenRow(
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Derive")
+                    Text(stringResource(R.string.appearance_derive))
                 }
             }
         }
@@ -232,7 +234,7 @@ private fun TokenRow(
         )
         blockedAt?.let { ratio ->
             Text(
-                text = "Blocked: %.2f:1 is below 4.5:1; kept the previous colour.".format(ratio),
+                text = stringResource(R.string.appearance_blocked, ratio),
                 color = colors.error,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -242,7 +244,7 @@ private fun TokenRow(
             val ratio = ColorContrast.contrastRatio(parsed, background)
             if (ColorContrast.warnsBoundary(ratio)) {
                 Text(
-                    text = "%.2f:1 is below the 3:1 boundary advisory.".format(ratio),
+                    text = stringResource(R.string.appearance_boundary_warn, ratio),
                     color = colors.warning,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 2.dp),
@@ -273,7 +275,7 @@ private fun RatioBadge(
         }
     StatusBadge(
         glyph = if (passing) "✓" else "!",
-        text = "%.2f:1".format(ratio),
+        text = stringResource(R.string.appearance_ratio, ratio),
         color = color,
     )
 }

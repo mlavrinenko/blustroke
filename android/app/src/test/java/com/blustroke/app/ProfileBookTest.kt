@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import com.blustroke.app.ui.UiText
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import kotlin.test.Test
@@ -320,7 +321,7 @@ class ProfileBookTest {
         val catalog = LanguageCatalog.parse("en English\nru Russian")
         val profile = Profile("profile-1", "Desk", listOf("us"), listOf(en, ru), null)
         assertEquals(
-            "en-only covers English; cannot switch to Russian.",
+            UiText(R.string.profiles_note_partial, "en-only", "English", "Russian"),
             profileModelNote(profile, entry("en-only", listOf("en")), catalog),
         )
     }
@@ -330,7 +331,7 @@ class ProfileBookTest {
         val catalog = LanguageCatalog.parse("de German\nen English")
         val profile = Profile("profile-1", "Desk", listOf("us"), listOf(de), null)
         assertEquals(
-            "No catalog model covers German; dictation falls back to en-default.",
+            UiText(R.string.profiles_note_no_cover, "German", "en-default"),
             profileModelNote(profile, entry("en-default", listOf("en")), catalog),
         )
     }

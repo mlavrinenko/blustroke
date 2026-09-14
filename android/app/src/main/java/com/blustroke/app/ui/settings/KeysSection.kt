@@ -19,17 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.keys.DEFAULT_REGISTRY_KEYS
 import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.app.ui.keys.KeyRegistryError
 import com.blustroke.app.ui.keys.RegistryKey
-import com.blustroke.app.ui.keys.description
+import com.blustroke.app.ui.keys.descriptionRes
 import com.blustroke.app.ui.keys.modifierPrefix
 import com.blustroke.proto.Mods
 
@@ -48,15 +50,15 @@ fun KeysSection(controller: KeyRegistryController) {
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Key registry", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.keys_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "The keybar can offer every key below. Defaults are fixed; add your own for anything else.",
+                stringResource(R.string.keys_intro),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
 
             Text(
-                "Default keys",
+                stringResource(R.string.keys_defaults),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -69,14 +71,14 @@ fun KeysSection(controller: KeyRegistryController) {
             )
 
             Text(
-                "Your keys",
+                stringResource(R.string.keys_yours),
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp),
             )
             if (registry.custom.isEmpty() && editing == null) {
-                Text("No custom keys yet.", color = colors.onSurfaceVariant, fontSize = 13.sp)
+                Text(stringResource(R.string.keys_none), color = colors.onSurfaceVariant, fontSize = 13.sp)
             }
             for (entry in registry.custom) {
                 CustomKeyRow(
@@ -116,7 +118,7 @@ fun KeysSection(controller: KeyRegistryController) {
                     onClick = { adding = true },
                     modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
                 ) {
-                    Text("Add key")
+                    Text(stringResource(R.string.keys_add))
                 }
             }
         }
@@ -140,10 +142,10 @@ private fun CustomKeyRow(
             Text(entry.chordDescription(), color = colors.onSurfaceVariant, fontSize = 12.sp)
         }
         TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Edit")
+            Text(stringResource(R.string.action_edit))
         }
         TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Delete", color = colors.error)
+            Text(stringResource(R.string.action_delete), color = colors.error)
         }
     }
 }
@@ -173,7 +175,7 @@ private fun KeyEditor(
                 label = it
                 refusal = null
             },
-            label = { Text("Label") },
+            label = { Text(stringResource(R.string.keys_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -183,18 +185,18 @@ private fun KeyEditor(
                 usage = raw.filter { it.isHexDigit() }
                 refusal = null
             },
-            label = { Text("Usage ID (hex, e.g. 3E)") },
+            label = { Text(stringResource(R.string.keys_usage)) },
             singleLine = true,
             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
             modifier = Modifier.fillMaxWidth(),
         )
-        Text("Modifiers", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.keys_modifiers), color = colors.onSurfaceVariant, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModifierChip("Ctrl", Mods.CTRL.bits, modifiers) { modifiers = it }
             ModifierChip("Shift", Mods.SHIFT.bits, modifiers) { modifiers = it }
             ModifierChip("Alt", Mods.ALT.bits, modifiers) { modifiers = it }
         }
-        refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+        refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
@@ -208,14 +210,14 @@ private fun KeyEditor(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(if (initial == null) "Add" else "Save")
+                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
             }
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
         Text(
-            "Usage 01-FF; E0-E7 are modifier usages, not keys.",
+            stringResource(R.string.keys_usage_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )

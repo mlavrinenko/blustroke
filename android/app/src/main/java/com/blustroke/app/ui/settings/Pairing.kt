@@ -104,13 +104,13 @@ fun PairingOverlay(
             modifier = Modifier.padding(bottom = 16.dp).size(64.dp),
         )
         Text(
-            text = "Pair your dongle",
+            text = stringResource(R.string.pairing_title),
             color = colors.onSurface,
             fontSize = 26.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "blustroke turns a tiny USB dongle into a wireless keycap bridge for your phone.",
+            text = stringResource(R.string.pairing_blurb),
             color = colors.onSurfaceVariant,
             fontSize = 15.sp,
             lineHeight = 21.sp,
@@ -123,13 +123,13 @@ fun PairingOverlay(
             onClick = onPair,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
-            Text("Pair now")
+            Text(stringResource(R.string.pairing_pair_now))
         }
         TextButton(
             onClick = onSkip,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
         ) {
-            Text("Skip for now", color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.pairing_skip), color = colors.onSurfaceVariant)
         }
     }
 }

@@ -3,7 +3,9 @@ package com.blustroke.app.ui.dictate
 import com.blustroke.app.DictationBus
 import com.blustroke.app.EXTENDED_MODIFIER_VERSION
 import com.blustroke.app.LinkState
+import com.blustroke.app.R
 import com.blustroke.app.chordSupported
+import com.blustroke.app.ui.UiText
 
 // The pure Dictate-screen state model: link/model health to the chip's noun,
 // session phase to the Listen verb, the follow-bottom decision and the copy
@@ -117,23 +119,23 @@ fun chipState(
 enum class ListenVerb { LISTEN, LISTENING, STARTING, PAUSED }
 
 /** The chip's user-facing word. */
-fun chipLabel(noun: ChipNoun): String =
+fun chipLabel(noun: ChipNoun): Int =
     when (noun) {
-        ChipNoun.LINKED -> "Linked"
-        ChipNoun.SEARCHING -> "Searching"
-        ChipNoun.NO_DONGLE -> "No dongle"
-        ChipNoun.NO_LINK -> "No link"
-        ChipNoun.OLD_FIRMWARE -> "Old firmware"
-        ChipNoun.NO_MODEL -> "No model"
+        ChipNoun.LINKED -> R.string.chip_linked
+        ChipNoun.SEARCHING -> R.string.chip_searching
+        ChipNoun.NO_DONGLE -> R.string.chip_no_dongle
+        ChipNoun.NO_LINK -> R.string.chip_no_link
+        ChipNoun.OLD_FIRMWARE -> R.string.chip_old_firmware
+        ChipNoun.NO_MODEL -> R.string.chip_no_model
     }
 
 /** The Listen control's user-facing word. */
-fun listenLabel(verb: ListenVerb): String =
+fun listenLabel(verb: ListenVerb): Int =
     when (verb) {
-        ListenVerb.LISTEN -> "Listen"
-        ListenVerb.LISTENING -> "Listening"
-        ListenVerb.STARTING -> "Starting"
-        ListenVerb.PAUSED -> "Paused"
+        ListenVerb.LISTEN -> R.string.listen
+        ListenVerb.LISTENING -> R.string.listening
+        ListenVerb.STARTING -> R.string.listen_starting
+        ListenVerb.PAUSED -> R.string.listen_paused
     }
 
 /** Maps the session phase to the Listen verb; [ListenVerb.PAUSED] is reserved. */
@@ -219,23 +221,24 @@ const val COPY_SYSTEM_CONFIRMATION_API: Int = 33
 fun copyNeedsToast(sdkInt: Int): Boolean = sdkInt < COPY_SYSTEM_CONFIRMATION_API
 
 /** The sheet's link row: the prototype's lower-case word, not the status line. */
-fun linkWord(link: LinkState): String =
+fun linkWord(link: LinkState): Int =
     when (link) {
-        LinkState.Idle -> "no dongle"
-        LinkState.Scanning, LinkState.Connecting -> "searching"
-        is LinkState.Linked -> "linked"
-        is LinkState.Pairing, is LinkState.Failed -> "no link"
+        LinkState.Idle -> R.string.link_word_no_dongle
+        LinkState.Scanning, LinkState.Connecting -> R.string.link_word_searching
+        is LinkState.Linked -> R.string.link_word_linked
+        is LinkState.Pairing, is LinkState.Failed -> R.string.link_word_no_link
     }
 
 /** The sheet's bond row. */
-fun bondWord(link: LinkState): String = if (link is LinkState.Linked && link.bonded) "bonded" else "not bonded"
+fun bondWord(link: LinkState): Int =
+    if (link is LinkState.Linked && link.bonded) R.string.bond_word_bonded else R.string.bond_word_not_bonded
 
 /** The sheet's firmware row, naming the fix for an old dongle. */
-fun firmwareWord(link: LinkState): String {
+fun firmwareWord(link: LinkState): UiText {
     val version = (link as? LinkState.Linked)?.protocolVersion ?: 0
     return when {
-        version >= EXTENDED_MODIFIER_VERSION -> "v$version (every modifier)"
-        version > 0 -> "v$version (chords supported)"
-        else -> "v0 (old — download image)"
+        version >= EXTENDED_MODIFIER_VERSION -> UiText(R.string.firmware_word_all, version)
+        version > 0 -> UiText(R.string.firmware_word_chords, version)
+        else -> UiText(R.string.firmware_word_old)
     }
 }

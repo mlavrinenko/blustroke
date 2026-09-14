@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.LogBus
 import com.blustroke.app.LogEntry
 import com.blustroke.app.LogLevel
+import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
 import java.time.Instant
 import java.time.ZoneId
@@ -77,10 +79,10 @@ fun LogsScreen(
                 onClick = onBack,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Back")
+                Text(stringResource(R.string.action_back))
             }
             Text(
-                "Logs",
+                stringResource(R.string.logs_title),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
@@ -98,7 +100,7 @@ fun LogsScreen(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Copy")
+                Text(stringResource(R.string.action_copy))
             }
         }
 
@@ -107,9 +109,9 @@ fun LogsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LevelChip("info", showInfo) { showInfo = it }
-            LevelChip("warn", showWarn) { showWarn = it }
-            LevelChip("error", showError) { showError = it }
+            LevelChip(stringResource(R.string.log_level_info), showInfo) { showInfo = it }
+            LevelChip(stringResource(R.string.log_level_warn), showWarn) { showWarn = it }
+            LevelChip(stringResource(R.string.log_level_error), showError) { showError = it }
             Spacer(Modifier.weight(1f))
             TextButton(
                 onClick = {
@@ -118,13 +120,13 @@ fun LogsScreen(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Clear", color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.action_clear), color = colors.onSurfaceVariant)
             }
         }
 
         if (visible.isEmpty()) {
             Text(
-                text = "No events at this filter.",
+                text = stringResource(R.string.logs_empty),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(16.dp),

@@ -1,5 +1,6 @@
 package com.blustroke.app.ui.keys
 
+import com.blustroke.app.R
 import com.blustroke.proto.ARROW_DOWN
 import com.blustroke.proto.ARROW_LEFT
 import com.blustroke.proto.ARROW_RIGHT
@@ -75,15 +76,15 @@ enum class KeyRegistryError {
 }
 
 /** The plain-language refusal the Settings editor shows. */
-val KeyRegistryError.description: String
+val KeyRegistryError.descriptionRes: Int
     get() =
         when (this) {
-            KeyRegistryError.EMPTY_LABEL -> "Enter a label."
-            KeyRegistryError.LABEL_CONTROL -> "The label cannot contain tabs or line breaks."
-            KeyRegistryError.USAGE_OUT_OF_RANGE -> "Usage ID must be 01-FF."
-            KeyRegistryError.MODIFIER_USAGE -> "E0-E7 are modifier usages, not keys."
-            KeyRegistryError.BAD_MODIFIERS -> "Only the left-hand modifiers are allowed."
-            KeyRegistryError.DUPLICATE -> "Another key already presses that usage."
+            KeyRegistryError.EMPTY_LABEL -> R.string.keys_error_empty
+            KeyRegistryError.LABEL_CONTROL -> R.string.keys_error_control
+            KeyRegistryError.USAGE_OUT_OF_RANGE -> R.string.keys_error_range
+            KeyRegistryError.MODIFIER_USAGE -> R.string.keys_error_modifier
+            KeyRegistryError.BAD_MODIFIERS -> R.string.keys_error_bad_modifiers
+            KeyRegistryError.DUPLICATE -> R.string.keys_error_duplicate
         }
 
 /** The keys the keybar starts with, in the order the editor offers them. */

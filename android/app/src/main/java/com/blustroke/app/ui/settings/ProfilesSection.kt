@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,10 +34,12 @@ import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.Profile
 import com.blustroke.app.ProfileError
+import com.blustroke.app.R
 import com.blustroke.app.profileDraft
 import com.blustroke.app.profileModelNote
 import com.blustroke.app.resolveProfileModel
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.text
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.isChordKey
@@ -62,22 +65,21 @@ fun ProfilesSection(controller: DictationController) {
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Profiles", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.profiles_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Each profile is one computer: what to recognize and the layout its keyboard uses.",
+                stringResource(R.string.profiles_intro),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
             Text(
-                "The dongle cannot see which computer it is plugged into, so pick the profile yourself.",
+                stringResource(R.string.profiles_dongle_note),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
 
             if (book.profiles.isEmpty()) {
                 Text(
-                    "No profiles yet. Dictation uses the model chosen on the Models screen " +
-                        "and the US keyboard layout until you add one.",
+                    stringResource(R.string.profiles_empty),
                     color = colors.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 4.dp),
@@ -103,7 +105,7 @@ fun ProfilesSection(controller: DictationController) {
                     onDelete = { refusal = profiles.remove(profile.id) },
                 )
             }
-            refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+            refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
 
             if (adding || editing != null) {
                 ProfileEditor(
@@ -133,7 +135,7 @@ fun ProfilesSection(controller: DictationController) {
                     onClick = { adding = true },
                     modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
                 ) {
-                    Text("Add profile")
+                    Text(stringResource(R.string.profiles_add))
                 }
             }
         }
@@ -160,24 +162,24 @@ private fun ProfileRow(
                 Text(summary, color = colors.onSurfaceVariant, fontSize = 12.sp)
             }
             if (active) {
-                Text("active", color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.common_active), color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!active) {
                 TextButton(onClick = onActivate, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Use")
+                    Text(stringResource(R.string.action_use))
                 }
             }
             TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Edit")
+                Text(stringResource(R.string.action_edit))
             }
             TextButton(onClick = onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Copy")
+                Text(stringResource(R.string.action_copy))
             }
             if (!lastProfile) {
                 TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Delete", color = colors.error)
+                    Text(stringResource(R.string.action_delete), color = colors.error)
                 }
             }
         }
@@ -188,6 +190,7 @@ private fun ProfileRow(
  * One line for a row: languages, layout and the model the profile resolves to,
  * so the list says what a switch would change without opening the editor.
  */
+@Composable
 private fun profileSummary(
     profile: Profile,
     models: List<ModelEntry>,
@@ -196,11 +199,16 @@ private fun profileSummary(
 ): String {
     val listed =
         if (profile.languages.isEmpty()) {
-            "Any language"
+            stringResource(R.string.profiles_summary_any_language)
         } else {
             languages.label(profile.languages)
         }
-    val model = if (models.isEmpty()) "no model" else resolveProfileModel(profile, models).name
+    val model =
+        if (models.isEmpty()) {
+            stringResource(R.string.profiles_summary_no_model)
+        } else {
+            resolveProfileModel(profile, models).name
+        }
     val hostLayouts =
         profile.layoutIds
             .takeIf { it.isNotEmpty() }
@@ -295,20 +303,19 @@ private fun ProfileEditor(
                 name = it
                 refusal = null
             },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.profiles_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Languages", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.profiles_languages), color = colors.onSurfaceVariant, fontSize = 12.sp)
         Text(
-            "In preference order: dictation recognizes the first, the rest are " +
-                "what a model should switch to when it can.",
+            stringResource(R.string.profiles_languages_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
         if (chosen.isEmpty()) {
-            Text("Any language.", color = colors.onSurface, fontSize = 13.sp)
+            Text(stringResource(R.string.profiles_any_language), color = colors.onSurface, fontSize = 13.sp)
         }
         chosen.forEachIndexed { index, option ->
             Row(
@@ -325,20 +332,20 @@ private fun ProfileEditor(
                     onClick = { move(index, -1) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Up")
+                    Text(stringResource(R.string.action_up))
                 }
                 TextButton(
                     enabled = index < chosen.lastIndex,
                     onClick = { move(index, 1) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Down")
+                    Text(stringResource(R.string.action_down))
                 }
                 TextButton(
                     onClick = { choose(chosen.filterNot { it == option }) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Remove", color = colors.error)
+                    Text(stringResource(R.string.action_remove), color = colors.error)
                 }
             }
         }
@@ -349,7 +356,7 @@ private fun ProfileEditor(
                     FilterChip(
                         selected = false,
                         onClick = { choose(emptyList()) },
-                        label = { Text("Any") },
+                        label = { Text(stringResource(R.string.common_any)) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
@@ -364,12 +371,9 @@ private fun ProfileEditor(
             }
         }
 
-        Text("Host keyboard layouts", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.profiles_host_layouts), color = colors.onSurfaceVariant, fontSize = 12.sp)
         Text(
-            "In the order the host cycles them: the first is the layout the host " +
-                "is usually in. Dictation keeps the active one while it can type " +
-                "the next word and switches with the hotkey below, so this order " +
-                "must match the host's own layout order.",
+            stringResource(R.string.profiles_host_layouts_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -384,14 +388,14 @@ private fun ProfileEditor(
                     onClick = { moveLayout(index, -1) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Up")
+                    Text(stringResource(R.string.action_up))
                 }
                 TextButton(
                     enabled = index < chosenLayouts.lastIndex,
                     onClick = { moveLayout(index, 1) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Down")
+                    Text(stringResource(R.string.action_down))
                 }
                 if (chosenLayouts.size > 1) {
                     TextButton(
@@ -401,7 +405,7 @@ private fun ProfileEditor(
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("Remove", color = colors.error)
+                        Text(stringResource(R.string.action_remove), color = colors.error)
                     }
                 }
             }
@@ -422,7 +426,7 @@ private fun ProfileEditor(
                 }
             }
         }
-        Text("Layout switch hotkey", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.profiles_switch_hotkey), color = colors.onSurfaceVariant, fontSize = 12.sp)
         SwitchChordEditor(
             chordMods = chordMods,
             keyHex = chordKey,
@@ -437,15 +441,15 @@ private fun ProfileEditor(
         )
         if (chosenLayouts.size > 1 && switchChordFrom(chordMods, chordKey) == null) {
             Text(
-                "With more than one layout, set the switch hotkey so dictation can move between them.",
+                stringResource(R.string.profiles_switch_required),
                 color = colors.error,
                 fontSize = 12.sp,
             )
         }
 
-        Text("Model", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.profiles_model), color = colors.onSurfaceVariant, fontSize = 12.sp)
         if (models.isEmpty()) {
-            Text("No models in the catalog yet.", color = colors.error, fontSize = 12.sp)
+            Text(stringResource(R.string.profiles_no_models), color = colors.error, fontSize = 12.sp)
         } else {
             ChipRow {
                 FilterChip(
@@ -454,7 +458,7 @@ private fun ProfileEditor(
                         modelId = null
                         refusal = null
                     },
-                    label = { Text("Auto") },
+                    label = { Text(stringResource(R.string.profiles_auto)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
                 for (entry in pinnedOptions) {
@@ -470,11 +474,11 @@ private fun ProfileEditor(
                 }
             }
             profileModelNote(draft, resolveProfileModel(draft, models), languages)?.let {
-                Text(it, color = colors.onSurfaceVariant, fontSize = 12.sp)
+                Text(it.text(), color = colors.onSurfaceVariant, fontSize = 12.sp)
             }
         }
 
-        refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
+        refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
@@ -483,14 +487,14 @@ private fun ProfileEditor(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(if (initial == null) "Add" else "Save")
+                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
             }
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
         Text(
-            "Switching to a profile reloads the model; dictation stops while it starts.",
+            stringResource(R.string.profiles_switching_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -540,11 +544,10 @@ private fun SwitchChordEditor(
         if (scancode != null && isChordKey(scancode)) {
             switchChordLabel(chordMods, scancode)
         } else {
-            "Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys."
+            stringResource(R.string.profiles_key_usage_error)
         }
     Text(
-        "The chord your host uses to cycle layouts, pressed between runs. " +
-            "Set the host to a key-based hotkey such as Super+Space.",
+        stringResource(R.string.profiles_chord_note),
         color = colors.onSurfaceVariant,
         fontSize = 12.sp,
     )
@@ -561,7 +564,7 @@ private fun SwitchChordEditor(
     OutlinedTextField(
         value = keyHex,
         onValueChange = { raw -> onKey(raw.filter { it.isHexDigit() }.uppercase()) },
-        label = { Text("Key usage (hex, e.g. 2C for Space)") },
+        label = { Text(stringResource(R.string.profiles_key_usage_label)) },
         singleLine = true,
         textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
         modifier = Modifier.fillMaxWidth(),
