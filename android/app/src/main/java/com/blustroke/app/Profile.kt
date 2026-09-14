@@ -1,9 +1,13 @@
 package com.blustroke.app
 
+import com.blustroke.proto.Mods
+import com.blustroke.proto.SwitchChord
+
 /**
  * One remote machine's typing setup: what to recognize ([languages], in
- * preference order), which host keyboard layout the dongle should type on
- * ([layoutId]), and which model to load ([modelId], a pin that may be null to
+ * preference order), the host keyboard layouts the dongle types through
+ * ([layoutIds], in the order the host cycles them), the [switchChord] that
+ * cycles them, and which model to load ([modelId], a pin that may be null to
  * follow the languages).
  *
  * An empty [languages] means any language: the global or catalog model choice
@@ -18,10 +22,22 @@ package com.blustroke.app
 data class Profile(
     val id: String,
     val name: String,
-    val layoutId: String,
+    val layoutIds: List<String>,
     val languages: List<Language>,
     val modelId: String?,
+    val switchChord: SwitchChord? = null,
 )
+
+/**
+ * A stable key for "the live session must be rebuilt when this changes": the
+ * ordered layout ids plus the switch chord, so a reorder, an added layout or a
+ * new chord restarts dictation instead of leaving the old table in force.
+ */
+fun Profile.layoutSignature(): String {
+    val layouts = layoutIds.joinToString(">")
+    val chord = switchChord?.let { "${it.mods.bits.toString(16)}:${it.scancode.toString(16)}" }.orEmpty()
+    return "$layouts|$chord"
+}
 
 /** A refused profile edit, with the plain-language reason the screen shows. */
 enum class ProfileError(
@@ -62,11 +78,13 @@ data class ProfileBook(
     /** Appends a profile; the first one becomes active. */
     fun add(
         name: String,
-        layoutId: String,
+        layoutIds: List<String>,
         languages: List<Language>,
         modelId: String?,
+        switchChord: SwitchChord? = null,
     ): ProfileBook {
-        val profile = Profile(nextId(), name.trim(), layoutId, languages.distinct(), modelId)
+        val profile =
+            Profile(nextId(), name.trim(), layoutIds.distinct(), languages.distinct(), modelId, switchChord)
         return copy(profiles = profiles + profile, activeId = activeId ?: profile.id)
     }
 
@@ -74,9 +92,10 @@ data class ProfileBook(
     fun update(
         id: String,
         name: String,
-        layoutId: String,
+        layoutIds: List<String>,
         languages: List<Language>,
         modelId: String?,
+        switchChord: SwitchChord? = null,
     ): ProfileBook =
         copy(
             profiles =
@@ -84,9 +103,10 @@ data class ProfileBook(
                     if (profile.id == id) {
                         profile.copy(
                             name = name.trim(),
-                            layoutId = layoutId,
+                            layoutIds = layoutIds.distinct(),
                             languages = languages.distinct(),
                             modelId = modelId,
+                            switchChord = switchChord,
                         )
                     } else {
                         profile
@@ -139,7 +159,7 @@ fun profileDraft(modelId: String?): Profile =
     Profile(
         id = "",
         name = "",
-        layoutId = LayoutCatalog.DEFAULT_ID,
+        layoutIds = listOf(LayoutCatalog.DEFAULT_ID),
         languages = emptyList(),
         modelId = modelId,
     )
@@ -227,28 +247,38 @@ fun resolveDictationModel(
 private const val RECORD_SEPARATOR = '\u001e'
 private const val FIELD_SEPARATOR = '\u001f'
 private const val LANGUAGE_SEPARATOR = ','
+private const val LAYOUT_SEPARATOR = '>'
+private const val CHORD_SEPARATOR = ':'
 
 /**
- * Encodes the profiles, one record per line: `id, name, layout, languages,
- * model`. The languages are one comma-separated, ordered preference list.
+ * Encodes the profiles, one record per line: `id, name, layouts, languages,
+ * model, chord`. The layouts are one ordered, host-cycle-ordered list; the
+ * languages are one comma-separated, ordered preference list; the chord is
+ * `mods:scancode` in hex or empty when unset.
  */
 fun encodeProfiles(profiles: List<Profile>): String =
     profiles.joinToString(RECORD_SEPARATOR.toString()) { profile ->
         listOf(
             profile.id,
             profile.name,
-            profile.layoutId,
+            profile.layoutIds.joinToString(LAYOUT_SEPARATOR.toString()),
             profile.languages.joinToString(LANGUAGE_SEPARATOR.toString()) { it.tag },
             profile.modelId.orEmpty(),
+            profile.switchChord
+                ?.let { "${it.mods.bits.toString(16)}${CHORD_SEPARATOR}${it.scancode.toString(16)}" }
+                .orEmpty(),
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
 /**
  * Decodes stored profiles, dropping every malformed or duplicate record so a
- * damaged store degrades to fewer profiles instead of poisoning the app. One
- * record's language field is the ordered list, so a record from an older build
- * (one tag) simply migrates to a one-language list; blank tags and repeats are
- * dropped.
+ * damaged store degrades to fewer profiles instead of poisoning the app.
+ *
+ * A five-field record predates the ordered layout list and the switch chord:
+ * its single layout id becomes a one-layout list and its chord is unset, so an
+ * older store migrates rather than being dropped. Blank tags and repeats are
+ * dropped; a blank or malformed chord is unset, never a reason to lose the
+ * profile.
  */
 fun decodeProfiles(stored: String?): List<Profile> {
     if (stored.isNullOrEmpty()) return emptyList()
@@ -256,11 +286,11 @@ fun decodeProfiles(stored: String?): List<Profile> {
     for (record in stored.split(RECORD_SEPARATOR)) {
         if (record.isEmpty()) continue
         val fields = record.split(FIELD_SEPARATOR)
-        if (fields.size != 5) continue
+        if (fields.size != LEGACY_FIELD_COUNT && fields.size != FIELD_COUNT) continue
         val id = fields[0]
         val name = fields[1].trim()
-        val layoutId = fields[2]
-        if (id.isEmpty() || name.isEmpty() || layoutId.isEmpty()) continue
+        val layoutIds = fields[2].split(LAYOUT_SEPARATOR).map { it.trim() }.filter { it.isNotEmpty() }
+        if (id.isEmpty() || name.isEmpty() || layoutIds.isEmpty()) continue
         if (profiles.any { it.id == id }) continue
         val languages =
             fields[3]
@@ -269,7 +299,23 @@ fun decodeProfiles(stored: String?): List<Profile> {
                 .filter { it.isNotEmpty() }
                 .mapNotNull { runCatching { Language.parse(it) }.getOrNull() }
                 .distinct()
-        profiles.add(Profile(id, name, layoutId, languages, fields[4].takeIf { it.isNotEmpty() }))
+        val chord = if (fields.size == FIELD_COUNT) decodeSwitchChord(fields[5]) else null
+        profiles.add(
+            Profile(id, name, layoutIds, languages, fields[4].takeIf { it.isNotEmpty() }, chord),
+        )
     }
     return profiles
+}
+
+private const val LEGACY_FIELD_COUNT = 5
+private const val FIELD_COUNT = 6
+
+/** `mods:scancode` in hex to a [SwitchChord], or null when it is not one. */
+private fun decodeSwitchChord(field: String): SwitchChord? {
+    val parts = field.split(CHORD_SEPARATOR)
+    if (parts.size != 2) return null
+    val mods = parts[0].toIntOrNull(16) ?: return null
+    val scancode = parts[1].toIntOrNull(16) ?: return null
+    if (scancode !in 0x01..0xff) return null
+    return SwitchChord(Mods.fromBits(mods), scancode)
 }

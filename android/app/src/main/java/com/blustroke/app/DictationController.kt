@@ -112,7 +112,7 @@ class DictationController(
      * alone (a rename, another profile's edit) skips the recognizer reload.
      */
     private var liveProfileId: String? = null
-    private var liveLayoutId: String? = null
+    private var liveLayoutSignature: String? = null
     private var liveModelId: String? = null
 
     /** The user's chord keys; the keybar and the send path read it. */
@@ -367,7 +367,7 @@ class DictationController(
         val profile = profiles.active
         val liveChanged =
             profile?.id != liveProfileId ||
-                profile?.layoutId != liveLayoutId ||
+                profile?.layoutSignature() != liveLayoutSignature ||
                 next?.id != liveModelId
         if (liveChanged) restartSession()
     }
@@ -437,7 +437,7 @@ class DictationController(
 
     private fun startListening() {
         liveProfileId = profiles.active?.id
-        liveLayoutId = profiles.active?.layoutId
+        liveLayoutSignature = profiles.active?.layoutSignature()
         liveModelId = active?.id
         // The service owns the radio while dictating. Close the screen's link
         // first: the dongle advertises only while unconnected, so a link held

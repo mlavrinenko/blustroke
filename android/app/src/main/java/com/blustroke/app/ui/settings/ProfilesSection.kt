@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +37,9 @@ import com.blustroke.app.profileDraft
 import com.blustroke.app.profileModelNote
 import com.blustroke.app.resolveProfileModel
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.proto.Mods
+import com.blustroke.proto.SwitchChord
+import com.blustroke.proto.isChordKey
 
 /**
  * Settings -> Profiles: one row per remote machine and an inline add/edit form.
@@ -111,11 +116,11 @@ fun ProfilesSection(controller: DictationController) {
                         adding = false
                         editing = null
                     },
-                    onSave = { name, layoutId, chosen, modelId ->
+                    onSave = { name, layoutIds, chosen, modelId, switchChord ->
                         val error =
                             editing
-                                ?.let { profiles.update(it.id, name, layoutId, chosen, modelId) }
-                                ?: profiles.add(name, layoutId, chosen, modelId)
+                                ?.let { profiles.update(it.id, name, layoutIds, chosen, modelId, switchChord) }
+                                ?: profiles.add(name, layoutIds, chosen, modelId, switchChord)
                         if (error == null) {
                             adding = false
                             editing = null
@@ -196,7 +201,12 @@ private fun profileSummary(
             languages.label(profile.languages)
         }
     val model = if (models.isEmpty()) "no model" else resolveProfileModel(profile, models).name
-    return "$listed · ${layouts.name(profile.layoutId)} · $model"
+    val hostLayouts =
+        profile.layoutIds
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString(" → ") { layouts.name(it) }
+            ?: layouts.name(null)
+    return "$listed · $hostLayouts · $model"
 }
 
 /** The inline add/edit form; [onSave] returns a refusal or null when saved. */
@@ -208,11 +218,27 @@ private fun ProfileEditor(
     languages: LanguageCatalog,
     layouts: LayoutCatalog,
     onCancel: () -> Unit,
-    onSave: (name: String, layoutId: String, languages: List<Language>, modelId: String?) -> ProfileError?,
+    onSave: (
+        name: String,
+        layoutIds: List<String>,
+        languages: List<Language>,
+        modelId: String?,
+        switchChord: SwitchChord?,
+    ) -> ProfileError?,
 ) {
     val colors = LocalBlustrokeColors.current
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
-    var layoutId by remember(initial) { mutableStateOf(initial?.layoutId ?: seed.layoutId) }
+    var chosenLayouts by remember(initial) { mutableStateOf(initial?.layoutIds ?: seed.layoutIds) }
+    var chordMods by remember(initial) { mutableStateOf(initial?.switchChord?.mods?.bits ?: 0) }
+    var chordKey by remember(initial) {
+        mutableStateOf(
+            initial
+                ?.switchChord
+                ?.scancode
+                ?.let { "%02X".format(it) }
+                .orEmpty(),
+        )
+    }
     var chosen by remember(initial) { mutableStateOf(initial?.languages ?: seed.languages) }
     var modelId by remember(initial) { mutableStateOf(initial?.modelId ?: seed.modelId) }
     var refusal by remember(initial) { mutableStateOf<ProfileError?>(null) }
@@ -226,7 +252,7 @@ private fun ProfileEditor(
         models.filter { entry ->
             chosen.isEmpty() || chosen.all { entry.languages.supports(it) }
         }
-    val draft = Profile("", name, layoutId, chosen, modelId)
+    val draft = Profile("", name, chosenLayouts, chosen, modelId, switchChordFrom(chordMods, chordKey))
 
     /** Replaces the list, dropping a pin the wider list outgrows. */
     fun choose(next: List<Language>) {
@@ -245,6 +271,18 @@ private fun ProfileEditor(
         val moved = next.removeAt(index)
         next.add((index + delta).coerceIn(0, next.size), moved)
         choose(next)
+    }
+
+    /** Moves one host layout one step in the cycle; the buttons disable at the ends. */
+    fun moveLayout(
+        index: Int,
+        delta: Int,
+    ) {
+        val next = chosenLayouts.toMutableList()
+        val moved = next.removeAt(index)
+        next.add((index + delta).coerceIn(0, next.size), moved)
+        chosenLayouts = next
+        refusal = null
     }
 
     Column(
@@ -326,19 +364,83 @@ private fun ProfileEditor(
             }
         }
 
-        Text("Host keyboard layout", color = colors.onSurfaceVariant, fontSize = 12.sp)
-        ChipRow {
-            for (choice in layouts.builtIn) {
-                FilterChip(
-                    selected = layoutId == choice.id,
-                    onClick = {
-                        layoutId = choice.id
-                        refusal = null
-                    },
-                    label = { Text(choice.name) },
+        Text("Host keyboard layouts", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(
+            "In the order the host cycles them: the first is the layout the host " +
+                "is usually in. Dictation keeps the active one while it can type " +
+                "the next word and switches with the hotkey below, so this order " +
+                "must match the host's own layout order.",
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        chosenLayouts.forEachIndexed { index, id ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(layouts.name(id), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                TextButton(
+                    enabled = index > 0,
+                    onClick = { moveLayout(index, -1) },
                     modifier = Modifier.heightIn(min = 48.dp),
-                )
+                ) {
+                    Text("Up")
+                }
+                TextButton(
+                    enabled = index < chosenLayouts.lastIndex,
+                    onClick = { moveLayout(index, 1) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Down")
+                }
+                if (chosenLayouts.size > 1) {
+                    TextButton(
+                        onClick = {
+                            chosenLayouts = chosenLayouts.filterIndexed { i, _ -> i != index }
+                            refusal = null
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("Remove", color = colors.error)
+                    }
+                }
             }
+        }
+        val addableLayouts = layouts.builtIn.filterNot { it.id in chosenLayouts }
+        if (addableLayouts.isNotEmpty()) {
+            ChipRow {
+                for (choice in addableLayouts) {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            chosenLayouts = chosenLayouts + choice.id
+                            refusal = null
+                        },
+                        label = { Text(choice.name) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
+        }
+        Text("Layout switch hotkey", color = colors.onSurfaceVariant, fontSize = 12.sp)
+        SwitchChordEditor(
+            chordMods = chordMods,
+            keyHex = chordKey,
+            onMods = {
+                chordMods = it
+                refusal = null
+            },
+            onKey = {
+                chordKey = it
+                refusal = null
+            },
+        )
+        if (chosenLayouts.size > 1 && switchChordFrom(chordMods, chordKey) == null) {
+            Text(
+                "With more than one layout, set the switch hotkey so dictation can move between them.",
+                color = colors.error,
+                fontSize = 12.sp,
+            )
         }
 
         Text("Model", color = colors.onSurfaceVariant, fontSize = 12.sp)
@@ -375,7 +477,10 @@ private fun ProfileEditor(
         refusal?.let { Text(it.description, color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { refusal = onSave(name, layoutId, chosen, modelId) },
+                onClick = {
+                    refusal =
+                        onSave(name, chosenLayouts, chosen, modelId, switchChordFrom(chordMods, chordKey))
+                },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(if (initial == null) "Add" else "Save")
@@ -402,3 +507,86 @@ private fun ChipRow(content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** The eight HID modifier bits a switch chord may hold, with their labels. */
+private val LAYOUT_CHORD_MODIFIERS: List<Pair<String, Int>> =
+    listOf(
+        "Ctrl" to Mods.CTRL.bits,
+        "Shift" to Mods.SHIFT.bits,
+        "Alt" to Mods.ALT.bits,
+        "Super" to Mods.GUI.bits,
+        "RCtrl" to Mods.RCTRL.bits,
+        "RShift" to Mods.RSHIFT.bits,
+        "AltGr" to Mods.RALT.bits,
+        "RSuper" to Mods.RGUI.bits,
+    )
+
+/**
+ * The switch hotkey picker: every HID modifier bit and the final key, so the
+ * chord is the user's host setting rather than a fixed constant. A modifier-only
+ * host hotkey is not a key press and has no scancode here; the host must be
+ * given a key-based cycle chord (e.g. Super+Space).
+ */
+@Composable
+private fun SwitchChordEditor(
+    chordMods: Int,
+    keyHex: String,
+    onMods: (Int) -> Unit,
+    onKey: (String) -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    val scancode = keyHex.toIntOrNull(16)
+    val description =
+        if (scancode != null && isChordKey(scancode)) {
+            switchChordLabel(chordMods, scancode)
+        } else {
+            "Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys."
+        }
+    Text(
+        "The chord your host uses to cycle layouts, pressed between runs. " +
+            "Set the host to a key-based hotkey such as Super+Space.",
+        color = colors.onSurfaceVariant,
+        fontSize = 12.sp,
+    )
+    ChipRow {
+        for ((label, bit) in LAYOUT_CHORD_MODIFIERS) {
+            FilterChip(
+                selected = chordMods and bit != 0,
+                onClick = { onMods(chordMods xor bit) },
+                label = { Text(label) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+    OutlinedTextField(
+        value = keyHex,
+        onValueChange = { raw -> onKey(raw.filter { it.isHexDigit() }.uppercase()) },
+        label = { Text("Key usage (hex, e.g. 2C for Space)") },
+        singleLine = true,
+        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(description, color = colors.onSurfaceVariant, fontSize = 12.sp)
+}
+
+/** The chord the editor would save: null when the key is not a valid chord key. */
+private fun switchChordFrom(
+    mods: Int,
+    keyHex: String,
+): SwitchChord? {
+    val scancode = keyHex.toIntOrNull(16) ?: return null
+    if (!isChordKey(scancode)) return null
+    return SwitchChord(Mods.fromBits(mods), scancode)
+}
+
+/** `Ctrl+Shift+Super usage 0x2C` for the editor's preview. */
+private fun switchChordLabel(
+    mods: Int,
+    scancode: Int,
+): String {
+    val held = LAYOUT_CHORD_MODIFIERS.filter { mods and it.second != 0 }.joinToString("+") { it.first }
+    val key = scancode.toString(16).uppercase().padStart(2, '0')
+    return if (held.isEmpty()) "usage 0x$key" else "$held+usage 0x$key"
+}
+
+private fun Char.isHexDigit(): Boolean = isDigit() || this in 'a'..'f' || this in 'A'..'F'

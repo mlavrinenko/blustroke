@@ -22,6 +22,7 @@ import android.util.Log
 import com.blustroke.app.ui.keys.KeyRegistryPrefs
 import com.blustroke.proto.Layout
 import com.blustroke.proto.Mods
+import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.UsEnglish
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
@@ -98,18 +99,22 @@ class DictationService : Service() {
      * resolving it) would otherwise keep the previous layout for the whole run.
      */
     @Volatile
-    private var linkSessionLayout: Layout? = null
+    private var linkSessionLayouts: List<Layout>? = null
 
     @Volatile
     private var sherpa: SherpaSession? = null
 
-    /** The host layout the session plans strokes with; set once per session. */
+    /** The ordered host layouts the session plans strokes across; one per session. */
     @Volatile
-    private var layout: Layout = UsEnglish
+    private var layouts: List<Layout> = listOf(UsEnglish)
 
-    /** Whether the dongle's own table covers [layout]; false plans on the phone. */
+    /** The profile's switch hotkey, or null when it configured none. */
     @Volatile
-    private var dongleKnowsLayout: Boolean = true
+    private var switchChord: SwitchChord? = null
+
+    /** The index into [layouts] whose table the dongle ships, or -1 for none. */
+    @Volatile
+    private var dongleIndex: Int = 0
 
     @Volatile
     private var record: AudioRecord? = null
@@ -231,7 +236,7 @@ class DictationService : Service() {
             runCatching { session.stop() }
         }
         linkSession = null
-        linkSessionLayout = null
+        linkSessionLayouts = null
         sessionStarted = false
         commandState = CommandState()
         link?.close()
@@ -283,7 +288,7 @@ class DictationService : Service() {
             runCatching { session.stop() }
         }
         linkSession = null
-        linkSessionLayout = null
+        linkSessionLayouts = null
         sessionStarted = false
         commandState = CommandState()
         if (freshLink) {
@@ -336,15 +341,18 @@ class DictationService : Service() {
             // the link can report Linked and the sender can build its session.
             val profile = profileBook(ProfilePrefs(this).load()).active
             // No profile: US English, the layout a bare dongle is built for.
-            val choice = LayoutCatalog.load().resolve(profile?.layoutId)
-            layout = choice.layout
-            dongleKnowsLayout = choice.id == LayoutCatalog.DEFAULT_ID
+            val layoutCatalog = LayoutCatalog.load()
+            val ids = profile?.layoutIds?.takeIf { it.isNotEmpty() } ?: listOf(LayoutCatalog.DEFAULT_ID)
+            val choices = ids.map { layoutCatalog.resolve(it) }
+            layouts = choices.map { it.layout }
+            switchChord = profile?.switchChord
+            dongleIndex = choices.indexOfFirst { it.id == LayoutCatalog.DEFAULT_ID }
             connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
             val active = resolveDictationModel(profile, ModelPrefs(this).activeId(), catalog)
             val dir = ModelSelection.modelDir(base, active.id)
-            logInfo("model ${active.id} (${active.mode.label}), layout ${profile?.layoutId ?: "us"}")
+            logInfo("model ${active.id} (${active.mode.label}), layouts ${ids.joinToString(">")}")
             val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
@@ -620,15 +628,15 @@ class DictationService : Service() {
             return null
         }
         var session = linkSession
-        if (session != null && linkSessionLayout !== layout) {
-            // The session predates the current layout (it can be built from the
-            // link callback before the worker resolves the profile); rebuild it
-            // rather than type the wrong table's strokes.
+        if (session != null && linkSessionLayouts !== layouts) {
+            // The session predates the current layouts (it can be built from
+            // the link callback before the worker resolves the profile); rebuild
+            // it rather than type the wrong tables' strokes.
             runCatching { session.stop() }
             session = null
             linkSession = null
             sessionStarted = false
-            linkSessionLayout = null
+            linkSessionLayouts = null
         }
         if (session == null) {
             session =
@@ -636,12 +644,13 @@ class DictationService : Service() {
                     current,
                     { registryPrefs.load().containsUsage(it) },
                     { message -> logError(message) },
-                    layout,
+                    layouts,
+                    switchChord,
                     { current.protocolVersion },
-                    dongleKnowsLayout,
+                    dongleIndex,
                 )
             linkSession = session
-            linkSessionLayout = layout
+            linkSessionLayouts = layouts
         }
         if (!sessionStarted) {
             // A write can fail with a generic GATT error (133) or a drop right

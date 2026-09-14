@@ -335,7 +335,15 @@ private fun AboutSection(controller: DictationController) {
                         ?.let { controller.languages.label(it) }
                         ?: "Any",
             )
-            AboutLine("Host layout", controller.layouts.name(controller.profiles.active?.layoutId))
+            AboutLine(
+                label = "Host layouts",
+                value =
+                    controller.profiles.active
+                        ?.layoutIds
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.joinToString(" → ") { controller.layouts.name(it) }
+                        ?: controller.layouts.name(null),
+            )
         }
     }
     Text(

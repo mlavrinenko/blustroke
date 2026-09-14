@@ -9,7 +9,9 @@ import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
 import com.blustroke.proto.Stroke
 import com.blustroke.proto.Strokes
+import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.UnknownChar
+import com.blustroke.proto.UsEnglish
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,6 +34,7 @@ private object RussianFixture : Layout {
             'п'.code to 0x0a,
             'р'.code to 0x0b,
             'т'.code to 0x11,
+            ' '.code to 0x2c,
         )
 
     override fun strokesFor(character: Int): Strokes {
@@ -323,7 +326,7 @@ class FrameTransportTest {
     fun a_non_us_segment_is_planned_here_and_pressed_as_keys() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = RussianFixture)
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layouts = listOf(RussianFixture))
         session.start()
         session.update("привет")
 
@@ -346,7 +349,7 @@ class FrameTransportTest {
     @Test
     fun a_non_us_revision_backspaces_the_typed_tail() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender, { true }, layout = RussianFixture)
+        val session = LinkSession(sender, { true }, layouts = listOf(RussianFixture))
         session.start()
         session.update("привет")
         session.update("приветик")
@@ -367,7 +370,7 @@ class FrameTransportTest {
     fun a_character_the_layout_cannot_type_is_reported_and_left_out() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = RussianFixture)
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layouts = listOf(RussianFixture))
         session.start()
         session.update("да\u2014")
 
@@ -450,5 +453,84 @@ class FrameTransportTest {
         current.start()
         assertTrue(current.sendChord(Mods.RALT, ENTER))
         assertEquals(Frame.Key(Mods.RALT, ENTER), sender.frames.last())
+    }
+
+    @Test
+    fun `a mixed segment is planned across the layouts with one switch`() {
+        val sender = FrameRecorder()
+        val session =
+            LinkSession(
+                sender,
+                { true },
+                layouts = listOf(RussianFixture, UsEnglish),
+                switchChord = SwitchChord(Mods.GUI, 0x2c),
+                protocolVersion = { 2 },
+            )
+        session.start()
+        session.update("привет Blustroke")
+
+        val keys = sender.frames.filterIsInstance<Frame.Key>()
+        assertTrue(sender.frames.none { it is Frame.Text }, "the mixed segment never snapshots")
+        assertEquals(1, keys.count { it == Frame.Key(Mods.GUI, 0x2c) }, "exactly one switch")
+        assertEquals(17, keys.size, "7 Cyrillic plus the switch plus 9 Latin")
+    }
+
+    @Test
+    fun `the layout tracker crosses segments and switches back`() {
+        val sender = FrameRecorder()
+        val session =
+            LinkSession(
+                sender,
+                { true },
+                layouts = listOf(RussianFixture, UsEnglish),
+                switchChord = SwitchChord(Mods.GUI, 0x2c),
+                protocolVersion = { 2 },
+            )
+        session.start()
+        session.update("привет Blustroke")
+        assertEquals(1, sender.frames.count { it == Frame.Key(Mods.GUI, 0x2c) })
+        session.commit()
+        sender.frames.clear()
+
+        session.update("ер")
+
+        val keys = sender.frames.filterIsInstance<Frame.Key>()
+        assertEquals(Frame.Key(Mods.GUI, 0x2c), keys.first(), "the host was left in US")
+        assertEquals(3, keys.size, "the switch plus two Cyrillic keys")
+    }
+
+    @Test
+    fun `the layout switch chord is the session's, not a constant`() {
+        val sender = FrameRecorder()
+        val session =
+            LinkSession(
+                sender,
+                { true },
+                layouts = listOf(RussianFixture, UsEnglish),
+                switchChord = SwitchChord(Mods.ALT, 0x2c),
+                protocolVersion = { 2 },
+            )
+        session.start()
+        session.update("аB")
+
+        assertEquals(Frame.Key(Mods.ALT, 0x2c), sender.frames.filterIsInstance<Frame.Key>()[1])
+    }
+
+    @Test
+    fun `the US snapshot path and its self-heal are kept`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(UsEnglish))
+        session.start()
+        session.update("hello")
+        assertEquals(
+            listOf<Frame>(Frame.Reset, Frame.Text("hello")),
+            sender.frames,
+        )
+
+        // A dropped link forgets the snapshot, so the next update resends it.
+        session.invalidate()
+        sender.frames.clear()
+        session.update("hello")
+        assertEquals(listOf<Frame>(Frame.Text("hello")), sender.frames)
     }
 }

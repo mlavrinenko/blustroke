@@ -5,9 +5,10 @@ import com.blustroke.proto.Layout
 import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
 import com.blustroke.proto.Stroke
+import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.UnknownChar
 import com.blustroke.proto.UsEnglish
-import com.blustroke.proto.plan
+import com.blustroke.proto.planRuns
 
 /**
  * One ATT write target. [write] must block until the peer acknowledges the
@@ -76,10 +77,12 @@ class FrameTransport(
  * commits the longest fitting word-aligned prefix and keeps revising only the
  * remainder — never truncates — and reports it through [onError].
  *
- * The active [layout] decides where the correction is computed. When
- * [dongleKnowsLayout] — US, the one table the firmware ships — the dongle keeps
- * its own shadow and heals a snapshot after a dropped link; any other layout is
- * planned here, on the phone, and sent as key presses.
+ * [layouts] is the profile's ordered host-layout cycle and [switchChord] the
+ * hotkey that moves along it. A segment the layout at [dongleIndex] — the table
+ * the firmware ships, US — can type keeps the dongle-side snapshot and its
+ * heal-after-drop; anything else is planned here, across the cycle, and sent as
+ * key presses with `SwitchLayout` between runs. The tracker survives segments:
+ * [currentIndex] is passed into the planner and the index it returns is kept.
  *
  * [protocolVersion] reports the linked dongle's version; a chord whose
  * modifier byte it cannot decode is refused and reported instead of sent.
@@ -88,12 +91,13 @@ class LinkSession(
     private val sender: FrameSender,
     private val knownKey: (Int) -> Boolean,
     private val onError: (String) -> Unit = {},
-    private val layout: Layout = UsEnglish,
+    private val layouts: List<Layout> = listOf(UsEnglish),
+    private val switchChord: SwitchChord? = null,
     private val protocolVersion: () -> Int = { 0 },
-    // Whether the dongle's own table covers `layout`, so a snapshot frame can
-    // stand in for a plan. The firmware ships the US table, so that is the
-    // default; the app passes what its generated catalog resolved.
-    private val dongleKnowsLayout: Boolean = layout === UsEnglish,
+    // The layout whose table the firmware ships, so a snapshot frame can stand
+    // in for a plan. The firmware ships the US table, so a lone UsEnglish is
+    // that layout; any other list must say which index it is, or -1 for none.
+    private val dongleIndex: Int = if (layouts.size == 1 && layouts[0] === UsEnglish) 0 else -1,
 ) {
     private var open = false
     private var shadow: String? = null
@@ -106,6 +110,12 @@ class LinkSession(
      */
     private var committedHead = ""
 
+    /** The layout index the host is believed to be in; survives segments. */
+    private var currentIndex = 0
+
+    /** Whether this segment was planned as key presses rather than a snapshot. */
+    private var segmentPlanned = false
+
     /** Opens a session: clears the dongle's shadow and sends no text yet. */
     fun start() {
         if (open) {
@@ -115,6 +125,7 @@ class LinkSession(
         open = true
         shadow = ""
         committedHead = ""
+        segmentPlanned = false
     }
 
     /** Sends [segment] as the current shadow when it differs from the last one. */
@@ -137,10 +148,11 @@ class LinkSession(
         if (effective == shadow) {
             return
         }
-        if (dongleKnowsLayout) {
+        val active = layouts[currentIndex.coerceIn(0, layouts.lastIndex)]
+        if (!segmentPlanned && currentIndex == dongleIndex && active.canTypeAll(effective)) {
             sendSnapshot(effective)
         } else {
-            sendPlan(effective)
+            sendPlanRuns(effective)
         }
     }
 
@@ -170,37 +182,42 @@ class LinkSession(
     }
 
     /**
-     * Types [effective] by planning the correction from the last shadow on the
-     * phone and pressing the strokes. A character the layout cannot type is
-     * left out of the plan and reported by code point, never mistyped; the
-     * shadow still advances so one bad character does not stall the stream.
+     * Types [effective] by planning the correction from the last shadow across
+     * the layout cycle and pressing the strokes, pressing [switchChord] between
+     * runs. A character no listed layout can type is left out of the plan and
+     * reported by code point, never mistyped; the shadow still advances so one
+     * bad character does not stall the stream. The returned index is kept so
+     * the next segment knows where the host was left.
      */
-    private fun sendPlan(effective: String) {
+    private fun sendPlanRuns(effective: String) {
         val previous = shadow ?: ""
-        val typed = StringBuilder(effective.length)
-        effective.codePoints().forEach { code ->
-            try {
-                layout.strokesFor(code)
-                typed.appendCodePoint(code)
-            } catch (_: UnknownChar) {
-                onError("no stroke mapping for U+${code.toString(16).uppercase()}; skipped")
-            }
-        }
-        val target = typed.toString()
-        plan(previous, target, layout) { stroke ->
-            when (stroke) {
-                is Stroke.Key -> {
-                    if (maySendMods(stroke.mods)) {
-                        sender.send(Frame.Key(stroke.mods, stroke.scancode))
-                    }
+        val result =
+            planRuns(
+                previous,
+                effective,
+                layouts,
+                currentIndex,
+                switchChord,
+                onUnknown = { code -> onError("no listed layout can type U+${code.toString(16).uppercase()}; skipped") },
+            ) { stroke ->
+                when (stroke) {
+                    is Stroke.Key -> sendStroke(stroke.mods, stroke.scancode)
+                    is Stroke.SwitchLayout -> sendStroke(stroke.mods, stroke.scancode)
                 }
+            }
+        currentIndex = result.endIndex
+        shadow = result.typed
+        segmentPlanned = true
+    }
 
-                is Stroke.SwitchLayout -> {
-                    onError("layout switch key 0x${stroke.scancode.toString(16)} is not supported")
-                }
-            }
+    /** Sends one press frame unless the dongle's version cannot decode its mods. */
+    private fun sendStroke(
+        mods: Mods,
+        scancode: Int,
+    ) {
+        if (maySendMods(mods)) {
+            sender.send(Frame.Key(mods, scancode))
         }
-        shadow = target
     }
 
     /**
@@ -211,11 +228,10 @@ class LinkSession(
         if (!open) {
             return
         }
-        if (dongleKnowsLayout) {
-            sender.send(Frame.Reset)
-        }
+        sender.send(Frame.Reset)
         shadow = ""
         committedHead = ""
+        segmentPlanned = false
     }
 
     /**
@@ -231,6 +247,7 @@ class LinkSession(
         if (open) {
             shadow = ""
             committedHead = ""
+            segmentPlanned = false
         }
     }
 
@@ -285,6 +302,7 @@ class LinkSession(
         open = false
         shadow = null
         committedHead = ""
+        segmentPlanned = false
     }
 
     /**
@@ -298,10 +316,20 @@ class LinkSession(
         // the resend the dongle needs to heal. A plan has no such snapshot:
         // the shadow is the only record of what was pressed, so it stays and
         // the next plan corrects from there instead of duplicating the tail.
-        if (dongleKnowsLayout) {
+        if (!segmentPlanned) {
             shadow = null
         }
     }
+
+    private fun Layout.canTypeAll(text: String): Boolean =
+        text.codePoints().allMatch { point ->
+            try {
+                strokesFor(point)
+                true
+            } catch (_: UnknownChar) {
+                false
+            }
+        }
 
     private companion object {
         /**

@@ -3,6 +3,7 @@ package com.blustroke.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.blustroke.proto.SwitchChord
 
 /**
  * The observable profile book: every edit validates, persists, and notifies the
@@ -25,12 +26,13 @@ class ProfileController(
     /** Appends a profile; returns a refusal or null when saved. */
     fun add(
         name: String,
-        layoutId: String,
+        layoutIds: List<String>,
         languages: List<Language>,
         modelId: String?,
+        switchChord: SwitchChord?,
     ): ProfileError? {
         book.validate(name)?.let { return it }
-        book = book.add(name, layoutId, languages, modelId)
+        book = book.add(name, layoutIds, languages, modelId, switchChord)
         save()
         return null
     }
@@ -39,12 +41,13 @@ class ProfileController(
     fun update(
         id: String,
         name: String,
-        layoutId: String,
+        layoutIds: List<String>,
         languages: List<Language>,
         modelId: String?,
+        switchChord: SwitchChord?,
     ): ProfileError? {
         book.validate(name, exceptId = id)?.let { return it }
-        val next = book.update(id, name, layoutId, languages, modelId)
+        val next = book.update(id, name, layoutIds, languages, modelId, switchChord)
         if (next == book) return null
         book = next
         save()
@@ -79,7 +82,15 @@ class ProfileController(
     fun setModel(modelId: String?) {
         val profile = book.active ?: return
         if (profile.modelId == modelId) return
-        book = book.update(profile.id, profile.name, profile.layoutId, profile.languages, modelId)
+        book =
+            book.update(
+                profile.id,
+                profile.name,
+                profile.layoutIds,
+                profile.languages,
+                modelId,
+                profile.switchChord,
+            )
         save()
     }
 
