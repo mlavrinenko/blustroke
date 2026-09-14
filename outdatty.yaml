@@ -115,3 +115,13 @@ groups:
       - AGENTS.md
       - ROADMAP.md
       - docs/android-accuracy.md
+
+  # The layout chord corpus is only as pinned as the nixpkgs that builds its
+  # oracle: a moved lock can change what a chord composes, so re-confirm the
+  # corpus when flake.lock moves. The generator in
+  # generate-keyboard-layout-data-from-xkb consumes it.
+  - name: layout-corpus
+    source:
+      - flake.lock
+    dependents:
+      - scripts/layout-chords.tsv

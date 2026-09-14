@@ -1,21 +1,22 @@
-# Host-layout vectors for `just layout-vm`: one HID boot-protocol chord and the
-# text it must compose under that XKB layout. Replayed through a uhid keyboard
-# carrying the dongle's own report descriptor, so the check follows the path a
-# real dongle drives, minus USB.
+# Layout chords: one HID boot-protocol chord and the text it must compose under
+# that XKB layout. Golden data for the generator in
+# `generate-keyboard-layout-data-from-xkb`; nothing else in the tree reads it
+# today.
 #
 # Fields are tab-separated:
-#   layout    XKB layout name the guest compiles the keymap from
+#   layout    XKB layout name
 #   variant   XKB variant, or `-` for none
 #   mods      HID modifier byte, hex (RALT=0x40 is AltGr)
 #   usage     HID usage id (physical key position), hex
 #   expected  the exact text libxkbcommon must produce for that chord
 #
-# Adding a layout under test is adding its vectors: this file is the pinned
-# set. Dead-key compose is deliberately not enabled, so each expected value is
-# one chord's direct level output. The usages are physical positions; the
-# guest's keymap for `layout` decides the character. Verify a new row with
+# Adding a layout is adding its rows. Verify a row with
 # `xkbcli how-to-type --disable-compose --layout <layout> <expected>`: the key
-# name it prints must match the vector's usage (AC01=0x04, AD01=0x14, ...).
+# name it prints must match the row's usage (AC01=0x04, AD01=0x14, ...). A HID
+# usage is a physical position, not an evdev keycode minus eight, so the
+# generator's position table is what converts one to the other. Dead-key
+# compose is not enabled, so each expected value is one chord's direct level
+# output.
 
 # US: the baseline every build ships.
 us	-	00	04	a

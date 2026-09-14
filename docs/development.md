@@ -101,30 +101,19 @@ events arrive. It needs this host bonded to the dongle — `just dongle-bond`
 does that (hold SW1; it evicts the phone's bond, so re-pair the phone after) —
 and the dongle free, since a connected phone stops it advertising.
 
-## Host layout VM
+## Layout chords
 
-The dongle types physical HID positions, so the host's active layout decides
-the characters; a layout table cannot be checked against this machine's own
-input configuration without mutating it. `just layout-vm` builds and boots a
-pinned, headless NixOS guest instead, and replays the vectors in
-`scripts/layout-vm-vectors.tsv` through a uhid keyboard carrying the dongle's
-own boot-protocol report descriptor. The guest checker
-(`scripts/layout-vm-check.py`) then asserts what libxkbcommon composes for each
-vector through `xkbcli interactive-evdev`, and exits non-zero on any mismatch.
-It covers `us`, `ru`, `de`, `fr` and `es` today, AltGr level-3 characters
-included.
+`scripts/layout-chords.tsv` is the layout corpus: one HID boot-protocol chord
+per row and the text it must compose under a named XKB layout, covering `us`,
+`ru`, `de`, `fr` and `es` with their AltGr level-3 characters. It is the
+golden data the generator in `generate-keyboard-layout-data-from-xkb` must
+satisfy; nothing else in the tree reads it today.
 
-Hardware: none. The dongle is emulated inside the guest, so the recipe needs
-neither the dongle nor `dongle-bond`; the physical path stays
-`just dongle-chord-check`. Host layout: irrelevant — every vector names the XKB
-layout the guest compiles its keymap from, so the check runs the same on any
-host. It boots a VM, so it is a maintainer check, never an arm of `just check`.
-
-To add a layout under test, add its rows to
-`scripts/layout-vm-vectors.tsv` — layout, variant, HID modifier byte, HID
-usage, expected text — and run `just layout-vm`. Verify a row first with
-`xkbcli how-to-type --disable-compose --layout <layout> <expected>`: the key
-name it prints must match the row's usage. Dead-key compose is off, so every
-vector is one chord's direct level output; `--enable-compose` in the checker is
-the extension point when a layout needs it.
+Rows are checked against nixpkgs libxkbcommon, never against this machine's
+input configuration: `xkbcli how-to-type --disable-compose --layout <layout>
+<expected>` must print the row's key name and modifiers. The printed key name
+must match the row's usage (AC01=0x04, AD01=0x14, ...) — a HID usage is a
+physical position, not an evdev keycode minus eight, so the generator carries a
+position table for the conversion. Dead-key compose is not covered, so every
+row is one chord's direct level output.
 

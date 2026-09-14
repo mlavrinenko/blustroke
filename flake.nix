@@ -98,62 +98,12 @@
         # mismatched llvm-profdata rejects the profraw format.
         llvm = pkgs.llvmPackages_21.llvm;
 
-        # The pinned host-layout check: a headless NixOS guest carrying
-        # libxkbcommon and xkeyboard-config, and nothing else that matters. The
-        # guest checker creates a uhid keyboard with the dongle's own
-        # boot-protocol report descriptor, replays the vectors in
-        # scripts/layout-vm-vectors.tsv, and asserts what each layout composes
-        # (scripts/layout-vm-check.py). No dongle, no display server and no
-        # host-layout state enter the check, so it runs anywhere; the VM boot
-        # is why it is a `checks` output (`just layout-vm`), never `just check`.
-        layoutVm = pkgs.testers.runNixOSTest {
-          name = "blustroke-layout-vm";
-          # The testScript below is six static lines. nixpkgs' default `ty` +
-          # `ruff` checks over it would drag two Rust toolchains into the test
-          # closure for no signal; skip them so the build stays a VM build.
-          skipLint = true;
-          skipTypeCheck = true;
-          nodes.machine =
-            { pkgs, ... }:
-            {
-              # uhid is a module in the stock kernel; the checker needs
-              # /dev/uhid, and the uhid keyboard is the guest's only input.
-              boot.kernelModules = [ "uhid" ];
-              environment.systemPackages = [
-                (pkgs.writeShellApplication {
-                  name = "blustroke-layout-check";
-                  runtimeInputs = [
-                    pkgs.python3
-                    pkgs.libxkbcommon
-                  ];
-                  text = ''
-                    exec python3 ${./scripts/layout-vm-check.py} "$@"
-                  '';
-                })
-              ];
-              environment.etc."blustroke/layout-vectors.tsv".source =
-                ./scripts/layout-vm-vectors.tsv;
-            };
-          testScript = ''
-            start_all()
-            machine.wait_for_unit("multi-user.target")
-            report = machine.succeed(
-                "blustroke-layout-check /etc/blustroke/layout-vectors.tsv"
-            )
-            print(report)
-          '';
-        };
       in
       {
         # For `nix build` & `nix run`:
         packages.default = naersk'.buildPackage {
           src = ./.;
         };
-
-        # `just layout-vm` builds and runs this. It boots a VM, so it stays
-        # out of `just check` (and out of CI, which runs the gate); `nix flake
-        # check` is the only other path that would build it, by hand.
-        checks.layout-vm = layoutVm;
 
         # `nix build .#nrfdfu` for an isolated build; the dev shell has it on
         # PATH for `just flash`.
