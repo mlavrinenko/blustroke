@@ -341,11 +341,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pairing outside the SW1 window: a pairing the dongle completed without
   bonding (`PairingComplete { bond: None }`, so it stored nothing) still left
   Android holding the derived key it reported as "Bonded", and the lie only
-  surfaced on the first refused write. The firmware now drops such a link as
-  soon as the pairing completes, and `requestPairing()` proves the live link
+  surfaced on the first refused write. `requestPairing()` now proves the link
   with a `Ping` write — the dongle serves a write only to a bonded, encrypted
-  peer — so Pair reports "the dongle did not store the bond; hold SW1 and
-  retry" instead of a success the first chord contradicts.
+  peer — and reports "the dongle stored no bond; forget it in Bluetooth
+  settings, hold SW1 and pair again". Dropping the link at pairing completion
+  was tried and reverted: it wedges Android's bond state at `BOND_BONDING`
+  until Bluetooth is toggled. The wait now detects a `BOND_BONDING` that
+  outlives 20 s and says to toggle Bluetooth instead of waiting out the
+  timeout.
 - Android pairing timing: `createBond()` fired once, immediately after the
   "Hold SW1" prompt, so a button pressed a moment later missed the window and
   the attempt failed after the full 45 s wait. The wait now re-asks for the

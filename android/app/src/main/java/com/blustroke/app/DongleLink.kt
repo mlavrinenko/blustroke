@@ -82,6 +82,12 @@ class DongleLink(
         /** How often the wait re-asks for the bond while SW1 is held. */
         const val BOND_RETRY_MS = 2_500L
 
+        /**
+         * How long `BOND_BONDING` may last before the stack is declared
+         * wedged. A healthy pairing completes in a couple of seconds.
+         */
+        const val BOND_STUCK_MS = 20_000L
+
         val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
         val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
         val VERSION_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3")
@@ -602,24 +608,42 @@ class DongleLink(
      * down after the first `createBond()` lands, and a retry inside the held
      * window is what makes one Pair tap work instead of demanding that the
      * button already be down. A `BOND_BONDING` state is left alone, since a
-     * second request while the stack is pairing is a no-op.
+     * second request while the stack is pairing is a no-op — but one that
+     * outlives [BOND_STUCK_MS] is Android's bond machine wedged (seen after a
+     * pairing completed outside the window), which no retry can clear.
      */
     private fun awaitBond(target: BluetoothDevice): Boolean {
         val deadline = SystemClock.elapsedRealtime() + BOND_TIMEOUT_MS
         var nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
+        var bondingSince = 0L
         while (SystemClock.elapsedRealtime() < deadline) {
-            if (target.bondState == BluetoothDevice.BOND_BONDED) {
+            val state = target.bondState
+            if (state == BluetoothDevice.BOND_BONDED) {
                 return true
+            }
+            if (state == BluetoothDevice.BOND_BONDING) {
+                if (bondingSince == 0L) {
+                    bondingSince = SystemClock.elapsedRealtime()
+                } else if (SystemClock.elapsedRealtime() - bondingSince >= BOND_STUCK_MS) {
+                    publish(
+                        LinkState.Failed(
+                            "Bluetooth is stuck bonding; turn Bluetooth off and on, then hold SW1 and pair again",
+                        ),
+                    )
+                    return false
+                }
+            } else {
+                bondingSince = 0L
             }
             if (SystemClock.elapsedRealtime() >= nextAttempt) {
                 nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
-                if (target.bondState == BluetoothDevice.BOND_NONE && !target.createBond()) {
+                if (state == BluetoothDevice.BOND_NONE && !target.createBond()) {
                     onLog("the OS did not start a bond; is another pairing running?")
                 }
             }
             SystemClock.sleep(200)
         }
-        return target.bondState == BluetoothDevice.BOND_BONDED
+        return false
     }
 
     private fun closeGatt() {

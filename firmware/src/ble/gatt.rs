@@ -76,11 +76,11 @@ pub(super) async fn gatt_events_task<C: Controller>(
                 store_bond(bond);
             }
             GattConnectionEvent::PairingComplete { bond: None, .. } => {
-                // A pair that completed without bonding (SW1 was up, so the
-                // dongle stored nothing) leaves the peer holding a key this
-                // side will never have. Drop the link: Android would otherwise
-                // show "Bonded" until the first refused write.
-                conn.raw().disconnect();
+                // A pairing outside the SW1 window stores nothing on this
+                // side, but do not disconnect: dropping the link at SMP
+                // success wedges Android's bond state at BOND_BONDING until
+                // Bluetooth is toggled. The app proves the bond with a write
+                // and tells the user to unpair and retry with SW1.
             }
             GattConnectionEvent::Gatt { event } => {
                 let reply = match event {
