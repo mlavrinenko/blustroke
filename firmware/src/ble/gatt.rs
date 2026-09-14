@@ -75,7 +75,13 @@ pub(super) async fn gatt_events_task<C: Controller>(
                 bonds.store.save(&bond).await;
                 store_bond(bond);
             }
-            GattConnectionEvent::PairingComplete { bond: None, .. } => {}
+            GattConnectionEvent::PairingComplete { bond: None, .. } => {
+                // A pair that completed without bonding (SW1 was up, so the
+                // dongle stored nothing) leaves the peer holding a key this
+                // side will never have. Drop the link: Android would otherwise
+                // show "Bonded" until the first refused write.
+                conn.raw().disconnect();
+            }
             GattConnectionEvent::Gatt { event } => {
                 let reply = match event {
                     GattEvent::Write(event) if event.handle() == rx_handle => {

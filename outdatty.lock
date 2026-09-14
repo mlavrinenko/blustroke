@@ -15,7 +15,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: eceed76698fea15886dbd06d29d46b39147fb1b9a880737310e86ad42dd7ea4d
       android/app/src/main/java/com/blustroke/app/DictationController.kt: 3f640126646fe7680d1227fa47af74b1f4e600b40acf10ee4b6b22eaacf4a149
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 57d8f080834248590b8acbc7ce2335c213c97112e5174df5f4a54c1a2034f958
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 5308c71cf390720adc58132ec30039d55b68a3b1dd8a49a42385737dafdcda64
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 18a268cf902c32494c1cb9a56f65ece312d601dd2d9e24f42f6996c0937b52c5
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: ec497b99ca00d588562b6fcac794d4b0953b5f4008ee5149d8b8417aa354e533
       android/app/src/main/java/com/blustroke/app/Languages.kt: 7ae1aa5ccd46d0b025f442c9757d17686c1c8597caaefe692104a1c9e90d7acd
       android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt: d540606da5aa004d8d8f665b004c1c02685a29118815fe81263b1a87d5e1658b
@@ -187,7 +187,7 @@ groups:
       firmware/src/bin/ble_only.rs: bac57dd8b8d2ea67ba04dcb51979cda8f09a7e7bd25e60f019126789dac1ac34
       firmware/src/bin/led_stage.rs: 2d07504f5bcf71684eb07e81830f07fd44a84aa643ea213c8597cddb5d2f47f4
       firmware/src/ble/frames.rs: ebf9ef98c90dba3d5a071ac6bddf2fbb85bb7bd6dd86daa6ad0ee0c634e58b02
-      firmware/src/ble/gatt.rs: 05613e5685ad40145aa4eec7af1a4409887c38e39aaae741fd284f1b1806c884
+      firmware/src/ble/gatt.rs: 4b0776697d95e33e6c1edf0362e09635a4d7af97930f7054de84db2f6abfec0e
       firmware/src/ble/mod.rs: 7329cea8c4fbdc7199290e5fb27f7d83eacc063fc225562c2efe359e1c3a7c9c
       firmware/src/ble/pairing.rs: aeca82241f22d2cd8fd8d31fc59223d95719a9aa7c15ee01b3855a71d44b4b11
       firmware/src/led.rs: 652050e9675580bbd029f650043fc74eeb77e370cc99f3651dda04c93066e6ea
@@ -230,4 +230,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: a3868c091e707d6ee540e72044211402376b86b77f85825f301b99f9430d8d56
+      CHANGELOG.md: 12d2babd7b581f0602c33e4434cf1bc7ec47aa63b77e3549fa331f44dcbf3642

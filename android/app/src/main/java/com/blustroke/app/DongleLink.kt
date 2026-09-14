@@ -561,9 +561,30 @@ class DongleLink(
             publish(LinkState.Failed("pairing not complete; hold SW1 and retry"))
             return false
         }
+        if (!proveBond()) {
+            // The OS bond record can lie: a pairing that completed outside the
+            // SW1 window stores nothing on the dongle, and only a write shows
+            // it. The record cannot be removed from here, so point at the
+            // system screen and the button.
+            closeGatt()
+            publish(
+                LinkState.Failed(
+                    "the dongle stored no bond; forget it in Bluetooth settings, hold SW1 and pair again",
+                ),
+            )
+            return false
+        }
         onLog("bonded; reconnecting")
         return connectTo(target)
     }
+
+    /**
+     * Proves the dongle serves a frame over the live link: the firmware takes
+     * a write only from a peer it has bonded and encrypted, so a `Ping` is a
+     * cheap authenticated round trip. Android's bond record alone can be
+     * ahead of the dongle's store, which is the case this catches.
+     */
+    private fun proveBond(): Boolean = runCatching { transport.send(Frame.Ping) }.isSuccess
 
     private fun awaitBond(target: BluetoothDevice): Boolean {
         val deadline = SystemClock.elapsedRealtime() + BOND_TIMEOUT_MS

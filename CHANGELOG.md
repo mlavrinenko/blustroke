@@ -338,3 +338,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   matched by the dongle's GAP name), shows "No link / Bonded" while idle, and
   keeps Forget available; `forget()` already connects on demand to send the
   clear-bond frame.
+- Pairing outside the SW1 window: a pairing the dongle completed without
+  bonding (`PairingComplete { bond: None }`, so it stored nothing) still left
+  Android holding the derived key it reported as "Bonded", and the lie only
+  surfaced on the first refused write. The firmware now drops such a link as
+  soon as the pairing completes, and `requestPairing()` proves the live link
+  with a `Ping` write — the dongle serves a write only to a bonded, encrypted
+  peer — so Pair reports "the dongle did not store the bond; hold SW1 and
+  retry" instead of a success the first chord contradicts.
