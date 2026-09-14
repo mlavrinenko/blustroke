@@ -248,7 +248,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    and `just check`'s `layouts-check` arm hold honest. User tables landed beside
    them, built in Settings from a drawn keyboard, stored like profiles and
    selected by a profile; mixed-script runs landed with a per-profile layout
-   cycle and switch hotkey. The umbrella closes when adding a language or a
+   cycle and switch hotkey. The app UI localizes for the languages it
+   recognizes: an English source locale, Russian and Simplified Chinese
+   resource sets and a per-app language selector. The umbrella closes when
+   adding a language or a
    layout is configuration plus `just layouts`. CJK
    stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
    without a host IME. Streaming languages

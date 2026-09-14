@@ -161,12 +161,10 @@ adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
 
-Quote the whole device command: `adb shell` splits on spaces, so a multi-word `sendcommand` phrase reaches the app as only its first word. The `sendchord` hook presses once; while the assistant is still generating, run
-the same command again. `sendcommand` exercises a stored text command without
-speaking, with dictation stopped: it types the phrase as a normal `Text`
-snapshot over the screen's own link, then runs the same matching and plan a
-live partial would, so the trigger is backspaced and the steps play. It logs
-only the command id or `no match`, never the phrase.
+Quote the whole device command: `adb shell` splits on spaces, so a multi-word
+`sendcommand` phrase reaches the app as only its first word. It types the phrase
+as a `Text` snapshot, then runs the same matching and plan a live partial would;
+`sendchord` presses once, so rerun it while the assistant is still generating.
 
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
 parenthetical is its reciprocal. Install recipes run `just android-alert`
@@ -258,8 +256,8 @@ are a device-local procedure, kept in
 ## Theme, Settings and logs
 
 `app` is a Compose shell over Dictate, Models and Settings. Settings is a short
-list of sections — Pairing, Appearance, Keys, Commands, Logs, Debug and About —
-and tapping a row opens that subject alone, with the back gesture or the
+list of sections — Pairing, Appearance, Language, Keys, Commands, Logs, Debug and
+About — and tapping a row opens that subject alone, with the back gesture or the
 header's Back returning to the list; `ui/settings/SettingsNav.kt` owns the
 registry and the pure navigation, so a new section is one enum value and one
 `when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
@@ -273,19 +271,20 @@ toggles and an optional per-step pause, each command enabled or disabled); Logs
 is the in-app `LogBus`
 ring that never carries a bond, an address or transcript text; Debug owns the
 WAV probe; About states the version, the engine and the active model's
-language. A command fires when its words trail the recognized text:
-the match is case- and punctuation-insensitive over whole words, the longer
-trigger wins a suffix tie, the trigger is removed from the snapshot so the
-dongle's diff backspaces it, and the steps play as `0x05` chords in the same
-session — once per completed trigger: an extending partial is new text, so a
-repeat trigger in the same utterance fires, while a revision that rewrites the
-fired text never does; an endpoint or Clear starts fresh. An optional global
-pre-word and post-word wrap every command that uses them into one phrase, so
-`bro do send now please` fires and is removed whole, and each command carries
-its own opt-out switches; a word said around a command that opted out is just
-another surrounding word, typed or disqualifying as usual. The launch
-window stays black (`Theme.Blustroke`) with
-`forceDarkAllowed` false, so the OLED stays off; Moonshine keeps its own dark screen.
+language. A command fires when its words trail the recognized text: matching is
+case- and punctuation-insensitive over whole words, the longer trigger wins a
+suffix tie, and the trigger is removed from the snapshot so the dongle's diff
+backspaces it before the `0x05` steps play. A revision that rewrites the fired
+text never fires again; an endpoint or Clear starts fresh. Optional global
+pre-word and post-word wrap a command into one phrase with per-command opt-outs.
+The launch window stays black (`Theme.Blustroke`) with `forceDarkAllowed` false,
+so the OLED stays off; Moonshine keeps its own dark screen.
+
+Language holds the per-app locale: `LocaleManager` on Android 13+ and, below,
+a stored tag applied through `MainActivity.attachBaseContext`, so switching
+re-creates the activity with the chosen `values-ru/` or `values-zh-rCN/`
+resources. `ui/LocalizationTest` guards the extraction — locale key and
+placeholder parity, and no hard-coded label.
 
 ## Licensing
 
