@@ -44,6 +44,11 @@ detail in the code or in `docs/`.
   allowed, including in non-interactive shells — run project commands bare, not
   wrapped in `direnv exec .`. A missing tool means the `.envrc` is blocked: run
   `direnv allow`.
+- A Nix build that starts compiling the world is a substituter problem until
+  proven otherwise: never add or switch to a mirror to route around a slow or
+  unreachable cache — a partial mirror turns a minutes-long substitute into
+  hours of source builds. Retry the configured cache and report the delay
+  rather than working around it.
 - Filter noisy command output with `chronic` or `grep`.
 
 ## Workspaces
