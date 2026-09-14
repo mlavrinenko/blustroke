@@ -147,7 +147,7 @@ class DictateStateTest {
         assertEquals("not bonded", bondWord(LinkState.Linked(false, 1)))
         assertEquals("v2 (every modifier)", firmwareWord(LinkState.Linked(true, 2)))
         assertEquals("v1 (chords supported)", firmwareWord(LinkState.Linked(true, 1)))
-        assertEquals("v0 (old — just flash)", firmwareWord(LinkState.Linked(true, 0)))
-        assertEquals("v0 (old — just flash)", firmwareWord(LinkState.Idle))
+        assertEquals("v0 (old — download image)", firmwareWord(LinkState.Linked(true, 0)))
+        assertEquals("v0 (old — download image)", firmwareWord(LinkState.Idle))
     }
 }

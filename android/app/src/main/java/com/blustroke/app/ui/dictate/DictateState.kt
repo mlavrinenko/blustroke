@@ -236,6 +236,6 @@ fun firmwareWord(link: LinkState): String {
     return when {
         version >= EXTENDED_MODIFIER_VERSION -> "v$version (every modifier)"
         version > 0 -> "v$version (chords supported)"
-        else -> "v0 (old — just flash)"
+        else -> "v0 (old — download image)"
     }
 }

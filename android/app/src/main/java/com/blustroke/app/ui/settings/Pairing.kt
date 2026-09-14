@@ -34,13 +34,13 @@ import com.blustroke.app.ui.StatusBadge
  * The SW1 hold steps, shared by the Settings pairing row and the first-run
  * overlay so the two cannot drift.
  */
-val PAIRING_STEPS: List<String> =
+val PAIRING_STEPS: List<Int> =
     listOf(
-        "Plug the dongle into the PC and run `just flash`.",
-        "Put the dongle near the phone and power it.",
-        "Hold the dongle's button (SW1) until it pairs.",
-        "The phone scans for the blustroke service UUID and bonds.",
-        "Once linked, your dictation keys reach the host.",
+        R.string.pairing_step_plug,
+        R.string.pairing_step_near,
+        R.string.pairing_step_hold,
+        R.string.pairing_step_scan,
+        R.string.pairing_step_linked,
     )
 
 /** The numbered steps, rendered identically in the row and the overlay. */
@@ -50,7 +50,7 @@ fun PairingSteps(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((index, step) in PAIRING_STEPS.withIndex()) {
             Text(
-                text = "${index + 1}. $step",
+                text = "${index + 1}. ${stringResource(step)}",
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,

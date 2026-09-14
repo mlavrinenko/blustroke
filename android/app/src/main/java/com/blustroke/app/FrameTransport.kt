@@ -349,7 +349,7 @@ class LinkSession(
         }
         onError(
             "dongle protocol v$version cannot send modifier bits 0x${unsupported.toString(16)}; " +
-                "flash the dongle",
+                "download the latest firmware image and flash it with nrfdfu",
         )
         return false
     }
