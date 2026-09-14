@@ -93,12 +93,16 @@ alone.
   default breaks a tie.
 - Settings -> Profiles is one entry per computer: a name, an ordered language
   preference list (`Any`, or registry tags added, removed and reordered in the
-  editor), a host keyboard layout (`English (US)` or `Russian (ЙЦУКЕН)`) and an
-  optional model pin (`Auto` follows the languages). The editor filters the pin
+  editor), an ordered host-layout cycle with the hotkey that steps it, and an
+  optional model pin (`Auto` follows the languages). The editor adds, removes
+  and reorders the host layouts and warns that the order must match the host's
+  own cycle; the switch hotkey is a key plus any HID modifier bit (e.g.
+  Super+Space). It filters the pin
   choices to entries covering the whole list and names the languages the
   resolved model cannot switch to, so a partial model is never mistaken for a
   full one. The active profile is remembered across restarts, drives both the
-  recognizer and the host layout, and switching it restarts a live session so
+  recognizer and the host layouts, and switching it — or reordering the cycle
+  or changing the hotkey — restarts a live session so
   the model reloads; a rename or another profile's edit does not interrupt
   dictation.
   Profiles are pure user content: a fresh install starts with an empty list,
@@ -108,13 +112,14 @@ alone.
   automatically, and an existing store is left untouched. The section states
   that the dongle cannot see which computer it is plugged into — USB HID
   carries no host identity — so the pick is manual.
-- A non-US profile plans strokes on the phone: one `0x05` key press per stroke
-  with the scancode and modifiers the host layout needs, AltGr included —
-  protocol 2 carries every modifier bit. US English keeps the dongle-side
-  snapshot diff, which heals a text frame lost in flight; the phone path
-  advances optimistically and a stroke lost there is not repeated. The
-  generated tables type each layout's letters, digits and punctuation; a
-  character no chord expresses is reported, never silently mistyped. A
+- A profile's segments are planned on the phone across its layout cycle: runs
+  of one layout are typed as `0x05` key presses (AltGr included — protocol 2
+  carries every modifier bit) and the switch hotkey is pressed between runs,
+  so "привет Blustroke" types with the scripts intact and the tracker knows
+  which layout the host was left in. A run the US table can type still keeps
+  the dongle-side snapshot diff, which heals a text frame lost in flight; the
+  phone path advances optimistically and a stroke lost there is not repeated.
+  A character no listed layout can type is reported, never silently mistyped. A
   user-defined layout editor is tracked by
   `let-users-define-their-own-keyboard-layouts`.
 - `just android-probe` runs all of the above plus `android-install`.

@@ -226,8 +226,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
    accuracy mode (`tasks/add-a-two-pass-stt-mode.typ`). Per-machine profiles
    landed: each profile is
-   a name, an ordered language preference list, a host keyboard layout id and
-   an optional model pin; one active profile drives model resolution and the
+   a name, an ordered language preference list, an ordered host-layout cycle
+   with the hotkey that steps it and an optional model pin; one active profile
+   drives model resolution and the
    live session, a pin must cover the whole list, and with no full match the
    entry covering the most of it wins so dictation recognizes the first
    language (the editor says what it cannot switch). An active-model change
@@ -235,15 +236,19 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    different model stops and starts the service), and profiles are pure user
    content — the app creates none, so a fresh install dictates with the global
    model choice and US English, and the first profile the user adds is seeded
-   from that choice. US keeps the dongle-side snapshot diff (it heals after a
-   drop), and any other layout is planned on the phone and sent as key presses.
+   from that choice. A mixed-script utterance is typed as runs: the planner
+   keeps the host's active layout while it can type the next character and
+   presses the profile's hotkey to switch, tracking the host across segments.
+   A run the US table can type keeps the dongle-side snapshot diff (it heals
+   after a drop); everything else is planned on the phone as key presses.
    The tables are generated, not hand-written: `just layouts` compiles a tracked
    list through nixpkgs libxkbcommon into
    `proto/src/main/resources/layouts.txt`, so us, ru, de, fr and es (AltGr
    levels included) ship from one generator that `scripts/layout-chords.tsv`
-   and `just check`'s `layouts-check` arm hold honest. User tables are
-   `tasks/let-users-define-their-own-keyboard-layouts.typ`, mixed-script runs
-   are `tasks/switch-host-layouts-between-words.typ`; the umbrella closes when
+   and `just check`'s `layouts-check` arm hold honest. User tables are still
+   `tasks/let-users-define-their-own-keyboard-layouts.typ`; mixed-script runs
+   landed with a per-profile layout cycle and switch hotkey, and the umbrella
+   closes when
    adding a language or a layout is configuration plus `just layouts`. CJK
    stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
    without a host IME. Streaming languages
