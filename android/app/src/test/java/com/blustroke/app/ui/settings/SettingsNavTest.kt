@@ -52,6 +52,7 @@ class SettingsNavTest {
         assertEquals(
             listOf(
                 "Profiles",
+                "Keyboard layouts",
                 "Pairing",
                 "Appearance",
                 "Keys",

@@ -67,6 +67,12 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection.KEYBOARD_LAYOUTS -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                KeyboardLayoutsSection(controller)
+            }
+        }
+
         SettingsSection.PAIRING -> {
             SectionScaffold(section, { nav = nav.back() }) {
                 PairingSection(controller)

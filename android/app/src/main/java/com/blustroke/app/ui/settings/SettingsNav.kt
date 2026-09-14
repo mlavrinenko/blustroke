@@ -12,6 +12,7 @@ enum class SettingsSection(
     val summary: String,
 ) {
     PROFILES("Profiles", "One per machine: languages, layout and model"),
+    KEYBOARD_LAYOUTS("Keyboard layouts", "Define your own layouts from a drawn keyboard"),
     PAIRING("Pairing", "Connect, reconnect or forget the dongle"),
     APPEARANCE("Appearance", "Theme, light/dark and the custom colours"),
     KEYS("Keys", "The keys the keybar and the commands can press"),

@@ -406,7 +406,7 @@ private fun ProfileEditor(
                 }
             }
         }
-        val addableLayouts = layouts.builtIn.filterNot { it.id in chosenLayouts }
+        val addableLayouts = layouts.all.filterNot { it.id in chosenLayouts }
         if (addableLayouts.isNotEmpty()) {
             ChipRow {
                 for (choice in addableLayouts) {
