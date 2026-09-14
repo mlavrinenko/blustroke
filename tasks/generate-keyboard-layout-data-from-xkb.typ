@@ -125,3 +125,13 @@ snapshot path. Docs updated: `android/README.md`, `ROADMAP.md` and the
 Acceptance: `just layouts` and `layouts-check` green; `android-check` and
 `android-test` green; Russian row-for-row above; de's AltGr rows pass the
 corpus. Commits: `47abeab`, `9c981dc`, and the loader commit that follows.
+
+Follow-up (same day). Two decisions overturned parts of this: the Kotlin
+`UsEnglish` table did not stay. The generator now reads libxkbcommon in
+process instead of shelling out `xkbcli` per keysym (the asset is
+byte-identical, the run drops from ~22s to ~0.1s), and `android/proto`
+bundles `layouts.txt` as a classpath resource so `UsEnglish` and
+`LayoutCatalog` read the generated `us` table. The hand Kotlin table is gone;
+the golden vectors now pin the generated data against the Rust table. The
+per-OS divergences this task left implicit are filed as
+`support-windows-altgr-host-layouts` and `support-macos-option-host-layouts`.

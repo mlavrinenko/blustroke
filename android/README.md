@@ -73,7 +73,10 @@ alone.
   picker offers every listed layout and adding one is a data change, never a
   Kotlin table. The rows are pinned against `scripts/layout-chords.tsv`, and
   `just check`'s `layouts-check` arm regenerates and fails when the committed
-  asset drifts.
+  asset drifts. The `:proto` module carries the same asset as a classpath
+  resource so its `UsEnglish` mirror reads the generated `us` section instead
+  of a second hand table; the shared golden vectors then pin the generated
+  table against the Rust table the firmware compiles in.
 - `just android-push-models` copies every fetched `models/sherpa/<id>/` and every
   generated fixture to the app's external files dir
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app

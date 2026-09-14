@@ -28,9 +28,11 @@ keyboard; the phone does the speech-to-text and streams text to it.
   for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
   the app's tables are generated from xkb into `layouts.txt` (us, ru, de, fr,
-  es), and the Rust planner keeps its own US table. HID scancodes are physical
-  positions and the host layout decides the character, so arbitrary Unicode is a
-  per-layout problem by construction, not a bug to fix later.
+  es), the Kotlin codec's `UsEnglish` mirror reads the generated `us`, and the
+  Rust planner keeps its own US table the firmware compiles in. HID scancodes
+  are physical positions and the host layout decides the character, so
+  arbitrary Unicode is a per-layout problem by construction, not a bug to fix
+  later.
 - Rust where it runs natively: firmware, host CLI, protocol. The app is Kotlin
   because the STT engine ships as an Android library; the boundary is the
   protocol, not a shared runtime.
