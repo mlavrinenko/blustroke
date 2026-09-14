@@ -4,7 +4,11 @@
   title: "Undo the last phrase on the host",
   priority: 5,
   tags: ("android", "proto"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    14,
+  )[Long-press Clear deletes the current phrase on the host on both the US snapshot and non-US planned paths; tap is unchanged. The Honor check waits on the maintainer.],
 )
 
 == AS-IS
@@ -47,6 +51,34 @@ tap still clears only the app transcript. One phrase, not the whole session.
 + A failed delete is reported and does not desync the shadow.
 
 
+== Outcome
+
+- Commits 000ea59 (the delete primitive and the service/UI wiring), 98e89db
+  (the guide and outdatty).
+- `LinkSession.deleteSegment()` erases the current segment on the host: a US
+  snapshot goes as an empty `Frame.Text` so the dongle's own diff backspaces
+  exactly what it typed, a non-US segment replays the planner's backspaces,
+  and an oversized segment's committed head is backspaced with explicit keys;
+  a `Reset` closes the segment. A failed write forgets the shadow so the next
+  snapshot heals, and is rethrown for the service to log.
+- `DictationService.ACTION_UNDO` runs on the sender thread: it deletes
+  `latestSegment` (the text since the last finalized boundary), drops the
+  phrase tail from the transcript, and bumps `undoEpoch` so the worker calls
+  `SherpaSession.discardSegment` — keeping the committed text, clearing only
+  the partial — so the next utterance starts at the boundary instead of
+  retyping. A long-press on Clear (`combinedClickable`, haptics, 48 dp, button
+  role, `undo_phrase` label) routes through `DictationController.undoTranscript`;
+  a tap still clears only the app transcript.
+- Tests: FrameTransportTest 28, four new — the US snapshot, the planned non-US
+  segment, the oversized committed head, and the failed-delete heal.
+  `SherpaSession.discardSegment` is native and not JVM-tested.
+- `just android-test`, `just lint-kotlin`, `just android-compile` and
+  `just fix-check` green; android/README.md stays at 299/300.
+- The Honor check — hold Clear with a phrase in flight and confirm exactly that
+  phrase leaves the host and the next utterance starts clean on both a US and a
+  non-US profile — waits on the maintainer.
+
+
 == Non-goals
 
 - Multi-level undo, deleting earlier phrases, or editing typed text.
@@ -57,7 +89,9 @@ tap still clears only the app transcript. One phrase, not the whole session.
 - android/app/src/main/java/com/blustroke/app/DictationController.kt
 - android/app/src/main/java/com/blustroke/app/DictationService.kt
 - android/app/src/main/java/com/blustroke/app/FrameTransport.kt
+- android/app/src/main/java/com/blustroke/app/SherpaSession.kt
 - android/app/src/main/java/com/blustroke/app/ui/dictate/
+- android/app/src/main/res/values/strings.xml
 - android/proto/src/main/kotlin/com/blustroke/proto/
 
 
