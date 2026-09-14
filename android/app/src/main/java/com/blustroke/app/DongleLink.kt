@@ -37,6 +37,21 @@ enum class ClearBondOutcome {
     OLD_FIRMWARE,
 }
 
+/** The GAP name the dongle advertises; Android keeps it in the bond record. */
+const val DONGLE_NAME = "blustroke"
+
+/**
+ * Whether Android holds a bond to the dongle, independent of any live link.
+ * The bond record keeps the GAP name, so no address is persisted; a denied
+ * permission, an off adapter or a nameless record all read as no bond.
+ */
+@SuppressLint("MissingPermission")
+fun hasDongleBond(context: Context): Boolean {
+    val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+    val adapter = manager?.adapter ?: return false
+    return runCatching { adapter.bondedDevices.orEmpty().any { it.name == DONGLE_NAME } }.getOrDefault(false)
+}
+
 /**
  * The BLE central to the dongle.
  *

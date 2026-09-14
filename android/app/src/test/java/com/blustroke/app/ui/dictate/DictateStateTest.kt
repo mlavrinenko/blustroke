@@ -33,6 +33,14 @@ class DictateStateTest {
     }
 
     @Test
+    fun `an idle stored bond reads as no link, not no dongle`() {
+        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Idle, bonded = true))
+        assertEquals(ChipNoun.NO_DONGLE, pairingNoun(LinkState.Idle, bonded = false))
+        assertEquals(ChipNoun.LINKED, pairingNoun(LinkState.Linked(true, 1), bonded = true))
+        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed("gone"), bonded = true))
+    }
+
+    @Test
     fun `only healthy nouns pulse`() {
         assertTrue(chipState(LinkState.Linked(true, 1), modelReady = true).pulses)
         assertTrue(chipState(LinkState.Scanning, modelReady = true).pulses)

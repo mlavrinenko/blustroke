@@ -60,6 +60,15 @@ class DictationController(
     var dictation by mutableStateOf(DictationBus.state)
         private set
 
+    /**
+     * Whether Android holds a bond to the dongle, independent of the live
+     * link: the service drops its link when listening stops, and the pairing
+     * card must still show the bond and offer Forget. Refreshed on resume and
+     * whenever the link state changes.
+     */
+    var dongleBonded by mutableStateOf(false)
+        private set
+
     var modelPhase by mutableStateOf(ModelPhase.CHECKING)
         private set
 
@@ -147,16 +156,30 @@ class DictationController(
     /** Set by the `autolisten` extra; fires once verification reports ready. */
     private var autoListen = false
 
-    private val busListener: (DictationBus.State) -> Unit = { dictation = it }
+    private val busListener: (DictationBus.State) -> Unit = { state ->
+        val linkChanged = state.link != dictation.link
+        dictation = state
+        if (linkChanged) refreshDongleBond()
+    }
 
     /** Registers the bus listener; call from the host's `onResume`. */
     fun attach() {
         dictation = DictationBus.addListener(busListener)
+        refreshDongleBond()
     }
 
     /** Unregisters the bus listener; call from the host's `onPause`. */
     fun detach() {
         DictationBus.removeListener(busListener)
+    }
+
+    /**
+     * Re-reads Android's bond list. The pairing card's truth is the OS bond,
+     * not the live link: the service closes its link when listening stops, and
+     * an idle-but-bonded dongle must still read as bonded.
+     */
+    private fun refreshDongleBond() {
+        dongleBonded = hasDongleBond(activity)
     }
 
     /** Handles the launch extras (`autolisten`, `autorun`, `download`, …). */
@@ -799,6 +822,8 @@ class DictationController(
                 }
             }
         }
+        // A granted connect permission is what lets the bond query answer.
+        refreshDongleBond()
     }
 
     // --- task-1 selftest --------------------------------------------------

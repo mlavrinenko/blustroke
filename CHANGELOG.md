@@ -331,3 +331,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   put into sentence case once, at the source, by the pure `CaseNormalizer`
   (capitalising sentence starts and the pronoun `I`), so the transcript and the
   typed text agree instead of typing `THE QUICK BROWN FOX` verbatim.
+- Android pairing: the Pairing card's bond line and Forget action came from the
+  live GATT link, so after stopping dictation (the service closes its link) a
+  still-bonded dongle read "No dongle / Not bonded" and Forget vanished until
+  the next connect. The card now reads Android's bond list (`hasDongleBond`,
+  matched by the dongle's GAP name), shows "No link / Bonded" while idle, and
+  keeps Forget available; `forget()` already connects on demand to send the
+  clear-bond frame.

@@ -115,6 +115,16 @@ fun chipState(
         }
     }
 
+/**
+ * The pairing card's chip noun: an idle link with a stored bond is not "No
+ * dongle" — the dongle is known, just not connected, and the card must still
+ * offer Forget.
+ */
+fun pairingNoun(
+    link: LinkState,
+    bonded: Boolean,
+): ChipNoun = if (bonded && link is LinkState.Idle) ChipNoun.NO_LINK else chipState(link, modelReady = true).noun
+
 /** The Listen control is the verb: it never repeats the chip's noun. */
 enum class ListenVerb { LISTEN, LISTENING, STARTING, PAUSED }
 

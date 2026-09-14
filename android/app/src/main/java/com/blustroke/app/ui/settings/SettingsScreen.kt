@@ -41,7 +41,7 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SectionTitle
 import com.blustroke.app.ui.ThemeController
 import com.blustroke.app.ui.dictate.chipLabel
-import com.blustroke.app.ui.dictate.chipState
+import com.blustroke.app.ui.dictate.pairingNoun
 import com.blustroke.app.ui.logs.LogsScreen
 
 /**
@@ -243,13 +243,15 @@ private fun describeBond(link: LinkState): Int =
 private fun PairingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
     val link = controller.dictation.link
-    val linkNoun = chipLabel(chipState(link, modelReady = true).noun)
+    val bonded = controller.dongleBonded
+    val linked = link is LinkState.Linked
+    val linkNoun = chipLabel(pairingNoun(link, bonded))
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(stringResource(linkNoun), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                text = stringResource(describeBond(link)),
+                text = stringResource(if (bonded) R.string.bond_bonded else describeBond(link)),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -259,7 +261,7 @@ private fun PairingSection(controller: DictationController) {
                 modifier = Modifier.padding(top = 12.dp),
             ) {
                 Button(
-                    onClick = { if (link is LinkState.Linked) controller.reconnect() else controller.pair() },
+                    onClick = { if (linked || bonded) controller.reconnect() else controller.pair() },
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = colors.primaryContainer,
@@ -267,9 +269,9 @@ private fun PairingSection(controller: DictationController) {
                         ),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(if (link is LinkState.Linked) R.string.action_reconnect else R.string.action_pair))
+                    Text(stringResource(if (linked || bonded) R.string.action_reconnect else R.string.action_pair))
                 }
-                if (link is LinkState.Linked && link.bonded) {
+                if (bonded) {
                     TextButton(
                         onClick = { controller.forget() },
                         modifier = Modifier.heightIn(min = 48.dp),
