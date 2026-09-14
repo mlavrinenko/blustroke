@@ -4,7 +4,11 @@
   title: "Switch host layouts between words",
   priority: 7,
   tags: ("android", "proto"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    14,
+  )[Profile layout cycle plus a run planner and switch chord; JVM green, host check waits on the maintainer.],
   links: related(
     "generate-keyboard-layout-data-from-xkb.typ",
   )[both touch the layout data a profile picks from]
@@ -73,10 +77,16 @@ editor states that the order must match the host.
 == Files
 
 - android/app/src/main/java/com/blustroke/app/Profile.kt
+- android/app/src/main/java/com/blustroke/app/ProfileController.kt
 - android/app/src/main/java/com/blustroke/app/FrameTransport.kt
 - android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/DictationController.kt
 - android/app/src/main/java/com/blustroke/app/ui/settings/ProfilesSection.kt
+- android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt
 - android/proto/src/main/kotlin/com/blustroke/proto/Diff.kt
+- android/proto/src/test/kotlin/com/blustroke/proto/DiffTest.kt
+- android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt
+- android/app/src/test/java/com/blustroke/app/ProfileBookTest.kt
 - android/README.md
 - ROADMAP.md
 
@@ -90,4 +100,37 @@ editor states that the order must match the host.
   the PC desynchronizes the tracker until the next pick.
 - Mixing the snapshot path with per-stroke runs needs care so the US
   heal-after-drop property is not lost.
+
+== Outcome
+
+- A profile lists its host layouts in host-cycle order plus the switch chord
+  (`Profile.layoutIds` and `Profile.switchChord`); a five-field store migrates
+  to a one-layout list with no chord, and `layoutSignature` makes a reorder or
+  a new chord restart the live session.
+- `planRuns` in `Diff.kt` (with `SwitchChord` and `RunPlan`) splits a segment
+  into runs, prefers the host's active layout, presses the chord the fewest
+  forward steps to the next, reports a character no listed layout can type,
+  and returns the layout index the host was left in.
+- `LinkSession` tracks that index across segments and dispatches both paths in
+  one session: a segment the dongle's US table can type while the tracker says
+  the host is in US keeps the `Frame.Text` snapshot and its heal-after-drop;
+  everything else is planned and sent as `0x05` key presses with `SwitchLayout`
+  between runs. `commit` always resets the dongle shadow so a later snapshot
+  types from scratch, and `invalidate` forgets a snapshot but keeps a plan's
+  shadow.
+- Settings edits the ordered layout list (add, remove, reorder) and the switch
+  hotkey as a key plus any HID modifier bit, and warns that the order must
+  match the host's cycle. The default US profile and the wire format are
+  unchanged.
+- Verified without hardware: `just android-test` green (new `DiffTest` plus
+  the `FrameTransportTest` mixed-segment, tracker, configured-chord and US-heal
+  cases and the `ProfileBookTest` migration/signature cases); `just test`,
+  `just check` and `just fix-check` green, so the Rust and Kotlin codecs still
+  agree on the untouched vectors. Commits `67f1f1b`, `15b7f4a`, `633ab62`, and
+  the task commit that follows.
+- Left to the maintainer: the host check with two layouts — typing
+  "привет Blustroke" through the dongle on a real PC with the scripts intact
+  and one switch (plus the on-Honor check). A deliberate limit: the host
+  hotkey must be a key-based chord (e.g. Super+Space); a modifier-only host
+  hotkey such as Alt+Shift is not a HID key press and is not expressible.
 
