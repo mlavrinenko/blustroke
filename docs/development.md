@@ -105,13 +105,20 @@ and the dongle free, since a connected phone stops it advertising.
 
 `just layouts` generates `android/app/src/main/assets/layouts.txt` from
 `scripts/layouts.tsv`: for each listed layout it compiles the keymap with
-nixpkgs `xkbcli`, walks the keysyms its symbols produce, and writes the reverse
-map — code point to HID scancode and modifier byte. Adding a layout is a row in
-the list, never a Kotlin table. `scripts/layout-positions.tsv` is the one
-hand-made table: a HID usage is a physical position, not an evdev keycode minus
-eight (AD01 is 0x14, AC01 is 0x04), so every name is spelled out once.
-`just check`'s `layouts-check` arm regenerates and fails when the committed
-asset drifts.
+nixpkgs libxkbcommon and, in process, walks every key the position table names
+and every shift level that key reaches (`xkb_keymap_key_get_syms_by_level` and
+`xkb_keymap_key_get_mods_for_level`), writing the reverse map — code point to
+HID scancode and modifier byte. Adding a layout is a row in the list, never a
+Kotlin table. `scripts/layout-positions.tsv` is the one hand-made table: a HID
+usage is a physical position, not an evdev keycode minus eight (AD01 is 0x14,
+AC01 is 0x04), so every name is spelled out once. `just check`'s
+`layouts-check` arm regenerates and fails when the committed asset drifts.
+
+The Kotlin codec's `UsEnglish` mirror reads that same asset: `android/proto`
+bundles `layouts.txt` as a classpath resource, so the generated `us` section is
+what the golden-vector `key`/`unknown`/`diff` records pin against the Rust
+table the firmware compiles in. A hand Kotlin table would be a third copy that
+could drift.
 
 `scripts/layout-chords.tsv` is the corpus the generator checks on every run:
 one HID chord per row and the text it must compose under a named XKB layout,
