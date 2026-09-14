@@ -107,6 +107,10 @@ class DictationService : Service() {
     @Volatile
     private var layout: Layout = UsEnglish
 
+    /** Whether the dongle's own table covers [layout]; false plans on the phone. */
+    @Volatile
+    private var dongleKnowsLayout: Boolean = true
+
     @Volatile
     private var record: AudioRecord? = null
 
@@ -332,7 +336,9 @@ class DictationService : Service() {
             // the link can report Linked and the sender can build its session.
             val profile = profileBook(ProfilePrefs(this).load()).active
             // No profile: US English, the layout a bare dongle is built for.
-            layout = LayoutCatalog.resolve(profile?.layoutId).layout
+            val choice = LayoutCatalog.load(assets).resolve(profile?.layoutId)
+            layout = choice.layout
+            dongleKnowsLayout = choice.id == LayoutCatalog.DEFAULT_ID
             connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
@@ -632,6 +638,7 @@ class DictationService : Service() {
                     { message -> logError(message) },
                     layout,
                     { current.protocolVersion },
+                    dongleKnowsLayout,
                 )
             linkSession = session
             linkSessionLayout = layout

@@ -76,10 +76,10 @@ class FrameTransport(
  * commits the longest fitting word-aligned prefix and keeps revising only the
  * remainder — never truncates — and reports it through [onError].
  *
- * The active [layout] decides where the correction is computed. Under US the
- * dongle keeps its own shadow and heals a snapshot after a dropped link; any
- * other layout is planned here, on the phone, and sent as key presses, because
- * the dongle knows no table but its own.
+ * The active [layout] decides where the correction is computed. When
+ * [dongleKnowsLayout] — US, the one table the firmware ships — the dongle keeps
+ * its own shadow and heals a snapshot after a dropped link; any other layout is
+ * planned here, on the phone, and sent as key presses.
  *
  * [protocolVersion] reports the linked dongle's version; a chord whose
  * modifier byte it cannot decode is refused and reported instead of sent.
@@ -90,6 +90,10 @@ class LinkSession(
     private val onError: (String) -> Unit = {},
     private val layout: Layout = UsEnglish,
     private val protocolVersion: () -> Int = { 0 },
+    // Whether the dongle's own table covers `layout`, so a snapshot frame can
+    // stand in for a plan. The firmware ships the US table, so that is the
+    // default; the app passes what its generated catalog resolved.
+    private val dongleKnowsLayout: Boolean = layout === UsEnglish,
 ) {
     private var open = false
     private var shadow: String? = null
@@ -133,7 +137,7 @@ class LinkSession(
         if (effective == shadow) {
             return
         }
-        if (layout === UsEnglish) {
+        if (dongleKnowsLayout) {
             sendSnapshot(effective)
         } else {
             sendPlan(effective)
@@ -207,7 +211,7 @@ class LinkSession(
         if (!open) {
             return
         }
-        if (layout === UsEnglish) {
+        if (dongleKnowsLayout) {
             sender.send(Frame.Reset)
         }
         shadow = ""
@@ -294,7 +298,7 @@ class LinkSession(
         // the resend the dongle needs to heal. A plan has no such snapshot:
         // the shadow is the only record of what was pressed, so it stays and
         // the next plan corrects from there instead of duplicating the tail.
-        if (layout === UsEnglish) {
+        if (dongleKnowsLayout) {
             shadow = null
         }
     }

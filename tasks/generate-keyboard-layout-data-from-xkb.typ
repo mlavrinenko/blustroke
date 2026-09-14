@@ -4,7 +4,7 @@
   title: "Generate keyboard layout data from xkb",
   priority: 6,
   tags: ("android", "proto"),
-  status: wip(2026, 9, 14),
+  status: done(2026, 9, 14),
   links: depends-on("add-a-pinned-vm-for-host-layout-tests.typ"),
 )
 
@@ -90,3 +90,38 @@ express is reported, never mistyped.
 - host sentence stay in the acceptance.
 - Dead keys and AltGr differ between Windows, macOS and Linux; the generator
 - emits one mapping and the docs record where a host diverges.
+
+== Outcome (2026, 9, 14)
+
+`just layouts` compiles `scripts/layouts.tsv` through nixpkgs libxkbcommon
+(`xkbcli compile-keymap` for the symbols, `how-to-type --keymap` per keysym)
+and writes `android/app/src/main/assets/layouts.txt`: us 99, ru 101, de 175,
+fr 166, es 162 code points, each a HID scancode and modifier byte. Every run
+checks the result against `scripts/layout-chords.tsv` and refuses to write an
+asset a corpus row contradicts. `just check`'s `layouts-check` arm regenerates
+and fails on drift, so a hand edit cannot pass.
+
+`scripts/layout-positions.tsv` is the one hand-made table, authored from the
+kernel's HID-usage-to-keycode table and xkb's evdev keycodes, and checked by
+the corpus. libxkbcommon's keysym-to-Unicode table is read through ctypes,
+because an xkb keysym is not a code point (`Cyrillic_er` is 0x06d2 but composes
+U+0440); keypad keysyms are skipped so `KP_Add` cannot shadow the equals key.
+
+`LayoutCatalog` is a class that parses the asset (`parse`/`load`/`EMPTY`), and
+`DictationController` loads it beside `languages.txt`; the profile picker,
+Settings and the typing plan all resolve through it. The Kotlin `Russian.kt`
+hand table is deleted: the generated ru table matches it row for row, with
+three extras (BackSpace, `¦` on Shift+LSGT, `₽` on AltGr+8). The Kotlin
+`UsEnglish` table stays, because it is the golden-vector mirror of the Rust
+table in `android/proto`; `FrameTransportTest`'s non-US fixture replaces the
+deleted `Russian`.
+
+`LinkSession` no longer compares `layout === UsEnglish`: a `dongleKnowsLayout`
+flag (default `layout === UsEnglish`) says whether the firmware's own table
+covers the layout, so the app passes the generated `us` and still takes the
+snapshot path. Docs updated: `android/README.md`, `ROADMAP.md` and the
+`## Layout data` section of `docs/development.md`.
+
+Acceptance: `just layouts` and `layouts-check` green; `android-check` and
+`android-test` green; Russian row-for-row above; de's AltGr rows pass the
+corpus. Commits: `47abeab`, `9c981dc`, and the loader commit that follows.

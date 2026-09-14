@@ -4,13 +4,41 @@ import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.proto.BACKSPACE
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
+import com.blustroke.proto.Layout
 import com.blustroke.proto.MAX_TEXT_LEN
 import com.blustroke.proto.Mods
-import com.blustroke.proto.Russian
+import com.blustroke.proto.Stroke
+import com.blustroke.proto.Strokes
+import com.blustroke.proto.UnknownChar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+/**
+ * A non-US fixture for the plan path: the Russian letters the tests type, on
+ * the physical keys the generated `ru` map uses. The shipped table lives in
+ * `layouts.txt`; this pins the transport without loading an asset.
+ */
+private object RussianFixture : Layout {
+    private val keys =
+        mapOf(
+            'а'.code to 0x09,
+            'в'.code to 0x07,
+            'д'.code to 0x0f,
+            'е'.code to 0x17,
+            'и'.code to 0x05,
+            'к'.code to 0x15,
+            'п'.code to 0x0a,
+            'р'.code to 0x0b,
+            'т'.code to 0x11,
+        )
+
+    override fun strokesFor(character: Int): Strokes {
+        val scancode = keys[character] ?: throw UnknownChar(character)
+        return Strokes(listOf(Stroke.Key(scancode, Mods.NONE)))
+    }
+}
 
 class FrameTransportTest {
     /** A raw transport that records each payload it is handed, in order. */
@@ -295,7 +323,7 @@ class FrameTransportTest {
     fun a_non_us_segment_is_planned_here_and_pressed_as_keys() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = Russian)
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = RussianFixture)
         session.start()
         session.update("привет")
 
@@ -318,7 +346,7 @@ class FrameTransportTest {
     @Test
     fun a_non_us_revision_backspaces_the_typed_tail() {
         val sender = FrameRecorder()
-        val session = LinkSession(sender, { true }, layout = Russian)
+        val session = LinkSession(sender, { true }, layout = RussianFixture)
         session.start()
         session.update("привет")
         session.update("приветик")
@@ -339,7 +367,7 @@ class FrameTransportTest {
     fun a_character_the_layout_cannot_type_is_reported_and_left_out() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
-        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = Russian)
+        val session = LinkSession(sender, { true }, onError = { errors.add(it) }, layout = RussianFixture)
         session.start()
         session.update("да\u2014")
 

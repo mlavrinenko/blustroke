@@ -50,6 +50,7 @@ fun ProfilesSection(controller: DictationController) {
     val book = profiles.book
     val models = controller.catalog
     val languages = controller.languages
+    val layouts = controller.layouts
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Profile?>(null) }
     var refusal by remember { mutableStateOf<ProfileError?>(null) }
@@ -82,7 +83,7 @@ fun ProfilesSection(controller: DictationController) {
                 ProfileRow(
                     profile = profile,
                     active = profile.id == book.active?.id,
-                    summary = profileSummary(profile, models, languages),
+                    summary = profileSummary(profile, models, languages, layouts),
                     lastProfile = book.profiles.size <= 1,
                     onActivate = {
                         refusal = null
@@ -105,6 +106,7 @@ fun ProfilesSection(controller: DictationController) {
                     seed = profileDraft(controller.active?.id),
                     models = models,
                     languages = languages,
+                    layouts = layouts,
                     onCancel = {
                         adding = false
                         editing = null
@@ -185,6 +187,7 @@ private fun profileSummary(
     profile: Profile,
     models: List<ModelEntry>,
     languages: LanguageCatalog,
+    layouts: LayoutCatalog,
 ): String {
     val listed =
         if (profile.languages.isEmpty()) {
@@ -193,7 +196,7 @@ private fun profileSummary(
             languages.label(profile.languages)
         }
     val model = if (models.isEmpty()) "no model" else resolveProfileModel(profile, models).name
-    return "$listed · ${LayoutCatalog.name(profile.layoutId)} · $model"
+    return "$listed · ${layouts.name(profile.layoutId)} · $model"
 }
 
 /** The inline add/edit form; [onSave] returns a refusal or null when saved. */
@@ -203,6 +206,7 @@ private fun ProfileEditor(
     seed: Profile,
     models: List<ModelEntry>,
     languages: LanguageCatalog,
+    layouts: LayoutCatalog,
     onCancel: () -> Unit,
     onSave: (name: String, layoutId: String, languages: List<Language>, modelId: String?) -> ProfileError?,
 ) {
@@ -324,7 +328,7 @@ private fun ProfileEditor(
 
         Text("Host keyboard layout", color = colors.onSurfaceVariant, fontSize = 12.sp)
         ChipRow {
-            for (choice in LayoutCatalog.builtIn) {
+            for (choice in layouts.builtIn) {
                 FilterChip(
                     selected = layoutId == choice.id,
                     onClick = {

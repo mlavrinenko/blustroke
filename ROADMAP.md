@@ -27,9 +27,10 @@ keyboard; the phone does the speech-to-text and streams text to it.
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
   for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
-  US and Russian have tables. HID scancodes are physical positions and the
-  host layout decides the character, so arbitrary Unicode is a per-layout problem
-  by construction, not a bug to fix later.
+  the app's tables are generated from xkb into `layouts.txt` (us, ru, de, fr,
+  es), and the Rust planner keeps its own US table. HID scancodes are physical
+  positions and the host layout decides the character, so arbitrary Unicode is a
+  per-layout problem by construction, not a bug to fix later.
 - Rust where it runs natively: firmware, host CLI, protocol. The app is Kotlin
   because the STT engine ships as an Android library; the boundary is the
   protocol, not a shared runtime.
@@ -232,16 +233,15 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    different model stops and starts the service), and profiles are pure user
    content — the app creates none, so a fresh install dictates with the global
    model choice and US English, and the first profile the user adds is seeded
-   from that choice. Host layouts landed for the two the
-   dongle-typed path could already carry: US keeps the dongle-side snapshot diff
-   (it heals after a drop), and any other layout is planned on the phone and
-   sent as key presses — the Russian ЙЦУКЕН table ships first, golden-tested
-   against the Rust planner in `android/proto`. The remaining layout work is
-   task-owned and generated, not hand-written: de/fr/es and the xkb generator
-   are `tasks/generate-keyboard-layout-data-from-xkb.typ`, user tables are
+   from that choice. US keeps the dongle-side snapshot diff (it heals after a
+   drop), and any other layout is planned on the phone and sent as key presses.
+   The tables are generated, not hand-written: `just layouts` compiles a tracked
+   list through nixpkgs libxkbcommon into `app/src/main/assets/layouts.txt`, so
+   us, ru, de, fr and es (AltGr levels included) ship from one generator that
+   `scripts/layout-chords.tsv` and `just check`'s `layouts-check` arm hold
+   honest. User tables are
    `tasks/let-users-define-their-own-keyboard-layouts.typ`, mixed-script runs
-   are `tasks/switch-host-layouts-between-words.typ`, all verified on
-   `tasks/add-a-pinned-vm-for-host-layout-tests.typ`; the umbrella closes when
+   are `tasks/switch-host-layouts-between-words.typ`; the umbrella closes when
    adding a language or a layout is configuration plus `just layouts`. CJK
    stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
    without a host IME. Streaming languages

@@ -70,6 +70,10 @@ class DictationController(
     var languages by mutableStateOf(LanguageCatalog.EMPTY)
         private set
 
+    /** The host layout registry the profile picker and typing plans resolve through. */
+    var layouts by mutableStateOf(LayoutCatalog.EMPTY)
+        private set
+
     var active by mutableStateOf<ModelEntry?>(null)
         private set
 
@@ -219,6 +223,7 @@ class DictationController(
         runCatching {
             val registry = LanguageCatalog.load(activity.assets)
             languages = registry
+            layouts = LayoutCatalog.load(activity.assets)
             ModelCatalog.load(activity.assets, registry)
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)

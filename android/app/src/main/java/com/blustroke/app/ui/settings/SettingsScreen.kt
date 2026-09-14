@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
-import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.LinkState
 import com.blustroke.app.LogBus
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -336,7 +335,7 @@ private fun AboutSection(controller: DictationController) {
                         ?.let { controller.languages.label(it) }
                         ?: "Any",
             )
-            AboutLine("Host layout", LayoutCatalog.name(controller.profiles.active?.layoutId))
+            AboutLine("Host layout", controller.layouts.name(controller.profiles.active?.layoutId))
         }
     }
     Text(
