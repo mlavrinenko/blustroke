@@ -101,19 +101,22 @@ events arrive. It needs this host bonded to the dongle — `just dongle-bond`
 does that (hold SW1; it evicts the phone's bond, so re-pair the phone after) —
 and the dongle free, since a connected phone stops it advertising.
 
-## Layout chords
+## Layout data
 
-`scripts/layout-chords.tsv` is the layout corpus: one HID boot-protocol chord
-per row and the text it must compose under a named XKB layout, covering `us`,
-`ru`, `de`, `fr` and `es` with their AltGr level-3 characters. It is the
-golden data the generator in `generate-keyboard-layout-data-from-xkb` must
-satisfy; nothing else in the tree reads it today.
+`just layouts` generates `android/app/src/main/assets/layouts.txt` from
+`scripts/layouts.tsv`: for each listed layout it compiles the keymap with
+nixpkgs `xkbcli`, walks the keysyms its symbols produce, and writes the reverse
+map — code point to HID scancode and modifier byte. Adding a layout is a row in
+the list, never a Kotlin table. `scripts/layout-positions.tsv` is the one
+hand-made table: a HID usage is a physical position, not an evdev keycode minus
+eight (AD01 is 0x14, AC01 is 0x04), so every name is spelled out once.
+`just check`'s `layouts-check` arm regenerates and fails when the committed
+asset drifts.
 
-Rows are checked against nixpkgs libxkbcommon, never against this machine's
-input configuration: `xkbcli how-to-type --disable-compose --layout <layout>
-<expected>` must print the row's key name and modifiers. The printed key name
-must match the row's usage (AC01=0x04, AD01=0x14, ...) — a HID usage is a
-physical position, not an evdev keycode minus eight, so the generator carries a
-position table for the conversion. Dead-key compose is not covered, so every
-row is one chord's direct level output.
+`scripts/layout-chords.tsv` is the corpus the generator checks on every run:
+one HID chord per row and the text it must compose under a named XKB layout,
+over `us`, `ru`, `de`, `fr` and `es` with their AltGr level-3 characters. A
+corpus row the generated asset contradicts fails the generator rather than
+shipping. Dead-key compose is not walked, so every row is one chord's direct
+level output.
 

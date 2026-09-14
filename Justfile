@@ -104,8 +104,8 @@ fix-check: eject clippy-fix fmt fmt-kotlin check
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
        (mmz "lint-kotlin") (mmz "android-compile") (mmz "check-file-size") \
        (mmz "check-dry") (mmz "privacy-check") (mmz "secrets-check") \
-       (mmz "outdatty-check") (mmz "firmware-fmt") (mmz "firmware-clippy") \
-       (mmz "firmware-machete")
+       (mmz "outdatty-check") (mmz "layouts-check") (mmz "firmware-fmt") \
+       (mmz "firmware-clippy") (mmz "firmware-machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in
@@ -134,6 +134,16 @@ outdatty-check:
 # Re-confirm dependency groups: record current hashes into outdatty.lock
 outdatty-update:
     outdatty update
+
+# Regenerate the app's layout asset from pinned xkb data. Adding a layout is a
+# row in scripts/layouts.tsv, never a Kotlin or Rust table.
+layouts:
+    python3 scripts/generate-layouts.py
+
+# Fail when the committed asset no longer matches the generator's output, so a
+# hand-edit or a stale asset cannot ride a cached pass.
+layouts-check:
+    python3 scripts/generate-layouts.py --check
 
 # Run tests only. nextest is the gate: one process per test, so a panic or a
 # hang is isolated, and `status-level = "fail"` makes a green run print its

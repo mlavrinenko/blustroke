@@ -7,6 +7,7 @@ groups:
       android/app/build.gradle.kts: 20ac0b72f7deb1fd5603d29c79d26e91619c01a2bda5f9729cdc8301e2bda9f6
       android/app/src/main/AndroidManifest.xml: 5d3aa409c114af05160315486c87cdafa9c01585d1272a0cb6c15521ba1797db
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
+      android/app/src/main/assets/layouts.txt: bf8ea5f3290e91246b629ee5cf93dc0feb1a883453b2c9593f49ee0ff3e28b1d
       android/app/src/main/assets/model-catalog.txt: 7a6746b1b706e5d0848949908cd8a2f5e2e471f88b0b41cc26730853116bbd6c
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
@@ -149,18 +150,18 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 889f6a26fb2427f79015be46fe6583bca8e6667887cdef73ce7d9d023c6aee63
-      docs/development.md: feb479bbe35b303f6dc80dfd80ea39343d0e96d65d6da516b60adfb8b1942018
+      docs/development.md: b19ba5ee280cdbc3c3148afd5d381c685bfb7764af0722514779a92a903ea179
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
-      .mmz/config.yaml: 2acc8d07104b5ee0870c007a12788b49d202da06b8ddea67bde1516cf7088a5e
-      Justfile: 2e75c032167ab8702deeb2536b63b29f49ff993f6b828afc06395b5d4c69994d
-      flake.nix: aecece8684cd5fbed4d77f78e0f60b40b8b9cd811ec6caf641827d75a55fabb6
+      .mmz/config.yaml: d51a627e1bc72b6872beee86b4a02b4faab1255fa5ca9f4a6a67fa392a83b9eb
+      Justfile: b90afc4a95cdf08d2cc73a595eb953b0fb36fe6210475bcb769db86b68699172
+      flake.nix: 100827d4a9abea85eb75a2a83eade44f4ae300377e3b4328eaf0118ae823bf8f
     dependents:
       AGENTS.md: 8af53c47baa70ade34fc13b9020aecf393a4bc98d379e1dc23e9c99c70e7605d
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/development.md: feb479bbe35b303f6dc80dfd80ea39343d0e96d65d6da516b60adfb8b1942018
+      docs/development.md: b19ba5ee280cdbc3c3148afd5d381c685bfb7764af0722514779a92a903ea179
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
@@ -184,7 +185,10 @@ groups:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
       .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
+      scripts/generate-layouts.py: 1becabd7082867192f2fce2ce16b36940b66cecb4762710e5c44db55981d202c
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
+      scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
+      scripts/layouts.tsv: 60ecd382e0e6ede4fdb58df7a9c72a0265bf29478503997abd16549637a2834c
       scripts/privacy-check.sh: 2e214212dc08162e5dae2c1d36c050e04789fa49f0c89ca0cdbec33a30c0d8f3
       scripts/say.sh: 7d6aac32cdab63d25dd2c6ceabd8fd0219d9950698404be5d5fbb7c8ca2edd14
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7

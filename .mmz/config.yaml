@@ -116,6 +116,17 @@ scopes:
   lcov:
     - "target/coverage/lcov.info"
 
+  # The layout generator's inputs: the tracked layout list, the position table,
+  # the corpus it checks against, and the asset it writes. The asset is listed
+  # so a hand-edit busts the arm and the check catches it, not only a source
+  # edit.
+  layout-data:
+    - "scripts/generate-layouts.py"
+    - "scripts/layouts.tsv"
+    - "scripts/layout-positions.tsv"
+    - "scripts/layout-chords.tsv"
+    - "android/app/src/main/assets/layouts.txt"
+
   # Shared by every rule: the recipe bodies (Justfile), the dev shell they all
   # run in (flake.nix/flake.lock), this manifest, which defines what "fresh"
   # even means, and `.config/nextest.toml`, the one output level both the test
@@ -231,6 +242,15 @@ commands:
   - name: just outdatty-check
     tags: [gate]
     inputs: [outdatty-config, rust, firmware, android, docs, gates-meta]
+
+  # `just layouts-check` regenerates the app's layout asset from the pinned
+  # libxkbcommon and fails when it differs, so a hand-edit or a stale asset
+  # cannot ride a cached pass. `layout-data` covers the generator's own files;
+  # the asset itself is in that scope so its edit is what busts the rule.
+  - name: just layouts-check
+    match: exact
+    tags: [gate]
+    inputs: [layout-data, gates-meta]
 
   # Untagged from here down: these run outside `just check` (CI runs them in
   # their own job), so they stay out of the gate set. Memoized only so a no-op
