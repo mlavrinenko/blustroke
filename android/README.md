@@ -188,7 +188,7 @@ connects and writes one fixed `hello from the app` snapshot once linked.
 After discovery the app reads the read-only version characteristic
 (`b17c9a4e-…-b7e3`, no bond needed) once per connection; a missing, short or
 undecodable value counts as `0` and shows the old-firmware warning while
-keeping link, text and dictation working; `>= 1` changes nothing.
+keeping link, text and dictation working; `>= 1` suffices, `>= 3` adds Forget.
 
 ## Dictation service
 

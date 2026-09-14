@@ -520,33 +520,82 @@ class DictationController(
     }
 
     /**
-     * Drops the link and opens the system Bluetooth settings so the user can
-     * unpair the dongle. Android exposes no public API for an app to remove a
-     * bond, so the removal itself stays a user action; the app only stops using
-     * it. While the service is dictating it is stopped first, since its link
-     * owns the radio.
+     * Forgets the dongle on both sides. The dongle's stored bond is cleared
+     * over the wire with the `0x07` clear-bond frame, exactly as a SW1 long
+     * press does, and only when the live link's `0x06` version says the
+     * firmware can decode it — an old dongle is told to update instead of
+     * being handed a frame it would drop. The phone's copy cannot be removed
+     * by an app, so the system Bluetooth settings open for that half. While
+     * the service is dictating it owns the radio and sends the frame itself
+     * through [DictationService.ACTION_FORGET].
      */
     fun forget() {
-        appendLog("forgetting the dongle; opening Bluetooth settings")
         val phase = dictation.phase
         if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            appendLog("forgetting the dongle; asking the live link to clear it")
             activity.startService(
-                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_FORGET),
             )
+            openBluetoothSettings()
+            return
         }
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { forgetDirect() }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        forgetDirect()
+    }
+
+    /**
+     * The idle path: connects the screen's own link, sends clear-bond when the
+     * firmware can decode it, then opens the system settings. A dongle that is
+     * out of range or too old for the frame is reported, never silently
+     * skipped, and the settings screen is still opened for the phone's half.
+     */
+    private fun forgetDirect() {
+        appendLog("forgetting the dongle")
         Thread {
-            link?.close()
-            link = null
-            activity.runOnUiThread {
-                val opened =
-                    runCatching {
-                        activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
-                    }.isSuccess
-                if (!opened) {
-                    appendLog("no Bluetooth settings screen on this device")
-                }
+            val current = screenLink()
+            if (current.isLinked() || current.connect()) {
+                runCatching { current.clearBond() }
+                    .onSuccess { outcome ->
+                        when (outcome) {
+                            ClearBondOutcome.SENT -> {
+                                appendLog("asked the dongle to clear its bond; remove it in Bluetooth settings")
+                            }
+
+                            ClearBondOutcome.OLD_FIRMWARE -> {
+                                appendLog(activity.getString(R.string.step_firmware_old))
+                            }
+
+                            ClearBondOutcome.NOT_LINKED -> {
+                                appendLog("dongle not reachable; its bond was not cleared")
+                            }
+                        }
+                    }.onFailure { appendLog("clearing the dongle bond failed: ${reason(it)}") }
+                current.close()
+            } else {
+                appendLog("dongle not reachable; its bond was not cleared")
             }
+            link = null
+            openBluetoothSettings()
         }.start()
+    }
+
+    /** Opens the one screen that can remove the phone's side of the bond. */
+    private fun openBluetoothSettings() {
+        activity.runOnUiThread {
+            val opened =
+                runCatching {
+                    activity.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                }.isSuccess
+            if (!opened) {
+                appendLog("no Bluetooth settings screen on this device")
+            }
+        }
     }
 
     // --- chord send -------------------------------------------------------

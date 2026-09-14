@@ -1,6 +1,7 @@
 package com.blustroke.app
 
 import com.blustroke.proto.Frame
+import com.blustroke.proto.PROTOCOL_VERSION
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,6 +17,14 @@ class ProtocolCompatibilityTest {
     fun requiredVersionAndNewerEnableTheChord() {
         assertTrue(chordSupported(REQUIRED_PROTOCOL_VERSION))
         assertTrue(chordSupported(REQUIRED_PROTOCOL_VERSION + 1))
+    }
+
+    @Test
+    fun clearBondNeedsTheVersionThatDecodesIt() {
+        assertFalse(clearBondSupported(0))
+        assertFalse(clearBondSupported(CLEAR_BOND_VERSION - 1))
+        assertTrue(clearBondSupported(CLEAR_BOND_VERSION))
+        assertTrue(clearBondSupported(PROTOCOL_VERSION))
     }
 
     @Test

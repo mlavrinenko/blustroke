@@ -25,6 +25,18 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Whether a clear-bond request could reach a dongle that can act on it. */
+enum class ClearBondOutcome {
+    /** The frame was written to the live link; the dongle acts on it. */
+    SENT,
+
+    /** There is no live link, so nothing was sent. */
+    NOT_LINKED,
+
+    /** The dongle's version cannot decode the frame, so nothing was sent. */
+    OLD_FIRMWARE,
+}
+
 /**
  * The BLE central to the dongle.
  *
@@ -180,6 +192,29 @@ class DongleLink(
         closeGatt()
         device = null
         publish(LinkState.Idle)
+    }
+
+    /**
+     * Asks the dongle to clear its stored bond with the `0x07` frame. The
+     * frame goes only to firmware whose `0x06` version says it can decode it:
+     * an older dongle drops an unknown opcode, so it is told apart here and
+     * the caller reports the fix. Writes directly instead of through [send],
+     * so a forget never triggers the pairing retry.
+     *
+     * Blocks on the write; call off the main thread.
+     *
+     * @throws IOException if the frame cannot be written.
+     * @throws AuthRequiredException if the peer refuses for lack of a bond.
+     */
+    fun clearBond(): ClearBondOutcome {
+        if (!isLinked()) {
+            return ClearBondOutcome.NOT_LINKED
+        }
+        if (!clearBondSupported(protocolVersion)) {
+            return ClearBondOutcome.OLD_FIRMWARE
+        }
+        transport.send(Frame.ClearBond)
+        return ClearBondOutcome.SENT
     }
 
     // --- RawTransport -----------------------------------------------------

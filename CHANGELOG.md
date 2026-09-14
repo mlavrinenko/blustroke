@@ -240,6 +240,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   green 4-5 around the bond-store read, red 1 entering the GATT loop and red 2
   after the seed, groups separated by a 1.2 s gap.
   `just firmware-release --features stage-blink` builds it.
+- `0x07 ClearBond`: a payload-less frame that clears the dongle's stored bond
+  from the app, through the same bonded-and-encrypted write gate and the same
+  clear path as the SW1 long press (RAM, flash and the three green blinks).
+  `PROTOCOL_VERSION` is `3` on both sides, and the app's Forget sends it only
+  when the `0x06` read says the firmware can decode it; version `0`-`2` gets
+  the "update firmware first" message instead of a dropped frame. The frame is
+  pinned by the shared golden vectors.
 
 ### Changed
 

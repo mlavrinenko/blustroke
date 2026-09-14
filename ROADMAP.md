@@ -16,12 +16,13 @@ keyboard; the phone does the speech-to-text and streams text to it.
   that correction on the phone and sends it as `0x05` key presses instead: the
   dongle cannot carry every host table, but `android/proto` already mirrors the
   planner the app already tests.
-- Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (one
-  modifier byte then one scancode), `06` version (one byte, read-only on the
-  dongle so the app can gate old firmware). Chords allow Enter, Tab, Escape,
-  Backspace, Delete, the arrows, Home/End/PageUp/Down, Caps Lock and every HID
-  modifier bit (protocol 2): left and right Ctrl/Shift/Alt and both Gui keys,
-  so a chord can be Super+Space and a table can reach `AltGr`.
+- Opcodes: `01` text, `02` release-all, `03` ping, `04` reset, `05` chord (a
+  modifier byte then a scancode), `06` version (one byte, read-only on the
+  dongle so the app can gate old firmware), `07` clear-bond (payload-less; the
+  dongle forgets its bond as the SW1 long press does). Chords allow Enter, Tab,
+  Escape, Backspace, Delete, the arrows, Home/End/PageUp/Down, Caps Lock and
+  every HID modifier bit (protocol 2): Ctrl/Shift/Alt left and right, both Gui
+  keys, so Super+Space works and a table can reach `AltGr`.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
   module mirroring the Rust frame codec, layout tables and diff engine. Both
   suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
@@ -250,20 +251,19 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    selected by a profile; mixed-script runs landed with a per-profile layout
    cycle and switch hotkey. The app UI localizes for the languages it
    recognizes: an English source locale, Russian and Simplified Chinese
-   resource sets and a per-app language selector. The umbrella closes when
-   adding a language or a
-   layout is configuration plus `just layouts`. CJK
-   stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
-   without a host IME. Streaming languages
-   landed earlier: a tracked `languages.txt` registry, per-model coverage with a
-   code-switching flag, a focused Russian T-one CTC entry and a bilingual
-   Chinese-English zipformer, both measured on the Honor. Offline multilingual
-   families (Whisper, SenseVoice) wait for the 2-pass mode. Windows/macOS
-   layouts and more engines live inside those tasks; the protocol-version
-   handshake is closed (read-only `0x06` on `…b7e3`, old firmware warns instead
-   of dropping Send). Protocol 2 widened the chord's modifier byte to all eight
-   HID bits; the app refuses a new bit to an older dongle rather than lose the
-   frame.
+   resource sets and a per-app language selector; the umbrella closes when
+   adding a language or a layout is configuration plus `just layouts`. CJK
+   stays recognition-only (Hanzi needs a host IME), and streaming languages
+   landed earlier: a tracked `languages.txt` registry, per-model coverage
+   with a code-switching flag, a focused Russian T-one CTC entry and a
+   bilingual Chinese-English zipformer, both measured on the Honor. Offline
+   multilingual families (Whisper, SenseVoice) wait for the 2-pass mode.
+   Windows/macOS layouts and more engines live inside those tasks; the
+   protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
+   firmware warns instead of dropping Send). Protocol 2 widened the chord's
+   modifier byte to all eight HID bits; the app refuses a new bit to an older
+   dongle rather than lose the frame. Protocol 3 added `07` clear-bond,
+   gated on the same read so an old dongle is told to update, not dropped.
 
 ## Standing risks
 

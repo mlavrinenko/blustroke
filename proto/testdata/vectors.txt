@@ -4,12 +4,13 @@
 # change to the wire format fails on whichever side stops matching.
 
 # frame <kind> <text-utf8-hex> <encoded-frame-hex>
-#   kind is one of text|release_all|ping|reset; text is empty for the unit frames.
+#   kind is one of text|release_all|ping|reset|clear_bond; text is empty for the unit frames.
 frame	text	68656c6c6f	06000168656c6c6f
 frame	text		010001
 frame	release_all		010002
 frame	ping		010003
 frame	reset		010004
+frame	clear_bond		010007
 
 # chord <mods-hex> <scancode-hex> <encoded-frame-hex>
 #   One structurally valid key chord: the HID modifier byte (LCTRL=0x01,
@@ -44,8 +45,8 @@ chord	ff	3e	030005ff3e
 
 # version <value-decimal> <encoded-frame-hex>
 #   The read-only GATT version value: a two-byte length, opcode 0x06, then the
-#   one-byte protocol version. `PROTOCOL_VERSION` is 2.
-version	2	02000602
+#   one-byte protocol version. `PROTOCOL_VERSION` is 3.
+version	3	02000603
 
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3
@@ -62,6 +63,7 @@ decode_err	020001ff	invalid_utf8
 decode_err	02000200	unexpected_payload
 decode_err	02000400	unexpected_payload
 decode_err	02000528	unexpected_payload
+decode_err	02000700	unexpected_payload
 decode_err	0300050000	disallowed_key:0x00
 decode_err	03000500e0	disallowed_key:0xe0
 

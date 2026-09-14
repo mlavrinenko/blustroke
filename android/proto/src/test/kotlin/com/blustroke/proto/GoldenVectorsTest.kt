@@ -217,6 +217,7 @@ private fun frameFrom(
         "release_all" -> Frame.ReleaseAll
         "ping" -> Frame.Ping
         "reset" -> Frame.Reset
+        "clear_bond" -> Frame.ClearBond
         else -> error("unknown frame kind: $kind")
     }
 

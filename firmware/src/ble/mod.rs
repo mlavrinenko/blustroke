@@ -29,7 +29,7 @@ use crate::led::{self, Leds};
 use crate::store::BondStore;
 
 use frames::FrameReceiver;
-use gatt::{Server, gatt_events_task};
+use gatt::{BondClear, Server, gatt_events_task};
 use pairing::{advertise, button_task, load_bond, pairing_window, store_bond, wait_for_seeded};
 
 mod frames;
@@ -94,6 +94,11 @@ async fn run_gatt<C: Controller>(
     #[cfg(not(feature = "stage-blink"))]
     led::boot_blip(leds.green).await;
     let mut frames = FrameReceiver::new();
+    let bonds = BondClear {
+        stack,
+        store,
+        green: leds.green,
+    };
     loop {
         if let Some(bond) = load_bond() {
             let _ = stack.add_bond_information(bond);
@@ -111,7 +116,7 @@ async fn run_gatt<C: Controller>(
                     let _ = conn.raw().request_security();
                 }
                 let _ = select(
-                    gatt_events_task(&server, &conn, &mut frames, store),
+                    gatt_events_task(&server, &conn, &mut frames, &bonds),
                     pairing_window(&conn, button),
                 )
                 .await;

@@ -41,6 +41,24 @@ fn take_bond() -> Option<BondInformation> {
     BOND.lock(|slot| slot.borrow_mut().take())
 }
 
+/// Clears the stored bond everywhere: trouble's copy on the stack, this
+/// module's in-RAM copy, and the flash pages, then confirms with three green
+/// blinks. Shared by the SW1 long press and the `clear-bond` frame, so the two
+/// paths cannot diverge. A frame only reaches it through the bonded-and-
+/// encrypted write gate in [`super::gatt`]. `take_bond` makes it idempotent:
+/// a second request finds nothing and is a no-op.
+pub(super) async fn clear_bond<C: Controller>(
+    stack: &Stack<'_, C, DefaultPacketPool>,
+    store: &BondStore,
+    green: &'static Green,
+) {
+    if let Some(bond) = take_bond() {
+        let _ = stack.remove_bond_information(bond.identity);
+        store.clear().await;
+        led::confirm_clear(green).await;
+    }
+}
+
 /// How long the seed handshake may fail before the red pattern starts. A
 /// healthy boot takes milliseconds, so this only speaks for a stalled runner.
 const SEED_STUCK_MS: u64 = 12_000;
@@ -119,11 +137,7 @@ pub(super) async fn button_task<C: Controller>(
         }
         if low && !forgotten && bond_at_press && held_ms >= LONG_PRESS_MS {
             forgotten = true;
-            if let Some(bond) = take_bond() {
-                let _ = stack.remove_bond_information(bond.identity);
-                store.clear().await;
-                led::confirm_clear(green).await;
-            }
+            clear_bond(stack, store, green).await;
         }
         Timer::after_millis(BUTTON_POLL_MS).await;
     }

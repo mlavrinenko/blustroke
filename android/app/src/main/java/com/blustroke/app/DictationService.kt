@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.blustroke.app.ui.keys.KeyRegistryPrefs
@@ -68,6 +69,9 @@ class DictationService : Service() {
 
         /** Clears the app transcript and the dongle's shadow, without stopping. */
         const val ACTION_CLEAR = "com.blustroke.app.action.CLEAR"
+
+        /** Clears the dongle's stored bond through the live link, then stops. */
+        const val ACTION_FORGET = "com.blustroke.app.action.FORGET"
 
         /** Deletes the current phrase on the host, leaving earlier segments alone. */
         const val ACTION_UNDO = "com.blustroke.app.action.UNDO"
@@ -172,6 +176,7 @@ class DictationService : Service() {
             ACTION_RESTART -> restartListening(intent.getBooleanExtra(EXTRA_FRESH_LINK, false))
             ACTION_CLEAR -> clearSession()
             ACTION_UNDO -> undoPhrase()
+            ACTION_FORGET -> forgetBond()
             ACTION_SEND_KEY -> sendChord(intent)
             ACTION_SEND_COMMAND -> sendCommand(intent)
             else -> startListening()
@@ -356,6 +361,41 @@ class DictationService : Service() {
             } else {
                 runCatching { current.clear() }.onFailure { logWarn("clear failed", it) }
             }
+        }
+    }
+
+    // --- forget -----------------------------------------------------------
+
+    /**
+     * Asks the dongle to clear its stored bond over the live link, then stops
+     * the session: a forgotten dongle will not accept the old bond again. The
+     * blocking write goes to the sender thread so it serializes with the
+     * segment sends, and the stop is posted back to the main thread only after
+     * that write lands, so the service's own link is the one that delivers it.
+     * A link that is gone, or firmware whose version cannot decode the frame,
+     * is reported instead of being handed a frame it would drop.
+     */
+    private fun forgetBond() {
+        val handler = sender
+        if (handler == null) {
+            stopListening()
+            return
+        }
+        handler.post {
+            val current = link
+            if (current == null || !current.isLinked()) {
+                logWarn("forget: link is not ready; the dongle's bond was not cleared")
+            } else {
+                runCatching { current.clearBond() }
+                    .onSuccess { outcome ->
+                        when (outcome) {
+                            ClearBondOutcome.SENT -> logInfo("forget: asked the dongle to clear its bond")
+                            ClearBondOutcome.OLD_FIRMWARE -> logWarn(getString(R.string.step_firmware_old))
+                            ClearBondOutcome.NOT_LINKED -> logWarn("forget: link is not ready")
+                        }
+                    }.onFailure { logWarn("clearing the dongle bond failed", it) }
+            }
+            Handler(Looper.getMainLooper()).post { stopListening() }
         }
     }
 

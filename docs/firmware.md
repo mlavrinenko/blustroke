@@ -57,10 +57,12 @@ the pins and their rationale: ROADMAP.md.
   is still requested on connect while the button is up, so a returning peer
   resumes encryption silently.
 - A write requires `is_bonded_peer() && security_level()?.encrypted()`; anything
-  else is disconnected with ATT `0x0e`.
+  else is disconnected with ATT `0x0e`. The `0x07` clear-bond frame travels
+  through the same gate.
 - One bond. It persists in the store pages, survives an app-only DFU update, and
   a long SW1 press (3 s or more) clears RAM and flash and confirms with three
-  green blinks. A chip erase clears it.
+  green blinks; the `0x07` clear-bond frame runs that same clear, so the app's
+  Forget and the button cannot diverge. A chip erase clears it.
 - The control runner must seed the security RNG before advertising;
   `wait_for_seeded` is that guarantee, and it is what the red pattern reports.
 - Never log a bond: `LongTermKey` and `BondInformation` format their keys.

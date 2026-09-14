@@ -25,6 +25,7 @@ const OPCODE_PING: u8 = 0x03;
 const OPCODE_RESET: u8 = 0x04;
 const OPCODE_KEY: u8 = 0x05;
 const OPCODE_VERSION: u8 = 0x06;
+const OPCODE_CLEAR_BOND: u8 = 0x07;
 
 /// A decoded protocol frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,6 +47,8 @@ pub enum Frame<'a> {
     },
     /// The dongle's protocol version, one byte.
     Version(u8),
+    /// Forget the stored bond, exactly as the SW1 long press does.
+    ClearBond,
 }
 
 impl<'a> Frame<'a> {
@@ -56,7 +59,7 @@ impl<'a> Frame<'a> {
             Self::Text(text) => 3 + text.len(),
             Self::Key { .. } => 5,
             Self::Version(_) => 4,
-            Self::ReleaseAll | Self::Ping | Self::Reset => 3,
+            Self::ReleaseAll | Self::Ping | Self::Reset | Self::ClearBond => 3,
         }
     }
 
@@ -106,6 +109,7 @@ impl<'a> Frame<'a> {
             Self::ReleaseAll => (OPCODE_RELEASE_ALL, &[]),
             Self::Ping => (OPCODE_PING, &[]),
             Self::Reset => (OPCODE_RESET, &[]),
+            Self::ClearBond => (OPCODE_CLEAR_BOND, &[]),
         };
         opcode_byte.copy_from_slice(&[opcode]);
         payload.copy_from_slice(bytes);
@@ -149,6 +153,7 @@ impl<'a> Frame<'a> {
             OPCODE_RELEASE_ALL => Self::unit(body, Self::ReleaseAll)?,
             OPCODE_PING => Self::unit(body, Self::Ping)?,
             OPCODE_RESET => Self::unit(body, Self::Reset)?,
+            OPCODE_CLEAR_BOND => Self::unit(body, Self::ClearBond)?,
             OPCODE_KEY => {
                 let (mods, scancode) = Self::chord(body)?;
                 Self::Key { mods, scancode }
@@ -338,6 +343,23 @@ mod tests {
         assert_eq!(out, [0x02, 0x00, 0x06, crate::PROTOCOL_VERSION]);
         assert_eq!(Frame::decode(&out), Ok((frame, 4)));
         assert_eq!(version_bytes(crate::PROTOCOL_VERSION), out);
+    }
+
+    #[test]
+    fn a_clear_bond_round_trips_at_opcode_seven() {
+        let frame = Frame::ClearBond;
+        let mut out = [0_u8; 3];
+        assert_eq!(frame.encode(&mut out), Ok(3));
+        assert_eq!(out, [0x01, 0x00, 0x07]);
+        assert_eq!(Frame::decode(&out), Ok((frame, 3)));
+    }
+
+    #[test]
+    fn a_clear_bond_with_a_payload_is_refused() {
+        assert_eq!(
+            Frame::decode(&[0x02, 0x00, 0x07, 0x00]),
+            Err(DecodeError::UnexpectedPayload)
+        );
     }
 
     #[test]

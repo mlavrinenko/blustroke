@@ -4,8 +4,9 @@ import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
 
 /**
- * The dongle protocol version this app needs for its newest feature, the key
- * chord. Mirrors Rust `proto::PROTOCOL_VERSION`.
+ * The dongle protocol version this app needs for its key chord. Version 0 is
+ * the sentinel for firmware older than the version handshake; version 1 is the
+ * first that decodes a `0x05` chord.
  */
 const val REQUIRED_PROTOCOL_VERSION: Int = 1
 
@@ -16,6 +17,13 @@ const val REQUIRED_PROTOCOL_VERSION: Int = 1
  * never send one.
  */
 const val EXTENDED_MODIFIER_VERSION: Int = 2
+
+/**
+ * The first protocol version whose firmware decodes the `0x07` clear-bond
+ * frame. Older firmware answers it with an unknown-opcode decode error and
+ * drops the frame, so Forget must not send it and says to update instead.
+ */
+const val CLEAR_BOND_VERSION: Int = 3
 
 /** The modifier bits every protocol version carries: left Ctrl, Shift and Alt. */
 private const val LEGACY_MODIFIER_MASK: Int = 0x07
@@ -29,6 +37,13 @@ private const val LEGACY_MODIFIER_MASK: Int = 0x07
  * chord silently, so the controls are disabled and the screen names the fix.
  */
 fun chordSupported(version: Int): Boolean = version >= REQUIRED_PROTOCOL_VERSION
+
+/**
+ * Whether a dongle reporting [version] can clear its stored bond over the
+ * wire. A version below [CLEAR_BOND_VERSION] would drop the frame as an
+ * unknown opcode, so the app reports the firmware instead of sending.
+ */
+fun clearBondSupported(version: Int): Boolean = version >= CLEAR_BOND_VERSION
 
 /** The bits in [mods] that a dongle reporting [version] cannot decode. */
 fun unsupportedModifierBits(

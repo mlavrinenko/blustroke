@@ -83,6 +83,7 @@ fn frame_from<'a>(kind: &str, text: &'a str) -> Frame<'a> {
         ("release_all", Frame::ReleaseAll),
         ("ping", Frame::Ping),
         ("reset", Frame::Reset),
+        ("clear_bond", Frame::ClearBond),
     ];
     if kind == "text" {
         return Frame::Text(text);

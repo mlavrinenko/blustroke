@@ -39,4 +39,4 @@ pub const VERSION_CHARACTERISTIC_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e_6d3f_0c
 
 /// The protocol version this build speaks. Bump it when the wire changes and
 /// the app needs to gate a feature on the dongle's reply.
-pub const PROTOCOL_VERSION: u8 = 2;
+pub const PROTOCOL_VERSION: u8 = 3;

@@ -11,7 +11,7 @@ const val MAX_FRAME_LEN: Int = 1024
 const val MAX_TEXT_LEN: Int = MAX_FRAME_LEN - 1
 
 /** The protocol version this build speaks; mirrors Rust `proto::PROTOCOL_VERSION`. */
-const val PROTOCOL_VERSION: Int = 2
+const val PROTOCOL_VERSION: Int = 3
 
 private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02
@@ -19,6 +19,7 @@ private const val OPCODE_PING: Int = 0x03
 private const val OPCODE_RESET: Int = 0x04
 private const val OPCODE_KEY: Int = 0x05
 private const val OPCODE_VERSION: Int = 0x06
+private const val OPCODE_CLEAR_BOND: Int = 0x07
 
 /**
  * A decoded protocol frame.
@@ -55,13 +56,16 @@ sealed class Frame {
         val version: Int,
     ) : Frame()
 
+    /** Forget the stored bond, exactly as the dongle's SW1 long press does. */
+    data object ClearBond : Frame()
+
     /** Returns the number of bytes [encode] writes. */
     fun encodedLength(): Int =
         when (this) {
             is Text -> 3 + text.toByteArray(Charsets.UTF_8).size
             is Key -> 5
             is Version -> 4
-            ReleaseAll, Ping, Reset -> 3
+            ReleaseAll, Ping, Reset, ClearBond -> 3
         }
 
     /**
@@ -76,7 +80,7 @@ sealed class Frame {
                 is Text -> text.toByteArray(Charsets.UTF_8)
                 is Key -> byteArrayOf(mods.bits.toByte(), scancode.toByte())
                 is Version -> byteArrayOf(version.toByte())
-                ReleaseAll, Ping, Reset -> EMPTY
+                ReleaseAll, Ping, Reset, ClearBond -> EMPTY
             }
         if (this is Text && payload.size > MAX_TEXT_LEN) {
             throw EncodeException.TooLarge
@@ -103,6 +107,7 @@ sealed class Frame {
             ReleaseAll -> OPCODE_RELEASE_ALL
             Ping -> OPCODE_PING
             Reset -> OPCODE_RESET
+            ClearBond -> OPCODE_CLEAR_BOND
         }
 
     companion object {
@@ -141,6 +146,7 @@ sealed class Frame {
                     OPCODE_RELEASE_ALL -> unit(body, ReleaseAll)
                     OPCODE_PING -> unit(body, Ping)
                     OPCODE_RESET -> unit(body, Reset)
+                    OPCODE_CLEAR_BOND -> unit(body, ClearBond)
                     OPCODE_KEY -> key(body)
                     OPCODE_VERSION -> version(body)
                     else -> throw DecodeException.UnknownOpcode(opcode)

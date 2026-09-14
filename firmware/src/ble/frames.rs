@@ -42,6 +42,8 @@ pub(crate) fn keyboard_receiver() -> KeyboardReceiver {
 pub(super) struct FrameReceiver {
     buffer: heapless::Vec<u8, FRAME_BUF_LEN>,
     shadow: heapless::String<MAX_TEXT_LEN>,
+    /// Set by a decoded `clear-bond` frame until the GATT task takes it.
+    clear_bond: bool,
 }
 
 impl FrameReceiver {
@@ -49,6 +51,7 @@ impl FrameReceiver {
         Self {
             buffer: heapless::Vec::new(),
             shadow: heapless::String::new(),
+            clear_bond: false,
         }
     }
 
@@ -86,6 +89,9 @@ impl FrameReceiver {
                 }
                 Frame::Reset => self.shadow.clear(),
                 Frame::ReleaseAll => release_all().await,
+                // The clear itself needs the stack and the flash store, which
+                // live one layer up; GATT takes this flag after the drain.
+                Frame::ClearBond => self.clear_bond = true,
                 // Ping and a version arriving on the wire are both no-ops.
                 Frame::Ping | Frame::Version(_) => {}
                 // One allowlisted key or chord, queued behind any plan already
@@ -98,6 +104,12 @@ impl FrameReceiver {
             }
             self.buffer.drain(..consumed);
         }
+    }
+
+    /// Takes the `clear-bond` request decoded since the last call. The frame
+    /// layer holds no stack or flash, so the GATT task owns the actual clear.
+    pub(super) fn take_clear_bond(&mut self) -> bool {
+        core::mem::take(&mut self.clear_bond)
     }
 }
 
