@@ -69,6 +69,9 @@ class DictationService : Service() {
         /** Clears the app transcript and the dongle's shadow, without stopping. */
         const val ACTION_CLEAR = "com.blustroke.app.action.CLEAR"
 
+        /** Deletes the current phrase on the host, leaving earlier segments alone. */
+        const val ACTION_UNDO = "com.blustroke.app.action.UNDO"
+
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
@@ -138,6 +141,12 @@ class DictationService : Service() {
     /** The last clear epoch the worker has applied; worker thread only. */
     private var appliedClearEpoch = 0
 
+    /** Bumped by Undo; the worker discards the segment when it sees a new value. */
+    private val undoEpoch = AtomicInteger(0)
+
+    /** The last undo epoch the worker has applied; worker thread only. */
+    private var appliedUndoEpoch = 0
+
     /**
      * The fire-once latch for the current segment. Re-armed at an endpoint, a
      * Clear or a new session; read and written on the worker thread, with the
@@ -162,6 +171,7 @@ class DictationService : Service() {
             ACTION_STOP -> stopListening()
             ACTION_RESTART -> restartListening(intent.getBooleanExtra(EXTRA_FRESH_LINK, false))
             ACTION_CLEAR -> clearSession()
+            ACTION_UNDO -> undoPhrase()
             ACTION_SEND_KEY -> sendChord(intent)
             ACTION_SEND_COMMAND -> sendCommand(intent)
             else -> startListening()
@@ -349,6 +359,49 @@ class DictationService : Service() {
         }
     }
 
+    // --- undo -------------------------------------------------------------
+
+    /**
+     * Deletes the current phrase on the host, leaving earlier finalized text
+     * alone, and drops it from the app. The sender types nothing while a delete
+     * is queued, so the dongle's shadow holds exactly [latestSegment]: the
+     * dongle backspaces it and the link resets to the boundary. The worker is
+     * then told, through [undoEpoch], to discard that segment so the next
+     * utterance starts clean instead of retyping it, and the transcript loses
+     * the phrase tail. A failed delete is logged and leaves the phrase and the
+     * shadow untouched, so the next snapshot re-syncs rather than the app
+     * believing a text the host may not hold.
+     */
+    private fun undoPhrase() {
+        val handler = sender
+        if (handler == null) {
+            if (!listening) stopSelf()
+            return
+        }
+        handler.post {
+            val phrase = latestSegment
+            if (phrase.isEmpty()) {
+                logInfo("undo: no phrase to delete")
+                return@post
+            }
+            val current = ensureSession()
+            if (current == null) {
+                logWarn("undo: link is not ready")
+                return@post
+            }
+            val deleted = runCatching { current.deleteSegment() }
+            if (deleted.isFailure) {
+                logWarn("undo failed", deleted.exceptionOrNull())
+                return@post
+            }
+            commandState = CommandState()
+            latestSegment = ""
+            finalizedSegments.clear()
+            undoEpoch.incrementAndGet()
+            DictationBus.update { it.copy(text = it.text.removeSuffix(phrase)) }
+        }
+    }
+
     // --- worker -----------------------------------------------------------
 
     private fun runSession(seed: String) {
@@ -410,6 +463,17 @@ class DictationService : Service() {
                     finalizedSegments.clear()
                     commandState = CommandState()
                     DictationBus.update { it.copy(text = "") }
+                }
+                val undo = undoEpoch.get()
+                if (undo != appliedUndoEpoch) {
+                    // The host already backspaced the segment; dropping the
+                    // recognizer's partial makes the next utterance start at
+                    // the boundary instead of retyping the deleted words.
+                    appliedUndoEpoch = undo
+                    session.discardSegment()
+                    latestSegment = ""
+                    finalizedSegments.clear()
+                    commandState = CommandState()
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
                 val feedStart = SystemClock.elapsedRealtimeNanos()

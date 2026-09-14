@@ -12,8 +12,10 @@ import com.blustroke.proto.Strokes
 import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.UnknownChar
 import com.blustroke.proto.UsEnglish
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -71,6 +73,24 @@ class FrameTransportTest {
         override fun send(frame: Frame) {
             frames.add(frame)
         }
+    }
+
+    /** A sender that drops the link on the [failAt]-th frame it is handed. */
+    private class FailingSender(
+        private val failAt: Int,
+    ) : FrameSender {
+        private val sent = mutableListOf<Frame>()
+        private var count = 0
+
+        override fun send(frame: Frame) {
+            count++
+            if (count == failAt) {
+                throw IOException("link dropped")
+            }
+            sent.add(frame)
+        }
+
+        fun lastSent(): Frame? = sent.lastOrNull()
     }
 
     private fun encode(frame: Frame): ByteArray {
@@ -223,6 +243,78 @@ class FrameTransportTest {
         LinkSession(sender, { true }).clear()
 
         assertEquals(listOf(Frame.ReleaseAll, Frame.Reset), sender.frames)
+    }
+
+    @Test
+    fun `delete on the US snapshot path erases only the current segment`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(UsEnglish))
+        session.start()
+        session.update("earlier ")
+        session.commit()
+        session.update("world")
+
+        session.deleteSegment()
+
+        assertEquals(listOf<Frame>(Frame.Text(""), Frame.Reset), sender.frames.takeLast(2))
+        assertEquals("earlier ", hostAfter(sender.frames))
+
+        // The next utterance types from the boundary, not the deleted words.
+        session.update("again")
+        assertEquals("earlier again", hostAfter(sender.frames))
+    }
+
+    @Test
+    fun `delete on the non-US path backspaces the planned strokes and resets`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(RussianFixture))
+        session.start()
+        session.update("привет")
+        sender.frames.clear()
+
+        session.deleteSegment()
+
+        assertEquals(
+            List(6) { Frame.Key(Mods.NONE, BACKSPACE) } + Frame.Reset,
+            sender.frames,
+        )
+
+        // The next utterance plans from the boundary, with nothing retyped.
+        session.update("да")
+        assertEquals(
+            listOf(Frame.Key(Mods.NONE, 0x0f), Frame.Key(Mods.NONE, 0x09)),
+            sender.frames.takeLast(2),
+        )
+    }
+
+    @Test
+    fun `delete also backspaces an oversized segment's committed head`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(UsEnglish))
+        session.start()
+        val segment = "alpha ".repeat(200).trim()
+        assertTrue(segment.length > MAX_TEXT_LEN)
+
+        session.update(segment)
+        session.deleteSegment()
+
+        assertEquals("", hostAfter(sender.frames))
+    }
+
+    @Test
+    fun `a failed delete forgets the shadow so the next snapshot heals`() {
+        // The delete's empty snapshot lands; the Reset that closes it fails.
+        val sender = FailingSender(failAt = 4)
+        val session = LinkSession(sender, { true }, layouts = listOf(UsEnglish))
+        session.start()
+        session.update("hello")
+
+        assertFailsWith<IOException> { session.deleteSegment() }
+
+        // The stale shadow is forgotten, so the next update re-sends the whole
+        // text instead of diffing against a shadow the dongle may not hold.
+        session.update("hello")
+        assertEquals(Frame.Text("hello"), sender.lastSent())
     }
 
     @Test
@@ -412,6 +504,40 @@ class FrameTransportTest {
             }
             assertTrue(host.startsWith(committed), "a frame dropped committed text: '$host'")
             assertTrue(transcript.startsWith(host), "a frame diverged from the transcript: '$host'")
+        }
+        return host
+    }
+
+    /**
+     * Replays [frames] the way the dongle types, starting from [initialHost]:
+     * a `Reset` forgets the shadow, a `Text` keeps the common prefix and
+     * backspaces the rest of the shadow before typing the new tail, and a
+     * Backspace key erases one host character. Returns the host text.
+     */
+    private fun hostAfter(
+        frames: List<Frame>,
+        initialHost: String = "",
+    ): String {
+        var shadow = ""
+        var host = initialHost
+        for (frame in frames) {
+            when (frame) {
+                is Frame.Reset -> {
+                    shadow = ""
+                }
+
+                is Frame.Text -> {
+                    val common = commonPrefixLength(shadow, frame.text)
+                    host = host.dropLast(shadow.length - common) + frame.text.substring(common)
+                    shadow = frame.text
+                }
+
+                is Frame.Key -> {
+                    if (frame.scancode == BACKSPACE) host = host.dropLast(1)
+                }
+
+                else -> {}
+            }
         }
         return host
     }

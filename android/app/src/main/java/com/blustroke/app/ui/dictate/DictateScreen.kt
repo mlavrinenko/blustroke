@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,10 +58,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -168,6 +172,11 @@ fun DictateScreen(controller: DictationController) {
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
             onClear = { clearTranscript(context, controller) },
+            onUndo = {
+                if (controller.undoTranscript()) {
+                    Toast.makeText(context, R.string.undo_phrase_note, Toast.LENGTH_SHORT).show()
+                }
+            },
             onCopy = { copyTranscript(context, clipboard, controller) },
         )
 
@@ -211,9 +220,11 @@ private fun ControlsRow(
     onChip: () -> Unit,
     onListen: () -> Unit,
     onClear: () -> Unit,
+    onUndo: () -> Unit,
     onCopy: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +242,22 @@ private fun ControlsRow(
         ) {
             Text(listenLabel(verb), fontWeight = FontWeight.Bold)
         }
-        IconButton(onClick = onClear) {
+        Box(
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        onClick = onClear,
+                        role = Role.Button,
+                        onLongClickLabel = stringResource(R.string.undo_phrase),
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onUndo()
+                        },
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 imageVector = ClearIcon,
                 contentDescription = stringResource(R.string.clear_transcript),

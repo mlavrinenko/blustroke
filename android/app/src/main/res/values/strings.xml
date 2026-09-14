@@ -28,4 +28,6 @@
     <string name="transcript_copied">Transcript copied</string>
     <string name="clear_transcript">Clear transcript</string>
     <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
+    <string name="undo_phrase">Delete last phrase</string>
+    <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
 </resources>

@@ -211,6 +211,18 @@ class SherpaSession private constructor(
     }
 
     /**
+     * Drops the in-progress segment without touching the committed text, so the
+     * next utterance appends after the last finalized boundary instead of
+     * retyping the deleted words. Called by the Undo control after the host has
+     * backspaced the segment. The native stream is reset; its next result
+     * becomes the new partial.
+     */
+    fun discardSegment() {
+        recognizer.reset(stream)
+        partial = ""
+    }
+
+    /**
      * Seeds the committed text of a recognizer rebuilt for a link-only restart,
      * so [display] continues the transcript on screen instead of starting at the
      * empty default. The next partial appends a new segment after it, and the

@@ -660,6 +660,26 @@ class DictationController(
         clearDirect()
     }
 
+    /**
+     * Deletes the current phrase from the host and the app transcript, leaving
+     * earlier text alone. Only a live service tracks a current segment, so
+     * while idle there is nothing to delete. The service backspaces the host
+     * and drops the segment, so the next utterance starts at the boundary.
+     * Returns whether a delete was dispatched, for the caller's feedback.
+     */
+    fun undoTranscript(): Boolean {
+        val phase = dictation.phase
+        if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
+            appendLog("undo: nothing is dictating")
+            return false
+        }
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_UNDO),
+        )
+        appendLog("undo: deleting the last phrase on the host")
+        return true
+    }
+
     private fun clearDirect() {
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
         val missing = Permissions.missing(activity, needed)

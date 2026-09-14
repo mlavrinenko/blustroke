@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import com.blustroke.proto.BACKSPACE
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Layout
 import com.blustroke.proto.MAX_TEXT_LEN
@@ -248,6 +249,66 @@ class LinkSession(
             shadow = ""
             committedHead = ""
             segmentPlanned = false
+        }
+    }
+
+    /**
+     * Deletes the current segment on the host, leaving earlier committed text
+     * alone, and forgets the shadow so the next [update] types from the
+     * boundary rather than the deleted words.
+     *
+     * A snapshot the dongle holds is erased by an empty snapshot, so the
+     * dongle's own diff backspaces exactly what it typed; a segment planned
+     * here as key presses has no dongle-side shadow, so its backspaces are
+     * planned and pressed explicitly. Either way a `Reset` closes the segment.
+     * When a write fails part-way the shadow is forgotten, never left claiming
+     * text the dongle may no longer hold, so the next [update] re-sends the
+     * whole segment and heals; the failure is rethrown for the caller to report.
+     */
+    fun deleteSegment() {
+        if (!open) {
+            return
+        }
+        try {
+            if (segmentPlanned) {
+                erasePlanned()
+            } else {
+                eraseSnapshot()
+            }
+            sender.send(Frame.Reset)
+        } catch (t: Throwable) {
+            shadow = null
+            committedHead = ""
+            segmentPlanned = false
+            throw t
+        }
+        shadow = ""
+        committedHead = ""
+        segmentPlanned = false
+    }
+
+    /** Backspaces a segment planned here, undoing the strokes it pressed. */
+    private fun erasePlanned() {
+        val typed = shadow ?: ""
+        val result =
+            planRuns(typed, "", layouts, currentIndex, switchChord) { stroke ->
+                when (stroke) {
+                    is Stroke.Key -> sendStroke(stroke.mods, stroke.scancode)
+                    is Stroke.SwitchLayout -> sendStroke(stroke.mods, stroke.scancode)
+                }
+            }
+        currentIndex = result.endIndex
+    }
+
+    /**
+     * Erases a snapshot segment: the dongle backspaces its own shadow on an
+     * empty snapshot, and the committed head it already Reset away is
+     * backspaced from the host directly.
+     */
+    private fun eraseSnapshot() {
+        sender.send(Frame.Text(""))
+        repeat(committedHead.codePointCount(0, committedHead.length)) {
+            sendStroke(Mods.NONE, BACKSPACE)
         }
     }
 
