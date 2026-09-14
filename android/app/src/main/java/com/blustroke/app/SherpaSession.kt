@@ -210,6 +210,18 @@ class SherpaSession private constructor(
         partial = ""
     }
 
+    /**
+     * Seeds the committed text of a recognizer rebuilt for a link-only restart,
+     * so [display] continues the transcript on screen instead of starting at the
+     * empty default. The next partial appends a new segment after it, and the
+     * service drops the segment it already typed, so the host is not retyped.
+     * The native stream is untouched: its first result becomes the new partial.
+     */
+    fun seed(transcript: String) {
+        committed = transcript.trim()
+        partial = ""
+    }
+
     /** Flushes the stream and returns the final text. */
     fun finish(): String {
         stream.acceptWaveform(flushSilence(), SAMPLE_RATE)

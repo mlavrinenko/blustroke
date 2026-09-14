@@ -176,7 +176,11 @@ class DictationService : Service() {
 
     // --- lifecycle --------------------------------------------------------
 
-    private fun startListening() {
+    /**
+     * Starts the session. [carry] continues the transcript on screen when a
+     * link-only restart rebuilt the session; the default starts a fresh one.
+     */
+    private fun startListening(carry: RestartCarry = RestartCarry.FRESH) {
         if (listening) {
             return
         }
@@ -193,7 +197,7 @@ class DictationService : Service() {
         DictationBus.update {
             it.copy(
                 phase = DictationBus.Phase.STARTING,
-                text = "",
+                text = carry.transcript,
                 message = "",
                 metrics = DictationBus.Metrics(),
             )
@@ -201,7 +205,7 @@ class DictationService : Service() {
         val thread = HandlerThread("blustroke-sender").also { it.start() }
         senderThread = thread
         sender = Handler(thread.looper)
-        worker = Thread { runSession() }.also { it.start() }
+        worker = Thread { runSession(carry.transcript) }.also { it.start() }
     }
 
     private fun stopListening() {
@@ -263,6 +267,11 @@ class DictationService : Service() {
      * rebuilt by the new worker, so a profile switch picks up its model and
      * host layout. The dongle link is kept (a switch is not a reconnect)
      * unless [freshLink] asks for one; an idle service just starts.
+     *
+     * A link-only restart ([freshLink]) carries the on-screen transcript into
+     * the rebuilt recognizer and drops the segment queues, so the user sees the
+     * same session and the host is not retyped. A profile or model switch
+     * starts a fresh transcript.
      */
     private fun restartListening(freshLink: Boolean) {
         if (!listening) {
@@ -273,6 +282,9 @@ class DictationService : Service() {
             startListening()
             return
         }
+        // A link-only reconnect continues the transcript on screen; a profile
+        // or model switch starts fresh. Capture it while the display is live.
+        val carry = RestartCarry.of(freshLink, DictationBus.state.text)
         listening = false
         runCatching { record?.stop() }
         val reader = worker
@@ -291,6 +303,11 @@ class DictationService : Service() {
         linkSessionLayouts = null
         sessionStarted = false
         commandState = CommandState()
+        // The surviving text is re-seeded as the recognizer's committed text,
+        // so the queues that would retype it are dropped; a fresh session drops
+        // them anyway.
+        latestSegment = ""
+        finalizedSegments.clear()
         if (freshLink) {
             link?.close()
             link = null
@@ -298,7 +315,7 @@ class DictationService : Service() {
         senderThread?.quitSafely()
         senderThread = null
         sender = null
-        startListening()
+        startListening(carry)
     }
 
     // --- clear ------------------------------------------------------------
@@ -334,7 +351,7 @@ class DictationService : Service() {
 
     // --- worker -----------------------------------------------------------
 
-    private fun runSession() {
+    private fun runSession(seed: String) {
         try {
             val base = getExternalFilesDir(null) ?: filesDir
             // The profile comes first: the layout field must be current before
@@ -359,6 +376,12 @@ class DictationService : Service() {
                 return
             }
             val session = SherpaSession.build(dir, active) { logInfo(it) }
+            // A link-only restart carried the on-screen transcript; seed it as
+            // committed so the rebuilt recognizer continues the same session
+            // and the next utterance opens a new segment after it.
+            if (seed.isNotEmpty()) {
+                session.seed(seed)
+            }
             sherpa = session
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
