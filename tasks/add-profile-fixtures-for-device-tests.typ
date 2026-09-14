@@ -4,7 +4,11 @@
   title: "Add profile fixtures for device tests",
   priority: 5,
   tags: ("android",),
-  status: wip(2026, 9, 15),
+  status: done(
+    2026,
+    9,
+    15,
+  )[fixture + ProfileBookTest pin + android-profile-fixtures seed verified on the attached debug device],
 )
 
 == AS-IS
