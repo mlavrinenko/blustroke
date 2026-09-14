@@ -35,15 +35,21 @@ speech-to-text offline and speaks a small wire protocol over Bluetooth LE.
 
 ## Quick start
 
-Prerequisites: Nix with flakes, the PCA10059 dongle, and an arm64 Android phone.
+Prerequisites: the PCA10059 dongle and an arm64 Android phone. Building from
+source also needs Nix with flakes.
+
+Flash a dongle from the
+[latest release](https://github.com/mlavrinenko/blustroke/releases/latest): put
+it in DFU (hold RESET, replug), then flash the downloaded image with
+[`nrfdfu`](https://crates.io/crates/nrfdfu) — no repository and no Nix needed:
 
 ```bash
-just firmware-release             # build the dongle image
-# put the dongle in DFU (hold RESET, replug), then:
-just flash
-
-just android-install              # build the app and push it over adb, or sideload the APK
+cargo install nrfdfu --version 0.2.1 --locked
+nrfdfu blustroke-firmware.elf
 ```
+
+`just android-install` builds the app and pushes it over adb, or sideload the
+APK; [docs/development.md](docs/development.md) covers building from source.
 
 Pair once: hold SW1 until the LED marks the window, then connect from the app.
 A long press of SW1 (three blinks) clears the bond; flashing a new app image

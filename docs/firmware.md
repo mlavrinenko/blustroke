@@ -65,6 +65,20 @@ the pins and their rationale: ROADMAP.md.
   `wait_for_seeded` is that guarantee, and it is what the red pattern reports.
 - Never log a bond: `LongTermKey` and `BondInformation` format their keys.
 
+## Flashing a release image
+
+The maintainer path below builds and flashes from source. Anyone else flashes
+the `blustroke-firmware.elf` attached to the
+[latest release](https://github.com/mlavrinenko/blustroke/releases/latest) on a
+machine with no clone and no Nix: install
+[`nrfdfu`](https://crates.io/crates/nrfdfu) once, put the dongle in DFU (hold
+RESET, replug), then
+
+    cargo install nrfdfu --version 0.2.1 --locked
+    nrfdfu blustroke-firmware.elf
+
+An app-only image keeps the stored bond; a chip erase clears it.
+
 ## Flashing and diagnosing
 
 - `just flash` builds the release image and writes it through the Open

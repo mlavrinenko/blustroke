@@ -39,8 +39,9 @@ just deny            # cargo-deny: advisories, licenses, bans (needs network)
 project's JDK, Gradle and SDK live in the same default shell, so the
 `just android-*` recipes run bare. After editing a file that outdatty couples,
 run
-`just outdatty-update` before `just check`. Flashing and diagnosing the dongle:
-[firmware.md](firmware.md).
+`just outdatty-update` before `just check`. Flashing and diagnosing the dongle
+is [firmware.md](firmware.md): the `just flash` recipe is the maintainer path,
+while a released image flashes with `nrfdfu` on a machine with no clone or Nix.
 
 ## Android assets
 
