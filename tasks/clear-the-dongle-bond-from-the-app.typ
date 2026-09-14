@@ -4,7 +4,11 @@
   title: "Clear the dongle bond from the app",
   priority: 5,
   tags: ("android", "firmware", "proto"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    15,
+  )[0x07 clear-bond + PROTOCOL\_VERSION 3; firmware shares the SW1 clear path; Forget gates on the 0x06 read; Rust and Kotlin golden tests green; just check green. On-device re-pair check still manual.],
 )
 
 == AS-IS
