@@ -88,6 +88,13 @@ class DongleLink(
          */
         const val BOND_STUCK_MS = 20_000L
 
+        /**
+         * Head start before the first `createBond()`: the OS dialog and the
+         * SMP exchange start immediately with it, so the button must already
+         * be down for the dongle to store anything.
+         */
+        const val PAIR_LEAD_MS = 6_000L
+
         val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
         val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
         val VERSION_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3")
@@ -562,7 +569,13 @@ class DongleLink(
     private fun requestPairing(): Boolean {
         val target = device ?: return false
         onLog("pairing required; hold SW1 (OS bond state ${target.bondState})")
-        publish(LinkState.Pairing("Hold the dongle's button (SW1) until it pairs"))
+        publish(LinkState.Pairing("Hold the dongle's button (SW1); pairing starts in a few seconds"))
+        // The OS dialog and the SMP exchange start the moment `createBond()`
+        // is called, so a user who taps Pair first and reaches for the button
+        // second completes the pairing with the window closed: Android stores
+        // the key it derived, the dongle stores nothing. Give the press a
+        // head start; `awaitBond`'s retries cover a slow finger.
+        SystemClock.sleep(PAIR_LEAD_MS)
         if (target.bondState != BluetoothDevice.BOND_BONDED) {
             target.createBond()
         }

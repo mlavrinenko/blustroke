@@ -15,7 +15,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: eceed76698fea15886dbd06d29d46b39147fb1b9a880737310e86ad42dd7ea4d
       android/app/src/main/java/com/blustroke/app/DictationController.kt: fc1ec8a3224280af23a0cdb5a107aefa8a53a4c4b712e53dddbcc466f3067934
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 57d8f080834248590b8acbc7ce2335c213c97112e5174df5f4a54c1a2034f958
-      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 6ab77bba53fbc07e08689be2a09317ab073c46babfdbecbb1604eb5e46b53a76
+      android/app/src/main/java/com/blustroke/app/DongleLink.kt: 943aef420b5611e31dcf9c1b32f3a2dde86868353de441ba623f5520d3a762f9
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: ec497b99ca00d588562b6fcac794d4b0953b5f4008ee5149d8b8417aa354e533
       android/app/src/main/java/com/blustroke/app/Languages.kt: 7ae1aa5ccd46d0b025f442c9757d17686c1c8597caaefe692104a1c9e90d7acd
       android/app/src/main/java/com/blustroke/app/LayoutCatalog.kt: d540606da5aa004d8d8f665b004c1c02685a29118815fe81263b1a87d5e1658b
@@ -230,4 +230,4 @@ groups:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 884916b3a47d7fcf702bdcc5b1e8c31730598679782f598f6a827be85c7ea998
+      CHANGELOG.md: 64b98c1395cfb4e3e311025c357c690f8cbfcf8bfad144323007d32200891160

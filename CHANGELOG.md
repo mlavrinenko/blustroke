@@ -355,3 +355,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bond every 2.5 s while the state is `BOND_NONE` and re-proves the result on
   a fresh connection, and a second Pair tap while one attempt runs is refused
   instead of racing it.
+- Android pairing order: `createBond()` fires the OS dialog and the SMP
+  exchange the instant it is called, so tapping Pair before the button is
+  down completed the pairing with the SW1 window closed — Android kept the
+  derived key, the dongle stored nothing, and the `Ping` proof rejected it.
+  The first request now waits 6 s after the prompt, so pressing SW1 first (or
+  right after) lands the SMP inside the window; `awaitBond`'s retries cover a
+  slow finger.
