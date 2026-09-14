@@ -238,10 +238,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    from that choice. US keeps the dongle-side snapshot diff (it heals after a
    drop), and any other layout is planned on the phone and sent as key presses.
    The tables are generated, not hand-written: `just layouts` compiles a tracked
-   list through nixpkgs libxkbcommon into `app/src/main/assets/layouts.txt`, so
-   us, ru, de, fr and es (AltGr levels included) ship from one generator that
-   `scripts/layout-chords.tsv` and `just check`'s `layouts-check` arm hold
-   honest. User tables are
+   list through nixpkgs libxkbcommon into
+   `proto/src/main/resources/layouts.txt`, so us, ru, de, fr and es (AltGr
+   levels included) ship from one generator that `scripts/layout-chords.tsv`
+   and `just check`'s `layouts-check` arm hold honest. User tables are
    `tasks/let-users-define-their-own-keyboard-layouts.typ`, mixed-script runs
    are `tasks/switch-host-layouts-between-words.typ`; the umbrella closes when
    adding a language or a layout is configuration plus `just layouts`. CJK

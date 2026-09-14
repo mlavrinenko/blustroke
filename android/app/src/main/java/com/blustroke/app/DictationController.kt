@@ -223,7 +223,7 @@ class DictationController(
         runCatching {
             val registry = LanguageCatalog.load(activity.assets)
             languages = registry
-            layouts = LayoutCatalog.load(activity.assets)
+            layouts = LayoutCatalog.load()
             ModelCatalog.load(activity.assets, registry)
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)

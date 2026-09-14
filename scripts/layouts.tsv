@@ -1,6 +1,6 @@
 # The layouts the app ships, in picker order. `just layouts` compiles each one
 # through nixpkgs libxkbcommon and writes its reverse map into
-# android/app/src/main/assets/layouts.txt; adding a layout is a row here.
+# android/proto/src/main/resources/layouts.txt; adding a layout is a row here.
 #
 # id	XKB layout	XKB variant	display name
 us	us	-	English (US)

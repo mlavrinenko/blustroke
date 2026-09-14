@@ -103,7 +103,7 @@ and the dongle free, since a connected phone stops it advertising.
 
 ## Layout data
 
-`just layouts` generates `android/app/src/main/assets/layouts.txt` from
+`just layouts` generates `android/proto/src/main/resources/layouts.txt` from
 `scripts/layouts.tsv`: for each listed layout it compiles the keymap with
 nixpkgs libxkbcommon and, in process, walks every key the position table names
 and every shift level that key reaches (`xkb_keymap_key_get_syms_by_level` and
@@ -114,11 +114,11 @@ usage is a physical position, not an evdev keycode minus eight (AD01 is 0x14,
 AC01 is 0x04), so every name is spelled out once. `just check`'s
 `layouts-check` arm regenerates and fails when the committed asset drifts.
 
-The Kotlin codec's `UsEnglish` mirror reads that same asset: `android/proto`
-bundles `layouts.txt` as a classpath resource, so the generated `us` section is
-what the golden-vector `key`/`unknown`/`diff` records pin against the Rust
-table the firmware compiles in. A hand Kotlin table would be a third copy that
-could drift.
+The Kotlin codec owns that asset: `android/proto` carries `layouts.txt` as a
+classpath resource, and `UsEnglish` and the app's `LayoutCatalog` both read it
+through `Layouts`, so the generated `us` section is what the golden-vector
+`key`/`unknown`/`diff` records pin against the Rust table the firmware compiles
+in. A hand Kotlin table would be a third copy that could drift.
 
 `scripts/layout-chords.tsv` is the corpus the generator checks on every run:
 one HID chord per row and the text it must compose under a named XKB layout,

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LAYOUTS = ROOT / "scripts" / "layouts.tsv"
 POSITIONS = ROOT / "scripts" / "layout-positions.tsv"
 CORPUS = ROOT / "scripts" / "layout-chords.tsv"
-ASSET = ROOT / "android" / "app" / "src" / "main" / "assets" / "layouts.txt"
+ASSET = ROOT / "android" / "proto" / "src" / "main" / "resources" / "layouts.txt"
 
 # HID modifier bits by the XKB modifier names. A row needing a lock state
 # (`Lock`, `NumLock`, `ScrollLock`) is skipped, never guessed: the phone cannot

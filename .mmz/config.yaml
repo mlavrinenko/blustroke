@@ -125,7 +125,7 @@ scopes:
     - "scripts/layouts.tsv"
     - "scripts/layout-positions.tsv"
     - "scripts/layout-chords.tsv"
-    - "android/app/src/main/assets/layouts.txt"
+    - "android/proto/src/main/resources/layouts.txt"
 
   # Shared by every rule: the recipe bodies (Justfile), the dev shell they all
   # run in (flake.nix/flake.lock), this manifest, which defines what "fresh"

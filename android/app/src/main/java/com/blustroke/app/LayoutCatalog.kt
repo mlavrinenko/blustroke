@@ -1,7 +1,7 @@
 package com.blustroke.app
 
-import android.content.res.AssetManager
 import com.blustroke.proto.Layout
+import com.blustroke.proto.LayoutData
 import com.blustroke.proto.Layouts
 import com.blustroke.proto.MappedLayout
 import com.blustroke.proto.UsEnglish
@@ -48,10 +48,12 @@ class LayoutCatalog private constructor(
         val EMPTY: LayoutCatalog = LayoutCatalog(listOf(LayoutChoice(DEFAULT_ID, DEFAULT_ID, MappedLayout(emptyMap()))))
 
         /** Parses the registry; throws on a malformed line, a blank name or a duplicate id. */
-        fun parse(text: String): LayoutCatalog =
-            LayoutCatalog(Layouts.parse(text).map { LayoutChoice(it.id, it.name, MappedLayout(it.mapping)) })
+        fun parse(text: String): LayoutCatalog = of(Layouts.parse(text))
 
-        /** Loads [Layouts.ASSET] and parses it. */
-        fun load(assets: AssetManager): LayoutCatalog = parse(assets.open(Layouts.ASSET).bufferedReader().use { it.readText() })
+        /** Loads the generated `layouts.txt` classpath resource [Layouts] owns and parses it. */
+        fun load(): LayoutCatalog = of(Layouts.load())
+
+        private fun of(data: List<LayoutData>): LayoutCatalog =
+            LayoutCatalog(data.map { LayoutChoice(it.id, it.name, MappedLayout(it.mapping)) })
     }
 }

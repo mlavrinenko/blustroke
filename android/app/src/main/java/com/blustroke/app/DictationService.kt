@@ -336,7 +336,7 @@ class DictationService : Service() {
             // the link can report Linked and the sender can build its session.
             val profile = profileBook(ProfilePrefs(this).load()).active
             // No profile: US English, the layout a bare dongle is built for.
-            val choice = LayoutCatalog.load(assets).resolve(profile?.layoutId)
+            val choice = LayoutCatalog.load().resolve(profile?.layoutId)
             layout = choice.layout
             dongleKnowsLayout = choice.id == LayoutCatalog.DEFAULT_ID
             connectLink()
