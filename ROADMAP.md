@@ -245,11 +245,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    list through nixpkgs libxkbcommon into
    `proto/src/main/resources/layouts.txt`, so us, ru, de, fr and es (AltGr
    levels included) ship from one generator that `scripts/layout-chords.tsv`
-   and `just check`'s `layouts-check` arm hold honest. User tables are still
-   `tasks/let-users-define-their-own-keyboard-layouts.typ`; mixed-script runs
-   landed with a per-profile layout cycle and switch hotkey, and the umbrella
-   closes when
-   adding a language or a layout is configuration plus `just layouts`. CJK
+   and `just check`'s `layouts-check` arm hold honest. User tables landed beside
+   them, built in Settings from a drawn keyboard, stored like profiles and
+   selected by a profile; mixed-script runs landed with a per-profile layout
+   cycle and switch hotkey. The umbrella closes when adding a language or a
+   layout is configuration plus `just layouts`. CJK
    stays recognition-only: Hanzi cannot be typed by a plain HID keyboard
    without a host IME. Streaming languages
    landed earlier: a tracked `languages.txt` registry, per-model coverage with a

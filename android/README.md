@@ -119,9 +119,10 @@ alone.
   which layout the host was left in. A run the US table can type still keeps
   the dongle-side snapshot diff, which heals a text frame lost in flight; the
   phone path advances optimistically and a stroke lost there is not repeated.
-  A character no listed layout can type is reported, never silently mistyped. A
-  user-defined layout editor is tracked by
-  `let-users-define-their-own-keyboard-layouts`.
+  A character no listed layout can type is reported, never silently mistyped.
+  Settings -> Keyboard layouts defines a user layout as a character-to-key
+  table, built by tapping a drawn keyboard; built-ins stay read-only and a
+  profile still resolves when the layout it names is gone.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English
