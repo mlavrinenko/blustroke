@@ -279,6 +279,15 @@ private fun PairingSection(controller: DictationController) {
     val reachable = linked || link is LinkState.NeedsPairing
     val linkNoun = if (link is LinkState.Idle) R.string.link_state_offline else chipLabel(pairingNoun(link))
     val progress = pairingProgress(link)
+    // "Pair" is only honest once the dongle itself said it is unbonded; with
+    // no live link the app knows nothing, so the action is merely to connect.
+    val primaryAction =
+        when {
+            linked -> R.string.action_reconnect
+            link is LinkState.NeedsPairing -> R.string.action_pair
+            link is LinkState.Failed -> R.string.action_try_again
+            else -> R.string.action_connect
+        }
     var confirmForget by rememberSaveable { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -338,7 +347,7 @@ private fun PairingSection(controller: DictationController) {
                         ),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(if (linked) R.string.action_reconnect else R.string.action_pair))
+                    Text(stringResource(primaryAction))
                 }
                 if (reachable) {
                     TextButton(

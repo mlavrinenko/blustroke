@@ -22,6 +22,8 @@
     <string name="action_done">完成</string>
     <string name="action_clear">清除</string>
     <string name="action_reconnect">重新连接</string>
+    <string name="action_connect">连接</string>
+    <string name="action_try_again">重试</string>
     <string name="action_pair">配对</string>
     <string name="action_forget">忘记</string>
     <string name="common_none">无</string>

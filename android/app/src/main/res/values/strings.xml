@@ -23,6 +23,8 @@
     <string name="action_done">Done</string>
     <string name="action_clear">Clear</string>
     <string name="action_reconnect">Reconnect</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_try_again">Try again</string>
     <string name="action_pair">Pair</string>
     <string name="action_forget">Forget</string>
     <string name="common_none">None</string>

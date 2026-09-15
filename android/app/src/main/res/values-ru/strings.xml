@@ -22,6 +22,8 @@
     <string name="action_done">Готово</string>
     <string name="action_clear">Очистить</string>
     <string name="action_reconnect">Переподключить</string>
+    <string name="action_connect">Подключить</string>
+    <string name="action_try_again">Повторить</string>
     <string name="action_pair">Сопрячь</string>
     <string name="action_forget">Забыть</string>
     <string name="common_none">Нет</string>
