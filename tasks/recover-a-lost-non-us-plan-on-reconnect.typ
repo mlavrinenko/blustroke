@@ -4,7 +4,11 @@
   title: "Recover a lost non-US plan on reconnect",
   priority: 5,
   tags: ("android", "proto"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    16,
+  )[LinkSession flags a planned segment on link loss and the next update backs out the believed strokes and retypes that one segment; three JVM tests pin the backspace and retype counts and the commit boundary; ROADMAP standing risk updated. On-device drop with a non-US profile waits on the maintainer.],
   links: depends-on("switch-host-layouts-between-words.typ"),
 )
 

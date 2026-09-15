@@ -287,11 +287,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    silence before its endpoint, and
    `recover-the-last-words-when-a-stream-finishes-without-silence` tracks a
    bounded silence tail on `finish()`.
-- Non-US layouts are planned on the phone and sent as individual key presses, so
-  a dropped link cannot heal the way a US text snapshot does: the plan shadow
-  advances optimistically and a stroke lost in flight is not repeated. A
-  reconnect deliberately does not retype the whole session;
-  `tasks/recover-a-lost-non-us-plan-on-reconnect.typ` is the bounded fix.
+- Non-US layouts are planned on the phone and sent as key presses, so a dropped
+  link cannot heal like a US snapshot. The current segment now recovers: on
+  reconnect the app backs out the strokes it believes landed and retypes just
+  that segment, never earlier text, though a stroke that landed after a failed
+  write can still be re-typed.
 - The radio start once died silently on a shipped image and the cause was never
    isolated. Two host-side effects explain the same symptom and must be ruled
    out first: a connected phone stops the dongle advertising, and a stale host

@@ -117,6 +117,14 @@ class LinkSession(
     /** Whether this segment was planned as key presses rather than a snapshot. */
     private var segmentPlanned = false
 
+    /**
+     * Set when the link dropped with a planned segment still open. The planned
+     * shadow is the phone's only record of what it pressed and cannot prove how
+     * much landed, so the next update erases it and retypes the segment instead
+     * of trusting it and typing only the correction.
+     */
+    private var unresolved = false
+
     /** Opens a session: clears the dongle's shadow and sends no text yet. */
     fun start() {
         if (open) {
@@ -127,6 +135,7 @@ class LinkSession(
         shadow = ""
         committedHead = ""
         segmentPlanned = false
+        unresolved = false
     }
 
     /** Sends [segment] as the current shadow when it differs from the last one. */
@@ -146,6 +155,13 @@ class LinkSession(
                 }
                 segment
             }
+        if (unresolved) {
+            // The link dropped mid-segment: the host may hold any prefix of the
+            // plan and the phone cannot know how much. Erase what it believes
+            // landed and retype the segment, so a dropped link costs one phrase
+            // rather than leaving a silent hole.
+            recover()
+        }
         if (effective == shadow) {
             return
         }
@@ -233,6 +249,7 @@ class LinkSession(
         shadow = ""
         committedHead = ""
         segmentPlanned = false
+        unresolved = false
     }
 
     /**
@@ -249,6 +266,7 @@ class LinkSession(
             shadow = ""
             committedHead = ""
             segmentPlanned = false
+            unresolved = false
         }
     }
 
@@ -285,6 +303,24 @@ class LinkSession(
         shadow = ""
         committedHead = ""
         segmentPlanned = false
+        unresolved = false
+    }
+
+    /**
+     * Recovers a planned segment after a dropped link: backs out the strokes the
+     * phone believes landed and forgets the shadow, so the same [update] types
+     * the segment again from the boundary. Leaves earlier committed text alone
+     * and does not touch a snapshot, which heals by resending itself. The
+     * unresolved flag stays set if a write fails, so the next reconnect retries.
+     */
+    private fun recover() {
+        val believed = shadow ?: ""
+        if (segmentPlanned && believed.isNotEmpty()) {
+            erasePlanned()
+        }
+        shadow = ""
+        segmentPlanned = false
+        unresolved = false
     }
 
     /** Backspaces a segment planned here, undoing the strokes it pressed. */
@@ -364,20 +400,21 @@ class LinkSession(
         shadow = null
         committedHead = ""
         segmentPlanned = false
+        unresolved = false
     }
 
     /**
-     * Forgets the last segment without touching the dongle, so the next
-     * [update] resends the current text. Call when the link dropped: the
-     * dongle's shadow survives in RAM, but the phone cannot know how much of
-     * the last frame landed.
+     * Marks the last segment for recovery after the link dropped, without
+     * touching the dongle. A snapshot is a full statement of the text, so
+     * forgetting it forces the resend the dongle needs to heal. A planned
+     * segment has no such snapshot, so its shadow is kept but flagged: the next
+     * [update] backs the believed strokes out and retypes the segment instead of
+     * trusting the plan landed and typing only the correction.
      */
     fun invalidate() {
-        // A snapshot is a full statement of the text, so forgetting it forces
-        // the resend the dongle needs to heal. A plan has no such snapshot:
-        // the shadow is the only record of what was pressed, so it stays and
-        // the next plan corrects from there instead of duplicating the tail.
-        if (!segmentPlanned) {
+        if (segmentPlanned) {
+            unresolved = true
+        } else {
             shadow = null
         }
     }

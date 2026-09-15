@@ -459,6 +459,56 @@ class FrameTransportTest {
     }
 
     @Test
+    fun `a dropped non-US plan is erased and retyped on the next update`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(RussianFixture))
+        session.start()
+        session.update("привет")
+        session.invalidate()
+        sender.frames.clear()
+
+        session.update("привет")
+
+        val backspaces: List<Frame> = List(6) { Frame.Key(Mods.NONE, BACKSPACE) }
+        val retyped: List<Frame> =
+            listOf(0x0a, 0x0b, 0x05, 0x07, 0x17, 0x11).map { Frame.Key(Mods.NONE, it) }
+        assertEquals(backspaces + retyped, sender.frames)
+    }
+
+    @Test
+    fun `a dropped non-US plan retypes the recognizer's revised target`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(RussianFixture))
+        session.start()
+        session.update("привет")
+        session.invalidate()
+        sender.frames.clear()
+
+        session.update("приветик")
+
+        assertEquals(6, sender.frames.count { it == Frame.Key(Mods.NONE, BACKSPACE) })
+        assertEquals(8, sender.frames.count { it is Frame.Key } - 6)
+    }
+
+    @Test
+    fun `a commit before the drop leaves the finished segment alone`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true }, layouts = listOf(RussianFixture))
+        session.start()
+        session.update("привет")
+        session.commit()
+        session.invalidate()
+        sender.frames.clear()
+
+        session.update("да")
+
+        assertEquals(
+            listOf<Frame>(Frame.Key(Mods.NONE, 0x0f), Frame.Key(Mods.NONE, 0x09)),
+            sender.frames,
+        )
+    }
+
+    @Test
     fun a_character_the_layout_cannot_type_is_reported_and_left_out() {
         val sender = FrameRecorder()
         val errors = mutableListOf<String>()
