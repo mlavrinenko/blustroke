@@ -214,7 +214,7 @@ sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 # (android/app/src/main/assets/model-catalog.txt), so this recipe and the
 # in-app download cannot drift. The format is `[model <id>]` sections with
 # `key value` metadata and `file <role> <name> <sha256> <url>` lines; the
-# parser lives in `android-catalog-files` below. `android-fetch` still does the
+# parser lives in `android-catalog-files` below. `fetch` still does the
 # idempotent pinned fetch.
 model_catalog := "android/app/src/main/assets/model-catalog.txt"
 models_root := "android/models/sherpa"
@@ -250,17 +250,18 @@ android-catalog-files MODEL='default':
     ' '{{ model_catalog }}'
 
 # Fetch a pinned artifact to DEST unless its sha256 already matches. Shared by
-# the two asset recipes below; not a user-facing command.
-android-fetch URL DEST SHA:
+# the asset recipes below and by `references`; not a user-facing command.
+fetch URL DEST SHA:
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -f "{{ DEST }}" ] && printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}" | sha256sum -c --status -; then
         exit 0
     fi
     mkdir -p "$(dirname "{{ DEST }}")"
+    trap 'rm -f "{{ DEST }}.part"' EXIT
     echo "fetching {{ URL }}" >&2
-    curl -fL --retry 3 -o "{{ DEST }}.part" "{{ URL }}"
-    printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}.part" | sha256sum -c - >&2
+    curl -fLsS --retry 3 -o "{{ DEST }}.part" "{{ URL }}"
+    printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}.part" | sha256sum -c --quiet - >&2
     mv "{{ DEST }}.part" "{{ DEST }}"
 
 # Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
@@ -273,7 +274,7 @@ android-sherpa:
     set -euo pipefail
     cache="android/.cache"
     tarball="$cache/sherpa-onnx-v1.13.8-android.tar.bz2"
-    just android-fetch "{{ sherpa_android_url }}" "$tarball" "{{ sherpa_android_sha256 }}"
+    just fetch "{{ sherpa_android_url }}" "$tarball" "{{ sherpa_android_sha256 }}"
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     tar -xjf "$tarball" -C "$tmp" \
@@ -317,7 +318,7 @@ android-models:
     #!/usr/bin/env bash
     set -euo pipefail
     while read -r id role name sha url; do
-        just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
+        just fetch "$url" "{{ models_root }}/$id/$name" "$sha"
     done < <(just android-catalog-files default)
     find {{ models_root }} -type f | sort
 
@@ -327,7 +328,7 @@ android-model MODEL:
     #!/usr/bin/env bash
     set -euo pipefail
     while read -r id role name sha url; do
-        just android-fetch "$url" "{{ models_root }}/$id/$name" "$sha"
+        just fetch "$url" "{{ models_root }}/$id/$name" "$sha"
     done < <(just android-catalog-files '{{ MODEL }}')
     find {{ models_root }} -type f | sort
 
@@ -355,7 +356,7 @@ android-moonshine-models:
     )
     for entry in "${files[@]}"; do
         read -r name sha <<< "$entry"
-        just android-fetch "{{ moonshine_base }}/$name" "{{ moonshine_dir }}/$name" "$sha"
+        just fetch "{{ moonshine_base }}/$name" "{{ moonshine_dir }}/$name" "$sha"
     done
     ls -lh {{ moonshine_dir }}
 
@@ -936,6 +937,18 @@ deny:
 # not dependency versions.
 outdated:
     cargo outdated --workspace
+
+# Fetch the official documents this repo cites into the gitignored
+# `var/reference/`, pinned by URL and sha256 like the model payloads. The
+# tracked `docs/references.md` is the index: what each file answers, where the
+# claims that depend on it live, and the pins. Needs network, so it is not a
+# `just check` arm. A hash mismatch means upstream changed: review the diff
+# before bumping the pin.
+references:
+    just fetch "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-62/out/en/host/security-manager-specification.html" "var/reference/core-6.2-part-h-security-manager.html" "6adb0bed64d801aaa8dbbfe480276714c18292746876b6a1904b1acafe98c272"
+    just fetch "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-62/out/en/host/generic-attribute-profile--gatt-.html" "var/reference/core-6.2-part-g-gatt.html" "002ee39efb95fcf2a145b336812fe24a144d0e4efc09faaffc76e5858c91ff4d"
+    just fetch "https://docs.zephyrproject.org/3.7.0/doxygen/html/group__bt__conn.html" "var/reference/zephyr-3.7-bt-conn.html" "76185c5cf3f020e39bae0542f01daa8e3d2824d286dfd5080eec61880e9b36f8"
+    just fetch "https://docs.zephyrproject.org/3.7.0/connectivity/bluetooth/bluetooth-le-host.html" "var/reference/zephyr-3.7-bluetooth-le-host.html" "3125c6f2048860e6a8194151e70d9654f5f9bc7754036b438c0493fbc072b15e"
 
 # Point git at the tracked pre-commit hook (`.githooks/pre-commit` asserts
 # `mmz --is-fresh --tag gate` against the worktree, running nothing of its

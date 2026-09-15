@@ -64,6 +64,7 @@ groups:
       - CONTRIBUTING.md
       - AGENTS.md
       - docs/development.md
+      - docs/references.md
 
   # The privacy and secret gate scripts and the gitleaks config are the
   # enforced half of the privacy policy, and AGENTS.md names them as such; an

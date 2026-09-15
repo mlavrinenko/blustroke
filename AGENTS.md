@@ -31,6 +31,9 @@ detail in the code or in `docs/`.
   arm — the Gradle compile with `allWarningsAsErrors`, from the default shell,
   which carries the SDK — so a warning fails `just check` and every
   `just android-*` build; `just android-check` runs both by hand.
+- Protocol and platform claims cite the pinned official documents fetched by
+  `just references` into `var/reference/`, indexed by
+  [docs/references.md](docs/references.md) — not memory.
 - `just deny` (advisories, licences, bans) and `just outdated` need network and
   are not gates; run `deny` after touching dependencies. `just test` is the
   gate and runs through nextest; `just cover` instruments the same runner, and

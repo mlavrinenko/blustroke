@@ -51,6 +51,10 @@ the pins and their rationale: ROADMAP.md.
 
 ## Security model
 
+The protocol rules below are cited from the pinned documents indexed in
+[references.md](references.md); fetch them with `just references` before
+checking a claim.
+
 - LESC Just Works. The dongle owns the bond truth, but the phone starts a
   fresh pairing: it publishes a one-byte state on the `…b7e4` characteristic
   (read+notify) and takes DISARM/RESUME/ARM on `…b7e5`. With the app armed,
