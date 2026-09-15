@@ -39,13 +39,15 @@ Prerequisites: the PCA10059 dongle and an arm64 Android phone. Building from
 source also needs Nix with flakes.
 
 Flash a dongle from the
-[latest release](https://github.com/mlavrinenko/blustroke/releases/latest): put
-it in DFU (hold RESET, replug), then flash the downloaded image with
-[`nrfdfu`](https://crates.io/crates/nrfdfu) — no repository and no Nix needed:
+[latest release](https://github.com/mlavrinenko/blustroke/releases/latest):
+download the image and its `.sha256` beside it, put the dongle in DFU (hold
+RESET, replug), then verify and flash it with
+[`nrfdfu`](https://crates.io/crates/nrfdfu) — no repository and no Nix needed.
+The `&&` refuses to write a modified download:
 
 ```bash
 cargo install nrfdfu --version 0.2.1 --locked
-nrfdfu blustroke-firmware.elf
+sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
 ```
 
 `just android-install` builds the app and pushes it over adb, or sideload the

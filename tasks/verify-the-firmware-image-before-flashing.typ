@@ -4,7 +4,11 @@
   title: "Verify the firmware image before flashing",
   priority: 5,
   tags: ("release", "firmware", "security"),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    16,
+  )[sha256 published beside the image; release job re-checks the artifact and the body's '&&' refuses a modified download; byte-flip dry-run prints FAILED and aborts; just check green. A real tag release is the remaining verification.],
   links: depends-on("ship-firmware-updates-without-the-repo.typ"),
 )
 

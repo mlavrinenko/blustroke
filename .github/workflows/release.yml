@@ -78,10 +78,18 @@ jobs:
       - name: Name the image for the release
         run: cp firmware/target/thumbv7em-none-eabi/release/firmware blustroke-firmware.elf
 
+      # Publish the hash beside the image so a user can verify a download with
+      # no clone and no Nix. `sha256sum` writes the `<hash>  <name>` line that
+      # `sha256sum -c` reads back, so the two stay in lockstep.
+      - name: Checksum the image
+        run: sha256sum blustroke-firmware.elf > blustroke-firmware.elf.sha256
+
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: blustroke-firmware
-          path: blustroke-firmware.elf
+          path: |
+            blustroke-firmware.elf
+            blustroke-firmware.elf.sha256
 
   build:
     name: Build (${{ matrix.target }})
@@ -170,22 +178,35 @@ jobs:
         with:
           merge-multiple: true
 
+      # Re-check the round-tripped image against its published hash. Generating
+      # the checksum and verifying it in the same job is what keeps a truncated
+      # artifact from reaching the release page.
+      - name: Verify the image against its checksum
+        run: sha256sum -c blustroke-firmware.elf.sha256
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3.0.0
         with:
           generate_release_notes: true
           # Prepended to the generated notes, so a release page explains how to
-          # flash the firmware image it carries.
+          # verify and flash the firmware image it carries.
           body: |
             ## Flashing the dongle
 
-            Download `blustroke-firmware.elf`, put the dongle in DFU (hold RESET,
-            replug), then flash it with [`nrfdfu`](https://crates.io/crates/nrfdfu):
+            Download `blustroke-firmware.elf` and its
+            `blustroke-firmware.elf.sha256`, put the dongle in DFU (hold RESET,
+            replug), then verify and flash it with
+            [`nrfdfu`](https://crates.io/crates/nrfdfu). The `&&` refuses to
+            write a modified or truncated image:
 
             ```bash
             cargo install nrfdfu --version 0.2.1 --locked
-            nrfdfu blustroke-firmware.elf
+            sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
             ```
+
+            If the check prints `FAILED`, do not flash; the download was altered,
+            so download it again.
           files: |
             ${{ needs.name.outputs.binary }}-*
             blustroke-firmware.elf
+            blustroke-firmware.elf.sha256

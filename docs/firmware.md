@@ -80,12 +80,19 @@ checking a claim.
 The maintainer path below builds and flashes from source. Anyone else flashes
 the `blustroke-firmware.elf` attached to the
 [latest release](https://github.com/mlavrinenko/blustroke/releases/latest) on a
-machine with no clone and no Nix: install
+machine with no clone and no Nix: download the image and its
+`blustroke-firmware.elf.sha256` beside it, install
 [`nrfdfu`](https://crates.io/crates/nrfdfu) once, put the dongle in DFU (hold
-RESET, replug), then
+RESET, replug), then verify and flash — the `&&` refuses a modified download:
 
     cargo install nrfdfu --version 0.2.1 --locked
-    nrfdfu blustroke-firmware.elf
+    sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
+
+The release publishes the sha256 next to the image, so the check needs no clone
+and no trust in this document. The Open Bootloader accepts unsigned updates
+and the build ships no key: the hash proves a download arrived whole and
+unchanged, not that the release page itself is untampered. If the check prints
+`FAILED`, do not flash; download the image again.
 
 An app-only image keeps the stored bond; a chip erase clears it.
 

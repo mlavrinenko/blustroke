@@ -41,7 +41,8 @@ project's JDK, Gradle and SDK live in the same default shell, so the
 run
 `just outdatty-update` before `just check`. Flashing and diagnosing the dongle
 is [firmware.md](firmware.md): the `just flash` recipe is the maintainer path,
-while a released image flashes with `nrfdfu` on a machine with no clone or Nix.
+while a released image is verified against its published sha256 and flashed
+with `nrfdfu` on a machine with no clone or Nix.
 
 ## Android assets
 
