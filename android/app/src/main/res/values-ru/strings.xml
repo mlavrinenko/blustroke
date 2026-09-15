@@ -83,6 +83,39 @@
     <string name="pairing_pair_now">Сопрячь сейчас</string>
     <string name="pairing_skip">Пропустить</string>
 
+    <!-- Сопряжение: ход выполнения и ошибки из состояния связи. -->
+    <string name="pairing_progress_title">Сопряжение с донглом…</string>
+    <string name="pairing_hold_sw1">Удерживайте кнопку донгла (SW1), пока на телефоне не появится запрос.</string>
+    <string name="pairing_confirm_phone">Подтвердите запрос на сопряжение на телефоне.</string>
+    <string name="pairing_window_left">Окно сопряжения закроется через %1$d с</string>
+    <string name="pairing_error_command">Донгл не принял команду сопряжения.</string>
+    <string name="pairing_error_no_state">Донгл не сообщил состояние сопряжения.</string>
+    <string name="pairing_error_resume">Сохранённое сопряжение не возобновилось.</string>
+    <string name="pairing_error_foreign">Донгл сопряжён с другим устройством.</string>
+    <string name="pairing_error_no_window">Окно сопряжения не открылось.</string>
+    <string name="pairing_error_stale">Телефон уже хранит сопряжение с этим донглом.</string>
+    <string name="pairing_error_incomplete">Сопряжение не завершилось.</string>
+    <string name="pairing_error_window_closed">Окно сопряжения закрылось до завершения на телефоне.</string>
+    <string name="pairing_error_write">Донгл не принял данные после сопряжения.</string>
+    <string name="pairing_error_no_key">Сопряжение не сохранило ключ в донгле.</string>
+    <string name="pairing_error_cancelled">Сопряжение отменено.</string>
+    <string name="pairing_hint_hold">Удерживайте SW1 и нажмите «Сопряжение».</string>
+    <string name="pairing_hint_foreign">Удерживайте SW1 3 секунды, чтобы стереть чужое сопряжение, затем нажмите «Сопряжение».</string>
+    <string name="pairing_hint_settings">Удалите blustroke в настройках Bluetooth, затем удерживайте SW1 и нажмите «Сопряжение».</string>
+    <string name="pairing_open_settings">Открыть настройки Bluetooth</string>
+    <string name="link_error_no_adapter">В этом телефоне нет Bluetooth-адаптера.</string>
+    <string name="link_error_bluetooth_off">Bluetooth выключен.</string>
+    <string name="link_error_no_dongle">Донгл blustroke не найден; он включён?</string>
+    <string name="link_error_no_rx">Донгл не предоставил характеристику данных.</string>
+    <string name="link_error_connect">Не удалось подключиться к донглу.</string>
+    <string name="link_error_timeout">Донгл не подключился вовремя.</string>
+    <string name="link_error_command">Донгл не принял команду.</string>
+    <string name="link_error_no_scanner">Этот телефон не может искать Bluetooth-устройства.</string>
+    <string name="link_error_permission">Разрешение Bluetooth отклонено.</string>
+    <string name="forget_confirm_title">Забыть этот донгл?</string>
+    <string name="forget_confirm_body">Сохранённое сопряжение в донгле будет стёрто. Записи на телефоне всё равно нужно удалить в настройках Bluetooth.</string>
+    <string name="forget_confirm_action">Забыть</string>
+
     <string name="debug_tools_note">Инструменты измерения. Для обычной работы не нужны.</string>
     <string name="debug_run_wav">Запустить WAV-тест</string>
 
@@ -169,7 +202,7 @@
     <string name="step_linked">Связь есть. Нажмите «Слушать» и говорите; слова напечатаются на ПК.</string>
     <string name="pairing_step_plug">Вставьте донгл в ПК.</string>
     <string name="pairing_step_near">Положите донгл рядом с телефоном и включите его.</string>
-    <string name="pairing_step_hold">Удерживайте кнопку донгла (SW1), пока он не сопряжётся.</string>
+    <string name="pairing_step_hold">Нажмите «Сопряжение», затем удерживайте кнопку донгла (SW1).</string>
     <string name="pairing_step_scan">Подтвердите запрос на сопряжение на телефоне.</string>
     <string name="pairing_step_linked">После связывания клавиши диктовки доходят до хоста.</string>
     <string name="step_firmware_old">Прошивка донгла устарела; скачайте последний образ со страницы релизов и прошейте его через `nrfdfu`.</string>

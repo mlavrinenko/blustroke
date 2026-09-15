@@ -8,7 +8,7 @@
     2026,
     9,
     15,
-  )[implemented: firmware state machine + b7e4/b7e5, app FSM, version 4, docs; gates green; on-device verification pending (needs flash + unpair)],
+  )[fresh pairing now runs createBond inside the SW1 window (one dialog), the dongle only resumes stored bonds; pairing card counts the window down, Cancel disarms, failures carry localized copy and a settings action],
 )
 
 == AS-IS

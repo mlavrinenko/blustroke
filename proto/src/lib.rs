@@ -58,7 +58,8 @@ pub const PROTOCOL_VERSION: u8 = 4;
 pub enum PairingState {
     /// No stored bond and no attempt in progress.
     Unbonded = 0x00,
-    /// No stored bond; a fresh-pair attempt is in flight.
+    /// No stored bond; SW1 opened the fresh-pair window, so the central may
+    /// start pairing now.
     WindowOpen = 0x01,
     /// This peer is the stored bond, and the link is encrypted.
     Bonded = 0x02,

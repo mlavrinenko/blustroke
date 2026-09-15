@@ -176,12 +176,12 @@ device for the install prompt.
 `app` scans for the dongle's service (`b17c9a4e-…-b7e1`), connects with
 autoConnect off, discovers the RX characteristic (`…-b7e2`) and writes proto
 frames as 20-byte ATT chunks, waiting for each write response. The dongle
-accepts a write only from a bonded, encrypted peer, and the app never calls
-`createBond()`: it subscribes to the pairing-state characteristic (`…-b7e4`,
-read+notify), arms the SW1 window with an ARM write on the control
-characteristic (`…-b7e5`), and reports "linked" only after the dongle reports
-bonded and serves a probe write. Every wait has a deadline — no sleeps, no
-bond retries; a stale one-sided record points at system Bluetooth settings.
+accepts a write only from a bonded, encrypted peer. The app subscribes to
+the pairing-state characteristic (`…-b7e4`, read+notify) and drives the
+Pair flow: arm on `…-b7e5`, hold SW1 to open the window, one `createBond()`
+while it is open, "linked" only after the dongle reports bonded and serves
+a probe write. Every wait has a deadline — no sleeps, no bond retries; a
+stale one-sided record points at system Bluetooth settings.
 `FrameTransport`/`LinkSession` carry the chunking and session logic, covered by
 `:app`'s tests (`just android-test`); API 29-30 needs `ACCESS_FINE_LOCATION`
 and the location toggle, API 31+ `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`.

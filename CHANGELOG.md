@@ -250,17 +250,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Pairing is now dongle-initiated: `PROTOCOL_VERSION` `4` adds a one-byte
-  pairing state (`…b7e4`, read+notify), the app's only bond source, and a
-  control characteristic (`…b7e5`) taking DISARM/RESUME/ARM. A fresh pair
-  starts only when the app has armed the window and SW1 is pressed, and the
-  window stays latched for the attempt because Android samples the bonding
-  bit when its Pairing Request arrives. The app no longer calls `createBond()`,
-  sleeps before it, or retries it; every wait is a notification with a
-  deadline, and "Bonded" appears only after the dongle reports bonded and
-  serves a probe write. The dongle disconnects an attempt that outlives 30 s.
-  A one-sided phone record fails with copy pointing at system Bluetooth
-  settings instead of a false "Bonded".
+- Pairing is owned by the dongle but started by the app: `PROTOCOL_VERSION`
+  `4` adds a one-byte pairing state (`…b7e4`, read+notify), the app's only
+  bond source, and a control characteristic (`…b7e5`) taking
+  DISARM/RESUME/ARM. Holding SW1 with the app armed opens the window and
+  latches the dongle's bondable flag; the app then calls `createBond()` once
+  while it is open, so fresh pairing uses Android's single system dialog with
+  no consent step stacked on top. A peripheral Security Request remains only
+  for resuming a stored bond. The app no longer sleeps before or retries
+  `createBond()`, every wait is a notification with a deadline, and "Bonded"
+  appears only after the dongle reports bonded and serves a probe write. The
+  window closes after 30 s so Android cannot stay in "bonding", a one-sided
+  phone record is reported with a Bluetooth-settings action, and the pairing
+  card counts the window down with a Cancel that drops the dongle's arm.
 - Kotlin gates: `just check` now lints with detekt beside ktlint
   (`just lint-kotlin`) and compiles every source set with
   `allWarningsAsErrors` (`just android-compile`), entering the android shell

@@ -141,6 +141,10 @@ class DictationController(
     @Volatile
     private var pairing = false
 
+    /** True while [pair] runs, so the Pairing card can disable its button. */
+    val pairingInFlight: Boolean
+        get() = pairing
+
     private var worker: Thread? = null
     private var modelThread: Thread? = null
     private var modelGeneration = 0
@@ -535,6 +539,17 @@ class DictationController(
     }
 
     /**
+     * Aborts the running Pair flow: the screen link drops the dongle's arm and
+     * wakes its wait, so the user does not have to sit out the window clock.
+     * The card returns to the dongle's own state.
+     */
+    fun cancelPairing() {
+        appendLog("pairing cancelled")
+        val current = link ?: return
+        Thread { current.cancelPairing() }.start()
+    }
+
+    /**
      * Forgets the dongle on both sides. The dongle's stored bond is cleared
      * over the wire with the `0x07` clear-bond frame, exactly as a SW1 long
      * press does, and only when the live link's `0x06` version says the
@@ -601,7 +616,7 @@ class DictationController(
     }
 
     /** Opens the one screen that can remove the phone's side of the bond. */
-    private fun openBluetoothSettings() {
+    fun openBluetoothSettings() {
         activity.runOnUiThread {
             val opened =
                 runCatching {
@@ -1026,6 +1041,7 @@ class DictationController(
         return "engine $ENGINE · $modelStatus · ${describeLink(dictation.link)} · ${describeBond(dictation.link)}"
     }
 
+    @Suppress("SpreadOperator") // one resource format, not a hot path
     fun nextStep(): String =
         when (val linkState = dictation.link) {
             LinkState.Idle -> {
@@ -1057,12 +1073,12 @@ class DictationController(
                 "hold the dongle button (SW1) now"
             }
 
-            LinkState.Pairing -> {
+            is LinkState.Pairing -> {
                 "confirm the pairing prompt on your phone"
             }
 
             is LinkState.Failed -> {
-                linkState.message
+                activity.getString(linkState.error.id, *linkState.error.args.toTypedArray())
             }
         }
 
@@ -1087,7 +1103,7 @@ fun describeLink(state: LinkState): String =
         is LinkState.Linked -> "link linked"
         is LinkState.NeedsPairing -> "link needs pairing (${state.status.name.lowercase()})"
         LinkState.AwaitingWindow -> "link awaiting window"
-        LinkState.Pairing -> "link pairing"
+        is LinkState.Pairing -> "link pairing"
         is LinkState.Failed -> "link failed"
     }
 

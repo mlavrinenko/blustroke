@@ -89,6 +89,39 @@
     <string name="pairing_pair_now">Pair now</string>
     <string name="pairing_skip">Skip for now</string>
 
+    <!-- Pairing progress and failures, driven by the link state. -->
+    <string name="pairing_progress_title">Pairing with the dongle…</string>
+    <string name="pairing_hold_sw1">Hold the dongle button (SW1) until your phone shows a prompt.</string>
+    <string name="pairing_confirm_phone">Confirm the pairing prompt on your phone.</string>
+    <string name="pairing_window_left">Pairing window closes in %1$d s</string>
+    <string name="pairing_error_command">The dongle did not accept the pairing command.</string>
+    <string name="pairing_error_no_state">The dongle did not report its pairing state.</string>
+    <string name="pairing_error_resume">The stored pairing did not resume.</string>
+    <string name="pairing_error_foreign">The dongle is paired to another device.</string>
+    <string name="pairing_error_no_window">The pairing window did not open.</string>
+    <string name="pairing_error_stale">Your phone already lists a pairing for this dongle.</string>
+    <string name="pairing_error_incomplete">The pairing did not complete.</string>
+    <string name="pairing_error_window_closed">The pairing window closed before the phone finished.</string>
+    <string name="pairing_error_write">The dongle did not accept data after pairing.</string>
+    <string name="pairing_error_no_key">The pairing stored no key on the dongle.</string>
+    <string name="pairing_error_cancelled">Pairing was cancelled.</string>
+    <string name="pairing_hint_hold">Hold SW1 while you tap Pair.</string>
+    <string name="pairing_hint_foreign">Hold SW1 for 3 seconds to clear the other pairing, then tap Pair again.</string>
+    <string name="pairing_hint_settings">Remove blustroke in Bluetooth settings, then hold SW1 and tap Pair again.</string>
+    <string name="pairing_open_settings">Open Bluetooth settings</string>
+    <string name="link_error_no_adapter">This phone has no Bluetooth adapter.</string>
+    <string name="link_error_bluetooth_off">Bluetooth is off.</string>
+    <string name="link_error_no_dongle">No blustroke dongle found; is it powered?</string>
+    <string name="link_error_no_rx">The dongle did not offer its data characteristic.</string>
+    <string name="link_error_connect">The dongle could not be connected.</string>
+    <string name="link_error_timeout">The dongle did not connect in time.</string>
+    <string name="link_error_command">The dongle did not accept the command.</string>
+    <string name="link_error_no_scanner">This phone cannot scan for Bluetooth devices.</string>
+    <string name="link_error_permission">Bluetooth permission was denied.</string>
+    <string name="forget_confirm_title">Forget this dongle?</string>
+    <string name="forget_confirm_body">The stored pairing in the dongle is erased. Your phone records must still be removed in Bluetooth settings.</string>
+    <string name="forget_confirm_action">Forget</string>
+
     <!-- Settings -> Debug. -->
     <string name="debug_tools_note">Measurement tools. Not needed for normal use.</string>
     <string name="debug_run_wav">Run WAV probe</string>
@@ -183,7 +216,7 @@
     <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
     <string name="pairing_step_plug">Plug the dongle into the PC.</string>
     <string name="pairing_step_near">Put the dongle near the phone and power it.</string>
-    <string name="pairing_step_hold">Hold the dongle button (SW1) until it pairs.</string>
+    <string name="pairing_step_hold">Tap Pair, then hold the dongle button (SW1).</string>
     <string name="pairing_step_scan">Accept the pairing prompt on the phone.</string>
     <string name="pairing_step_linked">Once linked, your dictation keys reach the host.</string>
     <string name="step_firmware_old">Dongle firmware is older; download the latest image from the release page and flash it with `nrfdfu`.</string>

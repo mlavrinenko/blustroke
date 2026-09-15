@@ -15,7 +15,8 @@ enum class PairingStatus(
     /** No stored bond and no attempt in progress. */
     UNBONDED(0x00),
 
-    /** No stored bond; a fresh-pair attempt is in flight. */
+    /** No stored bond; SW1 opened the fresh-pair window, so the central may
+     * start pairing now. */
     WINDOW_OPEN(0x01),
 
     /** This phone is the stored bond, and the link is encrypted. */

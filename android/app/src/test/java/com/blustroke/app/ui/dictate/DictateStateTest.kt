@@ -2,23 +2,49 @@ package com.blustroke.app.ui.dictate
 
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
+import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
     @Test
+    fun `the pairing card only shows progress during the pair flow`() {
+        val waiting = pairingProgress(LinkState.AwaitingWindow)
+        assertEquals(R.string.pairing_hold_sw1, waiting?.instruction)
+
+        val pairing = pairingProgress(LinkState.Pairing(0L))
+        assertEquals(R.string.pairing_confirm_phone, pairing?.instruction)
+        assertEquals(PAIRING_WINDOW_MS, pairing?.windowMs)
+
+        assertEquals(null, pairingProgress(LinkState.Idle))
+        assertEquals(null, pairingProgress(LinkState.NeedsPairing(PairingStatus.UNBONDED)))
+        assertEquals(null, pairingProgress(LinkState.Linked(protocolVersion = 4)))
+    }
+
+    @Test
+    fun `the pairing countdown only runs while the window is open`() {
+        val opened = 1_000L
+        assertEquals(PAIRING_WINDOW_MS, pairingWindowRemainingMs(LinkState.Pairing(opened), opened))
+        assertEquals(20_000L, pairingWindowRemainingMs(LinkState.Pairing(opened), opened + 10_000))
+        assertEquals(0L, pairingWindowRemainingMs(LinkState.Pairing(opened), opened + 90_000))
+        assertNull(pairingWindowRemainingMs(LinkState.Linked(protocolVersion = 4), opened))
+        assertNull(pairingWindowRemainingMs(LinkState.AwaitingWindow, opened))
+    }
+
+    @Test
     fun `chip precedence runs no-dongle searching link firmware model linked`() {
         assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle, modelReady = true).noun)
         assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Scanning, modelReady = true).noun)
         assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Connecting, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed("no dongle"), modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing(), modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed(UiText(R.string.link_error_no_dongle)), modelReady = true).noun)
         assertEquals(
             ChipNoun.OLD_FIRMWARE,
             chipState(LinkState.Linked(protocolVersion = 0), modelReady = true).noun,
@@ -38,16 +64,16 @@ class DictateStateTest {
         assertEquals(ChipNoun.NO_DONGLE, pairingNoun(LinkState.Idle))
         assertEquals(ChipNoun.LINKED, pairingNoun(LinkState.Linked(4)))
         assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
-        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed("gone")))
+        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed(UiText(R.string.link_error_timeout))))
     }
 
     @Test
     fun `the pair flow reads as no link while it runs`() {
         assertEquals(ChipNoun.NO_LINK, chipState(LinkState.NeedsPairing(PairingStatus.FOREIGN, 4), modelReady = true).noun)
         assertEquals(ChipNoun.NO_LINK, chipState(LinkState.AwaitingWindow, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing, modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing(), modelReady = true).noun)
         assertEquals(R.string.link_word_no_link, linkWord(LinkState.AwaitingWindow))
-        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Pairing))
+        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Pairing()))
     }
 
     @Test
@@ -162,7 +188,7 @@ class DictateStateTest {
         assertEquals(R.string.link_word_linked, linkWord(LinkState.Linked(1)))
         assertEquals(R.string.link_word_searching, linkWord(LinkState.Scanning))
         assertEquals(R.string.link_word_no_dongle, linkWord(LinkState.Idle))
-        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Failed("x")))
+        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Failed(UiText(R.string.link_error_timeout))))
         assertEquals(R.string.bond_word_bonded, bondWord(LinkState.Linked(1)))
         assertEquals(R.string.bond_word_not_bonded, bondWord(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
         assertEquals(UiText(R.string.firmware_word_all, 2), firmwareWord(LinkState.Linked(2)))

@@ -83,6 +83,39 @@
     <string name="pairing_pair_now">立即配对</string>
     <string name="pairing_skip">暂时跳过</string>
 
+    <!-- 配对进度与失败，由链路状态驱动。 -->
+    <string name="pairing_progress_title">正在与接收器配对…</string>
+    <string name="pairing_hold_sw1">按住接收器按钮（SW1），直到手机显示配对提示。</string>
+    <string name="pairing_confirm_phone">在手机上确认配对提示。</string>
+    <string name="pairing_window_left">配对窗口将在 %1$d 秒后关闭</string>
+    <string name="pairing_error_command">接收器未接受配对命令。</string>
+    <string name="pairing_error_no_state">接收器未报告配对状态。</string>
+    <string name="pairing_error_resume">已保存的配对未能恢复。</string>
+    <string name="pairing_error_foreign">接收器已与其他设备配对。</string>
+    <string name="pairing_error_no_window">配对窗口未打开。</string>
+    <string name="pairing_error_stale">手机中已存在与此接收器的配对记录。</string>
+    <string name="pairing_error_incomplete">配对未完成。</string>
+    <string name="pairing_error_window_closed">手机完成前配对窗口已关闭。</string>
+    <string name="pairing_error_write">配对后接收器未接受数据。</string>
+    <string name="pairing_error_no_key">配对没有在接收器中保存密钥。</string>
+    <string name="pairing_error_cancelled">配对已取消。</string>
+    <string name="pairing_hint_hold">按住 SW1 并点击“配对”。</string>
+    <string name="pairing_hint_foreign">按住 SW1 三秒以清除其他配对，然后再次点击“配对”。</string>
+    <string name="pairing_hint_settings">在蓝牙设置中删除 blustroke，然后按住 SW1 并点击“配对”。</string>
+    <string name="pairing_open_settings">打开蓝牙设置</string>
+    <string name="link_error_no_adapter">此手机没有蓝牙适配器。</string>
+    <string name="link_error_bluetooth_off">蓝牙已关闭。</string>
+    <string name="link_error_no_dongle">未找到 blustroke 接收器；它通电了吗？</string>
+    <string name="link_error_no_rx">接收器未提供数据特征。</string>
+    <string name="link_error_connect">无法连接到接收器。</string>
+    <string name="link_error_timeout">接收器未及时连接。</string>
+    <string name="link_error_command">接收器未接受该命令。</string>
+    <string name="link_error_no_scanner">此手机无法扫描蓝牙设备。</string>
+    <string name="link_error_permission">蓝牙权限被拒绝。</string>
+    <string name="forget_confirm_title">忘记此接收器？</string>
+    <string name="forget_confirm_body">接收器中保存的配对将被清除。手机上的记录仍需在蓝牙设置中删除。</string>
+    <string name="forget_confirm_action">忘记</string>
+
     <string name="debug_tools_note">测量工具。日常使用不需要。</string>
     <string name="debug_run_wav">运行 WAV 测试</string>
 
@@ -169,7 +202,7 @@
     <string name="step_linked">已连接。点按“聆听”并说话；你的话会输入到电脑。</string>
     <string name="pairing_step_plug">将接收器插入电脑。</string>
     <string name="pairing_step_near">将接收器放在手机附近并通电。</string>
-    <string name="pairing_step_hold">按住接收器按钮（SW1）直到完成配对。</string>
+    <string name="pairing_step_hold">点击“配对”，然后按住接收器按钮（SW1）。</string>
     <string name="pairing_step_scan">在手机上确认配对提示。</string>
     <string name="pairing_step_linked">连接后，你的听写按键会送达主机。</string>
     <string name="step_firmware_old">接收器固件较旧；请从发布页下载最新镜像，并用 `nrfdfu` 刷入。</string>

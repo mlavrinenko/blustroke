@@ -1,11 +1,15 @@
 //! The `proto` GATT service, its pairing-state machine and the bonded-only
 //! write gate.
 //!
-//! The dongle owns pairing. It publishes one state byte on `...b7e4` (read and
-//! notify) and takes one command byte on `...b7e5` (write): the app arms the
-//! next fresh-pair attempt, presses SW1, and follows notifications — it never
-//! calls `createBond`. The state byte is derived from the same checks that
-//! gate RX writes ([`authorized`]), so `Bonded` cannot lie about the peer.
+//! The dongle owns the bond truth, and the central owns the fresh pairing: the
+//! dongle publishes one state byte on `...b7e4` (read and notify) and takes one
+//! command byte on `...b7e5` (write). The app arms the next fresh-pair window;
+//! pressing SW1 opens it (`01`), and the app then calls `createBond()` once,
+//! while the window is open. Android's own central-initiated pairing shows one
+//! dialog; a peripheral Security Request would add its consent step on top.
+//! Only a stored bond is resumed by the dongle itself. The state byte is
+//! derived from the same checks that gate RX writes ([`authorized`]), so
+//! `Bonded` cannot lie about the peer.
 
 use embassy_futures::select::{Either, select};
 use embassy_nrf::gpio::Input;
@@ -66,20 +70,28 @@ pub(super) struct BondClear<'s, 'v, C: Controller> {
     pub(super) green: &'static Green,
 }
 
-/// A fresh-pair window, once opened, stays open this long: the peer samples
-/// the bonding bit when its PairingRequest arrives, which can be after SW1 is
-/// released, and trouble's own SMP timer gives up at 30 s.
-const ATTEMPT_TIMEOUT_MS: u64 = 30_000;
+/// How long the app's ARM command stays valid. The app arms, prompts for SW1
+/// and disarms when it gives up; this is the backstop for an app that never
+/// does, so a stale arm cannot fire a window minutes later.
+const ARM_TIMEOUT_MS: u64 = 60_000;
+
+/// How long the fresh-pair window stays open once SW1 opens it. The app calls
+/// `createBond()` within a tick of seeing `01`, and the central's Pairing
+/// Request follows immediately; 30 s is the peer's own SMP budget.
+const FRESH_WINDOW_MS: u64 = 30_000;
 
 /// Everything the pairing state machine tracks for one connection.
 struct Session {
     /// SW1 is held right now.
     open: bool,
-    /// The app permitted one fresh-pair attempt.
+    /// The app permitted one fresh-pair window; expires after
+    /// [`ARM_TIMEOUT_MS`].
     armed: bool,
-    /// A fresh-pair attempt is in flight.
-    attempt_active: bool,
-    attempt_started: Instant,
+    armed_at: Instant,
+    /// SW1 opened the fresh-pair window; the central may pair until it
+    /// expires or a pairing completes.
+    window_open: bool,
+    window_started: Instant,
     /// The bondable flag as last applied to the connection.
     bondable: bool,
     /// A pairing on this link completed with `bond: None` for a peer that
@@ -94,8 +106,9 @@ impl Session {
         Self {
             open: false,
             armed: false,
-            attempt_active: false,
-            attempt_started: Instant::now(),
+            armed_at: Instant::now(),
+            window_open: false,
+            window_started: Instant::now(),
             bondable: false,
             paired_no_bond: false,
             last_state: None,
@@ -125,17 +138,16 @@ fn derive(session: &Session, conn: &GattConnection<'_, '_, DefaultPacketPool>) -
         PairingState::PairedNoBond
     } else if has_bond() {
         PairingState::Foreign
-    } else if session.attempt_active {
+    } else if session.window_open {
         PairingState::WindowOpen
     } else {
         PairingState::Unbonded
     };
     state.as_byte()
 }
-
-/// Advances the pairing state machine once: applies SW1, starts the fresh-pair
-/// attempt the app armed, keeps the window latched for the attempt, ends one
-/// that outlived its budget, and republishes a changed state byte.
+/// Advances the pairing state machine once: applies SW1, opens the fresh-pair
+/// window the app armed, expires an unused arm or an unpaired window, and
+/// republishes a changed state byte.
 async fn tick<C: Controller>(
     session: &mut Session,
     conn: &GattConnection<'_, '_, DefaultPacketPool>,
@@ -144,34 +156,33 @@ async fn tick<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
 ) {
     session.open = button.is_low();
-    let bondable = session.open || session.attempt_active;
+
+    // An ARM the app never used expires: a stale arm must not open a window
+    // long after the app stopped waiting.
+    if session.armed && session.armed_at.elapsed().as_millis() >= ARM_TIMEOUT_MS {
+        session.armed = false;
+    }
+
+    // SW1 opens the fresh-pair window. The central pairs: the app calls
+    // `createBond()` once it sees the opening state, so no Security Request
+    // comes from here and Android shows its own single dialog. The window is
+    // latched for the attempt because the peer samples the bonding bit when
+    // its Pairing Request arrives.
+    if session.armed && session.open && !session.window_open && !has_bond() {
+        session.window_open = true;
+        session.window_started = Instant::now();
+        session.armed = false;
+    }
+    if session.window_open && session.window_started.elapsed().as_millis() >= FRESH_WINDOW_MS {
+        session.window_open = false;
+    }
+
+    // Bondable while SW1 is held (the host-side BlueZ flow pairs that way)
+    // or while the window the app opened is live.
+    let bondable = session.open || session.window_open;
     if bondable != session.bondable {
         let _ = conn.raw().set_bondable(bondable);
         session.bondable = bondable;
-    }
-
-    // The one fresh-pair request: the app armed it and SW1 is down. bondable
-    // was applied above, so the Security Request carries the bonding bit the
-    // peer samples when its PairingRequest arrives.
-    if session.armed
-        && session.open
-        && !session.attempt_active
-        && !has_bond()
-        && conn.raw().request_security().is_ok()
-    {
-        session.attempt_active = true;
-        session.attempt_started = Instant::now();
-        session.armed = false;
-    }
-
-    // Trouble's sticky per-connection `smp_timeout` leaves the link deaf and
-    // emits no `PairingFailed`, so an attempt that outlives its budget ends
-    // by disconnecting; the app sees the drop and reports it.
-    if session.attempt_active && session.attempt_started.elapsed().as_millis() >= ATTEMPT_TIMEOUT_MS
-    {
-        session.attempt_active = false;
-        session.armed = false;
-        conn.raw().disconnect();
     }
 
     let state = derive(session, conn);
@@ -185,8 +196,8 @@ async fn tick<C: Controller>(
 }
 
 /// Handles each connection's GATT events until it disconnects. The 20 ms tick
-/// owns the pairing window, so every `request_security` runs inside this
-/// connection's event loop.
+/// owns SW1 and the fresh-pair window; the only Security Request this task
+/// sends is the app's explicit RESUME for a stored bond.
 pub(super) async fn gatt_events_task<C: Controller>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, DefaultPacketPool>,
@@ -214,19 +225,20 @@ pub(super) async fn gatt_events_task<C: Controller>(
                 bonds.store.save(&bond).await;
                 store_bond(bond);
                 session.paired_no_bond = false;
-                session.attempt_active = false;
+                session.window_open = false;
             }
             Either::First(GattConnectionEvent::PairingComplete { bond: None, .. }) => {
                 // The silent-resume path emits this too (there is no
                 // PairingRequest whose AuthReq could carry bonding), so read
                 // "the peer stored nothing" only when no bond matches it.
                 session.paired_no_bond = !conn.raw().is_bonded_peer();
-                session.attempt_active = false;
+                session.window_open = false;
             }
             Either::First(GattConnectionEvent::PairingFailed(_)) => {
-                // A real SMP failure ends the attempt. Trouble's own 30 s
-                // timeout is not reported, so the tick watchdog owns that.
-                session.attempt_active = false;
+                // A failed pairing closes the window; the app reports it and
+                // arms again on the next attempt.
+                session.window_open = false;
+                session.armed = false;
             }
             Either::First(GattConnectionEvent::Gatt { event }) => {
                 let reply = match event {
@@ -237,6 +249,7 @@ pub(super) async fn gatt_events_task<C: Controller>(
                         {
                             Some(PairingCommand::Arm) => {
                                 session.armed = true;
+                                session.armed_at = Instant::now();
                                 event.accept()
                             }
                             Some(PairingCommand::Disarm) => {

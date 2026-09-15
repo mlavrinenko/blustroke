@@ -75,10 +75,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 
 - One bond, one phone. LE Secure Connections, Just Works (no display/keypad, so
   no MITM protection is possible; a fixed PIN would be theater).
-- The dongle owns pairing: a pairing state on `…b7e4` (read+notify) and
-  DISARM/RESUME/ARM on `…b7e5`; a fresh pair starts only on an armed SW1
-  press, and long-press clears bonds. Clearing the dongle's bond from the
-  app, without SW1, is `tasks/clear-the-dongle-bond-from-the-app.typ`.
+- The dongle owns the bond, the app starts the fresh pair: a state on `…b7e4`
+  (read+notify) and DISARM/RESUME/ARM on `…b7e5`; holding SW1 opens the
+  window the app pairs in, and long-press clears bonds. Clearing the dongle's
+  bond from the app, without SW1, is `tasks/clear-the-dongle-bond-from-the-app.typ`.
 - GATT writes require `is_bonded_peer() && security_level()?.encrypted()`
   ourselves — trouble's `EncryptionRequired` also accepts unauthenticated
   Just Works.

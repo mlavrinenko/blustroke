@@ -51,15 +51,15 @@ the pins and their rationale: ROADMAP.md.
 
 ## Security model
 
-- LESC Just Works. The dongle owns pairing: it publishes a one-byte pairing
-  state on the `…b7e4` characteristic (read+notify) and takes
-  DISARM/RESUME/ARM on `…b7e5`. A fresh pair starts only when the app has
-  armed the window and SW1 is held; `set_bondable` stays latched for the
-  in-flight attempt because the peer samples the bonding bit when its Pairing
-  Request arrives. A stored bond is still requested on connect, so a returning
-  peer resumes encryption silently. An attempt
-  that outlives its 30 s budget is disconnected — trouble's sticky SMP
-  timeout otherwise leaves the link deaf.
+- LESC Just Works. The dongle owns the bond truth, but the phone starts a
+  fresh pairing: it publishes a one-byte state on the `…b7e4` characteristic
+  (read+notify) and takes DISARM/RESUME/ARM on `…b7e5`. With the app armed,
+  holding SW1 opens the window and latches `set_bondable`, because the peer
+  samples the bonding bit when its Pairing Request arrives; the app then runs
+  one `createBond()` while the window is open, which keeps Android to its
+  single system dialog. The dongle asks for security itself only to resume a
+  stored bond (on connect, or on the app's RESUME). The window closes after
+  30 s or when the pairing ends, so Android never sits in "bonding".
 - A write requires `is_bonded_peer() && security_level()?.encrypted()`; anything
   else is disconnected with ATT `0x0e`. The `0x07` clear-bond frame travels
   through the same gate.

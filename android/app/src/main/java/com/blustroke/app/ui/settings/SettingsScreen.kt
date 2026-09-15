@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,7 +44,9 @@ import com.blustroke.app.ui.SectionTitle
 import com.blustroke.app.ui.ThemeController
 import com.blustroke.app.ui.dictate.chipLabel
 import com.blustroke.app.ui.dictate.pairingNoun
+import com.blustroke.app.ui.dictate.pairingProgress
 import com.blustroke.app.ui.logs.LogsScreen
+import com.blustroke.app.ui.text
 
 /**
  * Settings: a list of sections. The list is short; tapping a row opens that
@@ -244,7 +247,7 @@ private fun describeBond(link: LinkState): Int =
             }
         }
 
-        LinkState.AwaitingWindow, LinkState.Pairing -> {
+        LinkState.AwaitingWindow, is LinkState.Pairing -> {
             R.string.bond_needed
         }
 
@@ -254,8 +257,9 @@ private fun describeBond(link: LinkState): Int =
     }
 
 /**
- * Settings -> Pairing: the live bond state, Pair/Reconnect and Forget, then the
- * SW1 hold steps and the old-firmware warning.
+ * Settings -> Pairing: the dongle's own bond state, the Pair flow with its
+ * window countdown, the failure and its next step, then Forget behind a
+ * confirmation.
  */
 @Composable
 private fun PairingSection(controller: DictationController) {
@@ -264,6 +268,8 @@ private fun PairingSection(controller: DictationController) {
     val linked = link is LinkState.Linked
     val reachable = linked || link is LinkState.NeedsPairing
     val linkNoun = chipLabel(pairingNoun(link))
+    val progress = pairingProgress(link)
+    var confirmForget by rememberSaveable { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -274,12 +280,47 @@ private fun PairingSection(controller: DictationController) {
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            if (link is LinkState.Failed) {
+                Text(
+                    text = link.error.text(),
+                    color = colors.error,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                link.hint?.let { hint ->
+                    Text(
+                        text = hint.text(),
+                        color = colors.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                if (link.action == LinkState.FailedAction.BLUETOOTH_SETTINGS) {
+                    TextButton(
+                        onClick = { controller.openBluetoothSettings() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.pairing_open_settings))
+                    }
+                }
+            }
+            if (progress != null) {
+                PairingProgressRow(
+                    progress = progress,
+                    link = link,
+                    onCancel = { controller.cancelPairing() },
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 12.dp),
             ) {
                 Button(
                     onClick = { if (linked) controller.reconnect() else controller.pair() },
+                    enabled = progress == null && !controller.pairingInFlight,
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = colors.primaryContainer,
@@ -291,16 +332,41 @@ private fun PairingSection(controller: DictationController) {
                 }
                 if (reachable) {
                     TextButton(
-                        onClick = { controller.forget() },
+                        onClick = { confirmForget = true },
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.action_forget), color = colors.error)
                     }
                 }
             }
-            PairingSteps(Modifier.padding(top = 12.dp))
+            if (progress == null) {
+                PairingSteps(Modifier.padding(top = 8.dp))
+            }
             OldFirmwareWarning(link, Modifier.padding(top = 12.dp))
         }
+    }
+
+    if (confirmForget) {
+        AlertDialog(
+            onDismissRequest = { confirmForget = false },
+            title = { Text(stringResource(R.string.forget_confirm_title)) },
+            text = { Text(stringResource(R.string.forget_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmForget = false
+                        controller.forget()
+                    },
+                ) {
+                    Text(stringResource(R.string.forget_confirm_action), color = colors.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForget = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 }
 

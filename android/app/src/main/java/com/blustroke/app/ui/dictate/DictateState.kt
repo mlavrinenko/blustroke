@@ -3,6 +3,7 @@ package com.blustroke.app.ui.dictate
 import com.blustroke.app.DictationBus
 import com.blustroke.app.EXTENDED_MODIFIER_VERSION
 import com.blustroke.app.LinkState
+import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.R
 import com.blustroke.app.chordSupported
 import com.blustroke.app.ui.UiText
@@ -72,7 +73,7 @@ fun chipState(
 
         is LinkState.NeedsPairing,
         LinkState.AwaitingWindow,
-        LinkState.Pairing,
+        is LinkState.Pairing,
         is LinkState.Failed,
         -> {
             ChipState(
@@ -242,13 +243,54 @@ fun linkWord(link: LinkState): Int =
 
         is LinkState.NeedsPairing,
         LinkState.AwaitingWindow,
-        LinkState.Pairing,
+        is LinkState.Pairing,
         is LinkState.Failed,
         -> R.string.link_word_no_link
     }
 
 /** The sheet's bond row, from the dongle's own pairing state. */
 fun bondWord(link: LinkState): Int = if (link is LinkState.Linked) R.string.bond_word_bonded else R.string.bond_word_not_bonded
+
+/**
+ * What the Pairing card shows while the Pair flow runs. [windowMs] is non-null
+ * only while the dongle's window is open, so the card counts down only the
+ * interval the dongle actually bounds.
+ */
+data class PairingProgress(
+    val title: Int,
+    val instruction: Int,
+    val windowMs: Long? = null,
+)
+
+/** The Pairing card's progress block, or null when no flow is running. */
+fun pairingProgress(link: LinkState): PairingProgress? =
+    when (link) {
+        LinkState.AwaitingWindow -> {
+            PairingProgress(R.string.pairing_progress_title, R.string.pairing_hold_sw1)
+        }
+
+        is LinkState.Pairing -> {
+            PairingProgress(R.string.pairing_progress_title, R.string.pairing_confirm_phone, PAIRING_WINDOW_MS)
+        }
+
+        else -> {
+            null
+        }
+    }
+
+/**
+ * How much of the fresh-pair window is left, or null when none is open.
+ * [LinkState.Pairing.windowOpenedAt] is an `SystemClock.elapsedRealtime()`
+ * mark, so `now` must be read from the same clock; the result is clamped to
+ * the window, so a stale state can never count below zero.
+ */
+fun pairingWindowRemainingMs(
+    link: LinkState,
+    now: Long,
+): Long? =
+    (link as? LinkState.Pairing)?.let {
+        (it.windowOpenedAt + PAIRING_WINDOW_MS - now).coerceIn(0L, PAIRING_WINDOW_MS)
+    }
 
 /** The sheet's firmware row, naming the fix for an old dongle. */
 fun firmwareWord(link: LinkState): UiText {

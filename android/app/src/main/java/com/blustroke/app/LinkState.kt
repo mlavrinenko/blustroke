@@ -1,5 +1,7 @@
 package com.blustroke.app
 
+import com.blustroke.app.ui.UiText
+
 /**
  * How the BLE link to the dongle currently stands.
  *
@@ -10,6 +12,9 @@ package com.blustroke.app
  * moves through [AwaitingWindow] and [Pairing] while SW1 is pressed.
  */
 sealed class LinkState {
+    /** A next action a failure can offer beyond retrying. */
+    enum class FailedAction { BLUETOOTH_SETTINGS, }
+
     /** Nothing tried yet. */
     data object Idle : LinkState()
 
@@ -37,11 +42,23 @@ sealed class LinkState {
     /** The Pair flow is armed; waiting for SW1 to open the window. */
     data object AwaitingWindow : LinkState()
 
-    /** SW1 opened the window; waiting for the phone and dongle to finish. */
-    data object Pairing : LinkState()
+    /**
+     * SW1 opened the window; the phone's confirmation finishes the pairing.
+     * [windowOpenedAt] is `SystemClock.elapsedRealtime()` when the open state
+     * was seen, so the screen can count the window down.
+     */
+    data class Pairing(
+        val windowOpenedAt: Long = 0L,
+    ) : LinkState()
 
-    /** The link could not be established or a pairing failed. */
+    /**
+     * The link could not be established or a pairing failed. [hint] is the
+     * next action when there is one (hold SW1, remove the phone's record in
+     * Bluetooth settings); the screen shows it under [error].
+     */
     data class Failed(
-        val message: String,
+        val error: UiText,
+        val hint: UiText? = null,
+        val action: FailedAction? = null,
     ) : LinkState()
 }
