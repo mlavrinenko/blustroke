@@ -174,13 +174,13 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 6a9c93053c80c6cb7c7e3d098cddcc89639897630a8913d7cfb98c512777a5c9
-      Justfile: c24ec8527a0752e43e0f614207d0b9b1c8afd2f3b8aa2955107987ac11525b30
+      Justfile: 9d91801bc80f2c7825a0cda254bc8e99f293c991137cc0e9bbc7063dcc863d1a
       flake.nix: 100827d4a9abea85eb75a2a83eade44f4ae300377e3b4328eaf0118ae823bf8f
     dependents:
       AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
       docs/development.md: 0fcd5718ac54fa4cf2a4a59d997222896cb9a04378dc4dc3329fb39903dce529
-      docs/references.md: a28fff108f1978529263a15149a1f4109665d31c8b899d31783bc8a75e14a42c
+      docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59

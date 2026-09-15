@@ -249,19 +249,31 @@ android-catalog-files MODEL='default':
         }
     ' '{{ model_catalog }}'
 
-# Fetch a pinned artifact to DEST unless its sha256 already matches. Shared by
-# the asset recipes below and by `references`; not a user-facing command.
+# Fetch a pinned artifact to DEST unless its sha256 already matches. A SHA of
+# `unpinned` downloads once and prints the hash to record: for a vendor that
+# blocks this host (Nordic answers Cloudflare 1009), so the wiring is in place
+# and the first fetch from an allowed network pins it. Shared by the asset
+# recipes below and by `references`; not a user-facing command.
 fetch URL DEST SHA:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ -f "{{ DEST }}" ] && printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}" | sha256sum -c --status -; then
+    trap 'rm -f "{{ DEST }}.part"' EXIT
+    if [ "{{ SHA }}" = "unpinned" ]; then
+        if [ -f "{{ DEST }}" ]; then
+            exit 0
+        fi
+    elif [ -f "{{ DEST }}" ] && printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}" | sha256sum -c --status -; then
         exit 0
     fi
     mkdir -p "$(dirname "{{ DEST }}")"
-    trap 'rm -f "{{ DEST }}.part"' EXIT
     echo "fetching {{ URL }}" >&2
     curl -fLsS --retry 3 -o "{{ DEST }}.part" "{{ URL }}"
-    printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}.part" | sha256sum -c --quiet - >&2
+    if [ "{{ SHA }}" = "unpinned" ]; then
+        echo "unpinned: sha256=$(sha256sum "{{ DEST }}.part" | cut -d' ' -f1)  {{ DEST }}" >&2
+        echo "  record it in the references recipe in the Justfile" >&2
+    else
+        printf '%s  %s\n' "{{ SHA }}" "{{ DEST }}.part" | sha256sum -c --quiet - >&2
+    fi
     mv "{{ DEST }}.part" "{{ DEST }}"
 
 # Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
@@ -949,6 +961,11 @@ references:
     just fetch "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-62/out/en/host/generic-attribute-profile--gatt-.html" "var/reference/core-6.2-part-g-gatt.html" "002ee39efb95fcf2a145b336812fe24a144d0e4efc09faaffc76e5858c91ff4d"
     just fetch "https://docs.zephyrproject.org/3.7.0/doxygen/html/group__bt__conn.html" "var/reference/zephyr-3.7-bt-conn.html" "76185c5cf3f020e39bae0542f01daa8e3d2824d286dfd5080eec61880e9b36f8"
     just fetch "https://docs.zephyrproject.org/3.7.0/connectivity/bluetooth/bluetooth-le-host.html" "var/reference/zephyr-3.7-bluetooth-le-host.html" "3125c6f2048860e6a8194151e70d9654f5f9bc7754036b438c0493fbc072b15e"
+    # Nordic's portal 403s with Cloudflare 1009 (country block) from this host.
+    # Wired unpinned so the first fetch from an allowed network records the
+    # hashes; see docs/references.md.
+    just fetch "https://docs.nordicsemi.com/bundle/ug_nrf52840_dongle/page/UG/nrf52840_Dongle/hw_description.html" "var/reference/nrf52840-dongle-hw-description.html" "unpinned"
+    just fetch "https://docs.nordicsemi.com/bundle/ug_nrf52840_dongle/page/UG/nrf52840_Dongle/hw_button_led.html" "var/reference/nrf52840-dongle-hw-button-led.html" "unpinned"
 
 # Point git at the tracked pre-commit hook (`.githooks/pre-commit` asserts
 # `mmz --is-fresh --tag gate` against the worktree, running nothing of its
