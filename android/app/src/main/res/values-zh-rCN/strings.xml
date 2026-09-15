@@ -75,6 +75,9 @@
     <string name="bond_bonded">已配对</string>
     <string name="bond_not_bonded">未配对</string>
     <string name="bond_needed">需要配对</string>
+    <string name="bond_foreign">已与其他设备配对</string>
+    <string name="bond_paired_no_bond">配对未保存密钥</string>
+    <string name="bond_unknown">未检查</string>
     <string name="pairing_title">配对你的接收器</string>
     <string name="pairing_blurb">blustroke 把一个小小的 USB 接收器变成为手机无线送按键的桥梁。</string>
     <string name="pairing_pair_now">立即配对</string>
@@ -167,7 +170,7 @@
     <string name="pairing_step_plug">将接收器插入电脑。</string>
     <string name="pairing_step_near">将接收器放在手机附近并通电。</string>
     <string name="pairing_step_hold">按住接收器按钮（SW1）直到完成配对。</string>
-    <string name="pairing_step_scan">手机扫描 blustroke 服务 UUID 并进行配对。</string>
+    <string name="pairing_step_scan">在手机上确认配对提示。</string>
     <string name="pairing_step_linked">连接后，你的听写按键会送达主机。</string>
     <string name="step_firmware_old">接收器固件较旧；请从发布页下载最新镜像，并用 `nrfdfu` 刷入。</string>
 

@@ -2,6 +2,7 @@ package com.blustroke.app.ui.dictate
 
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
+import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
@@ -16,46 +17,55 @@ class DictateStateTest {
         assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle, modelReady = true).noun)
         assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Scanning, modelReady = true).noun)
         assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Connecting, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing("hold SW1"), modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing, modelReady = true).noun)
         assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed("no dongle"), modelReady = true).noun)
         assertEquals(
             ChipNoun.OLD_FIRMWARE,
-            chipState(LinkState.Linked(bonded = true, protocolVersion = 0), modelReady = true).noun,
+            chipState(LinkState.Linked(protocolVersion = 0), modelReady = true).noun,
         )
         assertEquals(
             ChipNoun.NO_MODEL,
-            chipState(LinkState.Linked(bonded = true, protocolVersion = 1), modelReady = false).noun,
+            chipState(LinkState.Linked(protocolVersion = 1), modelReady = false).noun,
         )
         assertEquals(
             ChipNoun.LINKED,
-            chipState(LinkState.Linked(bonded = true, protocolVersion = 1), modelReady = true).noun,
+            chipState(LinkState.Linked(protocolVersion = 1), modelReady = true).noun,
         )
     }
 
     @Test
-    fun `an idle stored bond reads as no link, not no dongle`() {
-        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Idle, bonded = true))
-        assertEquals(ChipNoun.NO_DONGLE, pairingNoun(LinkState.Idle, bonded = false))
-        assertEquals(ChipNoun.LINKED, pairingNoun(LinkState.Linked(true, 1), bonded = true))
-        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed("gone"), bonded = true))
+    fun `the pairing card shows the dongle's own state`() {
+        assertEquals(ChipNoun.NO_DONGLE, pairingNoun(LinkState.Idle))
+        assertEquals(ChipNoun.LINKED, pairingNoun(LinkState.Linked(4)))
+        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
+        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed("gone")))
+    }
+
+    @Test
+    fun `the pair flow reads as no link while it runs`() {
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.NeedsPairing(PairingStatus.FOREIGN, 4), modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.AwaitingWindow, modelReady = true).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing, modelReady = true).noun)
+        assertEquals(R.string.link_word_no_link, linkWord(LinkState.AwaitingWindow))
+        assertEquals(R.string.link_word_no_link, linkWord(LinkState.Pairing))
     }
 
     @Test
     fun `only healthy nouns pulse`() {
-        assertTrue(chipState(LinkState.Linked(true, 1), modelReady = true).pulses)
+        assertTrue(chipState(LinkState.Linked(1), modelReady = true).pulses)
         assertTrue(chipState(LinkState.Scanning, modelReady = true).pulses)
         assertFalse(chipState(LinkState.Idle, modelReady = true).pulses)
-        assertFalse(chipState(LinkState.Linked(true, 0), modelReady = true).pulses)
-        assertFalse(chipState(LinkState.Linked(true, 1), modelReady = false).pulses)
+        assertFalse(chipState(LinkState.Linked(0), modelReady = true).pulses)
+        assertFalse(chipState(LinkState.Linked(1), modelReady = false).pulses)
     }
 
     @Test
     fun `warning and error nouns use the triangle and bang`() {
-        val old = chipState(LinkState.Linked(true, 0), modelReady = true)
+        val old = chipState(LinkState.Linked(0), modelReady = true)
         assertEquals(ChipShape.TRIANGLE, old.shape)
         assertEquals(ChipGlyph.BANG, old.glyph)
         assertEquals(ChipTone.WARNING, old.tone)
-        val linked = chipState(LinkState.Linked(true, 1), modelReady = true)
+        val linked = chipState(LinkState.Linked(1), modelReady = true)
         assertEquals(ChipShape.ROUND, linked.shape)
         assertEquals(ChipGlyph.CHECK, linked.glyph)
         assertEquals(ChipTone.SUCCESS, linked.tone)
@@ -149,15 +159,15 @@ class DictateStateTest {
 
     @Test
     fun `sheet words follow the link state`() {
-        assertEquals(R.string.link_word_linked, linkWord(LinkState.Linked(true, 1)))
+        assertEquals(R.string.link_word_linked, linkWord(LinkState.Linked(1)))
         assertEquals(R.string.link_word_searching, linkWord(LinkState.Scanning))
         assertEquals(R.string.link_word_no_dongle, linkWord(LinkState.Idle))
         assertEquals(R.string.link_word_no_link, linkWord(LinkState.Failed("x")))
-        assertEquals(R.string.bond_word_bonded, bondWord(LinkState.Linked(true, 1)))
-        assertEquals(R.string.bond_word_not_bonded, bondWord(LinkState.Linked(false, 1)))
-        assertEquals(UiText(R.string.firmware_word_all, 2), firmwareWord(LinkState.Linked(true, 2)))
-        assertEquals(UiText(R.string.firmware_word_chords, 1), firmwareWord(LinkState.Linked(true, 1)))
-        assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Linked(true, 0)))
+        assertEquals(R.string.bond_word_bonded, bondWord(LinkState.Linked(1)))
+        assertEquals(R.string.bond_word_not_bonded, bondWord(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
+        assertEquals(UiText(R.string.firmware_word_all, 2), firmwareWord(LinkState.Linked(2)))
+        assertEquals(UiText(R.string.firmware_word_chords, 1), firmwareWord(LinkState.Linked(1)))
+        assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Linked(0)))
         assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Idle))
     }
 }

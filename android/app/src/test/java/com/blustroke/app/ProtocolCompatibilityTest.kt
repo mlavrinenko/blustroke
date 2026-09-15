@@ -28,6 +28,14 @@ class ProtocolCompatibilityTest {
     }
 
     @Test
+    fun pairingNeedsTheVersionThatOwnsIt() {
+        assertFalse(pairingSupported(0))
+        assertFalse(pairingSupported(PAIRING_VERSION - 1))
+        assertTrue(pairingSupported(PAIRING_VERSION))
+        assertTrue(pairingSupported(PROTOCOL_VERSION))
+    }
+
+    @Test
     fun missingCharacteristicMapsToVersionZero() {
         assertEquals(0, protocolVersionFrom(null))
     }

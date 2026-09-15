@@ -81,6 +81,9 @@
     <string name="bond_bonded">Bonded</string>
     <string name="bond_not_bonded">Not bonded</string>
     <string name="bond_needed">Bond needed</string>
+    <string name="bond_foreign">Paired to another device</string>
+    <string name="bond_paired_no_bond">Pairing stored no key</string>
+    <string name="bond_unknown">Not checked</string>
     <string name="pairing_title">Pair your dongle</string>
     <string name="pairing_blurb">blustroke turns a tiny USB dongle into a wireless keycap bridge for your phone.</string>
     <string name="pairing_pair_now">Pair now</string>
@@ -181,7 +184,7 @@
     <string name="pairing_step_plug">Plug the dongle into the PC.</string>
     <string name="pairing_step_near">Put the dongle near the phone and power it.</string>
     <string name="pairing_step_hold">Hold the dongle button (SW1) until it pairs.</string>
-    <string name="pairing_step_scan">The phone scans for the blustroke service UUID and bonds.</string>
+    <string name="pairing_step_scan">Accept the pairing prompt on the phone.</string>
     <string name="pairing_step_linked">Once linked, your dictation keys reach the host.</string>
     <string name="step_firmware_old">Dongle firmware is older; download the latest image from the release page and flash it with `nrfdfu`.</string>
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
 import com.blustroke.app.LinkState
 import com.blustroke.app.LogBus
+import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SectionTitle
@@ -227,12 +228,29 @@ private fun SectionHeader(
     }
 }
 
-/** The bond half of the pairing row, without the service/notification noise. */
+/** The bond half of the pairing row, from the dongle's own state byte. */
 private fun describeBond(link: LinkState): Int =
     when (link) {
-        is LinkState.Linked -> if (link.bonded) R.string.bond_bonded else R.string.bond_not_bonded
-        is LinkState.Pairing -> R.string.bond_needed
-        else -> R.string.bond_not_bonded
+        is LinkState.Linked -> {
+            R.string.bond_bonded
+        }
+
+        is LinkState.NeedsPairing -> {
+            when (link.status) {
+                PairingStatus.FOREIGN -> R.string.bond_foreign
+                PairingStatus.PAIRED_NO_BOND -> R.string.bond_paired_no_bond
+                PairingStatus.RESUME -> R.string.bond_needed
+                else -> R.string.bond_not_bonded
+            }
+        }
+
+        LinkState.AwaitingWindow, LinkState.Pairing -> {
+            R.string.bond_needed
+        }
+
+        else -> {
+            R.string.bond_unknown
+        }
     }
 
 /**
@@ -243,15 +261,15 @@ private fun describeBond(link: LinkState): Int =
 private fun PairingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
     val link = controller.dictation.link
-    val bonded = controller.dongleBonded
     val linked = link is LinkState.Linked
-    val linkNoun = chipLabel(pairingNoun(link, bonded))
+    val reachable = linked || link is LinkState.NeedsPairing
+    val linkNoun = chipLabel(pairingNoun(link))
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(stringResource(linkNoun), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                text = stringResource(if (bonded) R.string.bond_bonded else describeBond(link)),
+                text = stringResource(describeBond(link)),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -261,7 +279,7 @@ private fun PairingSection(controller: DictationController) {
                 modifier = Modifier.padding(top = 12.dp),
             ) {
                 Button(
-                    onClick = { if (linked || bonded) controller.reconnect() else controller.pair() },
+                    onClick = { if (linked) controller.reconnect() else controller.pair() },
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = colors.primaryContainer,
@@ -269,9 +287,9 @@ private fun PairingSection(controller: DictationController) {
                         ),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(if (linked || bonded) R.string.action_reconnect else R.string.action_pair))
+                    Text(stringResource(if (linked) R.string.action_reconnect else R.string.action_pair))
                 }
-                if (bonded) {
+                if (reachable) {
                     TextButton(
                         onClick = { controller.forget() },
                         modifier = Modifier.heightIn(min = 48.dp),

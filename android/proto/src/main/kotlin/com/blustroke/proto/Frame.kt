@@ -11,7 +11,7 @@ const val MAX_FRAME_LEN: Int = 1024
 const val MAX_TEXT_LEN: Int = MAX_FRAME_LEN - 1
 
 /** The protocol version this build speaks; mirrors Rust `proto::PROTOCOL_VERSION`. */
-const val PROTOCOL_VERSION: Int = 3
+const val PROTOCOL_VERSION: Int = 4
 
 private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02

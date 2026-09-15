@@ -70,7 +70,11 @@ fun chipState(
             )
         }
 
-        is LinkState.Pairing, is LinkState.Failed -> {
+        is LinkState.NeedsPairing,
+        LinkState.AwaitingWindow,
+        LinkState.Pairing,
+        is LinkState.Failed,
+        -> {
             ChipState(
                 ChipNoun.NO_LINK,
                 ChipShape.TRIANGLE,
@@ -116,14 +120,11 @@ fun chipState(
     }
 
 /**
- * The pairing card's chip noun: an idle link with a stored bond is not "No
- * dongle" — the dongle is known, just not connected, and the card must still
- * offer Forget.
+ * The pairing card's chip noun. The dongle is the only bond source, so the
+ * card shows exactly what the link reports; "No dongle" only covers the idle
+ * link before anything was tried.
  */
-fun pairingNoun(
-    link: LinkState,
-    bonded: Boolean,
-): ChipNoun = if (bonded && link is LinkState.Idle) ChipNoun.NO_LINK else chipState(link, modelReady = true).noun
+fun pairingNoun(link: LinkState): ChipNoun = chipState(link, modelReady = true).noun
 
 /** The Listen control is the verb: it never repeats the chip's noun. */
 enum class ListenVerb { LISTEN, LISTENING, STARTING, PAUSED }
@@ -234,18 +235,29 @@ fun copyNeedsToast(sdkInt: Int): Boolean = sdkInt < COPY_SYSTEM_CONFIRMATION_API
 fun linkWord(link: LinkState): Int =
     when (link) {
         LinkState.Idle -> R.string.link_word_no_dongle
+
         LinkState.Scanning, LinkState.Connecting -> R.string.link_word_searching
+
         is LinkState.Linked -> R.string.link_word_linked
-        is LinkState.Pairing, is LinkState.Failed -> R.string.link_word_no_link
+
+        is LinkState.NeedsPairing,
+        LinkState.AwaitingWindow,
+        LinkState.Pairing,
+        is LinkState.Failed,
+        -> R.string.link_word_no_link
     }
 
-/** The sheet's bond row. */
-fun bondWord(link: LinkState): Int =
-    if (link is LinkState.Linked && link.bonded) R.string.bond_word_bonded else R.string.bond_word_not_bonded
+/** The sheet's bond row, from the dongle's own pairing state. */
+fun bondWord(link: LinkState): Int = if (link is LinkState.Linked) R.string.bond_word_bonded else R.string.bond_word_not_bonded
 
 /** The sheet's firmware row, naming the fix for an old dongle. */
 fun firmwareWord(link: LinkState): UiText {
-    val version = (link as? LinkState.Linked)?.protocolVersion ?: 0
+    val version =
+        when (link) {
+            is LinkState.Linked -> link.protocolVersion
+            is LinkState.NeedsPairing -> link.protocolVersion
+            else -> 0
+        }
     return when {
         version >= EXTENDED_MODIFIER_VERSION -> UiText(R.string.firmware_word_all, version)
         version > 0 -> UiText(R.string.firmware_word_chords, version)

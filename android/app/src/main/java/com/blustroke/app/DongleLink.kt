@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
@@ -37,29 +38,19 @@ enum class ClearBondOutcome {
     OLD_FIRMWARE,
 }
 
-/** The GAP name the dongle advertises; Android keeps it in the bond record. */
-const val DONGLE_NAME = "blustroke"
-
-/**
- * Whether Android holds a bond to the dongle, independent of any live link.
- * The bond record keeps the GAP name, so no address is persisted; a denied
- * permission, an off adapter or a nameless record all read as no bond.
- */
-@SuppressLint("MissingPermission")
-fun hasDongleBond(context: Context): Boolean {
-    val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-    val adapter = manager?.adapter ?: return false
-    return runCatching { adapter.bondedDevices.orEmpty().any { it.name == DONGLE_NAME } }.getOrDefault(false)
-}
-
 /**
  * The BLE central to the dongle.
  *
  * Scans for [SERVICE_UUID], connects with autoConnect off, discovers the RX
  * characteristic and writes encoded frames through [FrameTransport], which
- * blocks on each write-with-response so the payloads arrive in order. An
- * unbonded peer runs the SW1 pairing flow before [connect] returns; a write
- * later refused for lack of a bond still pairs and retries once.
+ * blocks on each write-with-response so the payloads arrive in order.
+ *
+ * Pairing is the dongle's, not Android's: this class never calls
+ * `createBond()`. It reads the dongle's [PairingStatus], subscribes to its
+ * notifications, and [pair] arms the SW1 window with a control write. Every
+ * wait is driven by a notification under a deadline — no sleeps and no bond
+ * retries — and [LinkState.Linked] is published only after a probe write is
+ * served over the bonded, encrypted link.
  *
  * All blocking methods are meant to be called off the main thread.
  */
@@ -76,28 +67,21 @@ class DongleLink(
         const val CONNECT_TIMEOUT_MS = 15_000L
         const val WRITE_TIMEOUT_MS = 5_000L
 
-        /** How long to let the OS and the held SW1 finish pairing. */
-        const val BOND_TIMEOUT_MS = 45_000L
+        /** How long the Pair flow waits for SW1 to open the window. */
+        const val WINDOW_TIMEOUT_MS = 60_000L
 
-        /** How often the wait re-asks for the bond while SW1 is held. */
-        const val BOND_RETRY_MS = 2_500L
+        /** How long the pairing itself may take once the window is open. */
+        const val BOND_TIMEOUT_MS = 40_000L
 
-        /**
-         * How long `BOND_BONDING` may last before the stack is declared
-         * wedged. A healthy pairing completes in a couple of seconds.
-         */
-        const val BOND_STUCK_MS = 20_000L
-
-        /**
-         * Head start before the first `createBond()`: the OS dialog and the
-         * SMP exchange start immediately with it, so the button must already
-         * be down for the dongle to store anything.
-         */
-        const val PAIR_LEAD_MS = 6_000L
+        /** How long a silent resume of the stored bond may take. */
+        const val RESUME_TIMEOUT_MS = 5_000L
 
         val SERVICE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")
         val RX_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e2")
         val VERSION_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3")
+        val STATE_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e4")
+        val CONTROL_UUID: UUID = UUID.fromString("b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e5")
+        val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
     }
 
     private val appContext: Context = context.applicationContext
@@ -111,6 +95,12 @@ class DongleLink(
 
     @Volatile
     private var rx: BluetoothGattCharacteristic? = null
+
+    @Volatile
+    private var control: BluetoothGattCharacteristic? = null
+
+    @Volatile
+    private var stateCharacteristic: BluetoothGattCharacteristic? = null
 
     @Volatile
     private var device: BluetoothDevice? = null
@@ -128,6 +118,17 @@ class DongleLink(
     @Volatile
     private var closed = false
 
+    /**
+     * True while [connect] or [pair] is running its own waits: notifications
+     * then only wake those waits instead of publishing a steady state.
+     */
+    @Volatile
+    private var expecting = false
+
+    /** Set on disconnect so a wait cannot hang on a link that is gone. */
+    @Volatile
+    private var linkDown = false
+
     /** Guards the one version read per connection; the read is best-effort. */
     private val versionRead = AtomicBoolean(false)
 
@@ -143,9 +144,10 @@ class DongleLink(
     private var writeLatch: CountDownLatch? = null
     private var writeStatus = BluetoothGatt.GATT_SUCCESS
 
-    /** Whether the connected peer is bonded; false when not connected. */
-    val isBonded: Boolean
-        get() = device?.bondState == BluetoothDevice.BOND_BONDED
+    /** Guards the pairing status and the single wait that follows it. */
+    private val stateLock = Any()
+    private var lastStatus: PairingStatus? = null
+    private var stateWait: CountDownLatch? = null
 
     /** Whether the RX characteristic was discovered and can be written. */
     fun isLinked(): Boolean = gatt != null && rx != null
@@ -155,21 +157,21 @@ class DongleLink(
         get() = version
 
     /**
-     * Scans for the dongle and connects to it, blocking until the link is
-     * ready to write or the attempt fails. Pairing stays lazy: an unbonded
-     * link is returned and the first refused write pairs. Use
-     * [connectPairing] to finish the bond before this returns.
+     * Scans for the dongle and connects. A dongle that holds this phone's
+     * bond resumes silently; one that does not is left in
+     * [LinkState.NeedsPairing] without sending anything the user did not ask
+     * for. Returns true only when the link is ready to write.
      */
-    fun connect(): Boolean = connect(ensureBond = false)
+    fun connect(): Boolean = establish(pairing = false)
 
     /**
-     * Like [connect], but a peer the phone has no bond to runs the SW1 pairing
-     * flow before this returns, so "Pair now" completes the bond on its own
-     * instead of waiting for a send to be refused.
+     * Scans, connects and runs the SW1 pairing flow: arm the window, wait for
+     * SW1 to open it, follow the phone's confirmation, then prove the bond
+     * with a write. Returns true only when [LinkState.Linked] was published.
      */
-    fun connectPairing(): Boolean = connect(ensureBond = true)
+    fun pair(): Boolean = establish(pairing = true)
 
-    private fun connect(ensureBond: Boolean): Boolean {
+    private fun establish(pairing: Boolean): Boolean {
         closed = false
         val bluetooth = adapter
         if (bluetooth == null) {
@@ -186,10 +188,180 @@ class DongleLink(
         if (!connectTo(target)) {
             return false
         }
-        return !ensureBond || ensureBonded()
+
+        if (!pairingSupported(version)) {
+            // Old firmware: no pairing characteristic and no arming. It can
+            // still dictate if this phone already holds its bond; a probe
+            // write is the only way to know.
+            return if (proveBond()) {
+                publish(LinkState.Linked(version))
+                true
+            } else {
+                fail("the dongle is too old to pair; update its firmware")
+            }
+        }
+
+        expecting = true
+        try {
+            val status = synchronized(stateLock) { lastStatus }
+            if (status == null) {
+                return fail("the dongle did not report its pairing state")
+            }
+            return if (pairing) pairWith(status) else follow(status)
+        } finally {
+            expecting = false
+        }
     }
 
-    /** Encodes [frame] and writes it, pairing and retrying once if refused. */
+    /** The reconnect path: act on the state the dongle already reported. */
+    private fun follow(status: PairingStatus): Boolean =
+        when (status) {
+            PairingStatus.BONDED -> {
+                finishLinked()
+            }
+
+            PairingStatus.RESUME -> {
+                resumeStoredBond()
+            }
+
+            else -> {
+                publish(LinkState.NeedsPairing(status, version))
+                false
+            }
+        }
+
+    /** The Pair path: arm if needed, then wait out the window and the pairing. */
+    private fun pairWith(status: PairingStatus): Boolean =
+        when (status) {
+            PairingStatus.BONDED -> finishLinked()
+            PairingStatus.RESUME -> resumeStoredBond()
+            PairingStatus.WINDOW_OPEN -> awaitBond()
+            else -> armAndWait()
+        }
+
+    /**
+     * Asks the dongle to encrypt the live link from the bond both sides hold.
+     * The dongle also does this on connect; the command covers a request that
+     * was missed and makes the failure observable.
+     */
+    private fun resumeStoredBond(): Boolean {
+        onLog("dongle holds the bond; resuming encryption")
+        if (!sendControl(PairingCommand.RESUME)) {
+            return fail("the dongle did not accept the resume command")
+        }
+        val seen = awaitStatus(RESUME_TIMEOUT_MS) { it == PairingStatus.BONDED }
+        if (seen == PairingStatus.BONDED) {
+            return finishLinked()
+        }
+        return fail(
+            "the stored key did not resume; remove blustroke in Bluetooth settings, " +
+                "hold SW1 and tap Pair again",
+        )
+    }
+
+    /** Arms the window and waits for SW1 to open it. */
+    private fun armAndWait(): Boolean {
+        onLog("pairing: arming the SW1 window")
+        if (!sendControl(PairingCommand.ARM)) {
+            return fail("the dongle did not accept the pairing command")
+        }
+        publish(LinkState.AwaitingWindow)
+        val seen =
+            awaitStatus(WINDOW_TIMEOUT_MS) {
+                it == PairingStatus.WINDOW_OPEN ||
+                    it == PairingStatus.BONDED ||
+                    it == PairingStatus.PAIRED_NO_BOND ||
+                    it == PairingStatus.FOREIGN
+            }
+        return when (seen) {
+            PairingStatus.WINDOW_OPEN -> {
+                awaitBond()
+            }
+
+            PairingStatus.BONDED -> {
+                finishLinked()
+            }
+
+            PairingStatus.PAIRED_NO_BOND -> {
+                failPairedNoBond()
+            }
+
+            PairingStatus.FOREIGN -> {
+                publish(LinkState.NeedsPairing(PairingStatus.FOREIGN, version))
+                fail("the dongle is paired to another device; hold SW1 for 3 s to clear it")
+            }
+
+            else -> {
+                fail("the pairing window did not open; hold SW1 and tap Pair again")
+            }
+        }
+    }
+
+    /**
+     * Waits for the phone's confirmation to finish. The firmware keeps the
+     * window open for 30 s and disconnects when it expires, which arrives
+     * here as a dropped link.
+     */
+    private fun awaitBond(): Boolean {
+        publish(LinkState.Pairing)
+        val seen =
+            awaitStatus(BOND_TIMEOUT_MS) {
+                it == PairingStatus.BONDED ||
+                    it == PairingStatus.PAIRED_NO_BOND ||
+                    it == PairingStatus.UNBONDED
+            }
+        return when (seen) {
+            PairingStatus.BONDED -> {
+                finishLinked()
+            }
+
+            PairingStatus.PAIRED_NO_BOND -> {
+                failPairedNoBond()
+            }
+
+            PairingStatus.UNBONDED -> {
+                closeGatt()
+                fail(pairingGuidance("the pairing did not complete"))
+            }
+
+            else -> {
+                closeGatt()
+                fail(pairingGuidance("the pairing did not finish"))
+            }
+        }
+    }
+
+    /**
+     * Proves the state before publishing [LinkState.Linked]: the dongle takes
+     * a write only from a peer it has bonded and encrypted, so a `Ping` is a
+     * cheap authenticated round trip.
+     */
+    private fun finishLinked(): Boolean {
+        if (!proveBond()) {
+            closeGatt()
+            return fail(pairingGuidance("the dongle did not accept a write after pairing"))
+        }
+        publish(LinkState.Linked(version))
+        return true
+    }
+
+    private fun failPairedNoBond(): Boolean {
+        closeGatt()
+        return fail(
+            "the pairing stored no key on the dongle; remove blustroke in Bluetooth settings " +
+                "and hold SW1 while tapping Pair again",
+        )
+    }
+
+    /** Appends the settings step when Android still holds a record to remove. */
+    private fun pairingGuidance(message: String): String =
+        if (device?.bondState == BluetoothDevice.BOND_BONDED) {
+            "$message; remove blustroke in Bluetooth settings, then hold SW1 and tap Pair again"
+        } else {
+            message
+        }
+
+    /** Encodes [frame] and writes it; a refusal fails the link honestly. */
     override fun send(frame: Frame) {
         if (!isLinked()) {
             throw IOException("not linked to the dongle")
@@ -197,23 +369,9 @@ class DongleLink(
         try {
             transport.send(frame)
         } catch (refused: AuthRequiredException) {
-            onLog("write refused; pairing window may be closed")
-            if (device?.bondState == BluetoothDevice.BOND_BONDED) {
-                // The OS still holds a bond the dongle just refused, so the two
-                // sides disagree. `createBond()` is a no-op on an already-bonded
-                // device, so retrying cannot repair it. Say so and stop instead
-                // of looping with a false "Bonded".
-                fail(
-                    "bond is stale: forget the dongle in Bluetooth settings, " +
-                        "then hold SW1 and pair again",
-                )
-                closeGatt()
-                throw refused
-            }
-            if (!requestPairing()) {
-                throw refused
-            }
-            transport.send(frame)
+            onLog("write refused; the dongle does not have this phone's bond")
+            publish(LinkState.NeedsPairing(PairingStatus.UNBONDED, version))
+            throw refused
         }
     }
 
@@ -230,7 +388,7 @@ class DongleLink(
      * frame goes only to firmware whose `0x06` version says it can decode it:
      * an older dongle drops an unknown opcode, so it is told apart here and
      * the caller reports the fix. Writes directly instead of through [send],
-     * so a forget never triggers the pairing retry.
+     * so a forget never triggers a pairing flow.
      *
      * Blocks on the write; call off the main thread.
      *
@@ -253,25 +411,7 @@ class DongleLink(
     override fun write(bytes: ByteArray) {
         val connection = gatt ?: throw IOException("not connected")
         val characteristic = rx ?: throw IOException("RX characteristic missing")
-        val latch = CountDownLatch(1)
-        synchronized(writeLock) {
-            writeLatch = latch
-            writeStatus = BluetoothGatt.GATT_SUCCESS
-        }
-        val started = startWrite(connection, characteristic, bytes)
-        if (!started) {
-            synchronized(writeLock) { writeLatch = null }
-            throw IOException("writeCharacteristic did not start")
-        }
-        if (!latch.await(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-            synchronized(writeLock) { writeLatch = null }
-            throw IOException("write timed out")
-        }
-        val status =
-            synchronized(writeLock) {
-                writeLatch = null
-                writeStatus
-            }
+        val status = writeBlocking(connection, characteristic, bytes)
         when {
             status == BluetoothGatt.GATT_SUCCESS -> {
                 Unit
@@ -288,6 +428,32 @@ class DongleLink(
             else -> {
                 throw IOException("write failed with status $status")
             }
+        }
+    }
+
+    /** Acknowledged write of [bytes]; returns the ATT status. Blocks. */
+    private fun writeBlocking(
+        connection: BluetoothGatt,
+        characteristic: BluetoothGattCharacteristic,
+        bytes: ByteArray,
+    ): Int {
+        val latch = CountDownLatch(1)
+        synchronized(writeLock) {
+            writeLatch = latch
+            writeStatus = BluetoothGatt.GATT_SUCCESS
+        }
+        val started = startWrite(connection, characteristic, bytes)
+        if (!started) {
+            synchronized(writeLock) { writeLatch = null }
+            throw IOException("writeCharacteristic did not start")
+        }
+        if (!latch.await(WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            synchronized(writeLock) { writeLatch = null }
+            throw IOException("write timed out")
+        }
+        return synchronized(writeLock) {
+            writeLatch = null
+            writeStatus
         }
     }
 
@@ -311,6 +477,16 @@ class DongleLink(
         characteristic.value = bytes
         @Suppress("DEPRECATION")
         return connection.writeCharacteristic(characteristic)
+    }
+
+    /** Writes one control command; false when the write is refused or fails. */
+    private fun sendControl(command: PairingCommand): Boolean {
+        val connection = gatt ?: return false
+        val characteristic = control ?: return false
+        return runCatching {
+            writeBlocking(connection, characteristic, byteArrayOf(command.wire)) ==
+                BluetoothGatt.GATT_SUCCESS
+        }.getOrDefault(false)
     }
 
     // --- GATT callbacks ---------------------------------------------------
@@ -347,11 +523,15 @@ class DongleLink(
                         if (gatt === connection) {
                             gatt = null
                             rx = null
+                            control = null
+                            stateCharacteristic = null
                         }
                         version = 0
                         connectedOk = false
+                        linkDown = true
+                        wakeStateWait()
                         synchronized(connectLock) { connectLatch?.countDown() }
-                        if (state is LinkState.Linked || state is LinkState.Connecting) {
+                        if (!expecting && state !is LinkState.Idle) {
                             publish(LinkState.Idle)
                         }
                     }
@@ -375,11 +555,12 @@ class DongleLink(
                     return
                 }
                 rx = characteristic
+                control = service.getCharacteristic(CONTROL_UUID)
                 val versionCharacteristic = service.getCharacteristic(VERSION_UUID)
                 if (versionCharacteristic == null) {
                     // Old firmware: no version characteristic at all.
                     version = 0
-                    finishLink(connection)
+                    completeHandshake()
                     return
                 }
                 @Suppress("DEPRECATION")
@@ -387,7 +568,33 @@ class DongleLink(
                 if (!started) {
                     onLog("version read did not start")
                     version = 0
-                    finishLink(connection)
+                    completeHandshake()
+                }
+            }
+
+            override fun onDescriptorWrite(
+                connection: BluetoothGatt,
+                descriptor: BluetoothGattDescriptor,
+                status: Int,
+            ) {
+                if (closed || descriptor.uuid != CCCD_UUID) {
+                    return
+                }
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    onLog("pairing state subscription failed (status $status)")
+                    completeHandshake()
+                    return
+                }
+                val characteristic = stateCharacteristic
+                if (characteristic == null) {
+                    completeHandshake()
+                    return
+                }
+                @Suppress("DEPRECATION")
+                val started = connection.readCharacteristic(characteristic)
+                if (!started) {
+                    onLog("pairing state read did not start")
+                    completeHandshake()
                 }
             }
 
@@ -397,7 +604,7 @@ class DongleLink(
                 status: Int,
             ) {
                 @Suppress("DEPRECATION")
-                completeVersionRead(connection, characteristic, status, characteristic.value)
+                completeRead(connection, characteristic, status, characteristic.value)
             }
 
             override fun onCharacteristicRead(
@@ -406,7 +613,23 @@ class DongleLink(
                 value: ByteArray,
                 status: Int,
             ) {
-                completeVersionRead(connection, characteristic, status, value)
+                completeRead(connection, characteristic, status, value)
+            }
+
+            override fun onCharacteristicChanged(
+                connection: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+            ) {
+                @Suppress("DEPRECATION")
+                noteStatus(characteristic, characteristic.value)
+            }
+
+            override fun onCharacteristicChanged(
+                connection: BluetoothGatt,
+                characteristic: BluetoothGattCharacteristic,
+                value: ByteArray,
+            ) {
+                noteStatus(characteristic, value)
             }
 
             override fun onCharacteristicWrite(
@@ -425,10 +648,8 @@ class DongleLink(
         }
 
     /**
-     * Records the version read once per connection and completes the link.
-     *
-     * Absent, short or undecodable counts as version 0, so an unreadable
-     * characteristic never blocks the link or throws.
+     * Records the version read once per connection, then subscribes to the
+     * pairing state before reading it, so a `00 -> 01` edge cannot be missed.
      */
     private fun completeVersionRead(
         connection: BluetoothGatt,
@@ -452,18 +673,153 @@ class DongleLink(
                 0
             }
         onLog("dongle protocol version $version")
-        finishLink(connection)
+        if (pairingSupported(version)) {
+            subscribeToPairingState(connection)
+        } else {
+            completeHandshake()
+        }
     }
 
-    /** Publishes the linked state with the read version and releases the connect wait. */
-    private fun finishLink(connection: BluetoothGatt) {
+    private fun subscribeToPairingState(connection: BluetoothGatt) {
+        val service = connection.getService(SERVICE_UUID)
+        val characteristic = service?.getCharacteristic(STATE_UUID)
+        if (characteristic == null) {
+            onLog("dongle has no pairing characteristic")
+            completeHandshake()
+            return
+        }
+        stateCharacteristic = characteristic
+        connection.setCharacteristicNotification(characteristic, true)
+        val descriptor = characteristic.getDescriptor(CCCD_UUID)
+        if (descriptor == null) {
+            onLog("pairing characteristic has no notification descriptor")
+            completeHandshake()
+            return
+        }
+        val started =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                connection.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) ==
+                    BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                connection.writeDescriptor(descriptor)
+            }
+        if (!started) {
+            onLog("pairing state subscription did not start")
+            completeHandshake()
+        }
+    }
+
+    /** Routes the one-off reads that complete the connect handshake. */
+    private fun completeRead(
+        connection: BluetoothGatt,
+        characteristic: BluetoothGattCharacteristic,
+        status: Int,
+        value: ByteArray?,
+    ) {
+        if (closed) {
+            return
+        }
+        when (characteristic.uuid) {
+            VERSION_UUID -> {
+                completeVersionRead(connection, characteristic, status, value)
+            }
+
+            STATE_UUID -> {
+                onStatus(parseStatus(status, value))
+                completeHandshake()
+            }
+        }
+    }
+
+    private fun noteStatus(
+        characteristic: BluetoothGattCharacteristic,
+        value: ByteArray?,
+    ) {
+        if (closed || characteristic.uuid != STATE_UUID) {
+            return
+        }
+        onStatus(parseStatus(BluetoothGatt.GATT_SUCCESS, value))
+    }
+
+    private fun parseStatus(
+        status: Int,
+        value: ByteArray?,
+    ): PairingStatus {
+        if (status != BluetoothGatt.GATT_SUCCESS) {
+            return PairingStatus.UNKNOWN
+        }
+        val byte = value?.firstOrNull()?.toInt()?.and(0xff) ?: return PairingStatus.UNKNOWN
+        return PairingStatus.fromByte(byte)
+    }
+
+    /** Records a status and wakes the one wait that may be following it. */
+    private fun onStatus(status: PairingStatus) {
+        val latch =
+            synchronized(stateLock) {
+                lastStatus = status
+                stateWait.also { stateWait = null }
+            }
+        latch?.countDown()
+        if (!expecting && connectedOk) {
+            val steady =
+                if (status == PairingStatus.BONDED) {
+                    LinkState.Linked(version)
+                } else {
+                    LinkState.NeedsPairing(status, version)
+                }
+            if (state != steady) {
+                publish(steady)
+            }
+        }
+    }
+
+    /**
+     * Waits for a status [accept] takes, up to [timeoutMs]. Returns null on
+     * timeout or when the link drops first. Notification-driven: the wait
+     * holds no lock and does not poll.
+     */
+    private fun awaitStatus(
+        timeoutMs: Long,
+        accept: (PairingStatus) -> Boolean,
+    ): PairingStatus? {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (true) {
+            val latch = CountDownLatch(1)
+            synchronized(stateLock) {
+                val seen = lastStatus
+                if (seen != null && accept(seen)) {
+                    return seen
+                }
+                if (linkDown) {
+                    return null
+                }
+                stateWait = latch
+            }
+            val remaining = deadline - SystemClock.elapsedRealtime()
+            if (remaining > 0) {
+                latch.await(remaining, TimeUnit.MILLISECONDS)
+            }
+            synchronized(stateLock) { stateWait = null }
+            if (SystemClock.elapsedRealtime() >= deadline) {
+                return null
+            }
+        }
+    }
+
+    /** Wakes a pending [awaitStatus] without a status change. */
+    private fun wakeStateWait() {
+        val latch = synchronized(stateLock) { stateWait.also { stateWait = null } }
+        latch?.countDown()
+    }
+
+    private fun completeHandshake() {
+        if (closed || connectedOk) {
+            return
+        }
         connectedOk = true
-        publish(
-            LinkState.Linked(
-                bonded = connection.device.bondState == BluetoothDevice.BOND_BONDED,
-                protocolVersion = version,
-            ),
-        )
         synchronized(connectLock) { connectLatch?.countDown() }
     }
 
@@ -520,6 +876,7 @@ class DongleLink(
         publish(LinkState.Connecting)
         closeGatt()
         connectedOk = false
+        linkDown = false
         version = 0
         versionRead.set(false)
         val latch = CountDownLatch(1)
@@ -545,128 +902,22 @@ class DongleLink(
         return ready
     }
 
-    /**
-     * Finishes link security after a ready connection: a peer the phone has no
-     * bond to is run through [requestPairing] before `connect` returns, so
-     * "Pair now" pairs on its own instead of leaving an unencrypted link whose
-     * first write is refused.
-     */
-    private fun ensureBonded(): Boolean {
-        val target = device ?: return false
-        if (target.bondState == BluetoothDevice.BOND_BONDED) {
-            return true
-        }
-        return requestPairing()
-    }
-
-    /**
-     * Runs the pairing window: the dongle is bondable only while SW1 is held,
-     * so ask the OS to bond, wait for the held button, and reconnect. The app
-     * is the only initiator: the firmware's pairing window only flips
-     * `bondable` and never sends a security request while the button is down,
-     * so Android shows one pairing dialog, not two.
-     */
-    private fun requestPairing(): Boolean {
-        val target = device ?: return false
-        onLog("pairing required; hold SW1 (OS bond state ${target.bondState})")
-        publish(LinkState.Pairing("Hold the dongle's button (SW1); pairing starts in a few seconds"))
-        // The OS dialog and the SMP exchange start the moment `createBond()`
-        // is called, so a user who taps Pair first and reaches for the button
-        // second completes the pairing with the window closed: Android stores
-        // the key it derived, the dongle stores nothing. Give the press a
-        // head start; `awaitBond`'s retries cover a slow finger.
-        SystemClock.sleep(PAIR_LEAD_MS)
-        if (target.bondState != BluetoothDevice.BOND_BONDED) {
-            target.createBond()
-        }
-        if (!awaitBond(target)) {
-            publish(LinkState.Failed("pairing not complete; hold SW1 and retry"))
-            return false
-        }
-        // The successful attempt may have been a retry, and a pairing that
-        // completed outside the window drops the link the caller connected on,
-        // so prove on a fresh connection: the dongle requests security for a
-        // stored bond, and the Ping is served only once it is encrypted.
-        onLog("bonded; reconnecting")
-        if (!connectTo(target)) {
-            return false
-        }
-        if (!proveBond()) {
-            // The OS bond record can lie: a pairing that completed outside the
-            // SW1 window stores nothing on the dongle, and only a write shows
-            // it. The record cannot be removed from here, so point at the
-            // system screen and the button.
-            closeGatt()
-            publish(
-                LinkState.Failed(
-                    "the dongle stored no bond; forget it in Bluetooth settings, hold SW1 and pair again",
-                ),
-            )
-            return false
-        }
-        return true
-    }
-
-    /**
-     * Proves the dongle serves a frame over the live link: the firmware takes
-     * a write only from a peer it has bonded and encrypted, so a `Ping` is a
-     * cheap authenticated round trip. Android's bond record alone can be
-     * ahead of the dongle's store, which is the case this catches.
-     */
+    /** Proves the dongle serves a frame over the live link; see [finishLinked]. */
     private fun proveBond(): Boolean = runCatching { transport.send(Frame.Ping) }.isSuccess
 
-    /**
-     * Waits for the OS to record a bond, re-asking every [BOND_RETRY_MS] while
-     * the user holds SW1: the dongle's window is a physical button that may go
-     * down after the first `createBond()` lands, and a retry inside the held
-     * window is what makes one Pair tap work instead of demanding that the
-     * button already be down. A `BOND_BONDING` state is left alone, since a
-     * second request while the stack is pairing is a no-op — but one that
-     * outlives [BOND_STUCK_MS] is Android's bond machine wedged (seen after a
-     * pairing completed outside the window), which no retry can clear.
-     */
-    private fun awaitBond(target: BluetoothDevice): Boolean {
-        val deadline = SystemClock.elapsedRealtime() + BOND_TIMEOUT_MS
-        var nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
-        var bondingSince = 0L
-        while (SystemClock.elapsedRealtime() < deadline) {
-            val state = target.bondState
-            if (state == BluetoothDevice.BOND_BONDED) {
-                return true
-            }
-            if (state == BluetoothDevice.BOND_BONDING) {
-                if (bondingSince == 0L) {
-                    bondingSince = SystemClock.elapsedRealtime()
-                } else if (SystemClock.elapsedRealtime() - bondingSince >= BOND_STUCK_MS) {
-                    publish(
-                        LinkState.Failed(
-                            "Bluetooth is stuck bonding; turn Bluetooth off and on, then hold SW1 and pair again",
-                        ),
-                    )
-                    return false
-                }
-            } else {
-                bondingSince = 0L
-            }
-            if (SystemClock.elapsedRealtime() >= nextAttempt) {
-                nextAttempt = SystemClock.elapsedRealtime() + BOND_RETRY_MS
-                if (state == BluetoothDevice.BOND_NONE && !target.createBond()) {
-                    onLog("the OS did not start a bond; is another pairing running?")
-                }
-            }
-            SystemClock.sleep(200)
-        }
-        return false
-    }
-
     private fun closeGatt() {
-        val connection = gatt ?: return
-        runCatching { connection.disconnect() }
-        runCatching { connection.close() }
+        val connection = gatt
+        if (connection != null) {
+            runCatching { connection.disconnect() }
+            runCatching { connection.close() }
+        }
         gatt = null
         rx = null
+        control = null
+        stateCharacteristic = null
         version = 0
         versionRead.set(false)
+        synchronized(stateLock) { lastStatus = null }
     }
 
     private fun isAuthStatus(status: Int): Boolean =

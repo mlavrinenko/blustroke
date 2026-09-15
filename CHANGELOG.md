@@ -250,6 +250,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pairing is now dongle-initiated: `PROTOCOL_VERSION` `4` adds a one-byte
+  pairing state (`…b7e4`, read+notify), the app's only bond source, and a
+  control characteristic (`…b7e5`) taking DISARM/RESUME/ARM. A fresh pair
+  starts only when the app has armed the window and SW1 is pressed, and the
+  window stays latched for the attempt because Android samples the bonding
+  bit when its Pairing Request arrives. The app no longer calls `createBond()`,
+  sleeps before it, or retries it; every wait is a notification with a
+  deadline, and "Bonded" appears only after the dongle reports bonded and
+  serves a probe write. The dongle disconnects an attempt that outlives 30 s.
+  A one-sided phone record fails with copy pointing at system Bluetooth
+  settings instead of a false "Bonded".
 - Kotlin gates: `just check` now lints with detekt beside ktlint
   (`just lint-kotlin`) and compiles every source set with
   `allWarningsAsErrors` (`just android-compile`), entering the android shell

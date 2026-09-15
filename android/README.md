@@ -176,19 +176,19 @@ device for the install prompt.
 `app` scans for the dongle's service (`b17c9a4e-…-b7e1`), connects with
 autoConnect off, discovers the RX characteristic (`…-b7e2`) and writes proto
 frames as 20-byte ATT chunks, waiting for each write response. The dongle
-accepts a write only from a bonded, encrypted peer. On connect the app asks the
-OS to bond an unbonded peer, telling the user to hold SW1, so Pair now pairs
-before any write; a refused write still pairs and retries once. `FrameTransport` and `LinkSession`
-carry the chunking and session logic and are covered by `:app`'s JVM unit tests
-(`just android-test`). On API 29-30 scanning needs `ACCESS_FINE_LOCATION` and
-the system location toggle on; on API 31+ use the
-`BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT` runtime prompt. `--ez selftest true`
-connects and writes one fixed `hello from the app` snapshot once linked.
+accepts a write only from a bonded, encrypted peer, and the app never calls
+`createBond()`: it subscribes to the pairing-state characteristic (`…-b7e4`,
+read+notify), arms the SW1 window with an ARM write on the control
+characteristic (`…-b7e5`), and reports "linked" only after the dongle reports
+bonded and serves a probe write. Every wait has a deadline — no sleeps, no
+bond retries; a stale one-sided record points at system Bluetooth settings.
+`FrameTransport`/`LinkSession` carry the chunking and session logic, covered by
+`:app`'s tests (`just android-test`); API 29-30 needs `ACCESS_FINE_LOCATION`
+and the location toggle, API 31+ `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`.
 
 After discovery the app reads the read-only version characteristic
-(`b17c9a4e-…-b7e3`, no bond needed) once per connection; a missing, short or
-undecodable value counts as `0` and shows the old-firmware warning while
-keeping link, text and dictation working; `>= 1` suffices, `>= 3` adds Forget.
+(`b17c9a4e-…-b7e3`, no bond needed): a missing, short or undecodable value
+counts as `0`; `>= 1` chords, `>= 3` Forget, `>= 4` pairing.
 
 ## Dictation service
 

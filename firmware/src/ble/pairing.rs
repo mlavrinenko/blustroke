@@ -1,5 +1,6 @@
-//! The pairing window and the in-RAM bond: SW1 sampling, advertising, and the
-//! security handshake that opens bonding on a live connection.
+//! The in-RAM bond, SW1 sampling and advertising. The pairing window itself
+//! lives in [`super::gatt`], where it can call `request_security` inside
+//! `conn.next()`; this module owns the bond and the button.
 
 use core::cell::RefCell;
 
@@ -29,7 +30,7 @@ pub(super) fn load_bond() -> Option<BondInformation> {
 }
 
 /// Whether a bond is stored, without cloning its keys out of the cell.
-fn has_bond() -> bool {
+pub(super) fn has_bond() -> bool {
     BOND.lock(|slot| slot.borrow().is_some())
 }
 
@@ -99,15 +100,15 @@ pub(super) async fn wait_for_seeded<C: Controller>(
     }
 }
 
-/// Samples SW1 and drives the blue LED on while the pairing window is open.
+/// Samples SW1 and drives the blue LED on while it is held.
 ///
-/// A press publishes the window (the live connection's `pairing_window` polls
-/// the same pin), turns the LED on, and after `LONG_PRESS_MS` forgets the
-/// stored bond once — from RAM and flash, confirmed by three green blinks —
-/// but only a bond that was already present when the press began. A fresh
-/// pairing happens while the button is held to open the window, and that
-/// press must not forget the bond it just created. A release turns the LED
-/// off and a fresh press re-arms the long-press timer.
+/// The GATT task polls the same pin for the pairing window; this task owns
+/// the indicator and the long press. A press turns the LED on, and after
+/// `LONG_PRESS_MS` forgets the stored bond once — from RAM and flash,
+/// confirmed by three green blinks — but only a bond that was already present
+/// when the press began. A fresh pairing happens on a press that opened a
+/// window, and that press must not forget the bond it just created. A release
+/// turns the LED off and a fresh press re-arms the long-press timer.
 pub(super) async fn button_task<C: Controller>(
     button: &Input<'static>,
     mut blue: Output<'static>,
@@ -140,36 +141,6 @@ pub(super) async fn button_task<C: Controller>(
             clear_bond(stack, store, green).await;
         }
         Timer::after_millis(BUTTON_POLL_MS).await;
-    }
-}
-
-/// Applies one pairing-window state to the live connection.
-///
-/// Only `bondable` changes: the central discovers the dongle and initiates
-/// the bond itself, and calling `request_security` here as well would send a
-/// second security request (the connect path already asks for a stored bond),
-/// which Android shows as two pairing dialogs.
-fn set_window(conn: &GattConnection<'_, '_, DefaultPacketPool>, open: bool) {
-    if conn.raw().set_bondable(open).is_err() {
-        // The connection is already gone; `select` drops this task next.
-    }
-}
-
-/// Keeps the connection's pairing window in step with SW1 for as long as the
-/// connection lives. Dropped by `select` when `gatt_events_task` ends.
-pub(super) async fn pairing_window(
-    conn: &GattConnection<'_, '_, DefaultPacketPool>,
-    button: &Input<'static>,
-) {
-    let mut open = button.is_low();
-    set_window(conn, open);
-    loop {
-        Timer::after_millis(BUTTON_POLL_MS).await;
-        let low = button.is_low();
-        if low != open {
-            open = low;
-            set_window(conn, open);
-        }
     }
 }
 

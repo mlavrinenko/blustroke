@@ -75,6 +75,9 @@
     <string name="bond_bonded">Сопряжён</string>
     <string name="bond_not_bonded">Не сопряжён</string>
     <string name="bond_needed">Нужно сопряжение</string>
+    <string name="bond_foreign">Сопряжён с другим устройством</string>
+    <string name="bond_paired_no_bond">Сопряжение без ключа</string>
+    <string name="bond_unknown">Не проверено</string>
     <string name="pairing_title">Сопрягите донгл</string>
     <string name="pairing_blurb">blustroke превращает маленький USB-донгл в беспроводной мост клавиш для вашего телефона.</string>
     <string name="pairing_pair_now">Сопрячь сейчас</string>
@@ -167,7 +170,7 @@
     <string name="pairing_step_plug">Вставьте донгл в ПК.</string>
     <string name="pairing_step_near">Положите донгл рядом с телефоном и включите его.</string>
     <string name="pairing_step_hold">Удерживайте кнопку донгла (SW1), пока он не сопряжётся.</string>
-    <string name="pairing_step_scan">Телефон ищет UUID службы blustroke и создаёт сопряжение.</string>
+    <string name="pairing_step_scan">Подтвердите запрос на сопряжение на телефоне.</string>
     <string name="pairing_step_linked">После связывания клавиши диктовки доходят до хоста.</string>
     <string name="step_firmware_old">Прошивка донгла устарела; скачайте последний образ со страницы релизов и прошейте его через `nrfdfu`.</string>
 

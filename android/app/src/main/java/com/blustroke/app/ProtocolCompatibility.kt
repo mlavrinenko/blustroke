@@ -25,6 +25,14 @@ const val EXTENDED_MODIFIER_VERSION: Int = 2
  */
 const val CLEAR_BOND_VERSION: Int = 3
 
+/**
+ * The first protocol version whose firmware owns pairing: a pairing-state
+ * characteristic to follow and a control characteristic to arm. Older
+ * firmware can still dictate once bonded, but the app cannot pair it, so the
+ * Pair affordance says to update instead.
+ */
+const val PAIRING_VERSION: Int = 4
+
 /** The modifier bits every protocol version carries: left Ctrl, Shift and Alt. */
 private const val LEGACY_MODIFIER_MASK: Int = 0x07
 
@@ -44,6 +52,13 @@ fun chordSupported(version: Int): Boolean = version >= REQUIRED_PROTOCOL_VERSION
  * unknown opcode, so the app reports the firmware instead of sending.
  */
 fun clearBondSupported(version: Int): Boolean = version >= CLEAR_BOND_VERSION
+
+/**
+ * Whether a dongle reporting [version] supports app-driven pairing (follow
+ * the state characteristic, arm the window). An older dongle dictates if it
+ * already holds a bond, but the Pair screen can only ask for an update.
+ */
+fun pairingSupported(version: Int): Boolean = version >= PAIRING_VERSION
 
 /** The bits in [mods] that a dongle reporting [version] cannot decode. */
 fun unsupportedModifierBits(

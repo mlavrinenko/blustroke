@@ -75,11 +75,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 
 - One bond, one phone. LE Secure Connections, Just Works (no display/keypad, so
   no MITM protection is possible; a fixed PIN would be theater).
-- Bonding is off by default. The pairing window opens only while the dongle
-  button is held (LED); long-press clears bonds. `set_bondable` is set in the
-  Connected event while the window is open, so a peer connecting later cannot
-  start pairing. Clearing the dongle's bond from the app, without SW1, is
-  `tasks/clear-the-dongle-bond-from-the-app.typ`.
+- The dongle owns pairing: a pairing state on `…b7e4` (read+notify) and
+  DISARM/RESUME/ARM on `…b7e5`; a fresh pair starts only on an armed SW1
+  press, and long-press clears bonds. Clearing the dongle's bond from the
+  app, without SW1, is `tasks/clear-the-dongle-bond-from-the-app.typ`.
 - GATT writes require `is_bonded_peer() && security_level()?.encrypted()`
   ourselves — trouble's `EncryptionRequired` also accepts unauthenticated
   Just Works.
@@ -175,8 +174,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    The BLE central has landed: `android/app`'s `DongleLink` scans for the
    dongle's service, connects with autoConnect off, discovers the RX
    characteristic and writes frames in 20-byte ATT chunks behind a blocking
-   `write(bytes)` seam, with a "hold SW1" pairing state and one retry after the
-   OS bond. The foreground service and the final screen are the remaining work.
+   `write(bytes)` seam; pairing follows the dongle's state characteristic
+   instead of Android's bond. The foreground service and final screen remain.
    The service has landed: `DictationService` owns the mic and the recognizer
    with `foregroundServiceType="microphone"` and a Stop notification, loads the
    recognizer off the main thread, coalesces snapshots to about ten writes a
@@ -217,13 +216,13 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    structural, so the app is the only gate; a custom key needs the reflashed
    dongle because the flashed image still rejects off-default usages. The
    release-readiness work is task-owned: pairing is
-   `tasks/make-pairing-reliable.typ`, user flashing moves off the repo in
+   `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`, user flashing moves off the repo in
    `tasks/ship-firmware-updates-without-the-repo.typ`, and host-side undo is
    `tasks/undo-the-last-phrase-on-the-host.typ`. The link handoff has landed:
    starting dictation closes the screen's GATT link before the service scans,
    and a closed link ignores its late callbacks, so one owner holds the radio
-   at a time; `tasks/make-pairing-reliable.typ` carries the device
-   verification.
+   at a time; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
+   carries the device verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
    accuracy mode (`tasks/add-a-two-pass-stt-mode.typ`). Per-machine profiles
    landed: each profile is
@@ -261,9 +260,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    Windows/macOS layouts and more engines live inside those tasks; the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's
-   modifier byte to all eight HID bits; the app refuses a new bit to an older
-   dongle rather than lose the frame. Protocol 3 added `07` clear-bond,
-   gated on the same read so an old dongle is told to update, not dropped.
+   modifier byte to all eight bits; 3 added `07` clear-bond, gated on the
+   same read; 4 moved pairing to the dongle (`…b7e4` state, `…b7e5`
+   control, `ARM`/`RESUME`), so the app no longer calls `createBond` or races
+   SW1 with timing guesses.
 
 ## Standing risks
 

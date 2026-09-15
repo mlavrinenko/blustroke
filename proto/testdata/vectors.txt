@@ -45,8 +45,10 @@ chord	ff	3e	030005ff3e
 
 # version <value-decimal> <encoded-frame-hex>
 #   The read-only GATT version value: a two-byte length, opcode 0x06, then the
-#   one-byte protocol version. `PROTOCOL_VERSION` is 3.
+#   one-byte protocol version. Version 3 is frozen for backward compatibility;
+#   4 is the current `PROTOCOL_VERSION`.
 version	3	02000603
+version	4	02000604
 
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3

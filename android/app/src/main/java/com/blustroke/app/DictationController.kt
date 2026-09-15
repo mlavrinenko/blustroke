@@ -60,15 +60,6 @@ class DictationController(
     var dictation by mutableStateOf(DictationBus.state)
         private set
 
-    /**
-     * Whether Android holds a bond to the dongle, independent of the live
-     * link: the service drops its link when listening stops, and the pairing
-     * card must still show the bond and offer Forget. Refreshed on resume and
-     * whenever the link state changes.
-     */
-    var dongleBonded by mutableStateOf(false)
-        private set
-
     var modelPhase by mutableStateOf(ModelPhase.CHECKING)
         private set
 
@@ -161,29 +152,17 @@ class DictationController(
     private var autoListen = false
 
     private val busListener: (DictationBus.State) -> Unit = { state ->
-        val linkChanged = state.link != dictation.link
         dictation = state
-        if (linkChanged) refreshDongleBond()
     }
 
     /** Registers the bus listener; call from the host's `onResume`. */
     fun attach() {
         dictation = DictationBus.addListener(busListener)
-        refreshDongleBond()
     }
 
     /** Unregisters the bus listener; call from the host's `onPause`. */
     fun detach() {
         DictationBus.removeListener(busListener)
-    }
-
-    /**
-     * Re-reads Android's bond list. The pairing card's truth is the OS bond,
-     * not the live link: the service closes its link when listening stops, and
-     * an idle-but-bonded dongle must still read as bonded.
-     */
-    private fun refreshDongleBond() {
-        dongleBonded = hasDongleBond(activity)
     }
 
     /** Handles the launch extras (`autolisten`, `autorun`, `download`, …). */
@@ -528,9 +507,9 @@ class DictationController(
 
     /**
      * Scans and pairs. While the service is dictating it is restarted, which
-     * rebuilds the service link; otherwise the screen's own link scans and
-     * runs the SW1 pairing flow before it returns, so the button alone
-     * completes the bond.
+     * rebuilds the service link; otherwise the screen's own link runs the
+     * dongle-driven SW1 flow before it returns, so the button alone completes
+     * the bond. The link never calls `createBond()`.
      */
     fun pair() {
         appendLog("pairing: scanning for the dongle")
@@ -546,7 +525,7 @@ class DictationController(
         pairing = true
         Thread {
             try {
-                if (!screenLink().connectPairing()) {
+                if (!screenLink().pair()) {
                     appendLog("pairing failed; hold SW1 and retry")
                 }
             } finally {
@@ -835,8 +814,6 @@ class DictationController(
                 }
             }
         }
-        // A granted connect permission is what lets the bond query answer.
-        refreshDongleBond()
     }
 
     // --- task-1 selftest --------------------------------------------------
@@ -1067,8 +1044,21 @@ class DictationController(
                 }
             }
 
-            is LinkState.Pairing -> {
-                linkState.detail
+            is LinkState.NeedsPairing -> {
+                when (linkState.status) {
+                    PairingStatus.FOREIGN -> "the dongle is paired to another device; hold SW1 for 3 s to clear it"
+                    PairingStatus.PAIRED_NO_BOND -> "the phone paired without storing a key; remove blustroke in Bluetooth settings"
+                    PairingStatus.RESUME -> "the stored key did not resume; remove blustroke in Bluetooth settings"
+                    else -> "hold the dongle button (SW1) and tap Pair"
+                }
+            }
+
+            LinkState.AwaitingWindow -> {
+                "hold the dongle button (SW1) now"
+            }
+
+            LinkState.Pairing -> {
+                "confirm the pairing prompt on your phone"
             }
 
             is LinkState.Failed -> {
@@ -1095,15 +1085,17 @@ fun describeLink(state: LinkState): String =
         LinkState.Scanning -> "link scanning"
         LinkState.Connecting -> "link connecting"
         is LinkState.Linked -> "link linked"
-        is LinkState.Pairing -> "link pairing"
+        is LinkState.NeedsPairing -> "link needs pairing (${state.status.name.lowercase()})"
+        LinkState.AwaitingWindow -> "link awaiting window"
+        LinkState.Pairing -> "link pairing"
         is LinkState.Failed -> "link failed"
     }
 
-/** The Dictate status line's bond half. */
+/** The Dictate status line's bond half; only the dongle's state counts. */
 fun describeBond(state: LinkState): String =
     when (state) {
-        is LinkState.Linked -> if (state.bonded) "bond yes" else "bond no"
-        is LinkState.Pairing -> "bond needed"
+        is LinkState.Linked -> "bond yes"
+        is LinkState.NeedsPairing -> "bond no"
         else -> "bond unknown"
     }
 

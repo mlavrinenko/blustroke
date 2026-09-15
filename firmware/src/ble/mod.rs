@@ -1,16 +1,18 @@
 //! The BLE half of the gate: a trouble-host peripheral that advertises the
 //! proto service and accepts frames only over a bonded, encrypted link, plus
-//! the SW1 pairing window that makes bonding possible.
+//! the SW1-gated pairing state machine that makes bonding possible.
 //!
 //! Security model:
 //! - A frame is accepted only when the peer is both bonded and encrypted.
 //!   Trouble's `PermissionLevel::EncryptionRequired` does not say that:
 //!   unauthenticated Just Works satisfies it and there is no bonded
 //!   permission level, so the check is ours (`authorized`).
-//! - Bonding is possible only while SW1 (`P1.06`, active low, internal
-//!   pull-up) is held: `set_bondable(true)` opens the window on the live
-//!   connection and a release closes it. A long press (>= 3 s) forgets the
-//!   in-RAM bond.
+//! - The dongle owns pairing. It publishes a pairing state on the `...b7e4`
+//!   characteristic and takes DISARM/RESUME/ARM on `...b7e5`; a fresh pair
+//!   starts only when the app has armed it and SW1 (`P1.06`, active low,
+//!   internal pull-up) is pressed. The window stays latched for the attempt,
+//!   because the peer samples the bonding bit when its PairingRequest
+//!   arrives. A long press (>= 3 s) forgets the in-RAM bond.
 //! - The in-RAM bond is the app's own copy of `BondInformation`; trouble
 //!   keeps the copy it encrypts with in `HostResources`. It is seeded from
 //!   [`crate::store`] before the first advertisement and written back when a
@@ -20,7 +22,6 @@
 //!   security RNG, see [`wait_for_seeded`].
 
 use embassy_futures::join::join;
-use embassy_futures::select::select;
 use embassy_nrf::gpio::{Input, Output};
 use embassy_time::Timer;
 use trouble_host::prelude::*;
@@ -30,7 +31,7 @@ use crate::store::BondStore;
 
 use frames::FrameReceiver;
 use gatt::{BondClear, Server, gatt_events_task};
-use pairing::{advertise, button_task, load_bond, pairing_window, store_bond, wait_for_seeded};
+use pairing::{advertise, button_task, load_bond, store_bond, wait_for_seeded};
 
 mod frames;
 mod gatt;
@@ -105,21 +106,14 @@ async fn run_gatt<C: Controller>(
         }
         match advertise(peripheral, &server).await {
             Ok(conn) => {
-                // A stored bond means the peer should resume encryption on
-                // reconnect: ask for security even with the window closed, so
-                // a returning peer reaches `authorized` without the button.
-                // `bondable` stays false, so this cannot create a new bond.
-                // With SW1 held, `pairing_window` below opens the window and
-                // asks itself; asking here too sends a second security request
-                // and Android shows two pairing dialogs.
-                if load_bond().is_some() && !button.is_low() {
+                // A returning peer with a stored bond should encrypt without
+                // the button: ask for security once, gated on the bond table
+                // so a foreign peer is never asked to encrypt. The window's
+                // own request is for fresh pairs and runs on the app's arm.
+                if load_bond().is_some() && conn.raw().is_bonded_peer() {
                     let _ = conn.raw().request_security();
                 }
-                let _ = select(
-                    gatt_events_task(&server, &conn, &mut frames, &bonds),
-                    pairing_window(&conn, button),
-                )
-                .await;
+                let _ = gatt_events_task(&server, &conn, &mut frames, &bonds, button).await;
                 let _ = conn.raw().set_bondable(false);
             }
             Err(_) => Timer::after_millis(RETRY_MS).await,
