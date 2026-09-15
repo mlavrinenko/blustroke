@@ -29,7 +29,7 @@ the pins and their rationale: ROADMAP.md.
 - The reset button is `P0.18`, also wired to `P0.19`/`P0.21`/`P0.23`/`P0.25`;
   leave those pins alone.
 - LEDs are active low: LD1 green `P0.06`; LD2 RGB red `P0.08`, green `P1.09`,
-  blue `P0.12`. The blue channel reads greenish-yellow on this board.
+  blue `P0.12`. Both green channels read yellow-green on this board.
 
 ## Boot
 

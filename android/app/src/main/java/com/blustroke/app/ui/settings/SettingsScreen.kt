@@ -247,6 +247,16 @@ private fun describeBond(link: LinkState): Int =
             }
         }
 
+        LinkState.Idle -> {
+            // The app holds no link, so the dongle's bond is unknowable until
+            // it connects; say that instead of "not checked".
+            R.string.bond_check
+        }
+
+        LinkState.Scanning, LinkState.Connecting -> {
+            R.string.bond_checking
+        }
+
         LinkState.AwaitingWindow, is LinkState.Pairing -> {
             R.string.bond_needed
         }
@@ -267,7 +277,7 @@ private fun PairingSection(controller: DictationController) {
     val link = controller.dictation.link
     val linked = link is LinkState.Linked
     val reachable = linked || link is LinkState.NeedsPairing
-    val linkNoun = chipLabel(pairingNoun(link))
+    val linkNoun = if (link is LinkState.Idle) R.string.link_state_offline else chipLabel(pairingNoun(link))
     val progress = pairingProgress(link)
     var confirmForget by rememberSaveable { mutableStateOf(false) }
 

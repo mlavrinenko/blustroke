@@ -78,6 +78,8 @@
     <string name="bond_foreign">Сопряжён с другим устройством</string>
     <string name="bond_paired_no_bond">Сопряжение без ключа</string>
     <string name="bond_unknown">Не проверено</string>
+    <string name="bond_check">Нажмите «Сопряжение» для проверки</string>
+    <string name="bond_checking">Проверка…</string>
     <string name="pairing_title">Сопрягите донгл</string>
     <string name="pairing_blurb">blustroke превращает маленький USB-донгл в беспроводной мост клавиш для вашего телефона.</string>
     <string name="pairing_pair_now">Сопрячь сейчас</string>
@@ -161,6 +163,7 @@
     <string name="listen_paused">Пауза</string>
 
     <string name="link_word_no_dongle">нет донгла</string>
+    <string name="link_state_offline">Нет подключения</string>
     <string name="link_word_searching">поиск</string>
     <string name="link_word_linked">связано</string>
     <string name="link_word_no_link">нет связи</string>

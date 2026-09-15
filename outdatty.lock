@@ -70,7 +70,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/settings/Pairing.kt: 1a02bdf72ea420b00cad02c499ea2ef212dddb403f30250d7d2fb03f2dcc672f
       android/app/src/main/java/com/blustroke/app/ui/settings/ProfilesSection.kt: 1313143adf3851c735cbc704cc46d1827ae47dd9422ef826b1f25973b749557a
       android/app/src/main/java/com/blustroke/app/ui/settings/SettingsNav.kt: 4744ebba21f0aa5c79a3a812baafccceef83680536e37570ffe2f7b0d858c1f4
-      android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt: 8e1c972bfe2b95a9d65bebdbfa01fba0f77d0032b90ef640e7a87a82565cdea3
+      android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt: 0df0f83b2ca2917d178e01a638e75e0ea6de20bdb2a42a0098698597b0c9c918
       android/app/src/main/java/com/blustroke/app/ui/settings/TokenRules.kt: 5eae227ce34fc4504d997256dd11ee83b14c5756634ff093597158aa8f408212
       android/app/src/main/java/com/k2fsa/sherpa/onnx/AudioTagging.kt: 910ca536c19293d2e2edbce116b6fb7a482d6d69398118fc35509b759ccdf960
       android/app/src/main/java/com/k2fsa/sherpa/onnx/DenoisedAudio.kt: eccb5a7a04672e370981d26782b5f159c7e85941032bfa1a83cc92a3d2b6169c
@@ -99,10 +99,10 @@ groups:
       android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
-      android/app/src/main/res/values-ru/strings.xml: 72de0742c4b06c12597e2b93b186763ebf64f6f52c5219fab93603c67caf98b3
-      android/app/src/main/res/values-zh-rCN/strings.xml: b9816595a7a89eaa1382ab25ae8af58e960541e18d93921a838eadd923be7433
+      android/app/src/main/res/values-ru/strings.xml: 5697f46d1f8307d1d1b79344f54438615322c26cba851ddce715ae780eb023b9
+      android/app/src/main/res/values-zh-rCN/strings.xml: 8b4a3023737819afb384ed1ee09c9fe215a2049ca819900a5239f59797951efe
       android/app/src/main/res/values/colors.xml: 191f7e4273fc9130d7548200e302b3940d75baf2c510fbfa699a16c5d473445a
-      android/app/src/main/res/values/strings.xml: 2c6caec0ff9d49e71ab11a4ff3b0b1d73c3f7034fa10d803e9b6634ab61ff057
+      android/app/src/main/res/values/strings.xml: 44b4273c482fb0c988ccf6ad96d321bac2dd9bf7b6984e2283b46cf49cee8db5
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/app/src/main/res/xml/locales_config.xml: 0a5feb404050b7ca55a1bfbebfa2cdcaf238f9925b35a387e8613e077fd496a2
       android/app/src/test/java/com/blustroke/app/CaseNormalizerTest.kt: b27caee1b4cec05f7d9e10a5290130320d1c9852ea27a2a1e0ca081250fa53c0
@@ -198,7 +198,7 @@ groups:
     dependents:
       AGENTS.md: 8af53c47baa70ade34fc13b9020aecf393a4bc98d379e1dc23e9c99c70e7605d
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/firmware.md: 4bdeb8e200100c9a3f92d38505c12d4de4e6fad9c3ebe4fae9cfc25ef26fbed4
+      docs/firmware.md: 61aac0f8d1deff9fd7b89f2e0bd60784c9966f1ef673843a453759a493f3ceda
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d

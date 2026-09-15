@@ -84,6 +84,8 @@
     <string name="bond_foreign">Paired to another device</string>
     <string name="bond_paired_no_bond">Pairing stored no key</string>
     <string name="bond_unknown">Not checked</string>
+    <string name="bond_check">Tap Pair to check</string>
+    <string name="bond_checking">Checking…</string>
     <string name="pairing_title">Pair your dongle</string>
     <string name="pairing_blurb">blustroke turns a tiny USB dongle into a wireless keycap bridge for your phone.</string>
     <string name="pairing_pair_now">Pair now</string>
@@ -173,6 +175,7 @@
 
     <!-- The status sheet's lower-case link and bond words. -->
     <string name="link_word_no_dongle">no dongle</string>
+    <string name="link_state_offline">Not connected</string>
     <string name="link_word_searching">searching</string>
     <string name="link_word_linked">linked</string>
     <string name="link_word_no_link">no link</string>

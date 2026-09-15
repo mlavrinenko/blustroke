@@ -78,6 +78,8 @@
     <string name="bond_foreign">已与其他设备配对</string>
     <string name="bond_paired_no_bond">配对未保存密钥</string>
     <string name="bond_unknown">未检查</string>
+    <string name="bond_check">点击“配对”以检查</string>
+    <string name="bond_checking">正在检查…</string>
     <string name="pairing_title">配对你的接收器</string>
     <string name="pairing_blurb">blustroke 把一个小小的 USB 接收器变成为手机无线送按键的桥梁。</string>
     <string name="pairing_pair_now">立即配对</string>
@@ -161,6 +163,7 @@
     <string name="listen_paused">已暂停</string>
 
     <string name="link_word_no_dongle">无接收器</string>
+    <string name="link_state_offline">未连接</string>
     <string name="link_word_searching">搜索中</string>
     <string name="link_word_linked">已连接</string>
     <string name="link_word_no_link">无连接</string>
