@@ -30,6 +30,7 @@
     <string name="common_none">None</string>
     <string name="common_any">Any</string>
     <string name="common_active">active</string>
+    <string name="common_more">More</string>
     <string name="common_unknown">unknown</string>
 
     <!-- Bottom-bar destinations. -->
@@ -305,6 +306,8 @@
     <string name="devices_dongle_note">The dongle cannot see which computer it is plugged into, so pick the device yourself.</string>
     <string name="devices_empty">No devices yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
     <string name="devices_add">Add device</string>
+    <string name="devices_new_title">New device</string>
+    <string name="devices_edit_title">Edit device</string>
     <string name="devices_name">Name</string>
     <string name="devices_host_layouts">Host keyboard layouts</string>
     <string name="devices_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>

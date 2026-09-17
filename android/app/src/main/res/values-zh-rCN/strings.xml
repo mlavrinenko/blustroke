@@ -29,6 +29,7 @@
     <string name="common_none">无</string>
     <string name="common_any">任意</string>
     <string name="common_active">当前</string>
+    <string name="common_more">更多</string>
     <string name="common_unknown">未知</string>
 
     <string name="destination_dictate">听写</string>
@@ -286,6 +287,8 @@
     <string name="devices_dongle_note">接收器无法知道它插在哪台电脑上，所以请自行选择设备。</string>
     <string name="devices_empty">还没有设备。添加之前，听写会使用“模型”页选择的模型和 US 键盘布局。</string>
     <string name="devices_add">添加设备</string>
+    <string name="devices_new_title">新设备</string>
+    <string name="devices_edit_title">编辑设备</string>
     <string name="devices_name">名称</string>
     <string name="devices_host_layouts">主机键盘布局</string>
     <string name="devices_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换，所以这个顺序必须与主机自身的布局顺序一致。</string>
