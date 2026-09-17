@@ -4,7 +4,7 @@
   title: "Add a headless emulator screenshot loop",
   priority: 5,
   tags: (),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 89b3ebc],
 )
 
 == AS-IS
@@ -70,4 +70,10 @@ sub-agent without touching a phone.
   populated screen matters.
 - Headless GPU rendering can differ slightly from a phone; treat the PNGs
   as layout evidence, not colour truth.
+
+
+== Outcome
+
+- Commit 89b3ebc. `just android-screens` captured Dictate, Models and Settings
+  from a cold boot and left no emulator running; `just check` stayed green.
 
