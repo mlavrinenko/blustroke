@@ -3,11 +3,14 @@ package com.blustroke.app
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import com.blustroke.app.ui.BlustrokeApp
 import com.blustroke.app.ui.BlustrokeTheme
 import com.blustroke.app.ui.ThemeController
@@ -45,6 +48,15 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 15 enforces edge-to-edge for targetSdk 35+ (AOSP compat
+        // change 309578419, Android 16 removes the opt-out); opting in below 35
+        // keeps the shell's inset handling one path instead of a version
+        // split. The theme is always dark, so both bars ask for light icons
+        // over a transparent scrim.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         theme = ThemeController(this)
         controller = DictationController(this)

@@ -26,7 +26,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/LayoutPrefs.kt: dfa553098d919c65c0b5a097325f574d4f06a85de3ba29a8e369bc2cffa6ea25
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 2bae85646560704fab8c40b0ccad95047ed6d63301bf45e05e36f0672baaef33
       android/app/src/main/java/com/blustroke/app/LogBus.kt: 88fca12af061ce0d342ae6737d3d50e2918becec7de7e2f9e27ec88a0ec016a5
-      android/app/src/main/java/com/blustroke/app/MainActivity.kt: a90c2a1b8fd8d22739aafd798b4bb54b4eb33639fafc5ef52158f582110a0be9
+      android/app/src/main/java/com/blustroke/app/MainActivity.kt: 269e88ed09e9a88adb316460270791119269bf675fe2c234a56d8b4fe7dcc9aa
       android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: feed585402f1771a370d210d9c0d8e5c8c4d9e16fadebf36cc608473aa095224
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: 2abd73f05eab902565612048ec24f79d4aa8da024242352d96fac51bd6dc264e
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: 350bad777091bc00b9f4644464b951b689d6abf66e1de8e81c903c9d7b65916c
@@ -38,7 +38,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/SessionMetrics.kt: ec77d95875ee33b9f083b7c5c97a1156992278e87d174ed83835943f0e4676a0
       android/app/src/main/java/com/blustroke/app/SherpaSession.kt: aa425dfc7b4366964b0d7e496b419179ff8575c2ea005e33780a56a353ec4f44
       android/app/src/main/java/com/blustroke/app/StoredLayout.kt: c57a48bb0eb53f65e546ae17b1e13296e2feec582b9033eeb8b75c73840fe724
-      android/app/src/main/java/com/blustroke/app/ui/AppShell.kt: bb7f80d1ade224e8308ca5c1f3d530e218b1136b5079b9fedf111e89c417a7cb
+      android/app/src/main/java/com/blustroke/app/ui/AppShell.kt: 8de2779b5b34da70b8b67b3e7030a6e29ced75c0f6c90e78c7385a8c07249671
       android/app/src/main/java/com/blustroke/app/ui/BlustrokeMark.kt: c056a9c54b294345ee1df30cf6a1df8ce1c80ef0a432fe32520ca979958f7bb2
       android/app/src/main/java/com/blustroke/app/ui/BlustrokeTheme.kt: d1475ba2ff23f02fd09651ed70e6920a22562313a504532676ca6ba7ebe6b196
       android/app/src/main/java/com/blustroke/app/ui/ColorContrast.kt: c92c209c53d96deaf6e211ff5c4cbef356336c966edc72887390d9ffdbf77313
