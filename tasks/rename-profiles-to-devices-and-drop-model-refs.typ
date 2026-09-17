@@ -4,7 +4,7 @@
   title: "Rename profiles to devices and drop model refs",
   priority: 7,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 17)[parallel to the pending 2-pass device check],
+  status: done(2026, 9, 17)[landed in ee250e0],
   links: (),
 )
 
@@ -70,3 +70,20 @@ global model with the second pass read from its own pref.
 - A missed Identifier leaves the app compiling against both shapes; grep for
   `rofile` and `profiles` as the last step.
 
+
+== Outcome
+
+- Commits 2e4dc20 (task) and ee250e0 (the rename).
+- `Device`, `DeviceBook`, `DeviceController`, `DevicePrefs`, `DevicesSection`:
+  the book holds id, name, ordered layouts and the switch chord. The codec
+  writes four fields and reads a legacy five-to-seven-field profile, keeping
+  its ordered layouts and chord and dropping the language list, model pin and
+  second-pass ref; `DeviceBookTest` pins both shapes.
+- `ModelPrefs` carries `secondPassId`; `DictationController.chooseSecondPass`
+  persists it, and `DictationService` and the WAV probe resolve it from the
+  pref. The second-pass toggle returns to the UI in
+  `activate-models-by-picking-a-device.typ`.
+- The tracked fixture moved to `android/fixtures/devices.txt` and the recipe
+  to `just android-device-fixtures`, seeding the `devices`/`active_device`
+  keys with legacy fallback in `DevicePrefs`.
+- `just check`, `just android-test` and `just lint-kotlin` are green.
