@@ -4,7 +4,7 @@
   title: "Rebuild the Devices screen compactly",
   priority: 6,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 17),
+  status: wip(2026, 9, 18)[parallel to the pending 2-pass device check],
   links: depends-on(
     "rename-profiles-to-devices-and-drop-model-refs.typ",
   )[the Device type]

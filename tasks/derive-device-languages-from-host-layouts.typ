@@ -4,7 +4,7 @@
   title: "Derive device languages from host layouts",
   priority: 7,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 17),
+  status: done(2026, 9, 18)[landed in 59e861b],
   links: depends-on("rename-profiles-to-devices-and-drop-model-refs.typ"),
 )
 
@@ -67,3 +67,19 @@ never blocks activation).
 - The asset format is pinned by the golden vectors only for the `us`
   mappings; a stray `language=` line must not reach a mapping row.
 
+
+== Outcome
+
+- Commit 59e861b.
+- `scripts/layouts.tsv` carries a language column and
+  `scripts/generate-layouts.py` emits it as a `language=<tag>` line; the asset
+  regenerated through `just layouts` and `just layouts-check` is green.
+- `LayoutData` and `LayoutChoice` carry `languageTag`/`language`; a user layout
+  is null. `deviceLanguages(device, layouts)`, `ModelEntry.covers` and
+  `secondPassEligible` are the pure rules `resolveDictationModel` and
+  `resolveSecondPassModel` now take the derived list through.
+- `DictationController`, `DictationService` and the WAV probe pass derived
+  languages; resolution keeps the global pick when it covers them, the
+  best-covering entry otherwise, and the default when nothing covers the
+  first. DeviceBookTest pins derivation, ranking and eligibility (14 new
+  cases); `just check` is green.
