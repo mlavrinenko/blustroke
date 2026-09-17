@@ -4,7 +4,11 @@
   title: "Put the device and models in the Dictate header",
   priority: 5,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 17),
+  status: done(
+    2026,
+    9,
+    18,
+  )[header and controls row implemented; reviewed by a sub-agent],
   links: depends-on(
     "rename-profiles-to-devices-and-drop-model-refs.typ",
   )[device and global model state],

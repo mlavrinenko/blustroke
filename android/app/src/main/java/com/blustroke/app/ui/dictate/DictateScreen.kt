@@ -14,7 +14,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +26,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,17 +58,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -87,42 +85,6 @@ import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-
-/** The icon-only Copy control, drawn from Material's ContentCopy path. */
-private val CopyIcon: ImageVector =
-    ImageVector
-        .Builder(
-            name = "ContentCopy",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).addPath(
-            pathData =
-                addPathNodes(
-                    "M16,1H4C2.9,1 2,1.9 2,3v14h2V3h12V1zM19,5H8C6.9,5 6,5.9 6,7v14c0,1.1 " +
-                        "0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7C21,5.9 20.1,5 19,5zM19,21H8V7h11V21z",
-                ),
-            fill = SolidColor(Color.Black),
-        ).build()
-
-/** The icon-only Clear control, drawn from Material's Clear path. */
-private val ClearIcon: ImageVector =
-    ImageVector
-        .Builder(
-            name = "Clear",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).addPath(
-            pathData =
-                addPathNodes(
-                    "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 " +
-                        "17.59,19 19,17.59 13.41,12z",
-                ),
-            fill = SolidColor(Color.Black),
-        ).build()
 
 /**
  * Dictate: one controls row (status chip, Listen, Clear, Copy) over a
@@ -170,6 +132,7 @@ fun DictateScreen(controller: DictationController) {
             verb = verb,
             live = live,
             modelReady = modelReady,
+            transcriptNotEmpty = state.text.isNotEmpty(),
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
             onClear = { clearTranscript(context, controller) },
@@ -211,13 +174,21 @@ fun DictateScreen(controller: DictationController) {
     }
 }
 
-/** The four controls: noun chip, Listen verb, Clear, then Copy. */
+/** The row's fixed Listen width, so the verb never resizes the control. */
+private val LISTEN_WIDTH = 128.dp
+
+/**
+ * The controls row: the status chip takes the room the icon buttons used to
+ * hold, Listen keeps a fixed width whatever its verb, and copy, clear and undo
+ * live in one overflow menu instead of three invisible gestures.
+ */
 @Composable
 private fun ControlsRow(
     chip: ChipState,
     verb: ListenVerb,
     live: Boolean,
     modelReady: Boolean,
+    transcriptNotEmpty: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
     onClear: () -> Unit,
@@ -225,7 +196,7 @@ private fun ControlsRow(
     onCopy: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    val haptics = LocalHapticFeedback.current
+    var menu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -240,37 +211,44 @@ private fun ControlsRow(
                     containerColor = colors.primaryContainer,
                     contentColor = colors.onPrimaryContainer,
                 ),
+            modifier = Modifier.width(LISTEN_WIDTH),
         ) {
-            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold)
+            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Box(
-            modifier =
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .combinedClickable(
-                        onClick = onClear,
-                        role = Role.Button,
-                        onLongClickLabel = stringResource(R.string.undo_phrase),
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onUndo()
-                        },
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = ClearIcon,
-                contentDescription = stringResource(R.string.clear_transcript),
-                tint = colors.onSurface,
-            )
-        }
-        IconButton(onClick = onCopy) {
-            Icon(
-                imageVector = CopyIcon,
-                contentDescription = stringResource(R.string.copy_transcript),
-                tint = colors.onSurface,
-            )
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.common_more),
+                    tint = colors.onSurface,
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_transcript)) },
+                    enabled = transcriptNotEmpty,
+                    onClick = {
+                        menu = false
+                        onCopy()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.clear_transcript)) },
+                    enabled = transcriptNotEmpty,
+                    onClick = {
+                        menu = false
+                        onClear()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.undo_phrase)) },
+                    enabled = transcriptNotEmpty,
+                    onClick = {
+                        menu = false
+                        onUndo()
+                    },
+                )
+            }
         }
     }
 }

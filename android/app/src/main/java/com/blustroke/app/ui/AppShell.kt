@@ -3,6 +3,7 @@ package com.blustroke.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
@@ -53,7 +55,7 @@ fun BlustrokeApp(
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = { BrandBar() },
+            topBar = { BrandBar(controller) },
             bottomBar = {
                 NavigationBar {
                     for (item in Destination.entries) {
@@ -99,34 +101,58 @@ fun BlustrokeApp(
 }
 
 /**
- * The slim brand row the prototype puts over every destination: the
- * primary-tinted mark and the app name. It shares the geometry in
- * [BlustrokeMark] with the launcher icon.
+ * The brand row over every destination: the mark and the app name, the active
+ * device after an `@`, and the model pair as a smaller second line, so the
+ * machine dictation types into is visible wherever the user is. The second
+ * line keeps its slot while the catalog is empty, so the bar does not jump.
  */
 @Composable
-private fun BrandBar() {
+private fun BrandBar(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    Row(
+    val device = controller.devices.active
+    val model = controller.active
+    val pass = controller.secondPass
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Icon(
-            imageVector = BlustrokeMark,
-            contentDescription = null,
-            tint = colors.primary,
-            modifier = Modifier.size(28.dp),
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = BlustrokeMark,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(28.dp),
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                color = colors.onSurface,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
+            )
+            if (device != null) {
+                Text(
+                    text = stringResource(R.string.brand_at_device, device.name),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Text(
-            text = stringResource(R.string.app_name),
-            color = colors.onSurface,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.2.sp,
+            text = listOfNotNull(model?.name, pass?.name).joinToString(" & "),
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 38.dp),
         )
     }
 }
