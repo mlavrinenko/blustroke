@@ -286,6 +286,20 @@ fun resolveDictationModel(
 }
 
 /**
+ * The languages [device] derives that [model] cannot recognize, or nothing
+ * when either side is unknown or the model covers them all. The Dictate
+ * warning and the Models active row both show what this returns.
+ */
+fun missingLanguages(
+    device: Device?,
+    model: ModelEntry?,
+    layouts: LayoutCatalog,
+): List<Language> {
+    if (device == null || model == null) return emptyList()
+    return deviceLanguages(device, layouts).filterNot { model.languages.supports(it) }
+}
+
+/**
  * The compact one-line summary of a device: its layout cycle and the
  * languages those layouts derive, as the Devices screen and the model picker
  * both show it.

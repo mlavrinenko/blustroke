@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,6 +122,14 @@ fun ModelRow(
         }
     val expandLabel = stringResource(if (expanded) R.string.models_collapse else R.string.models_expand)
     val coverage = languages.label(entry.languages)
+    val passState =
+        if (entry.mode == ModelMode.TWO_PASS && row.state == ModelRowState.READY) {
+            stringResource(
+                if (secondPassChecked) R.string.models_second_pass_state_on else R.string.models_second_pass_state_off,
+            )
+        } else {
+            null
+        }
     val missing =
         activeMissing
             .takeIf { row.active && it.isNotEmpty() }
@@ -135,6 +144,10 @@ fun ModelRow(
             missing?.let {
                 append(" · ")
                 withStyle(SpanStyle(color = colors.warning)) { append(it) }
+            }
+            passState?.let {
+                append(" · ")
+                append(it)
             }
         }
     Card(
@@ -202,7 +215,6 @@ fun ModelRow(
                                 R.string.models_meta,
                                 entry.sizeMb,
                                 stringResource(modeLabel(entry.mode)),
-                                languages.label(entry.languages),
                                 entry.rtf,
                                 entry.memoryMb,
                             ),
@@ -256,7 +268,11 @@ fun ModelRow(
     }
 }
 
-/** The one compact action a row offers, or its live progress word. */
+/**
+ * The one compact action a row offers, or its live progress word. The buttons
+ * keep a narrow horizontal padding so a long model name keeps the room it
+ * needs; the two-pass state lives on the summary line instead.
+ */
 @Composable
 private fun TrailingControl(
     row: ModelRowUi,
@@ -265,9 +281,14 @@ private fun TrailingControl(
 ) {
     val colors = LocalBlustrokeColors.current
     val action = row.actions.firstOrNull { it != ModelAction.DELETE }
+    val compact = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     when (action) {
         ModelAction.DOWNLOAD, ModelAction.RETRY -> {
-            Button(onClick = onDownload, modifier = Modifier.heightIn(min = 48.dp)) {
+            Button(
+                onClick = onDownload,
+                contentPadding = compact,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(
                     stringResource(
                         if (action == ModelAction.RETRY) R.string.model_retry else R.string.model_download_short,
@@ -284,6 +305,7 @@ private fun TrailingControl(
                         containerColor = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                     ),
+                contentPadding = compact,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.model_activate))

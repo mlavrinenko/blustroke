@@ -69,10 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationBus
 import com.blustroke.app.DictationController
+import com.blustroke.app.Language
+import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LinkState
 import com.blustroke.app.ModelPhase
 import com.blustroke.app.R
 import com.blustroke.app.chordSupported
+import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.keys.KeybarState
@@ -93,13 +96,17 @@ import kotlinx.coroutines.launch
  * opens the live metrics sheet. The keycap toolbar is a separate task.
  */
 @Composable
-fun DictateScreen(controller: DictationController) {
+fun DictateScreen(
+    controller: DictationController,
+    onOpenModels: () -> Unit,
+) {
     val colors = LocalBlustrokeColors.current
     val state = controller.dictation
     val modelReady = controller.modelPhase == ModelPhase.READY
     val chip = chipState(state.link, modelReady)
     val verb = listenVerb(state.phase)
     val live = audioLive(state.phase)
+    val missing = missingLanguages(controller.devices.active, controller.active, controller.layouts)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var showSheet by remember { mutableStateOf(false) }
@@ -144,6 +151,15 @@ fun DictateScreen(controller: DictationController) {
             onCopy = { copyTranscript(context, clipboard, controller) },
         )
 
+        if (missing.isNotEmpty()) {
+            ModelMismatchWarning(
+                model = controller.active?.name.orEmpty(),
+                missing = missing,
+                languageNames = controller.languages,
+                onOpenModels = onOpenModels,
+            )
+        }
+
         ModelGate(controller)
         FirmwareWarning(state.link)
         KeycapToolbar(
@@ -170,6 +186,38 @@ fun DictateScreen(controller: DictationController) {
                 showSheet = false
                 controller.reconnect()
             },
+        )
+    }
+}
+
+/**
+ * The tap-through warning under the controls: the active model cannot
+ * recognize some language the active device types. The glyph carries the
+ * meaning with the colour, and the whole row opens Models to fix it.
+ */
+@Composable
+private fun ModelMismatchWarning(
+    model: String,
+    missing: List<Language>,
+    languageNames: LanguageCatalog,
+    onOpenModels: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = stringResource(R.string.models_title)) { onOpenModels() }
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("⚠", color = colors.warning, fontSize = 12.sp, fontWeight = FontWeight.Black)
+        Text(
+            text = stringResource(R.string.models_device_mismatch, model, languageNames.label(missing)),
+            color = colors.warning,
+            fontSize = 12.sp,
+            modifier = Modifier.weight(1f),
         )
     }
 }

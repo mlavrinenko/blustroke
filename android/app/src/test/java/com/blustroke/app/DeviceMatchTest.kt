@@ -71,6 +71,15 @@ class DeviceMatchTest {
     }
 
     @Test
+    fun `missing languages name what the model cannot recognize`() {
+        val device = Device("device-1", "PC", listOf("ru", "us"))
+        assertEquals(listOf(ru), missingLanguages(device, english, layouts))
+        assertTrue(missingLanguages(Device("device-1", "PC", listOf("us")), english, layouts).isEmpty())
+        assertTrue(missingLanguages(null, english, layouts).isEmpty())
+        assertTrue(missingLanguages(device, null, layouts).isEmpty())
+    }
+
+    @Test
     fun `languages in use fall back to the main model`() {
         assertEquals(listOf(en), languagesInUse(emptyList(), english))
         assertEquals(listOf(ru, en), languagesInUse(listOf(ru, en), mixed))

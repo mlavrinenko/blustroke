@@ -32,6 +32,7 @@ import com.blustroke.app.deviceDraft
 import com.blustroke.app.deviceLanguages
 import com.blustroke.app.deviceMatches
 import com.blustroke.app.languagesInUse
+import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.devices.DeviceEditorSheet
@@ -50,7 +51,7 @@ fun ModelsScreen(controller: DictationController) {
     val device = controller.devices.active
     val derived = deviceLanguages(device, layouts)
     val inUse = languagesInUse(derived, controller.active)
-    val activeMissing = derived.filterNot { controller.active?.languages?.supports(it) ?: true }
+    val activeMissing = missingLanguages(device, controller.active, layouts)
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     var pendingDelete by remember { mutableStateOf<ModelEntry?>(null) }
     var picking by remember { mutableStateOf<ModelEntry?>(null) }
@@ -66,7 +67,7 @@ fun ModelsScreen(controller: DictationController) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 18.dp, bottom = 8.dp),
         ) {
             Text(
                 text = stringResource(R.string.models_title).uppercase(),

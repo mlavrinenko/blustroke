@@ -76,7 +76,7 @@ fun BlustrokeApp(
                         .padding(padding),
             ) {
                 when (destination) {
-                    Destination.DICTATE -> DictateScreen(controller)
+                    Destination.DICTATE -> DictateScreen(controller, onOpenModels = { destination = Destination.MODELS })
                     Destination.MODELS -> ModelsScreen(controller)
                     Destination.SETTINGS -> SettingsScreen(controller, theme)
                 }
@@ -150,7 +150,7 @@ private fun BrandBar(controller: DictationController) {
             text = listOfNotNull(model?.name, pass?.name).joinToString(" & "),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 38.dp),
         )

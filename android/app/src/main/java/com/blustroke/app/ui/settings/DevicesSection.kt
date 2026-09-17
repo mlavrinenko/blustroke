@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -67,24 +68,6 @@ fun DevicesSection(controller: DictationController) {
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.devices_title),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                InfoHint(
-                    title = stringResource(R.string.devices_title),
-                    body =
-                        listOf(
-                            stringResource(R.string.devices_intro),
-                            stringResource(R.string.devices_dongle_note),
-                            stringResource(R.string.devices_switching_note),
-                        ).joinToString("\n\n"),
-                )
-            }
-
             if (book.devices.isEmpty()) {
                 Text(
                     stringResource(R.string.devices_empty),
@@ -120,11 +103,26 @@ fun DevicesSection(controller: DictationController) {
             }
             refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
 
-            Button(
-                onClick = { adding = true },
-                modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.devices_add))
+                Button(
+                    onClick = { adding = true },
+                    modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
+                ) {
+                    Text(stringResource(R.string.devices_add))
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                InfoHint(
+                    title = stringResource(R.string.devices_title),
+                    body =
+                        listOf(
+                            stringResource(R.string.devices_intro),
+                            stringResource(R.string.devices_dongle_note),
+                            stringResource(R.string.devices_switching_note),
+                        ).joinToString("\n\n"),
+                )
             }
         }
     }

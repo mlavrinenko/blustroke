@@ -61,9 +61,9 @@
     <!-- Settings: the section list and its screens. -->
     <string name="settings_title">Settings</string>
     <string name="settings_devices_title">Devices</string>
-    <string name="settings_devices_summary">One per computer: the keyboard layouts it uses</string>
+    <string name="settings_devices_summary">Per computer: its keyboard layouts</string>
     <string name="settings_keyboard_layouts_title">Keyboard layouts</string>
-    <string name="settings_keyboard_layouts_summary">Define your own layouts from a drawn keyboard</string>
+    <string name="settings_keyboard_layouts_summary">Build your own layouts on a drawn keyboard</string>
     <string name="settings_pairing_title">Pairing</string>
     <string name="settings_pairing_summary">Connect, reconnect or forget the dongle</string>
     <string name="settings_appearance_title">Appearance</string>
@@ -73,7 +73,7 @@
     <string name="settings_keys_title">Keys</string>
     <string name="settings_keys_summary">The keys the keybar and the commands can press</string>
     <string name="settings_commands_title">Commands</string>
-    <string name="settings_commands_summary">Trigger phrases that press keys for you</string>
+    <string name="settings_commands_summary">Phrases that press keys for you</string>
     <string name="settings_logs_title">Logs</string>
     <string name="settings_logs_summary">Link, service, download and command events</string>
     <string name="settings_debug_title">Debug</string>
@@ -206,16 +206,13 @@
     <string name="model_state_verifying">verifying</string>
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB RAM</string>
+    <string name="models_meta">%1$d\u00A0MB · %2$s · RTF %3$.2f · ~%4$d\u00A0MB\u00A0RAM</string>
     <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
     <string name="model_delete_message">Delete “%1$s” from this phone?</string>
 
     <!-- Pairing help, shared by the Settings row and the first-run overlay. -->
-    <string name="step_plug">Getting started: plug in the dongle, hold its button (SW1) until the blue LED blinks, then press Listen.</string>
-    <string name="step_searching">Looking for the dongle…</string>
-    <string name="step_linked">Linked. Press Listen and speak; your words type on the PC.</string>
     <string name="pairing_step_plug">Plug the dongle into the PC.</string>
     <string name="pairing_step_near">Put the dongle near the phone and power it.</string>
     <string name="pairing_step_hold">Tap Pair, then hold the dongle button (SW1).</string>
@@ -310,6 +307,7 @@
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
     <string name="models_info_use">One model is active at a time. Activating a model asks which device should use it; the device supplies the host keyboard layouts.</string>
+    <string name="models_device_mismatch">%1$s does not recognize %2$s. Tap to choose another model.</string>
     <string name="models_missing_coverage">does not recognize %1$s</string>
     <string name="models_use_with">Use “%1$s” with which device?</string>
     <string name="models_use_with_note">Devices the model recognizes fully come first. A dimmed device is still usable, but the model will not recognize every language it types.</string>
@@ -322,6 +320,8 @@
     <string name="models_second_pass">Second pass</string>
     <string name="models_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default.</string>
     <string name="models_second_pass_download">Download this model before turning the second pass on.</string>
+    <string name="models_second_pass_state_on">second pass on</string>
+    <string name="models_second_pass_state_off">second pass off</string>
     <string name="models_second_pass_missing">Does not recognize: %1$s.</string>
 
     <!-- Settings -> Devices. -->

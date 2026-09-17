@@ -56,9 +56,9 @@
 
     <string name="settings_title">设置</string>
     <string name="settings_devices_title">设备</string>
-    <string name="settings_devices_summary">每台电脑一个：键盘布局</string>
+    <string name="settings_devices_summary">每台电脑：其键盘布局</string>
     <string name="settings_keyboard_layouts_title">键盘布局</string>
-    <string name="settings_keyboard_layouts_summary">在绘制的键盘上定义自己的布局</string>
+    <string name="settings_keyboard_layouts_summary">在绘制的键盘上自定义布局</string>
     <string name="settings_pairing_title">配对</string>
     <string name="settings_pairing_summary">连接、重新连接或忘记接收器</string>
     <string name="settings_appearance_title">外观</string>
@@ -68,7 +68,7 @@
     <string name="settings_keys_title">按键</string>
     <string name="settings_keys_summary">按键栏和命令可以按下的按键</string>
     <string name="settings_commands_title">命令</string>
-    <string name="settings_commands_summary">替你按键的触发短语</string>
+    <string name="settings_commands_summary">为你按键的短语</string>
     <string name="settings_logs_title">日志</string>
     <string name="settings_logs_summary">连接、服务、下载和命令事件</string>
     <string name="settings_debug_title">调试</string>
@@ -193,15 +193,12 @@
     <string name="model_state_verifying">校验中</string>
     <string name="model_active_badge">当前</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB 内存</string>
+    <string name="models_meta">%1$d\u00A0MB · %2$s · RTF %3$.2f · ~%4$d\u00A0MB\u00A0内存</string>
     <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>
     <string name="model_delete_message">从手机上删除“%1$s”？</string>
 
-    <string name="step_plug">开始使用：插入接收器，按住其按钮（SW1）直到蓝色 LED 闪烁，然后点按“聆听”。</string>
-    <string name="step_searching">正在寻找接收器…</string>
-    <string name="step_linked">已连接。点按“聆听”并说话；你的话会输入到电脑。</string>
     <string name="pairing_step_plug">将接收器插入电脑。</string>
     <string name="pairing_step_near">将接收器放在手机附近并通电。</string>
     <string name="pairing_step_hold">点击“配对”，然后按住接收器按钮（SW1）。</string>
@@ -291,6 +288,7 @@
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
     <string name="models_info_use">同一时间只有一个模型处于活动状态。启用模型时应用会询问用于哪台设备；设备决定主机键盘布局。</string>
+    <string name="models_device_mismatch">%1$s 无法识别 %2$s。点按以选择其他模型。</string>
     <string name="models_missing_coverage">无法识别 %1$s</string>
     <string name="models_use_with">将“%1$s”用于哪台设备？</string>
     <string name="models_use_with_note">完全支持该模型的设备排在前面。变暗的设备仍可选择，但模型无法识别它输入的所有语言。</string>
@@ -303,6 +301,8 @@
     <string name="models_second_pass">第二遍识别</string>
     <string name="models_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭。</string>
     <string name="models_second_pass_download">请先下载该模型，再开启第二遍识别。</string>
+    <string name="models_second_pass_state_on">第二遍识别开</string>
+    <string name="models_second_pass_state_off">第二遍识别关</string>
     <string name="models_second_pass_missing">无法识别：%1$s。</string>
 
     <!-- Settings -> Devices. -->
