@@ -78,16 +78,14 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The app's Models screen is dense: one row per entry with its name and
-  languages, a Download / Retry / Activate control or a percentage while it
-  transfers; tapping unfolds size, mode, RTF, RAM, the coverage note, a
-  confirmed Delete and — for an offline entry — the second-pass switch, with
-  guidance behind the header's (i). Activating asks which device should use the
-  model: full-coverage devices first, the rest dimmed with the languages they
-  miss, a pick of one asking again. With no device, a focused model creates the
-  matching one and activates, a multilingual one opens the editor prefilled, and
-  the second pass is a global switch, refused with its reason when it cannot
-  cover the languages dictation uses.
+- The Models screen is one row per entry — name, languages, a Download /
+  Retry / Activate control or a transfer percentage — that unfolds size, mode,
+  RTF, RAM, the coverage note, a confirmed Delete and, offline, the second-pass
+  switch; the header's (i) holds guidance. Activating asks which device uses
+  it: full-coverage first, the rest dimmed with their missed languages, a
+  dimmed pick asking again. With no device a focused model creates and activates
+  one, a multilingual one prefills the editor, and the second pass is a global
+  switch refused, with its reason, when it cannot cover dictation.
 - Settings -> Devices is one compact row per computer: a name, the host-layout
   cycle and the languages it derives (us gives English, ru Russian, …), a tap
   to edit, a trailing Use control (a check badge when active) and copy/delete
@@ -98,20 +96,18 @@ alone.
   edit does not interrupt dictation. Devices are pure user content: a fresh
   install has none and dictates with the global model choice (the catalog
   default when unset) and US English, and only the activation flow creates
-  one. The dongle cannot see which computer it is plugged into — USB HID
-  carries no host identity — so the pick is manual. An explicit model pick
-  always wins; without one, the best-covering entry wins and the catalog
-  default covers the rest.
+  one. The dongle cannot see the host it is plugged into (USB HID carries no
+  identity), so the pick is manual; an explicit pick wins, otherwise the
+  best-covering entry does, with the catalog default covering the rest.
 - A device's segments are planned on the phone across its layout cycle: runs
   of one layout are typed as `0x05` key presses (AltGr included — protocol 2
-  carries every modifier bit) and the switch hotkey is pressed between runs,
-  so "привет Blustroke" types with the scripts intact and the tracker knows
-  which layout the host was left in. A run the US table can type still keeps
-  the dongle-side snapshot diff, which heals a text frame lost in flight; the
-  phone path advances optimistically and a stroke lost there is not repeated.
-  A character no listed layout can type is reported, never silently mistyped.
-  Settings -> Keyboard layouts defines a user layout as a character-to-key
-  table, built by tapping a drawn keyboard; built-ins stay read-only and a
+  carries every modifier bit) with the switch hotkey between runs, so a
+  mixed-script phrase types intact and the tracker knows the host's layout. A
+  US-typeable run keeps the dongle-side snapshot diff, which heals a text frame
+  lost in flight; the phone path advances optimistically and a stroke lost
+  there is not repeated. A character no listed layout can type is reported,
+  never silently mistyped. Settings -> Keyboard layouts builds a user layout as
+  a character-to-key table on a drawn keyboard; built-ins stay read-only and a
   device still resolves when the layout it names is gone.
 - `just android-probe` runs all of the above plus `android-install`.
 
@@ -196,15 +192,12 @@ split at a word boundary (logged), never truncated. With the second pass
 on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
-**Stop listening** releases the mic, recognizer and every dongle key. On the
-controls row the status chip takes the width the old icon buttons held and
-Listen keeps a fixed width, so neither shifts with its state; the overflow
-menu carries **Copy transcript**, **Clear transcript** and **Delete last
-phrase**. Clear
-empties the transcript and starts a fresh session without stopping dictation:
-it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,
-so the dongle's shadow clears and no key stays held, while text already typed
-on the host is untouched — `Reset` clears only the dongle's shadow. Delete last
+**Stop listening** releases the mic, recognizer and every dongle key. The
+overflow menu carries **Copy transcript**, **Clear transcript** and **Delete
+last phrase**. Clear empties the transcript and starts a fresh session without
+stopping dictation: it resets the recognizer and sends `ReleaseAll` + `Reset`
+over the live link, so the dongle's shadow clears and no key stays held while
+host text is untouched — `Reset` clears only the dongle's shadow. Delete last
 phrase instead deletes the current phrase: the dongle backspaces what it typed
 for the segment, the recognizer discards it and the transcript drops it, while
 earlier text is kept; a failed delete is logged and leaves the phrase intact.
@@ -213,10 +206,9 @@ the model pair on a smaller line under it, visible wherever the user is.
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot.
-**Reconnect** rebuilds the link and the recognizer without losing the
-transcript: the on-screen text is re-seeded as committed and the segment queues
-are dropped, so it survives and the host is not retyped. A **Clear**, or a
-device or model switch, starts a fresh transcript.
+**Reconnect** rebuilds the link and recognizer without losing the transcript:
+the text is re-seeded as committed and the queues dropped, so the host is not
+retyped. A **Clear**, or a device or model switch, starts a fresh transcript.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -253,6 +245,13 @@ The accuracy and multilingual device procedures are in
 [docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
 language host checks, `just android-device-fixtures` seeds the tracked
 `fixtures/devices.txt` (US, Russian, bilingual) onto a current debug build.
+
+`just android-screens` renders the app with no phone: it builds the debug APK,
+boots a project-local x86_64 AVD headless (`var/android/`, gitignored),
+installs, dismisses the first-run pairing overlay, walks Dictate, Models and
+Settings and writes `var/screens/<destination>.png`. It needs `/dev/kvm`, shuts
+the emulator down on exit, and the fresh AVD's Models screen shows the download
+state; the SwiftShader render is layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 

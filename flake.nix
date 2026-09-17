@@ -64,6 +64,27 @@
         };
         androidHome = "${androidSdk.androidsdk}/libexec/android-sdk";
 
+        # The emulator's own SDK, a second compose on purpose: the app's SDK
+        # above stays compile-only (build-tools 36 + platform 36), while this
+        # one carries the headless emulator and exactly one x86_64 system image
+        # for `just android-screens`. The guest is API 35 — one release behind
+        # the app's 36 target, so the loop renders on a platform real phones
+        # still run and no second image is pulled just to match compileSdk.
+        # `abiVersions` selects only the system-image ABI; the emulator runs an
+        # x86_64 guest under KVM, so an arm64 image could never boot here.
+        androidEmulator = androidPkgs.androidenv.composeAndroidPackages {
+          buildToolsVersions = [ ];
+          platformVersions = [ "35" ];
+          includeEmulator = true;
+          includeSystemImages = true;
+          systemImageTypes = [ "google_apis" ];
+          abiVersions = [ "x86_64" ];
+          includeNDK = false;
+          includeCmake = false;
+          includeSources = false;
+        };
+        androidEmulatorHome = "${androidEmulator.androidsdk}/libexec/android-sdk";
+
         # Pin the same rustc nixpkgs ships (1.97.1) so the LLVM major still
         # matches the standalone LLVM below, and add the embedded target's
         # `rust-std`. The `default` profile covers rustc/cargo/rust-std; clippy
@@ -180,6 +201,9 @@
             androidPkgs.gradle_9
             androidPkgs.android-tools
             androidSdk.androidsdk
+            # Emulator and system image, in a separate SDK root the recipe
+            # points its own commands at. Gradle keeps ANDROID_HOME above.
+            androidEmulator.androidsdk
           ];
           # The `aapt2FromMavenOverride` is load-bearing on NixOS: AGP downloads
           # a glibc-linked aapt2 from Google Maven that cannot exec here, so
@@ -208,6 +232,18 @@
             androidRepo=$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")
             export GRADLE_USER_HOME="$androidRepo/android/.gradle"
             export ANDROID_USER_HOME="$androidRepo/android/.android"
+            # Where `just android-screens` finds the emulator binary and its
+            # system image. ANDROID_HOME stays on the app SDK so Gradle keeps
+            # compiling against platform 36; the script points the SDK tools
+            # it calls at this root instead, and keeps the AVD and the
+            # screenshots under the checkout's gitignored var/.
+            export ANDROID_EMULATOR_HOME=${androidEmulatorHome}
+            # cmdline-tools resolve their SDK from their own install path, not
+            # from ANDROID_HOME, so the emulator SDK's bin must win or
+            # avdmanager only ever sees the app SDK and refuses the system
+            # image path. Fronting the whole bin also keeps `emulator` and
+            # its `adb` at one version.
+            export PATH="${androidEmulator.androidsdk}/bin:$PATH"
           '';
         };
       }

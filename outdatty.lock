@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 0d12edb683a2b774cd455124381be38b2b6fcfb12104f6d6d89b32f25cb9abed
+      android/README.md: 49bb2075c387598312c39606d3b533845edf2ad0a9dd1fd3f78aedad45d6c020
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -175,18 +175,18 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 350c25c6add2a005693ca08d99b178dfc29f551a69657bdb17bdaf6c39a8ef52
-      docs/development.md: 51f1e3d5393cd18a926881a3ff79e0a13dba18ee4a1b1908f1345ac079c294b9
+      docs/development.md: 19d2d14ef8c12f1ec19b608d9b8b452d80481ec7ead64d2ba90fb6e8b10e37f1
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 6a9c93053c80c6cb7c7e3d098cddcc89639897630a8913d7cfb98c512777a5c9
-      Justfile: 0dce5d24cc516a4b8563bc8c23f70e9f9593d81ade463bad9613c0aeb87557d7
-      flake.nix: 100827d4a9abea85eb75a2a83eade44f4ae300377e3b4328eaf0118ae823bf8f
+      Justfile: f25b0ea575208bc219e9522df88bef0cbbac020e1de2df8ab465656018b56a67
+      flake.nix: ea83a4c631031baf58192ed7ca1d25a9d61a55188f57c1e1245176cd64b85e18
     dependents:
       AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/development.md: 51f1e3d5393cd18a926881a3ff79e0a13dba18ee4a1b1908f1345ac079c294b9
+      docs/development.md: 19d2d14ef8c12f1ec19b608d9b8b452d80481ec7ead64d2ba90fb6e8b10e37f1
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:
@@ -211,6 +211,7 @@ groups:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
       .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
+      scripts/android-screens.sh: f9172a9df8b43ffb3a46bf7be08f56d7da5ac5e1d48a56b1ee11e87a8151ff1c
       scripts/generate-layouts.py: 6d7423d54eba48a4bcab498d46f62128439f18ba75474044f025dedad42bbc9b
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3

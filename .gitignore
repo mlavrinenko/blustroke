@@ -2,6 +2,9 @@
 /.env
 /target
 /firmware/target
+# Generated in-checkout state: fetched reference docs, the emulator's AVD under
+# var/android and the `just android-screens` PNGs under var/screens. One
+# directory, so a new tool's scratch lands here instead of learning .gitignore.
 /var
 /.cargo/config.toml
 /.opencode/

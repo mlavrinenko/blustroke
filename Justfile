@@ -633,6 +633,14 @@ android-install: android-build
     adb shell pm install -r /data/local/tmp/blustroke.apk
     adb shell rm -f /data/local/tmp/blustroke.apk
 
+# Render the app headless: build the debug APK, boot a project-local x86_64
+# AVD, walk the three destinations and write var/screens/<destination>.png.
+# Needs /dev/kvm; the first run creates the AVD under the gitignored var/ and
+# takes minutes. Outside `just check` — the PNGs are review evidence, not a
+# gate, and a booting emulator has no business blocking a commit.
+android-screens: android-build
+    scripts/android-screens.sh
+
 # Show the devices adb sees and whether each is authorized.
 android-devices:
     adb devices -l
