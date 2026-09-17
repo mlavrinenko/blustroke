@@ -4,7 +4,7 @@
   title: "Rebuild the Devices screen compactly",
   priority: 6,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 18)[parallel to the pending 2-pass device check],
+  status: done(2026, 9, 18)[landed in 510d940],
   links: depends-on(
     "rename-profiles-to-devices-and-drop-model-refs.typ",
   )[the Device type]
@@ -64,3 +64,17 @@ Models flow can open it; saving from there is the caller's callback.
 - Deleting a string the paraphrase test still references; run
   `just android-test` before calling the rename done.
 
+
+== Outcome
+
+- Commit 510d940.
+- `DevicesSection` is a compact list: a row taps to edit, the trailing control
+  activates (a check badge when active), and copy/delete sit in an overflow.
+  The summary is the layout cycle plus the languages derived from it.
+- `ui/Components.kt` gained `InfoHint`, the (i)-opens-a-dialog control; the
+  section's guidance and the editor's layout/chord notes live there, and only
+  the multi-layout hotkey validation stays visible.
+- `ui/devices/DeviceEditor.kt` is the standalone `DeviceEditorSheet` (name,
+  ordered layouts, switch hotkey, prefill seed) the Models activation flow
+  opens next.
+- Strings for all three locales; `just check` and `just android-test` green.

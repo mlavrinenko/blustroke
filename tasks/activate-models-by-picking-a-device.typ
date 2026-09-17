@@ -4,7 +4,7 @@
   title: "Activate models by picking a device",
   priority: 6,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 17),
+  status: wip(2026, 9, 18)[next in the redesign],
   links: depends-on(
     "rebuild-the-devices-screen-compactly.typ",
   )[reuses the editor sheet],
