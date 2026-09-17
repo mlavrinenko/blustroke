@@ -2,9 +2,14 @@
 # through nixpkgs libxkbcommon and writes its reverse map into
 # android/proto/src/main/resources/layouts.txt; adding a layout is a row here.
 #
-# id	XKB layout	XKB variant	display name
-us	us	-	English (US)
-ru	ru	-	Russian (ЙЦУКЕН)
-de	de	-	German
-fr	fr	-	French
-es	es	-	Spanish
+# The language column is the BCP-47 tag a model must cover for this layout to
+# be usable for dictation, or `-` when the layout types no single language
+# (`us` types the Latin English table, not the language a host IME turns it
+# into). A device derives its languages from these tags.
+#
+# id	XKB layout	XKB variant	display name	language
+us	us	-	English (US)	en
+ru	ru	-	Russian (ЙЦУКЕН)	ru
+de	de	-	German	de
+fr	fr	-	French	fr
+es	es	-	Spanish	es

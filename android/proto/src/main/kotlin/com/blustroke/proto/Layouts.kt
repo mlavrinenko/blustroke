@@ -1,9 +1,12 @@
 package com.blustroke.proto
 
-/** One generated host layout: its stable id, display name and reversed map. */
+/** One generated host layout: its stable id, display name, the BCP-47 language
+ * tag a model must cover to dictate through it (null when it types no single
+ * language) and its reversed map. */
 data class LayoutData(
     val id: String,
     val name: String,
+    val languageTag: String?,
     val mapping: Map<Int, Stroke.Key>,
 )
 
@@ -21,7 +24,9 @@ class MappedLayout(
  * The generated host-layout registry, read from the asset `just layouts`
  * writes and `LayoutCatalog` parses.
  *
- * A layout line is `id<TAB>display name`; each mapping line under it is
+ * A layout line is `id<TAB>display name`, optionally followed by a
+ * `language=<tag>` line naming the language a model must cover to dictate
+ * through it; each mapping line under it is
  * `<code point><TAB><HID scancode><TAB><HID modifier byte>`, all hex. The
  * module carries the asset as a classpath resource so [UsEnglish] and the
  * golden-vector suite read the same bytes the app ships, not a second hand
@@ -32,6 +37,7 @@ object Layouts {
     const val ASSET: String = "layouts.txt"
 
     private const val RESOURCE: String = "/$ASSET"
+    private const val LANGUAGE_PREFIX: String = "language="
 
     /**
      * Parses the registry.
@@ -43,16 +49,18 @@ object Layouts {
         val layouts = mutableListOf<LayoutData>()
         var id: String? = null
         var name: String? = null
+        var language: String? = null
         var mapping = mutableMapOf<Int, Stroke.Key>()
 
         fun flush() {
             val currentId = id
             val currentName = name
             if (currentId != null && currentName != null) {
-                layouts += LayoutData(currentId, currentName, mapping)
+                layouts += LayoutData(currentId, currentName, language, mapping)
             }
             id = null
             name = null
+            language = null
             mapping = mutableMapOf()
         }
 
@@ -61,6 +69,14 @@ object Layouts {
             if (line.isEmpty() || line.startsWith("#")) continue
             val fields = line.split('\t')
             when (fields.size) {
+                1 -> {
+                    require(id != null) { "layout language before any layout: $line" }
+                    require(line.startsWith(LANGUAGE_PREFIX)) { "malformed layout asset line: $line" }
+                    val tag = line.removePrefix(LANGUAGE_PREFIX).trim()
+                    require(tag.isNotEmpty()) { "layout '$id' has a blank language" }
+                    language = tag
+                }
+
                 2 -> {
                     flush()
                     require(fields[0].isNotBlank()) { "layout with a blank id" }

@@ -4,6 +4,7 @@ import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -241,18 +242,31 @@ class DeviceBookTest {
     }
 
     @Test
+    fun `device languages follow the layout cycle and drop duplicates`() {
+        val device = Device("device-1", "Desk", listOf("ru", "us", "ru"))
+        assertEquals(listOf(ru, en), deviceLanguages(device, catalog))
+    }
+
+    @Test
+    fun `a user layout and an unknown id contribute no language`() {
+        val user = StoredLayout("layout-1", "Custom", Mods.NONE, emptyList())
+        val withUser = LayoutCatalog.parse(LAYOUTS, listOf(user))
+        val device = Device("device-1", "Desk", listOf("us", "layout-1", "gone"))
+        assertEquals(listOf(en), deviceLanguages(device, withUser))
+        assertTrue(deviceLanguages(null, withUser).isEmpty())
+    }
+
+    @Test
     fun `resolveDictationModel follows the global pick`() {
         val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
-        assertEquals("b", resolveDictationModel(null, "b", entries).id)
-        val device = Device("device-1", "Desk", listOf("us"))
-        assertEquals("b", resolveDictationModel(device, "b", entries).id)
+        assertEquals("b", resolveDictationModel(emptyList(), "b", entries).id)
     }
 
     @Test
     fun `resolveDictationModel falls back to the catalog default`() {
         val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
-        assertEquals("a", resolveDictationModel(null, null, entries).id)
-        assertEquals("a", resolveDictationModel(null, "gone", entries).id)
+        assertEquals("a", resolveDictationModel(emptyList(), null, entries).id)
+        assertEquals("a", resolveDictationModel(emptyList(), "gone", entries).id)
     }
 
     @Test
@@ -264,21 +278,89 @@ class DeviceBookTest {
             )
         val entries = listOf(entry("a", listOf("en"), default = true), pass)
 
-        assertEquals("a", resolveDictationModel(null, "pass", entries).id)
+        assertEquals("a", resolveDictationModel(emptyList(), "pass", entries).id)
     }
 
     @Test
-    fun `resolveSecondPassModel only accepts a 2-pass entry`() {
+    fun `resolve prefers the global pick when it covers every derived language`() {
+        val entries = listOf(entry("en-default", listOf("en"), default = true), entry("mixed", listOf("en", "ru")))
+        assertEquals("mixed", resolveDictationModel(listOf(en, ru), "mixed", entries).id)
+    }
+
+    @Test
+    fun `resolve ignores a global pick that covers only part of the list`() {
+        val entries = listOf(entry("en-only", listOf("en")), entry("en-ru", listOf("en", "ru")))
+        assertEquals("en-ru", resolveDictationModel(listOf(en, ru), "en-only", entries).id)
+    }
+
+    @Test
+    fun `resolve picks the entry covering the most derived languages`() {
+        val entries = listOf(entry("en", listOf("en")), entry("en-ru", listOf("en", "ru")))
+        assertEquals("en-ru", resolveDictationModel(listOf(en, ru), null, entries).id)
+    }
+
+    @Test
+    fun `resolve falls back to the default when nothing covers the first language`() {
+        val entries = listOf(entry("en-default", listOf("en"), default = true), entry("ru-one", listOf("ru")))
+        assertEquals("en-default", resolveDictationModel(listOf(de), null, entries).id)
+    }
+
+    @Test
+    fun `resolve prefers a default covering the language over the first entry`() {
+        val entries =
+            listOf(
+                entry("ru-one", listOf("ru")),
+                entry("ru-default", listOf("ru"), default = true),
+            )
+        assertEquals("ru-default", resolveDictationModel(listOf(ru), null, entries).id)
+    }
+
+    @Test
+    fun `resolveSecondPassModel only accepts a covering 2-pass entry`() {
         val pass =
             entry("pass", listOf("en")).copy(
                 mode = ModelMode.TWO_PASS,
                 family = ModelFamily.MOONSHINE,
             )
-        val entries = listOf(entry("a", listOf("en"), default = true), pass)
+        val ruPass =
+            entry("ru-pass", listOf("ru")).copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.MOONSHINE,
+            )
+        val entries = listOf(entry("a", listOf("en"), default = true), pass, ruPass)
 
-        assertEquals("pass", resolveSecondPassModel("pass", entries)?.id)
-        assertNull(resolveSecondPassModel("a", entries))
-        assertNull(resolveSecondPassModel("gone", entries))
-        assertNull(resolveSecondPassModel(null, entries))
+        assertEquals("pass", resolveSecondPassModel(listOf(en), "pass", entries)?.id)
+        assertNull(resolveSecondPassModel(listOf(en, ru), "pass", entries))
+        assertNull(resolveSecondPassModel(listOf(en), "ru-pass", entries))
+        assertNull(resolveSecondPassModel(listOf(en), "a", entries))
+        assertNull(resolveSecondPassModel(listOf(en), "gone", entries))
+        assertNull(resolveSecondPassModel(listOf(en), null, entries))
+    }
+
+    @Test
+    fun `secondPassEligible needs a 2-pass entry covering the languages`() {
+        val pass =
+            entry("pass", listOf("en", "ru")).copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.MOONSHINE,
+            )
+        assertTrue(secondPassEligible(pass, listOf(en, ru)))
+        assertTrue(secondPassEligible(pass, emptyList()))
+        assertFalse(secondPassEligible(pass, listOf(de)))
+        assertFalse(secondPassEligible(entry("stream", listOf("en", "ru")), listOf(en)))
+    }
+
+    private companion object {
+        /** A minimal built-in registry: us, ru, de, each with a language. */
+        const val LAYOUTS: String =
+            "us\tEnglish (US)\nlanguage=en\n" +
+                "ru\tRussian\nlanguage=ru\n" +
+                "de\tGerman\nlanguage=de\n"
+
+        val en = Language.parse("en")
+        val ru = Language.parse("ru")
+        val de = Language.parse("de")
+
+        val catalog: LayoutCatalog = LayoutCatalog.parse(LAYOUTS)
     }
 }

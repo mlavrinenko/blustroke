@@ -10,14 +10,20 @@ import com.blustroke.proto.UsEnglish
 /**
  * A host keyboard layout the dongle can type through, by stable id. [entries]
  * is the reverse map as a list, so a built-in can be copied into a user layout
- * without reaching into the generated table.
+ * without reaching into the generated table. [languageTag] is the built-in's
+ * derived language; a user layout names none, so it never claims one.
  */
 data class LayoutChoice(
     val id: String,
     val name: String,
+    val languageTag: String?,
     val layout: Layout,
     val entries: List<LayoutEntry>,
-)
+) {
+    /** The language a model must cover to dictate through this layout, if any. */
+    val language: Language?
+        get() = languageTag?.takeIf { it.isNotEmpty() }?.let { Language.parse(it) }
+}
 
 /**
  * The keyboard-layout registry: the generated built-ins plus the user's own
@@ -65,7 +71,7 @@ class LayoutCatalog private constructor(
         /** The fallback registry while the asset has not loaded; refuses every character. */
         val EMPTY: LayoutCatalog =
             LayoutCatalog(
-                listOf(LayoutChoice(DEFAULT_ID, DEFAULT_ID, MappedLayout(emptyMap()), emptyList())),
+                listOf(LayoutChoice(DEFAULT_ID, DEFAULT_ID, null, MappedLayout(emptyMap()), emptyList())),
                 emptyList(),
             )
 
@@ -84,13 +90,13 @@ class LayoutCatalog private constructor(
         ): LayoutCatalog {
             val builtIns =
                 data.map {
-                    LayoutChoice(it.id, it.name, MappedLayout(it.mapping), entriesFrom(it.mapping))
+                    LayoutChoice(it.id, it.name, it.languageTag, MappedLayout(it.mapping), entriesFrom(it.mapping))
                 }
             val builtInIds = builtIns.map { it.id }.toSet()
             val stored =
                 user
                     .filterNot { it.id in builtInIds }
-                    .map { LayoutChoice(it.id, it.name, it, it.entries) }
+                    .map { LayoutChoice(it.id, it.name, null, it, it.entries) }
             return LayoutCatalog(builtIns, stored)
         }
 

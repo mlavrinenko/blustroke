@@ -151,34 +151,80 @@ fun deviceDraft(
 fun deviceBook(stored: DeviceBook?): DeviceBook = stored ?: DeviceBook(emptyList(), null)
 
 /**
- * The catalog entry dictation uses. The model is a global choice: it wins when
- * the catalog still has it, and the catalog default covers everything else.
- * Only streaming entries compete; an offline entry is a second pass, never the
- * live recognizer. [device] does not pick the entry yet — the follow-up task
- * derives its languages from the layouts and lets coverage decide.
+ * The languages a device recognizes, in layout-cycle order: the tag each
+ * built-in layout names, duplicates dropped. A user layout names no language,
+ * so it contributes nothing and an unknown layout contributes nothing either —
+ * the derived list may be empty, which never blocks activation.
  */
-@Suppress("UnusedParameter")
-fun resolveDictationModel(
+fun deviceLanguages(
     device: Device?,
+    layouts: LayoutCatalog,
+): List<Language> =
+    device
+        ?.layoutIds
+        .orEmpty()
+        .mapNotNull { layouts.resolve(it).language }
+        .distinct()
+
+/** True when [entry] recognizes every language in [languages]. */
+fun ModelEntry.covers(languages: List<Language>): Boolean = languages.all { this.languages.supports(it) }
+
+/** True when [entry] recognizes the first language dictation falls back to. */
+private fun ModelEntry.coversFirst(languages: List<Language>): Boolean =
+    languages.firstOrNull()?.let { this.languages.supports(it) } ?: true
+
+/**
+ * The catalog entry dictation uses. The model is a global choice: it wins when
+ * it covers every derived language, and otherwise the entry covering the most
+ * of them wins, with the catalog default breaking the tie. When nothing covers
+ * the first language the default wins, exactly as a single unknown language
+ * did. An empty list means no derived languages: the global choice wins, else
+ * the default. Only streaming entries compete; an offline entry is a second
+ * pass, never the live recognizer.
+ */
+fun resolveDictationModel(
+    languages: List<Language>,
     globalModelId: String?,
     entries: List<ModelEntry>,
 ): ModelEntry {
-    require(entries.any { it.isStreaming }) { "the model catalog has no streaming entries" }
-    return entries.firstOrNull { it.isStreaming && it.id == globalModelId }
-        ?: entries.firstOrNull { it.isStreaming && it.isDefault }
-        ?: entries.first { it.isStreaming }
+    val streaming = entries.filter { it.isStreaming }
+    require(streaming.isNotEmpty()) { "the model catalog has no streaming entries" }
+    if (languages.isEmpty()) {
+        return streaming.firstOrNull { it.id == globalModelId } ?: streaming.first { it.isDefault }
+    }
+    val pinned = streaming.firstOrNull { it.id == globalModelId }
+    if (pinned != null && pinned.covers(languages)) return pinned
+    val covering = streaming.filter { it.coversFirst(languages) }
+    if (covering.isEmpty()) return streaming.first { it.isDefault }
+    val rank =
+        compareBy<ModelEntry> { entry ->
+            languages.count { entry.languages.supports(it) }
+        }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
+    return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }
 }
 
 /**
- * The 2-pass entry [secondPassId] names, or null when it is unset, gone or not
- * an offline model. The mode is off by default: null is the normal case.
+ * Whether [entry] may serve as the second pass for [languages]: an offline
+ * entry that recognizes every language dictation resolves. When no language is
+ * derived, any 2-pass entry is eligible.
+ */
+fun secondPassEligible(
+    entry: ModelEntry,
+    languages: List<Language>,
+): Boolean = entry.mode == ModelMode.TWO_PASS && entry.covers(languages)
+
+/**
+ * The 2-pass entry [secondPassId] names for [languages], or null when it is
+ * unset, gone, not an offline model or unable to cover every language. The
+ * mode is off by default: null is the normal case.
  */
 fun resolveSecondPassModel(
+    languages: List<Language>,
     secondPassId: String?,
     entries: List<ModelEntry>,
 ): ModelEntry? {
     val id = secondPassId ?: return null
-    return entries.firstOrNull { it.id == id && it.mode == ModelMode.TWO_PASS }
+    return entries.firstOrNull { it.id == id && secondPassEligible(it, languages) }
 }
 
 private const val RECORD_SEPARATOR = '\u001e'

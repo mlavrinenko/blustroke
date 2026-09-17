@@ -2,11 +2,14 @@
 # `just layouts` from scripts/layouts.tsv through nixpkgs libxkbcommon. Do not
 # edit by hand; scripts/layout-chords.tsv pins the rows the generator checks.
 #
-# A layout line is `id<TAB>display name`; each mapping line under it is
+# A layout line is `id<TAB>display name`, optionally followed by a
+# `language=<tag>` line naming the BCP-47 language a model must cover to
+# dictate through it; each mapping line under it is
 # `<code point><TAB><HID scancode><TAB><HID modifier byte>`, all hex and sorted
 # by code point. A character the layout cannot type is absent, never mistyped.
 
 us	English (US)
+language=en
 0008	2a	00
 0009	2b	00
 000a	28	00
@@ -108,6 +111,7 @@ us	English (US)
 00a6	64	42
 
 ru	Russian (ЙЦУКЕН)
+language=ru
 0008	2a	00
 0009	2b	00
 000a	28	00
@@ -211,6 +215,7 @@ ru	Russian (ЙЦУКЕН)
 2116	20	02
 
 de	German
+language=de
 0008	2a	00
 0009	2b	00
 000a	28	00
@@ -388,6 +393,7 @@ de	German
 2193	18	40
 
 fr	French
+language=fr
 0008	2a	00
 0009	2b	00
 000a	28	00
@@ -556,6 +562,7 @@ fr	French
 2193	18	40
 
 es	Spanish
+language=es
 0008	2a	00
 0009	2b	00
 000a	28	00

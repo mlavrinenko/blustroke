@@ -59,7 +59,9 @@ HEADER = """\
 # `just layouts` from scripts/layouts.tsv through nixpkgs libxkbcommon. Do not
 # edit by hand; scripts/layout-chords.tsv pins the rows the generator checks.
 #
-# A layout line is `id<TAB>display name`; each mapping line under it is
+# A layout line is `id<TAB>display name`, optionally followed by a
+# `language=<tag>` line naming the BCP-47 language a model must cover to
+# dictate through it; each mapping line under it is
 # `<code point><TAB><HID scancode><TAB><HID modifier byte>`, all hex and sorted
 # by code point. A character the layout cannot type is absent, never mistyped.
 """
@@ -72,13 +74,21 @@ class GenerateError(Exception):
 class Layout:
     """One row of scripts/layouts.tsv."""
 
-    __slots__ = ("id", "xkb", "variant", "name")
+    __slots__ = ("id", "xkb", "variant", "name", "language")
 
-    def __init__(self, id: str, xkb: str, variant: str | None, name: str) -> None:
+    def __init__(
+        self,
+        id: str,
+        xkb: str,
+        variant: str | None,
+        name: str,
+        language: str | None,
+    ) -> None:
         self.id = id
         self.xkb = xkb
         self.variant = variant
         self.name = name
+        self.language = language
 
 
 class RuleNames(ctypes.Structure):
@@ -174,12 +184,14 @@ def read_layouts() -> list[Layout]:
         if not line.strip() or line.startswith("#"):
             continue
         fields = line.split("\t")
-        if len(fields) != 4:
-            raise GenerateError(f"{LAYOUTS}:{number}: want id, layout, variant and name")
-        id, xkb, variant, name = (field.strip() for field in fields)
+        if len(fields) != 5:
+            raise GenerateError(f"{LAYOUTS}:{number}: want id, layout, variant, name and language")
+        id, xkb, variant, name, language = (field.strip() for field in fields)
         if not id or not xkb or not name:
             raise GenerateError(f"{LAYOUTS}:{number}: id, layout and name must not be empty")
-        layouts.append(Layout(id, xkb, None if variant == "-" else variant, name))
+        layouts.append(
+            Layout(id, xkb, None if variant == "-" else variant, name, None if language == "-" else language)
+        )
     if not layouts:
         raise GenerateError(f"{LAYOUTS}: no layouts")
     return layouts
@@ -331,6 +343,8 @@ def render(layouts: list[Layout], maps: dict[str, dict[int, tuple[int, int]]]) -
     lines = [HEADER]
     for layout in layouts:
         lines.append(f"{layout.id}\t{layout.name}")
+        if layout.language is not None:
+            lines.append(f"language={layout.language}")
         for point in sorted(maps[layout.id]):
             scancode, mods = maps[layout.id][point]
             lines.append(f"{point:04x}\t{scancode:02x}\t{mods:02x}")

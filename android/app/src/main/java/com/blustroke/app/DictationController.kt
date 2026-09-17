@@ -233,8 +233,9 @@ class DictationController(
             activeError = activity.getString(R.string.model_catalog_error)
             return
         }
-        active = resolveDictationModel(devices.active, prefs.activeId(), entries)
-        secondPass = resolveSecondPassModel(prefs.secondPassId(), entries)
+        val derived = derivedLanguages()
+        active = resolveDictationModel(derived, prefs.activeId(), entries)
+        secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         val base = modelDir()
         modelThread =
             Thread {
@@ -379,7 +380,7 @@ class DictationController(
             prefs.setActiveId(null)
             appendLog(
                 "active model deleted; falling back to " +
-                    resolveDictationModel(devices.active, prefs.activeId(), catalog).name,
+                    resolveDictationModel(derivedLanguages(), prefs.activeId(), catalog).name,
             )
         } else {
             appendLog("deleted model ${entry.name}")
@@ -397,16 +398,17 @@ class DictationController(
      */
     private fun onDevicesChanged() {
         val entries = catalog
+        val derived = derivedLanguages()
         val next =
             if (entries.isEmpty()) {
                 null
             } else {
-                resolveDictationModel(devices.active, prefs.activeId(), entries)
+                resolveDictationModel(derived, prefs.activeId(), entries)
             }
         if (next?.id != active?.id) {
             refreshModel()
         }
-        val pass = if (entries.isEmpty()) null else resolveSecondPassModel(prefs.secondPassId(), entries)
+        val pass = if (entries.isEmpty()) null else resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         secondPass = pass
         val device = devices.active
         val liveChanged =
@@ -416,6 +418,9 @@ class DictationController(
                 pass?.id != liveSecondPassId
         if (liveChanged) restartSession()
     }
+
+    /** The languages the active device's layouts name, in cycle order. */
+    private fun derivedLanguages(): List<Language> = deviceLanguages(devices.active, layouts)
 
     /**
      * Re-resolves the layout registry after a user-layout edit and restarts a
@@ -999,7 +1004,7 @@ class DictationController(
             return
         }
         val base = modelDir()
-        val file = sampleFile(base, emptyList())
+        val file = sampleFile(base, derivedLanguages())
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return

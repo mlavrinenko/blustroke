@@ -518,7 +518,8 @@ class DictationService : Service() {
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
             val modelPrefs = ModelPrefs(this)
-            val active = resolveDictationModel(device, modelPrefs.activeId(), catalog)
+            val derived = deviceLanguages(device, layoutCatalog)
+            val active = resolveDictationModel(derived, modelPrefs.activeId(), catalog)
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo("model ${active.id} (${active.mode.label}), layouts ${ids.joinToString(">")}")
             val missing = ModelStore.absent(dir, active.files)
@@ -536,7 +537,7 @@ class DictationService : Service() {
             sherpa = session
             // The second pass is best-effort: a missing or unloadable model
             // disables the mode for this session instead of failing dictation.
-            buildSecondPass(base, modelPrefs.secondPassId(), catalog)
+            buildSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
 
@@ -850,15 +851,16 @@ class DictationService : Service() {
 
     /**
      * Builds the globally chosen offline recognizer when its catalog entry is
-     * installed. Any failure disables the mode for this session and is logged:
+     * installed and covers the languages the device dictates. Any failure disables the mode for this session and is logged:
      * dictation itself must not depend on the second pass.
      */
     private fun buildSecondPass(
         base: File,
+        languages: List<Language>,
         secondPassId: String?,
         catalog: List<ModelEntry>,
     ) {
-        val entry = resolveSecondPassModel(secondPassId, catalog)
+        val entry = resolveSecondPassModel(languages, secondPassId, catalog)
         if (entry == null) {
             secondPassId?.let { named ->
                 logWarn("2pass: model $named is not a 2-pass catalog entry; continuing without")
