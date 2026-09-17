@@ -1,0 +1,79 @@
+package com.blustroke.app
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+/** Pins the role wiring each offline catalog family feeds into sherpa config. */
+class OfflineSessionTest {
+    private fun path(role: String) = "/models/$role"
+
+    private fun entry(
+        family: ModelFamily,
+        languages: List<String> = listOf("en"),
+    ) = ModelEntry(
+        id = "pass",
+        name = "pass",
+        sizeMb = 1,
+        mode = ModelMode.TWO_PASS,
+        family = family,
+        languages = LanguageCoverage(languages.map { Language.parse(it) }, mixing = false),
+        rtf = 0.0,
+        memoryMb = 0,
+        isDefault = false,
+        files = emptyList(),
+    )
+
+    @Test
+    fun `moonshine asks for encoder merged decoder and tokens`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.MOONSHINE)) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("encoder", "decoder", "tokens"), asked)
+        assertEquals("/models/encoder", config.moonshine.encoder)
+        assertEquals("/models/decoder", config.moonshine.mergedDecoder)
+        assertEquals("/models/tokens", config.tokens)
+    }
+
+    @Test
+    fun `sense voice asks for one model file and tokens and detects the language`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.SENSE_VOICE, listOf("en", "zh"))) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("model", "tokens"), asked)
+        assertEquals("/models/model", config.senseVoice.model)
+        assertEquals("", config.senseVoice.language)
+        assertEquals("/models/tokens", config.tokens)
+    }
+
+    @Test
+    fun `whisper asks for encoder decoder and tokens and pins a single language`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.WHISPER)) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("encoder", "decoder", "tokens"), asked)
+        assertEquals("/models/encoder", config.whisper.encoder)
+        assertEquals("/models/decoder", config.whisper.decoder)
+        assertEquals("en", config.whisper.language)
+        assertEquals("/models/tokens", config.tokens)
+    }
+
+    @Test
+    fun `a streaming family is refused as an offline config`() {
+        assertFailsWith<IllegalStateException> {
+            offlineModelConfig(entry(ModelFamily.TRANSDUCER)) { path(it) }
+        }
+    }
+}

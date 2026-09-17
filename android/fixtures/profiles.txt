@@ -6,4 +6,4 @@
 # in the app's own encoding — records separated by U+001E, fields by U+001F —
 # so `decodeProfiles` reads it unchanged. Keep every profile synthetic.
 active_profile=profile-3
-profiles=profile-1Deskusenprofile-2Laptoprurut-one-ruprofile-3Bilingualru>usen,ru8:2c
+profiles=profile-1Deskusenprofile-2Laptoprurut-one-ruprofile-3Bilingualru>usen,ru8:2c

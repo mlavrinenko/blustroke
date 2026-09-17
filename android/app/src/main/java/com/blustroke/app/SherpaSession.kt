@@ -135,6 +135,10 @@ class SherpaSession private constructor(
                         provider = "cpu",
                     )
                 }
+
+                ModelFamily.WHISPER, ModelFamily.MOONSHINE, ModelFamily.SENSE_VOICE -> {
+                    error("${family.label} is an offline family; build it with OfflineSession")
+                }
             }
     }
 
@@ -142,7 +146,15 @@ class SherpaSession private constructor(
     private var committed = ""
     private var partial = ""
 
+    /**
+     * The raw text of the segment the last endpoint folded into [committed],
+     * before [CaseNormalizer] and any command stripping ran. A second pass
+     * replaces exactly this tail, so the prefix keeps its meaning.
+     */
+    private var lastEndpointPartial = ""
+
     /** Feeds one 16 kHz mono chunk and returns the current recognition step. */
+    @Synchronized
     fun feed(chunk: FloatArray): Recognition {
         stream.acceptWaveform(chunk, SAMPLE_RATE)
         var text = partial
@@ -155,7 +167,9 @@ class SherpaSession private constructor(
         }
         if (recognizer.isEndpoint(stream)) {
             val segment = currentSegment()
-            committed = joined(committed, partial).trim()
+            val raw = partial.trim()
+            committed = joined(committed, raw).trim()
+            lastEndpointPartial = raw
             recognizer.reset(stream)
             partial = ""
             return Recognition(display(), segment, endpoint = true)
@@ -164,10 +178,38 @@ class SherpaSession private constructor(
     }
 
     /**
+     * Replaces the last finalized segment's raw text with [revised] and returns
+     * the new normalized tail to type, or null when no endpoint is pending or
+     * the revised text is empty. The session keeps the surrounding transcript,
+     * so the revision is cased in context and later partials continue after it.
+     *
+     * Called on the sender thread only after the link still holds the draft
+     * open for a rewrite; [feed] runs on the audio thread, so both are
+     * synchronized.
+     */
+    @Synchronized
+    fun reviseSegment(revised: String): String? {
+        val raw = revised.trim()
+        if (raw.isEmpty() || lastEndpointPartial.isEmpty()) {
+            return null
+        }
+        val prefix = committed.removeSuffix(lastEndpointPartial)
+        if (prefix == committed) {
+            return null
+        }
+        committed = joined(prefix.trimEnd(), raw).trim()
+        lastEndpointPartial = raw
+        val full = CaseNormalizer.normalize(committed)
+        val head = CaseNormalizer.normalize(prefix.trimEnd())
+        return full.removePrefix(head)
+    }
+
+    /**
      * The committed text plus the in-progress partial, one space between, in
      * natural case. [CaseNormalizer] runs here — the one place the recognizer
      * result becomes state — so this transcript and [currentSegment] agree.
      */
+    @Synchronized
     fun display(): String = CaseNormalizer.normalize(joined(committed, partial)).trim()
 
     /**
@@ -204,10 +246,12 @@ class SherpaSession private constructor(
      * starts a new session at an empty transcript. Called by the Clear control,
      * which abandons the current utterance without stopping dictation.
      */
+    @Synchronized
     fun reset() {
         recognizer.reset(stream)
         committed = ""
         partial = ""
+        lastEndpointPartial = ""
     }
 
     /**
@@ -217,9 +261,11 @@ class SherpaSession private constructor(
      * backspaced the segment. The native stream is reset; its next result
      * becomes the new partial.
      */
+    @Synchronized
     fun discardSegment() {
         recognizer.reset(stream)
         partial = ""
+        lastEndpointPartial = ""
     }
 
     /**
@@ -229,12 +275,15 @@ class SherpaSession private constructor(
      * service drops the segment it already typed, so the host is not retyped.
      * The native stream is untouched: its first result becomes the new partial.
      */
+    @Synchronized
     fun seed(transcript: String) {
         committed = transcript.trim()
         partial = ""
+        lastEndpointPartial = ""
     }
 
     /** Flushes the stream and returns the final text. */
+    @Synchronized
     fun finish(): String {
         stream.acceptWaveform(flushSilence(), SAMPLE_RATE)
         stream.inputFinished()
@@ -246,6 +295,7 @@ class SherpaSession private constructor(
     }
 
     /** Releases the native stream and recognizer. */
+    @Synchronized
     fun release() {
         stream.release()
         recognizer.release()

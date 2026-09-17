@@ -246,6 +246,92 @@ class FrameTransportTest {
     }
 
     @Test
+    fun `a held draft is rewritten in place and closed`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true })
+        session.start()
+        session.update("hello wrold")
+        session.holdRevision()
+        assertTrue(session.revisionHeld())
+        sender.frames.clear()
+
+        assertTrue(session.revise("hello world"))
+
+        assertEquals(listOf(Frame.Text("hello world"), Frame.Reset), sender.frames)
+        assertFalse(session.revisionHeld())
+    }
+
+    @Test
+    fun `an empty update while held keeps the draft`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true })
+        session.start()
+        session.update("hello")
+        session.holdRevision()
+        sender.frames.clear()
+
+        session.update("")
+
+        assertEquals(listOf<Frame>(), sender.frames)
+        assertTrue(session.revisionHeld())
+    }
+
+    @Test
+    fun `a new utterance commits the draft and drops the rewrite`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true })
+        session.start()
+        session.update("first")
+        session.holdRevision()
+        sender.frames.clear()
+
+        session.update("second")
+
+        assertEquals(listOf(Frame.Reset, Frame.Text("second")), sender.frames)
+        assertFalse(session.revisionHeld())
+        assertFalse(session.revise("first corrected"))
+        assertEquals(listOf(Frame.Reset, Frame.Text("second")), sender.frames)
+    }
+
+    @Test
+    fun `a revise with no hold sends nothing`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true })
+        session.start()
+        session.update("draft")
+        sender.frames.clear()
+
+        assertFalse(session.revise("better"))
+
+        assertEquals(listOf<Frame>(), sender.frames)
+    }
+
+    @Test
+    fun `commit and a dropped link both drop the hold`() {
+        val sender = FrameRecorder()
+        val session = LinkSession(sender, { true })
+        session.start()
+        session.update("draft")
+        session.holdRevision()
+        session.commit()
+        sender.frames.clear()
+
+        assertFalse(session.revisionHeld())
+        assertFalse(session.revise("better"))
+        assertEquals(listOf<Frame>(), sender.frames)
+
+        session.update("second draft")
+        session.holdRevision()
+        sender.frames.clear()
+
+        session.invalidate()
+
+        assertFalse(session.revisionHeld())
+        assertFalse(session.revise("second best"))
+        assertEquals(listOf<Frame>(), sender.frames)
+    }
+
+    @Test
     fun `delete on the US snapshot path erases only the current segment`() {
         val sender = FrameRecorder()
         val session = LinkSession(sender, { true }, layouts = listOf(UsEnglish))

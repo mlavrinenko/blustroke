@@ -8,8 +8,9 @@ import com.blustroke.proto.SwitchChord
  * One remote machine's typing setup: what to recognize ([languages], in
  * preference order), the host keyboard layouts the dongle types through
  * ([layoutIds], in the order the host cycles them), the [switchChord] that
- * cycles them, and which model to load ([modelId], a pin that may be null to
- * follow the languages).
+ * cycles them, which model to load ([modelId], a pin that may be null to
+ * follow the languages), and which offline model re-recognizes each finalized
+ * segment ([secondPassModelId], null for off).
  *
  * An empty [languages] means any language: the global or catalog model choice
  * decides. A non-empty list is a preference, not a promise: no single model
@@ -27,6 +28,7 @@ data class Profile(
     val languages: List<Language>,
     val modelId: String?,
     val switchChord: SwitchChord? = null,
+    val secondPassModelId: String? = null,
 )
 
 /**
@@ -83,9 +85,18 @@ data class ProfileBook(
         languages: List<Language>,
         modelId: String?,
         switchChord: SwitchChord? = null,
+        secondPassModelId: String? = null,
     ): ProfileBook {
         val profile =
-            Profile(nextId(), name.trim(), layoutIds.distinct(), languages.distinct(), modelId, switchChord)
+            Profile(
+                nextId(),
+                name.trim(),
+                layoutIds.distinct(),
+                languages.distinct(),
+                modelId,
+                switchChord,
+                secondPassModelId,
+            )
         return copy(profiles = profiles + profile, activeId = activeId ?: profile.id)
     }
 
@@ -97,6 +108,7 @@ data class ProfileBook(
         languages: List<Language>,
         modelId: String?,
         switchChord: SwitchChord? = null,
+        secondPassModelId: String? = null,
     ): ProfileBook =
         copy(
             profiles =
@@ -108,6 +120,7 @@ data class ProfileBook(
                             languages = languages.distinct(),
                             modelId = modelId,
                             switchChord = switchChord,
+                            secondPassModelId = secondPassModelId,
                         )
                     } else {
                         profile
@@ -188,14 +201,15 @@ fun resolveProfileModel(
     profile: Profile,
     entries: List<ModelEntry>,
 ): ModelEntry {
-    require(entries.isNotEmpty()) { "the model catalog is empty" }
+    val streaming = entries.filter { it.isStreaming }
+    require(streaming.isNotEmpty()) { "the model catalog has no streaming entries" }
     val first =
         profile.languages.firstOrNull()
-            ?: return entries.firstOrNull { it.id == profile.modelId } ?: entries.first { it.isDefault }
-    val pinned = entries.firstOrNull { it.id == profile.modelId }
+            ?: return streaming.firstOrNull { it.id == profile.modelId } ?: streaming.first { it.isDefault }
+    val pinned = streaming.firstOrNull { it.id == profile.modelId }
     if (pinned != null && profile.languages.all { pinned.languages.supports(it) }) return pinned
-    val covering = entries.filter { it.languages.supports(first) }
-    if (covering.isEmpty()) return entries.first { it.isDefault }
+    val covering = streaming.filter { it.languages.supports(first) }
+    if (covering.isEmpty()) return streaming.first { it.isDefault }
     val rank =
         compareBy<ModelEntry> { entry ->
             profile.languages.count { entry.languages.supports(it) }
@@ -231,18 +245,32 @@ fun profileModelNote(
 /**
  * The catalog entry dictation uses. A profile resolves through its pin and
  * language; with no profile the global model choice wins when the catalog
- * still has it, falling back to the catalog default.
+ * still has it, falling back to the catalog default. Only streaming entries
+ * compete: an offline entry is a second pass, never the live recognizer.
  */
 fun resolveDictationModel(
     profile: Profile?,
     globalModelId: String?,
     entries: List<ModelEntry>,
 ): ModelEntry {
-    require(entries.isNotEmpty()) { "the model catalog is empty" }
+    require(entries.any { it.isStreaming }) { "the model catalog has no streaming entries" }
     if (profile != null) return resolveProfileModel(profile, entries)
-    return entries.firstOrNull { it.id == globalModelId }
-        ?: entries.firstOrNull { it.isDefault }
-        ?: entries.first()
+    return entries.firstOrNull { it.isStreaming && it.id == globalModelId }
+        ?: entries.firstOrNull { it.isStreaming && it.isDefault }
+        ?: entries.first { it.isStreaming }
+}
+
+/**
+ * The 2-pass entry [profile] names for its second pass, or null when the
+ * profile has none or the named entry is gone or is not an offline model.
+ * The mode is off by default: null is the normal case.
+ */
+fun resolveSecondPassModel(
+    profile: Profile?,
+    entries: List<ModelEntry>,
+): ModelEntry? {
+    val id = profile?.secondPassModelId ?: return null
+    return entries.firstOrNull { it.id == id && it.mode == ModelMode.TWO_PASS }
 }
 
 private const val RECORD_SEPARATOR = '\u001e'
@@ -253,9 +281,10 @@ private const val CHORD_SEPARATOR = ':'
 
 /**
  * Encodes the profiles, one record per line: `id, name, layouts, languages,
- * model, chord`. The layouts are one ordered, host-cycle-ordered list; the
- * languages are one comma-separated, ordered preference list; the chord is
- * `mods:scancode` in hex or empty when unset.
+ * model, chord, second pass`. The layouts are one ordered, host-cycle-ordered
+ * list; the languages are one comma-separated, ordered preference list; the
+ * chord is `mods:scancode` in hex or empty when unset; the second pass is a
+ * catalog model id or empty when off.
  */
 fun encodeProfiles(profiles: List<Profile>): String =
     profiles.joinToString(RECORD_SEPARATOR.toString()) { profile ->
@@ -268,6 +297,7 @@ fun encodeProfiles(profiles: List<Profile>): String =
             profile.switchChord
                 ?.let { "${it.mods.bits.toString(16)}${CHORD_SEPARATOR}${it.scancode.toString(16)}" }
                 .orEmpty(),
+            profile.secondPassModelId.orEmpty(),
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
@@ -276,10 +306,10 @@ fun encodeProfiles(profiles: List<Profile>): String =
  * damaged store degrades to fewer profiles instead of poisoning the app.
  *
  * A five-field record predates the ordered layout list and the switch chord:
- * its single layout id becomes a one-layout list and its chord is unset, so an
- * older store migrates rather than being dropped. Blank tags and repeats are
- * dropped; a blank or malformed chord is unset, never a reason to lose the
- * profile.
+ * its single layout id becomes a one-layout list and its chord is unset. A
+ * six-field record predates the second pass, which stays off. Blank tags and
+ * repeats are dropped; a blank or malformed chord is unset, never a reason to
+ * lose the profile.
  */
 fun decodeProfiles(stored: String?): List<Profile> {
     if (stored.isNullOrEmpty()) return emptyList()
@@ -287,7 +317,7 @@ fun decodeProfiles(stored: String?): List<Profile> {
     for (record in stored.split(RECORD_SEPARATOR)) {
         if (record.isEmpty()) continue
         val fields = record.split(FIELD_SEPARATOR)
-        if (fields.size != LEGACY_FIELD_COUNT && fields.size != FIELD_COUNT) continue
+        if (fields.size !in MIN_FIELD_COUNT..FIELD_COUNT) continue
         val id = fields[0]
         val name = fields[1].trim()
         val layoutIds = fields[2].split(LAYOUT_SEPARATOR).map { it.trim() }.filter { it.isNotEmpty() }
@@ -300,16 +330,20 @@ fun decodeProfiles(stored: String?): List<Profile> {
                 .filter { it.isNotEmpty() }
                 .mapNotNull { runCatching { Language.parse(it) }.getOrNull() }
                 .distinct()
-        val chord = if (fields.size == FIELD_COUNT) decodeSwitchChord(fields[5]) else null
+        val chord = if (fields.size >= CHORD_FIELD_COUNT) decodeSwitchChord(fields[5]) else null
+        val secondPass = fields.getOrNull(SECOND_PASS_FIELD)?.takeIf { it.isNotEmpty() }
         profiles.add(
-            Profile(id, name, layoutIds, languages, fields[4].takeIf { it.isNotEmpty() }, chord),
+            Profile(id, name, layoutIds, languages, fields[4].takeIf { it.isNotEmpty() }, chord, secondPass),
         )
     }
     return profiles
 }
 
-private const val LEGACY_FIELD_COUNT = 5
-private const val FIELD_COUNT = 6
+/** The fields a stored record may have: legacy short, chord, and second pass. */
+private const val MIN_FIELD_COUNT = 5
+private const val CHORD_FIELD_COUNT = 6
+private const val FIELD_COUNT = 7
+private const val SECOND_PASS_FIELD = 6
 
 /** `mods:scancode` in hex to a [SwitchChord], or null when it is not one. */
 private fun decodeSwitchChord(field: String): SwitchChord? {

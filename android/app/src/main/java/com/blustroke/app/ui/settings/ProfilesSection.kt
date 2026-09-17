@@ -32,6 +32,7 @@ import com.blustroke.app.Language
 import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.ModelMode
 import com.blustroke.app.Profile
 import com.blustroke.app.ProfileError
 import com.blustroke.app.R
@@ -118,11 +119,21 @@ fun ProfilesSection(controller: DictationController) {
                         adding = false
                         editing = null
                     },
-                    onSave = { name, layoutIds, chosen, modelId, switchChord ->
+                    onSave = { name, layoutIds, chosen, modelId, switchChord, secondPassId ->
                         val error =
                             editing
-                                ?.let { profiles.update(it.id, name, layoutIds, chosen, modelId, switchChord) }
-                                ?: profiles.add(name, layoutIds, chosen, modelId, switchChord)
+                                ?.let {
+                                    profiles.update(
+                                        it.id,
+                                        name,
+                                        layoutIds,
+                                        chosen,
+                                        modelId,
+                                        switchChord,
+                                        secondPassId,
+                                    )
+                                }
+                                ?: profiles.add(name, layoutIds, chosen, modelId, switchChord, secondPassId)
                         if (error == null) {
                             adding = false
                             editing = null
@@ -232,6 +243,7 @@ private fun ProfileEditor(
         languages: List<Language>,
         modelId: String?,
         switchChord: SwitchChord?,
+        secondPassModelId: String?,
     ) -> ProfileError?,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -249,6 +261,9 @@ private fun ProfileEditor(
     }
     var chosen by remember(initial) { mutableStateOf(initial?.languages ?: seed.languages) }
     var modelId by remember(initial) { mutableStateOf(initial?.modelId ?: seed.modelId) }
+    var secondPassId by remember(initial) {
+        mutableStateOf(initial?.secondPassModelId ?: seed.secondPassModelId)
+    }
     var refusal by remember(initial) { mutableStateOf<ProfileError?>(null) }
 
     // Only languages some model recognizes can be chosen, so a profile never
@@ -258,15 +273,33 @@ private fun ProfileEditor(
     // for, and the note under the picker says what the resolved one misses.
     val pinnedOptions =
         models.filter { entry ->
-            chosen.isEmpty() || chosen.all { entry.languages.supports(it) }
+            entry.isStreaming && (chosen.isEmpty() || chosen.all { entry.languages.supports(it) })
         }
-    val draft = Profile("", name, chosenLayouts, chosen, modelId, switchChordFrom(chordMods, chordKey))
+    // The second pass is an offline model: it must cover the same languages,
+    // and Off is always the default.
+    val secondPassOptions =
+        models.filter { entry ->
+            entry.mode == ModelMode.TWO_PASS &&
+                (chosen.isEmpty() || chosen.all { entry.languages.supports(it) })
+        }
+    val draft =
+        Profile(
+            "",
+            name,
+            chosenLayouts,
+            chosen,
+            modelId,
+            switchChordFrom(chordMods, chordKey),
+            secondPassId,
+        )
 
     /** Replaces the list, dropping a pin the wider list outgrows. */
     fun choose(next: List<Language>) {
         chosen = next
         val pinned = models.firstOrNull { it.id == modelId }
         if (pinned != null && next.any { !pinned.languages.supports(it) }) modelId = null
+        val pass = models.firstOrNull { it.id == secondPassId }
+        if (pass != null && next.any { !pass.languages.supports(it) }) secondPassId = null
         refusal = null
     }
 
@@ -478,12 +511,48 @@ private fun ProfileEditor(
             }
         }
 
+        Text(stringResource(R.string.profiles_second_pass), color = colors.onSurfaceVariant, fontSize = 12.sp)
+        ChipRow {
+            FilterChip(
+                selected = secondPassId == null,
+                onClick = {
+                    secondPassId = null
+                    refusal = null
+                },
+                label = { Text(stringResource(R.string.profiles_second_pass_off)) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+            for (entry in secondPassOptions) {
+                FilterChip(
+                    selected = secondPassId == entry.id,
+                    onClick = {
+                        secondPassId = entry.id
+                        refusal = null
+                    },
+                    label = { Text(entry.name) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.profiles_second_pass_note),
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+
         refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
                     refusal =
-                        onSave(name, chosenLayouts, chosen, modelId, switchChordFrom(chordMods, chordKey))
+                        onSave(
+                            name,
+                            chosenLayouts,
+                            chosen,
+                            modelId,
+                            switchChordFrom(chordMods, chordKey),
+                            secondPassId,
+                        )
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {

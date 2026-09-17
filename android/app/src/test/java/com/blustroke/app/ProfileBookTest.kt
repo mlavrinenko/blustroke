@@ -117,6 +117,29 @@ class ProfileBookTest {
         val decoded = decodeProfiles(stored).single()
         assertEquals(listOf("us"), decoded.layoutIds)
         assertNull(decoded.switchChord)
+        assertNull(decoded.secondPassModelId)
+    }
+
+    @Test
+    fun `decode keeps a six-field record with the second pass off`() {
+        val stored = "profile-1\u001fDesk\u001fus>ru\u001fen\u001fzipformer-en\u001f8:2c"
+        val decoded = decodeProfiles(stored).single()
+        assertEquals(SwitchChord(Mods.GUI, 0x2c), decoded.switchChord)
+        assertNull(decoded.secondPassModelId)
+    }
+
+    @Test
+    fun `encode and decode keep the second-pass model`() {
+        val profile =
+            Profile(
+                "profile-1",
+                "Desk",
+                listOf("us"),
+                listOf(en),
+                "zipformer-en",
+                secondPassModelId = "moonshine-base-en-v2",
+            )
+        assertEquals(profile, decodeProfiles(encodeProfiles(listOf(profile))).single())
     }
 
     @Test
@@ -276,6 +299,44 @@ class ProfileBookTest {
         val entries = listOf(entry("a", listOf("en"), default = true), entry("b", listOf("en")))
         val profile = Profile("profile-1", "Desk", listOf("us"), listOf(en), "b")
         assertEquals("b", resolveDictationModel(profile, "a", entries).id)
+    }
+
+    @Test
+    fun `resolveDictationModel never picks a 2-pass entry`() {
+        val pass =
+            entry("pass", listOf("en")).copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.MOONSHINE,
+            )
+        val entries = listOf(entry("a", listOf("en"), default = true), pass)
+
+        assertEquals("a", resolveDictationModel(null, "pass", entries).id)
+        val profile = Profile("profile-1", "Desk", listOf("us"), listOf(en), "pass")
+        assertEquals("a", resolveDictationModel(profile, null, entries).id)
+    }
+
+    @Test
+    fun `resolveSecondPassModel only accepts a 2-pass entry`() {
+        val pass =
+            entry("pass", listOf("en")).copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.MOONSHINE,
+            )
+        val entries = listOf(entry("a", listOf("en"), default = true), pass)
+        val profile =
+            Profile(
+                "profile-1",
+                "Desk",
+                listOf("us"),
+                listOf(en),
+                "a",
+                secondPassModelId = "pass",
+            )
+
+        assertEquals("pass", resolveSecondPassModel(profile, entries)?.id)
+        assertNull(resolveSecondPassModel(profile.copy(secondPassModelId = "a"), entries))
+        assertNull(resolveSecondPassModel(profile.copy(secondPassModelId = "gone"), entries))
+        assertNull(resolveSecondPassModel(null, entries))
     }
 
     @Test

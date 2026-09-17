@@ -30,9 +30,10 @@ class ProfileController(
         languages: List<Language>,
         modelId: String?,
         switchChord: SwitchChord?,
+        secondPassModelId: String? = null,
     ): ProfileError? {
         book.validate(name)?.let { return it }
-        book = book.add(name, layoutIds, languages, modelId, switchChord)
+        book = book.add(name, layoutIds, languages, modelId, switchChord, secondPassModelId)
         save()
         return null
     }
@@ -45,9 +46,10 @@ class ProfileController(
         languages: List<Language>,
         modelId: String?,
         switchChord: SwitchChord?,
+        secondPassModelId: String? = null,
     ): ProfileError? {
         book.validate(name, exceptId = id)?.let { return it }
-        val next = book.update(id, name, layoutIds, languages, modelId, switchChord)
+        val next = book.update(id, name, layoutIds, languages, modelId, switchChord, secondPassModelId)
         if (next == book) return null
         book = next
         save()
@@ -90,6 +92,7 @@ class ProfileController(
                 profile.languages,
                 modelId,
                 profile.switchChord,
+                profile.secondPassModelId,
             )
         save()
     }

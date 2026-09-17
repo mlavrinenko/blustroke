@@ -36,8 +36,8 @@ enum class ModelMode(
 }
 
 /**
- * The recognizer family an entry feeds: a streaming transducer (zipformer or
- * similar encoder/decoder/joiner) or a streaming CTC model such as T-one.
+ * The recognizer family an entry feeds: a streaming family (transducer or CTC,
+ * used for live dictation) or an offline family (a 2-pass re-recognizer).
  * The family decides which sherpa config one entry's [ModelFile.role]s build.
  */
 enum class ModelFamily(
@@ -45,7 +45,18 @@ enum class ModelFamily(
 ) {
     TRANSDUCER("transducer"),
     TONE_CTC("tone-ctc"),
+    WHISPER("whisper"),
+    MOONSHINE("moonshine"),
+    SENSE_VOICE("sense-voice"),
     ;
+
+    /** True when this family recognizes live and can back the Listen toggle. */
+    val streaming: Boolean
+        get() =
+            when (this) {
+                TRANSDUCER, TONE_CTC -> true
+                WHISPER, MOONSHINE, SENSE_VOICE -> false
+            }
 
     companion object {
         /** Parses the catalog token; throws on an unknown family. */
@@ -53,6 +64,9 @@ enum class ModelFamily(
             when (token) {
                 "transducer" -> TRANSDUCER
                 "tone-ctc" -> TONE_CTC
+                "whisper" -> WHISPER
+                "moonshine" -> MOONSHINE
+                "sense-voice" -> SENSE_VOICE
                 else -> throw IllegalArgumentException("unknown model family: $token")
             }
     }
@@ -74,7 +88,11 @@ data class ModelEntry(
     val memoryMb: Int,
     val isDefault: Boolean,
     val files: List<ModelFile>,
-)
+) {
+    /** True when this entry can back live dictation rather than a second pass. */
+    val isStreaming: Boolean
+        get() = mode == ModelMode.STREAMING && family.streaming
+}
 
 /**
  * Parses the tracked catalog asset that both the app and the Android asset

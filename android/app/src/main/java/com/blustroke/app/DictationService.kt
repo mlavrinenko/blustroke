@@ -25,7 +25,10 @@ import com.blustroke.proto.Layout
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.UsEnglish
+import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
@@ -41,6 +44,14 @@ import kotlin.math.max
  * forward instead of replacing earlier text. Listen toggled off releases the
  * microphone and recognizer, releases every dongle key and drops the
  * notification.
+ *
+ * When the active profile names a 2-pass model, the endpoint's audio is also
+ * decoded by an offline recognizer on its own worker, and the result replaces
+ * the already-typed draft through the dongle's snapshot diff (see
+ * [applyRevision]). The typing session keeps the draft held open for that
+ * rewrite; if the next utterance's first words arrive first, the hold is
+ * committed and the pass is dropped, so a late rewrite can never retype across
+ * segments.
  */
 class DictationService : Service() {
     companion object {
@@ -82,6 +93,21 @@ class DictationService : Service() {
 
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
+
+        /**
+         * Shortest segment worth a second pass. Below this an offline model
+         * tends to hallucinate words out of breath and lip noise, and the
+         * streaming draft is the better text. A tenth of a second is below
+         * any single word, so only a stray endpoint is skipped.
+         */
+        private const val SECOND_PASS_MIN_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+
+        /**
+         * Most audio chunks one segment may buffer. The endpoint rule closes a
+         * segment at ten seconds, so this is that plus a margin; a stuck
+         * endpoint drops the oldest audio rather than growing without bound.
+         */
+        private const val MAX_SEGMENT_CHUNKS = 120
     }
 
     private var worker: Thread? = null
@@ -111,6 +137,18 @@ class DictationService : Service() {
     @Volatile
     private var sherpa: SherpaSession? = null
 
+    /** The profile's offline re-recognizer, or null when the mode is off. */
+    private var secondPass: OfflineSession? = null
+
+    /** Runs second-pass decodes serially, off the audio thread. */
+    private var passExecutor: ExecutorService? = null
+
+    /** Bumped at every endpoint; identifies the pass a result belongs to. */
+    private val passSeq = AtomicInteger(0)
+
+    /** The newest submitted pass; an older task skips itself before decoding. */
+    private val latestPassSeq = AtomicInteger(0)
+
     /** The ordered host layouts the session plans strokes across; one per session. */
     @Volatile
     private var layouts: List<Layout> = listOf(UsEnglish)
@@ -133,8 +171,27 @@ class DictationService : Service() {
     @Volatile
     private var latestSegment = ""
 
+    /**
+     * One closed segment waiting to be typed: its text and whether the link
+     * should keep the typed draft open for a second-pass rewrite.
+     */
+    private class Finalized(
+        val text: String,
+        val hold: Boolean,
+    )
+
     /** Segments the recognizer already closed, waiting to be typed and reset. */
-    private val finalizedSegments = ConcurrentLinkedQueue<String>()
+    private val finalizedSegments = ConcurrentLinkedQueue<Finalized>()
+
+    /** The audio of the segment in progress, kept only for the second pass. */
+    private var segmentAudio = ArrayList<FloatArray>()
+
+    /**
+     * Whether a text command fired in the current segment. A second pass would
+     * type the spoken trigger again, so a segment with a command is not
+     * re-recognized.
+     */
+    private var commandFired = false
 
     private var sessionStarted = false
     private val sendPending = AtomicBoolean(false)
@@ -476,6 +533,9 @@ class DictationService : Service() {
                 session.seed(seed)
             }
             sherpa = session
+            // The second pass is best-effort: a missing or unloadable model
+            // disables the mode for this session instead of failing dictation.
+            buildSecondPass(base, profile, catalog)
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
 
@@ -501,7 +561,10 @@ class DictationService : Service() {
                     session.reset()
                     latestSegment = ""
                     finalizedSegments.clear()
+                    segmentAudio = ArrayList()
                     commandState = CommandState()
+                    commandFired = false
+                    latestPassSeq.incrementAndGet()
                     DictationBus.update { it.copy(text = "") }
                 }
                 val undo = undoEpoch.get()
@@ -513,9 +576,21 @@ class DictationService : Service() {
                     session.discardSegment()
                     latestSegment = ""
                     finalizedSegments.clear()
+                    segmentAudio = ArrayList()
                     commandState = CommandState()
+                    commandFired = false
+                    latestPassSeq.incrementAndGet()
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
+                if (secondPass != null) {
+                    // Keep the whole segment for the offline pass; the cap is
+                    // the endpoint rule with margin, so a stuck endpoint cannot
+                    // grow the buffer without bound.
+                    segmentAudio.add(chunk)
+                    if (segmentAudio.size > MAX_SEGMENT_CHUNKS) {
+                        segmentAudio.removeAt(0)
+                    }
+                }
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
                 val feedEnd = SystemClock.elapsedRealtimeNanos()
@@ -527,9 +602,15 @@ class DictationService : Service() {
                 // A clear that landed mid-chunk wins: its stale words are not
                 // published and the next chunk starts from the reset stream.
                 if (clearEpoch.get() == appliedClearEpoch) {
-                    val display = publishRecognition(recognition)
+                    val published = publishRecognition(recognition)
+                    if (recognition.endpoint) {
+                        // The segment is closed whatever the hold: drop its
+                        // audio so the next pass never spans two utterances.
+                        val audio = drainAudio()
+                        if (published.hold) submitSecondPass(audio)
+                    }
                     DictationBus.update {
-                        it.copy(text = display, metrics = metrics.snapshot(feedEnd))
+                        it.copy(text = published.display, metrics = metrics.snapshot(feedEnd))
                     }
                 }
             }
@@ -543,6 +624,20 @@ class DictationService : Service() {
     }
 
     private fun releaseSession() {
+        latestPassSeq.incrementAndGet()
+        segmentAudio = ArrayList()
+        val executor = passExecutor
+        passExecutor = null
+        val offline = secondPass
+        secondPass = null
+        if (executor != null && offline != null) {
+            // Queue the release behind any in-flight decode, then let the
+            // thread die; a native release must not race a running decode.
+            runCatching { executor.execute { offline.release() } }
+            executor.shutdown()
+        } else {
+            executor?.shutdownNow()
+        }
         val audio = record
         record = null
         runCatching { audio?.stop() }
@@ -620,23 +715,168 @@ class DictationService : Service() {
      * On an endpoint the closed segment is queued before [latestSegment] is
      * cleared, so a send that runs after the endpoint types the segment and
      * resets the shadow before it types anything newer; the command latch is
-     * re-armed there, so the next utterance can fire again. Returns the text
-     * the screen should show, with any removed trigger stripped.
+     * re-armed there, so the next utterance can fire again. A closed segment
+     * is held for a second pass only when one is enabled and no command fired,
+     * because a rewrite would type the command's spoken trigger again.
+     *
+     * Returns the text the screen should show, with any removed trigger
+     * stripped, and whether the segment is held for a second pass.
      */
-    private fun publishRecognition(recognition: Recognition): String {
+    private fun publishRecognition(recognition: Recognition): Published {
         val tick = commandState.tick(commandPrefs.load(), recognition.segment)
         commandState = tick.state
         latestSegment = tick.segment
+        if (tick.match != null) {
+            commandFired = true
+        }
+        var hold = false
         if (recognition.endpoint) {
             if (tick.segment.isNotEmpty()) {
-                finalizedSegments.add(tick.segment)
+                hold = secondPass != null && !commandFired
+                finalizedSegments.add(Finalized(tick.segment, hold))
             }
             latestSegment = ""
             commandState = CommandState()
+            commandFired = false
         }
         scheduleSend()
         tick.match?.let { scheduleCommand(it.command) }
-        return replaceTail(recognition.display, recognition.segment, tick.segment)
+        return Published(replaceTail(recognition.display, recognition.segment, tick.segment), hold)
+    }
+
+    /** One recognition step's published state: the display and the pass hold. */
+    private class Published(
+        val display: String,
+        val hold: Boolean,
+    )
+
+    /**
+     * Takes the buffered segment audio, leaving an empty buffer. Called on the
+     * audio thread at every endpoint, so a pass never spans two utterances.
+     */
+    private fun drainAudio(): List<FloatArray> {
+        val audio = segmentAudio
+        segmentAudio = ArrayList()
+        return audio
+    }
+
+    /**
+     * Hands one closed segment to the offline recognizer. The decode runs on a
+     * single worker so the 100 ms capture loop never waits on it, and a task
+     * that is no longer the newest pass skips itself; the result comes back on
+     * the sender thread, where [applyRevision] decides whether the draft can
+     * still be rewritten.
+     */
+    private fun submitSecondPass(audio: List<FloatArray>) {
+        val offline = secondPass ?: return
+        val executor = passExecutor ?: return
+        val samples = FloatArray(audio.sumOf { it.size })
+        var at = 0
+        for (chunk in audio) {
+            chunk.copyInto(samples, at)
+            at += chunk.size
+        }
+        if (samples.size < SECOND_PASS_MIN_SAMPLES) {
+            logInfo("2pass: segment too short; draft kept")
+            return
+        }
+        val seq = passSeq.incrementAndGet()
+        latestPassSeq.set(seq)
+        val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        runCatching {
+            executor.execute {
+                if (seq != latestPassSeq.get()) {
+                    return@execute
+                }
+                val started = SystemClock.elapsedRealtime()
+                val text =
+                    runCatching { offline.transcribe(samples) }
+                        .onFailure { logWarn("2pass decode failed", it) }
+                        .getOrNull() ?: return@execute
+                val elapsed = SystemClock.elapsedRealtime() - started
+                if (seq != latestPassSeq.get()) {
+                    return@execute
+                }
+                logInfo("2pass: %.2fs audio in %dms (RTF %.2f)".format(seconds, elapsed, elapsed / 1000.0 / seconds))
+                applyRevision(text)
+            }
+        }.onFailure { logWarn("2pass: submit failed", it) }
+    }
+
+    /**
+     * Applies an offline result on the sender thread, where every typing frame
+     * is serialized. The rewrite replaces the held draft only while the link
+     * still holds it: once the next utterance's first partial has been typed
+     * the draft is final, so the pass is dropped rather than retyping across
+     * segments. A dropped pass leaves the streaming draft on the host.
+     */
+    private fun applyRevision(text: String) {
+        val revised = text.trim()
+        if (revised.isEmpty()) {
+            logInfo("2pass: empty result; draft kept")
+            return
+        }
+        val handler = sender ?: return
+        handler.post {
+            if (!listening) {
+                return@post
+            }
+            val session =
+                ensureSession() ?: run {
+                    logInfo("2pass: dropped; link is not ready")
+                    return@post
+                }
+            if (!session.revisionHeld()) {
+                logInfo("2pass: dropped; the next utterance already started")
+                return@post
+            }
+            // The sender thread must never see an uncaught write failure.
+            runCatching {
+                val tail = sherpa?.reviseSegment(revised) ?: return@post
+                if (tail.isEmpty()) {
+                    session.commit()
+                    return@post
+                }
+                if (!session.revise(tail)) {
+                    logInfo("2pass: dropped; the session moved on")
+                    return@post
+                }
+                DictationBus.update { it.copy(text = sherpa?.display() ?: it.text) }
+                logInfo("2pass: revised the last segment")
+            }.onFailure { logWarn("2pass: rewrite failed", it) }
+        }
+    }
+
+    /**
+     * Builds the profile's offline recognizer when its catalog entry is
+     * installed. Any failure disables the mode for this session and is logged:
+     * dictation itself must not depend on the second pass.
+     */
+    private fun buildSecondPass(
+        base: File,
+        profile: Profile?,
+        catalog: List<ModelEntry>,
+    ) {
+        val entry = resolveSecondPassModel(profile, catalog)
+        if (entry == null) {
+            profile?.secondPassModelId?.let { named ->
+                logWarn("2pass: model $named is not a 2-pass catalog entry; continuing without")
+            }
+            return
+        }
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val missing = ModelStore.absent(dir, entry.files)
+        if (missing.isNotEmpty()) {
+            logWarn("2pass: ${entry.id} is missing ${missing.joinToString()}; continuing without")
+            return
+        }
+        val built =
+            runCatching { OfflineSession.build(dir, entry) { logInfo(it) } }
+                .onFailure { logWarn("2pass: ${entry.id} failed to load; continuing without", it) }
+                .getOrNull() ?: return
+        secondPass = built
+        passExecutor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "blustroke-2pass") }
+        logInfo("2pass: ${entry.id} enabled")
     }
 
     /**
@@ -711,9 +951,9 @@ class DictationService : Service() {
         runCatching {
             val session = ensureSession() ?: return
             while (true) {
-                val segment = finalizedSegments.poll() ?: break
-                session.update(segment)
-                session.commit()
+                val entry = finalizedSegments.poll() ?: break
+                session.update(entry.text)
+                if (entry.hold) session.holdRevision() else session.commit()
             }
             session.update(latestSegment)
         }.onFailure { logWarn("segment send failed", it) }

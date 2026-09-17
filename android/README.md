@@ -37,12 +37,9 @@ alone.
   int8, decoder float32) and `tokens.txt` — into `models/sherpa/<id>/`, then
   generates the WAV probe fixtures (below). The catalog is the
   single source for model ids, metadata, file names, URLs and sha256 pins, so
-  the recipe and the in-app download cannot drift; a `[model <id>]` section
-  carries the display name, size, mode, `family` (transducer, or tone-ctc for
-  T-one), `languages` (one or more tags from `assets/languages.txt`), `mix`
-  (true when the model code-switches inside one utterance), measured RTF/RSS
-  and `file <role> <name> <sha256> <url>` lines, and `just android-model <id>`
-  fetches any other entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB).
+  the recipe and the in-app download cannot drift; its header documents every
+  key, and `just android-model <id>` fetches any other entry (the fp32 encoder
+  `zipformer-en-fp32`, ~265 MB, or a 2-pass offline model).
 - `just android-samples` synthesizes the WAV probe fixtures through
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
@@ -63,8 +60,8 @@ alone.
   Kotlin `when` to update. The shipped catalog has the focused English pair,
   the focused Russian `t-one-ru` (streaming T-one CTC, RTF ~0.18, ~628 MB) and
   the multilingual `zipformer-zh-en-int8` (Chinese + English, freely mixed,
-  RTF ~0.46, ~442 MB). Offline multilingual families (Whisper, SenseVoice) are
-  for the 2-pass mode, not this streaming catalog.
+  RTF ~0.46, ~442 MB). The offline 2-pass models live in the same catalog; the
+  mode is documented in [docs/android-two-pass.md](../docs/android-two-pass.md).
 - The host layout registry (`proto/src/main/resources/layouts.txt`) is generated
   by `just layouts` from `scripts/layouts.tsv`: each row names an XKB layout and
   its display name, and the generator writes the reverse map — code point to
@@ -147,8 +144,8 @@ adb logcat -s BlustrokeProbe
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
 on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest`, `autolisten`, `download` and `sendchord`: the packages
-differ.
+screen adds `selftest`, `autolisten`, `download`, `sendchord` and `twopass`:
+the packages differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
@@ -202,7 +199,10 @@ host text, so a long dictation types forward and only the current segment
 corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
 A segment stays far under the 1023-byte frame limit; a pathological overrun is
-split at a word boundary (logged), never truncated.
+split at a word boundary (logged), never truncated. With a profile's Second
+pass set, the endpoint also hands the audio to an offline model that rewrites
+the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
+not crossed into the next utterance, and a command's segment is not re-run.
 **Stop listening** releases the mic, recognizer and every dongle key. **Clear**
 empties the transcript and starts a fresh session without stopping dictation:
 it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,

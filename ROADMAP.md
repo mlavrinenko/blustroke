@@ -223,29 +223,29 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    and a closed link ignores its late callbacks, so one owner holds the radio
    at a time; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
    carries the device verification.
-6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): a 2-pass
-   accuracy mode (`tasks/add-a-two-pass-stt-mode.typ`). Per-machine profiles
-   landed: each profile is
-   a name, an ordered language preference list, an ordered host-layout cycle
-   with the hotkey that steps it and an optional model pin; one active profile
-   drives model resolution and the
-   live session, a pin must cover the whole list, and with no full match the
-   entry covering the most of it wins so dictation recognizes the first
-   language (the editor says what it cannot switch). An active-model change
-   reloads the recognizer (a profile switch to a
-   different model stops and starts the service), and profiles are pure user
-   content — the app creates none, so a fresh install dictates with the global
-   model choice and US English, and the first profile the user adds is seeded
-   from that choice. A mixed-script utterance is typed as runs: the planner
+6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): the
+   2-pass accuracy mode landed (`tasks/add-a-two-pass-stt-mode.typ`): a
+   profile's Second pass setting re-recognizes each finalized segment with an
+   offline sherpa model on its own worker and rewrites the typed draft through
+   the dongle's snapshot diff, holding the draft as the link's shadow until the
+   rewrite arrives and dropping a late one rather than crossing segments;
+   `moonshine-base-en-v2` and `sensevoice-zh-en-int8` are the shipped offline
+   entries, with measurements in `docs/android-two-pass.md`. Per-machine
+   profiles landed: each profile is a name, an ordered language preference
+   list, an ordered host-layout cycle with its switch hotkey and an optional
+   model pin; one active profile drives model resolution and the live session,
+   a pin must cover the whole list, and the best-covering entry wins otherwise.
+   An active-model change reloads the recognizer, and profiles are pure user
+   content — a fresh install dictates with the global model choice and US
+   English, and the first profile added is seeded from that choice. A mixed-script utterance is typed as runs: the planner
    keeps the host's active layout while it can type the next character and
    presses the profile's hotkey to switch, tracking the host across segments.
    A run the US table can type keeps the dongle-side snapshot diff (it heals
    after a drop); everything else is planned on the phone as key presses.
-   The tables are generated, not hand-written: `just layouts` compiles a tracked
-   list through nixpkgs libxkbcommon into
-   `proto/src/main/resources/layouts.txt`, so us, ru, de, fr and es (AltGr
-   levels included) ship from one generator that `scripts/layout-chords.tsv`
-   and `just check`'s `layouts-check` arm hold honest. User tables landed beside
+   The tables are generated: `just layouts` compiles a tracked list through
+   nixpkgs libxkbcommon into `proto/src/main/resources/layouts.txt`, so us, ru,
+   de, fr and es (AltGr levels included) ship from one generator that
+   `scripts/layout-chords.tsv` and `layouts-check` hold honest. User tables landed beside
    them, built in Settings from a drawn keyboard, stored like profiles and
    selected by a profile; mixed-script runs landed with a per-profile layout
    cycle and switch hotkey. The app UI localizes for the languages it
@@ -255,8 +255,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    stays recognition-only (Hanzi needs a host IME), and streaming languages
    landed earlier: a tracked `languages.txt` registry, per-model coverage
    with a code-switching flag, a focused Russian T-one CTC entry and a
-   bilingual Chinese-English zipformer, both measured on the Honor. Offline
-   multilingual families (Whisper, SenseVoice) wait for the 2-pass mode.
+   bilingual Chinese-English zipformer, both measured on the Honor.
    Windows/macOS layouts and more engines live inside those tasks; the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's
@@ -277,10 +276,10 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our
    typer resets its own protocol state on re-enumeration.
 - Recognition is weak on non-native, accented English with the bundled small
-   int8 model. The catalog now ships the fp32 encoder as a higher-accuracy
-   picker option (RTF 0.14, 548 MB peak RSS), but the accented A/B is the
-   maintainer's to run; `tasks/add-a-two-pass-stt-mode.typ` is the next lever if
-  fp32 is not enough.
+   int8 model. The catalog ships the fp32 encoder (RTF 0.14, 548 MB peak RSS)
+   and the opt-in 2-pass mode (offline RTF ~0.07, ~655 MB with Moonshine base);
+   the synthetic A/B fixes a name the streaming int8 draft splits, but the
+   accented A/B on the Honor is still the maintainer's to run.
 - Streaming models have a finite right context: a stream flushed with no
    trailing silence drops its last words (measured on T-one and the bilingual
    zh-en clip). The WAV probe is the worst case; the live mic usually has

@@ -320,6 +320,9 @@
     <string name="profiles_no_models">No models in the catalog yet.</string>
     <string name="profiles_auto">Auto</string>
     <string name="profiles_switching_note">Switching to a profile reloads the model; dictation stops while it starts.</string>
+    <string name="profiles_second_pass">Second pass</string>
+    <string name="profiles_second_pass_off">Off</string>
+    <string name="profiles_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default.</string>
     <string name="profiles_key_usage_error">Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys.</string>
     <string name="profiles_chord_note">The chord your host uses to cycle layouts, pressed between runs. Set the host to a key-based hotkey such as Super+Space.</string>
     <string name="profiles_key_usage_label">Key usage (hex, e.g. 2C for Space)</string>

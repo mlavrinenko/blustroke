@@ -300,6 +300,9 @@
     <string name="profiles_no_models">В каталоге пока нет моделей.</string>
     <string name="profiles_auto">Авто</string>
     <string name="profiles_switching_note">Переключение профиля перезагружает модель; диктовка останавливается на время запуска.</string>
+    <string name="profiles_second_pass">Второй проход</string>
+    <string name="profiles_second_pass_off">Выкл.</string>
+    <string name="profiles_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен.</string>
     <string name="profiles_key_usage_error">Введите usage клавиши от 01 до FF; E0-E7 — это модификаторы, а не клавиши.</string>
     <string name="profiles_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Назначьте хосту горячую клавишу на основе клавиши, например Super+Space.</string>
     <string name="profiles_key_usage_label">Usage клавиши (hex, напр. 2C для Space)</string>

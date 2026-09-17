@@ -34,3 +34,35 @@ flushing, so the model's right context drains and the last words survive: the
 T-one reference recovered its `давай я жду` tail and the bilingual clip its
 closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 (T-one) of wall time over the same clip without the pad.
+
+## Second pass (2-pass mode)
+
+The 2-pass mode re-recognizes each finalized segment with an offline model on a
+separate worker and rewrites the already-typed draft through the dongle's
+snapshot diff. It is a per-profile setting, off by default; a rewrite that
+arrives after the next utterance's first partial is typed is dropped, and a
+segment that fired a text command is never re-recognized (its spoken trigger
+would come back).
+
+1. Fetch the offline models, then install and push as usual:
+   `just android-model moonshine-base-en-v2` (English, 135 MB, MIT) and/or
+   `just android-model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
+   `just android-install`, `just android-push-models`.
+2. In Settings -> Profiles, edit the profile: keep its languages and streaming
+   model pin, choose the **Second pass** model (Off is the default) and save.
+   A live session restarts; `BlustrokeService` logs `2pass <id> enabled` and
+   `second pass <id> ready in …ms`.
+3. Compare without touching a profile with the `twopass` extra, which overrides
+   the profile's pick for one WAV probe run:
+   `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2`.
+   The log prints the streaming metric line (`audio … RTF … | <draft>`) and
+   then `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.
+4. For the accented A/B, push the accented clip over `sample.wav` as in the
+   first procedure, run the probe with the setting Off and On, and compare the
+   words; the mode's costs are the model download, its resident memory (on the
+   P30 Pro, with the streaming int8 zipformer resident, Moonshine base peaked
+   at ~655 MB and SenseVoice at ~624 MB) and the rewrite delay (offline decode
+   time on each segment: ~0.5 s for the 7.5 s synthetic clip at RTF ~0.07).
+   The draft still appears live, so only the correction is late.
+5. Remove the clip from the device when done and re-push the generated sample
+   with `just android-push-models`.

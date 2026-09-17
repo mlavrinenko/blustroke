@@ -300,6 +300,9 @@
     <string name="profiles_no_models">目录中还没有模型。</string>
     <string name="profiles_auto">自动</string>
     <string name="profiles_switching_note">切换到配置文件会重新加载模型；启动期间听写会停止。</string>
+    <string name="profiles_second_pass">第二遍识别</string>
+    <string name="profiles_second_pass_off">关闭</string>
+    <string name="profiles_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭。</string>
     <string name="profiles_key_usage_error">请输入 01 到 FF 之间的按键 usage；E0-E7 是修饰键，不是按键。</string>
     <string name="profiles_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。请将主机设为基于按键的热键，例如 Super+Space。</string>
     <string name="profiles_key_usage_label">按键 usage（十六进制，例如 2C 表示 Space）</string>

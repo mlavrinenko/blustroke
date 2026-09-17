@@ -63,7 +63,7 @@ fun modelRow(
             when (state) {
                 ModelRowState.NOT_DOWNLOADED -> add(ModelAction.DOWNLOAD)
                 ModelRowState.ERROR -> add(ModelAction.RETRY)
-                ModelRowState.READY -> if (!active) add(ModelAction.ACTIVATE)
+                ModelRowState.READY -> if (entry.isStreaming && !active) add(ModelAction.ACTIVATE)
                 ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> Unit
             }
             if (deletable(entry, state)) add(ModelAction.DELETE)

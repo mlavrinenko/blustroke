@@ -163,4 +163,18 @@ class ModelsStateTest {
         assertEquals(R.string.models_note_ready, modelsNote(anyReady = true))
         assertEquals(R.string.models_note_none, modelsNote(anyReady = false))
     }
+
+    @Test
+    fun `a second-pass entry can be deleted but never activated`() {
+        val pass =
+            entry(id = "moonshine-base-en-v2").copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.MOONSHINE,
+            )
+        val row = modelRow(pass, installed = true, active = false, download = null, error = null)
+
+        assertEquals(ModelRowState.READY, row.state)
+        assertFalse(row.actions.contains(ModelAction.ACTIVATE))
+        assertTrue(row.actions.contains(ModelAction.DELETE))
+    }
 }

@@ -53,6 +53,12 @@ class DictationController(
         const val ENGINE = "sherpa-onnx"
         private const val WAV = "sample.wav"
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+
+        /**
+         * Shortest probe segment worth a second pass; the same tenth of a
+         * second the live service skips, where a draft cannot be a word.
+         */
+        private const val SECOND_PASS_MIN_SECONDS = 0.1
     }
 
     // --- observable state -------------------------------------------------
@@ -127,6 +133,10 @@ class DictationController(
     private var liveProfileId: String? = null
     private var liveLayoutSignature: String? = null
     private var liveModelId: String? = null
+    private var liveSecondPassId: String? = null
+
+    /** The `twopass` extra: one probe run re-recognizes with this entry. */
+    private var secondPassProbe: String? = null
 
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
@@ -180,6 +190,8 @@ class DictationController(
             autoListen = true
             if (modelPhase == ModelPhase.READY) startAutoListen()
         }
+        // Read before `autorun` starts the probe, so it sees the override.
+        intent.getStringExtra("twopass")?.let { secondPassProbe = it }
         if (intent.getBooleanExtra("autorun", false)) {
             startWav()
         }
@@ -317,6 +329,10 @@ class DictationController(
     }
 
     fun activate(entry: ModelEntry) {
+        if (!entry.isStreaming) {
+            appendLog("${entry.name} is a second-pass model; pick it in a profile")
+            return
+        }
         if (installed[entry.id] != true) {
             appendLog("download ${entry.name} before activating it")
             return
@@ -391,7 +407,8 @@ class DictationController(
         val liveChanged =
             profile?.id != liveProfileId ||
                 profile?.layoutSignature() != liveLayoutSignature ||
-                next?.id != liveModelId
+                next?.id != liveModelId ||
+                profile?.secondPassModelId != liveSecondPassId
         if (liveChanged) restartSession()
     }
 
@@ -474,6 +491,7 @@ class DictationController(
         liveProfileId = profiles.active?.id
         liveLayoutSignature = profiles.active?.layoutSignature()
         liveModelId = active?.id
+        liveSecondPassId = profiles.active?.secondPassModelId
         // The service owns the radio while dictating. Close the screen's link
         // first: the dongle advertises only while unconnected, so a link held
         // here keeps the service's own scan from ever finding it.
@@ -992,18 +1010,61 @@ class DictationController(
         appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB)")
         val dir = ModelSelection.modelDir(base, entry.id)
         val session = SherpaSession.build(dir, entry) { appendLog(it) }
+        val secondEntry =
+            catalog
+                .firstOrNull { it.id == (secondPassProbe ?: profiles.active?.secondPassModelId) }
+                ?.takeIf { it.mode == ModelMode.TWO_PASS }
+        val offline =
+            secondEntry?.let { pass ->
+                val passDir = ModelSelection.modelDir(base, pass.id)
+                val passMissing = ModelStore.missing(passDir, pass.files)
+                if (passMissing.isNotEmpty()) {
+                    appendLog("2pass ${pass.id}: missing ${passMissing.joinToString { it.name }}")
+                    null
+                } else {
+                    runCatching { OfflineSession.build(passDir, pass) { appendLog(it) } }
+                        .onFailure { appendLog("2pass ${pass.id}: ${reason(it)}") }
+                        .getOrNull()
+                }
+            }
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
+            val segment = mutableListOf<FloatArray>()
+            val revised = StringBuilder()
+            var passAudioSec = 0.0
+            var passWallMs = 0L
             var i = 0
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
-                session.feed(samples.copyOfRange(i, i + n))
+                val chunk = samples.copyOfRange(i, i + n)
+                if (offline != null) {
+                    segment.add(chunk)
+                }
+                val recognition = session.feed(chunk)
                 audioSamples += n
                 i += n
+                if (recognition.endpoint && offline != null) {
+                    val pass = transcribeSegment(offline, drainSegments(segment))
+                    if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
+                        passAudioSec += pass.seconds
+                        passWallMs += pass.wallMs
+                        appendSegment(revised, pass.text)
+                    }
+                }
             }
             if (running) {
                 session.finish()
+            }
+            if (offline != null) {
+                // The tail after the last endpoint: the streaming model was
+                // flushed over it, so the offline pass sees it too.
+                val pass = transcribeSegment(offline, drainSegments(segment))
+                if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
+                    passAudioSec += pass.seconds
+                    passWallMs += pass.wallMs
+                    appendSegment(revised, pass.text)
+                }
             }
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
@@ -1012,9 +1073,64 @@ class DictationController(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
                     .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, session.display()),
             )
+            if (offline != null) {
+                val passRtf = if (passAudioSec > 0) passWallMs / 1000.0 / passAudioSec else 0.0
+                appendLog(
+                    "2pass %s: wall %.2fs RTF(offline) %.3f peakRSS %.0fMB | %s"
+                        .format(
+                            secondEntry?.id.orEmpty(),
+                            passWallMs / 1000.0,
+                            passRtf,
+                            peakRssKb() / 1024.0,
+                            CaseNormalizer.normalize(revised.toString().trim()),
+                        ),
+                )
+            }
         } finally {
             session.release()
+            offline?.release()
         }
+    }
+
+    /** One offline pass over a segment: its text, audio seconds and wall ms. */
+    private class Pass(
+        val text: String,
+        val seconds: Double,
+        val wallMs: Long,
+    )
+
+    /** Runs [offline] over the buffered segment and times it. */
+    private fun transcribeSegment(
+        offline: OfflineSession,
+        audio: List<FloatArray>,
+    ): Pass {
+        val samples = FloatArray(audio.sumOf { it.size })
+        var at = 0
+        for (chunk in audio) {
+            chunk.copyInto(samples, at)
+            at += chunk.size
+        }
+        val started = SystemClock.elapsedRealtime()
+        val text = runCatching { offline.transcribe(samples) }.getOrDefault("")
+        val wallMs = SystemClock.elapsedRealtime() - started
+        return Pass(text.trim(), samples.size.toDouble() / SherpaSession.SAMPLE_RATE, wallMs)
+    }
+
+    /** Takes the buffered segment audio, leaving the buffer empty. */
+    private fun drainSegments(segment: MutableList<FloatArray>): List<FloatArray> {
+        val audio = segment.toList()
+        segment.clear()
+        return audio
+    }
+
+    /** Joins one accepted segment's text into the revised transcript. */
+    private fun appendSegment(
+        transcript: StringBuilder,
+        text: String,
+    ) {
+        if (text.isEmpty()) return
+        if (transcript.isNotEmpty()) transcript.append(' ')
+        transcript.append(text)
     }
 
     private fun peakRssKb(): Long =

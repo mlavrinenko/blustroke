@@ -7,9 +7,13 @@
 # A model is a `[model <id>]` section. Keys below the header:
 #   name      display name shown in the picker
 #   size      approximate download size in MB, summed over the files
-#   mode      `streaming` or `2pass`
+#   mode      `streaming` (the live recognizer) or `2pass` (an offline model a
+#             profile's Second pass setting re-recognizes finalized segments
+#             with; never the live one)
 #   family    `transducer` (the default; encoder/decoder/joiner) or `tone-ctc`
-#             (one `model` file, e.g. the Russian T-one)
+#             (one `model` file, e.g. the Russian T-one) for streaming;
+#             `moonshine` (encoder + merged decoder .ort), `sense-voice` (one
+#             `model` file) or `whisper` (encoder + decoder) for 2pass
 #   languages one or more tags from languages.txt; a focused model carries one,
 #             a multilingual model several
 #   mix       `true` when the model switches between those languages inside one
@@ -86,3 +90,55 @@ file encoder encoder-epoch-99-avg-1.int8.onnx 8fa764187a261844f859d7143ebaa563af
 file decoder decoder-epoch-99-avg-1.onnx 2e3b5ec371f8899ee6acd829fd753ba45772df57a91bdf37cde3136354e7db7d https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/decoder-epoch-99-avg-1.onnx
 file joiner joiner-epoch-99-avg-1.int8.onnx 1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/joiner-epoch-99-avg-1.int8.onnx
 file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/tokens.txt
+
+# --- 2-pass (offline) entries -------------------------------------------------
+# These are never the live recognizer: a profile's "Second pass" setting names
+# one, and each finalized segment is re-recognized with it on a background
+# worker. The better text replaces the streaming draft through the dongle's
+# snapshot diff while the next utterance has not started; otherwise the draft
+# stands. `mode 2pass` marks the role, and the family decides the offline
+# sherpa config (Moonshine v2, SenseVoice, Whisper). Off by default.
+
+# Moonshine v2 base English, quantized (Moonshine AI, MIT code and weights;
+# Apache-2.0 sherpa-onnx conversion). Variable-length encoder, so a 3-8 s
+# segment costs no 30 s zero-pad and no fixed 500 ms floor; the Moonshine paper
+# reports base beating whisper-base on most OpenASR sets at ~5x less compute on
+# 10 s audio, and an independent benchmark has Whisper's accented-English WER
+# not improving with model size. Two files, 135 MB total. The tokens file is a
+# tokenizer-derived word list, not a BPE vocabulary. Measured on the P30 Pro
+# (Android 10) over the 7.52 s synthetic English sample, streaming int8
+# zipformer resident: offline RTF ~0.07, peak RSS ~655 MB, init ~1 s; there it
+# fixed the draft's "blush stroke" to "Blustroke" and added the sentence break.
+# The accented A/B on the Honor stays the maintainer's step.
+[model moonshine-base-en-v2]
+name 2-pass Moonshine base English int8
+size 135
+mode 2pass
+family moonshine
+languages en
+rtf 0.07
+memory 655
+file encoder encoder_model.ort 7c66495948d0d08ec1af454cd4b5514862ae6511e94712a60e6d83eaec8dc8cf https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/main/encoder_model.ort
+file decoder decoder_model_merged.ort d9d7b333af34bc552580576ddcf248a1c6c839e0d3b43b09afb9376ed009899d https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/main/decoder_model_merged.ort
+file tokens tokens.txt 2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049 https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/resolve/main/tokens.txt
+
+# SenseVoice small, int8 (FunAudioLLM, code MIT, weights under the FunASR
+# model licence, which permits commercial use). One 239 MB file with built-in
+# inverse text normalization and language identification over Chinese, English,
+# Cantonese, Japanese and Korean, so the bilingual profile's code-switching
+# segments need no language hint. Its published Common Voice English WER is on
+# par with Whisper-small and it is much faster than an autoregressive decoder
+# on ARM. The app registry lists only the tags it knows: en and zh. Measured
+# on the P30 Pro over the same English sample: offline RTF ~0.06, peak RSS
+# ~624 MB, init ~1.7 s; there it split "Blustroke" differently, so Moonshine
+# is the English pick and this the bilingual one.
+[model sensevoice-zh-en-int8]
+name 2-pass SenseVoice multilingual int8
+size 228
+mode 2pass
+family sense-voice
+languages en zh
+rtf 0.06
+memory 624
+file model model.int8.onnx c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51 https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/model.int8.onnx
+file tokens tokens.txt f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/tokens.txt

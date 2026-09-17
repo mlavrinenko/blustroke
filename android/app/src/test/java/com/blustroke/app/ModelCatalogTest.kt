@@ -96,7 +96,7 @@ class ModelCatalogTest {
             ModelCatalog.parse(
                 """
                 [model x]
-                family whisper
+                family nope
                 languages en
                 default true
                 file encoder e a u
@@ -104,6 +104,58 @@ class ModelCatalogTest {
                 names,
             )
         }
+    }
+
+    @Test
+    fun parse_reads_offline_families_as_2pass_entries() {
+        val entries =
+            ModelCatalog.parse(
+                """
+                [model stream]
+                languages en
+                default true
+                file encoder e a u
+                file tokens t b v
+
+                [model pass]
+                mode 2pass
+                family moonshine
+                languages en
+                file encoder encoder_model.ort a u
+                file decoder decoder_model_merged.ort b v
+                file tokens tokens.txt c w
+
+                [model voice]
+                mode 2pass
+                family sense-voice
+                languages en zh
+                mix true
+                file model model.int8.onnx d x
+                file tokens tokens.txt e y
+
+                [model whisper]
+                mode 2pass
+                family whisper
+                languages en
+                file encoder enc.onnx f z
+                file decoder dec.onnx g q
+                file tokens tokens.txt h r
+                """.trimIndent(),
+                names,
+            )
+
+        assertEquals(
+            listOf(
+                ModelFamily.TRANSDUCER,
+                ModelFamily.MOONSHINE,
+                ModelFamily.SENSE_VOICE,
+                ModelFamily.WHISPER,
+            ),
+            entries.map { it.family },
+        )
+        assertEquals(listOf(true, false, false, false), entries.map { it.isStreaming })
+        assertEquals(ModelMode.TWO_PASS, entries[1].mode)
+        assertEquals(ModelMode.STREAMING, entries[0].mode)
     }
 
     @Test

@@ -1,0 +1,149 @@
+package com.blustroke.app
+
+import android.os.SystemClock
+import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
+import java.io.File
+
+/**
+ * One offline sherpa-onnx recognizer, used as the second pass over a finalized
+ * segment: unlike the streaming session it sees the whole utterance at once,
+ * so it can return a better text than the streaming draft.
+ *
+ * The offline API is create stream, feed all samples, decode once, read the
+ * result. One instance is not safe to decode from two threads at a time, so
+ * the service serializes every call on a single-thread executor, and the WAV
+ * probe calls it from its own worker. Building the recognizer loads the model
+ * and must stay off the main thread.
+ */
+class OfflineSession private constructor(
+    private val recognizer: OfflineRecognizer,
+) {
+    companion object {
+        /** The rate [transcribe] feeds; the app records and resamples to it. */
+        const val SAMPLE_RATE: Int = SherpaSession.SAMPLE_RATE
+
+        /**
+         * Builds the recognizer from one 2-pass catalog [entry]; blocks for a
+         * few seconds while the model loads. The on-device file names come from
+         * the catalog, the single tracked source, never repeated here.
+         */
+        fun build(
+            modelDir: File,
+            entry: ModelEntry,
+            onLog: (String) -> Unit = {},
+        ): OfflineSession {
+            require(entry.mode == ModelMode.TWO_PASS) { "${entry.id} is not a 2-pass entry" }
+            val byRole = entry.files.associateBy { it.role }
+
+            fun path(role: String): String {
+                val file = byRole[role] ?: error("model catalog has no $role entry")
+                val onDevice = File(modelDir, file.name)
+                require(onDevice.isFile) { "missing model file: ${file.name}" }
+                return onDevice.absolutePath
+            }
+            val config =
+                OfflineRecognizerConfig(
+                    featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+                    modelConfig = offlineModelConfig(entry, ::path),
+                )
+            val start = SystemClock.elapsedRealtime()
+            val recognizer = OfflineRecognizer(config = config)
+            onLog("second pass ${entry.id} ready in ${SystemClock.elapsedRealtime() - start}ms")
+            return OfflineSession(recognizer)
+        }
+    }
+
+    /**
+     * Recognizes one whole segment of 16 kHz mono floats and returns its text,
+     * exactly as the model wrote it (the caller normalizes case).
+     */
+    fun transcribe(samples: FloatArray): String {
+        val stream = recognizer.createStream()
+        try {
+            stream.acceptWaveform(samples, SAMPLE_RATE)
+            recognizer.decode(stream)
+            return recognizer.getResult(stream).text
+        } finally {
+            stream.release()
+        }
+    }
+
+    /** Releases the native recognizer. Must not race a [transcribe]. */
+    fun release() {
+        recognizer.release()
+    }
+}
+
+/**
+ * The sherpa model config for one 2-pass [entry], resolving each role through
+ * [path]. Pure except for [path], so a JVM test pins the role wiring without
+ * the native recognizer.
+ *
+ * A transducer's or CTC model's family is not offline: those go through
+ * [SherpaSession], and asking here is a programming error.
+ */
+internal fun offlineModelConfig(
+    entry: ModelEntry,
+    path: (String) -> String,
+): OfflineModelConfig =
+    when (entry.family) {
+        ModelFamily.WHISPER -> {
+            OfflineModelConfig(
+                whisper =
+                    OfflineWhisperModelConfig(
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        language =
+                            entry.languages.languages
+                                .singleOrNull()
+                                ?.tag
+                                .orEmpty(),
+                    ),
+                tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.MOONSHINE -> {
+            OfflineModelConfig(
+                moonshine =
+                    OfflineMoonshineModelConfig(
+                        encoder = path("encoder"),
+                        mergedDecoder = path("decoder"),
+                    ),
+                tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.SENSE_VOICE -> {
+            OfflineModelConfig(
+                senseVoice =
+                    OfflineSenseVoiceModelConfig(
+                        model = path("model"),
+                        // Empty means the model detects the language itself,
+                        // which is what a bilingual profile needs.
+                        language = "",
+                        useInverseTextNormalization = true,
+                    ),
+                tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.TRANSDUCER, ModelFamily.TONE_CTC -> {
+            error("${entry.family.label} is a streaming family, not an offline one")
+        }
+    }
