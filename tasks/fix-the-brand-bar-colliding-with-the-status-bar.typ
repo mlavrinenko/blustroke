@@ -4,7 +4,7 @@
   title: "Fix the brand bar colliding with the status bar",
   priority: 6,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in be39eae],
 )
 
 == AS-IS
@@ -63,4 +63,10 @@ AVD shows the clock clear of the mark on all three destinations.
 - enableEdgeToEdge changes Android 10 from decor-inset to app-handled insets;
   the Scaffold body and the pairing overlay already consume their own insets,
   but only a screenshot on API 35 is available as evidence here.
+
+
+== Outcome
+
+- Commit be39eae. The API 35 screenshots show the clock clear of the mark on
+  all three destinations with the bar still black behind it; `just check` green.
 
