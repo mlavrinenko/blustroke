@@ -1166,61 +1166,6 @@ class DictationController(
                 ?.toLongOrNull() ?: 0L
         }.getOrDefault(0L)
 
-    // --- status text ------------------------------------------------------
-
-    /** The one-line engine/model/link/bond status the Dictate screen shows. */
-    fun statusLine(): String {
-        val modelStatus =
-            when {
-                downloading != null -> "downloading ${downloading?.id}"
-                modelPhase == ModelPhase.READY -> "model ready"
-                modelPhase == ModelPhase.CHECKING -> "model checking"
-                else -> "model missing"
-            }
-        return "engine $ENGINE · $modelStatus · ${describeLink(dictation.link)} · ${describeBond(dictation.link)}"
-    }
-
-    @Suppress("SpreadOperator") // one resource format, not a hot path
-    fun nextStep(): String =
-        when (val linkState = dictation.link) {
-            LinkState.Idle -> {
-                activity.getString(R.string.step_plug)
-            }
-
-            LinkState.Scanning, LinkState.Connecting -> {
-                activity.getString(R.string.step_searching)
-            }
-
-            is LinkState.Linked -> {
-                if (chordSupported(linkState.protocolVersion)) {
-                    activity.getString(R.string.step_linked)
-                } else {
-                    activity.getString(R.string.step_firmware_old)
-                }
-            }
-
-            is LinkState.NeedsPairing -> {
-                when (linkState.status) {
-                    PairingStatus.FOREIGN -> "the dongle is paired to another device; hold SW1 for 3 s to clear it"
-                    PairingStatus.PAIRED_NO_BOND -> "the phone paired without storing a key; remove blustroke in Bluetooth settings"
-                    PairingStatus.RESUME -> "the stored key did not resume; remove blustroke in Bluetooth settings"
-                    else -> "hold the dongle button (SW1) and tap Pair"
-                }
-            }
-
-            LinkState.AwaitingWindow -> {
-                "hold the dongle button (SW1) now"
-            }
-
-            is LinkState.Pairing -> {
-                "confirm the pairing prompt on your phone"
-            }
-
-            is LinkState.Failed -> {
-                activity.getString(linkState.error.id, *linkState.error.args.toTypedArray())
-            }
-        }
-
     fun appendLog(line: String) {
         Log.i(TAG, line)
         LogBus.log(LogLevel.INFO, line)
@@ -1232,27 +1177,6 @@ class DictationController(
         stopModelWork()
     }
 }
-
-/** The Dictate status line's link half. */
-fun describeLink(state: LinkState): String =
-    when (state) {
-        LinkState.Idle -> "link idle"
-        LinkState.Scanning -> "link scanning"
-        LinkState.Connecting -> "link connecting"
-        is LinkState.Linked -> "link linked"
-        is LinkState.NeedsPairing -> "link needs pairing (${state.status.name.lowercase()})"
-        LinkState.AwaitingWindow -> "link awaiting window"
-        is LinkState.Pairing -> "link pairing"
-        is LinkState.Failed -> "link failed"
-    }
-
-/** The Dictate status line's bond half; only the dongle's state counts. */
-fun describeBond(state: LinkState): String =
-    when (state) {
-        is LinkState.Linked -> "bond yes"
-        is LinkState.NeedsPairing -> "bond no"
-        else -> "bond unknown"
-    }
 
 /** A throwable's message, or its class name when it carries none. */
 private fun reason(t: Throwable): String = t.message ?: t.javaClass.simpleName
