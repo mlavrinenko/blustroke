@@ -115,10 +115,16 @@ data class LayoutBook(
                 },
         )
 
-    /** Copies one layout under a free name; an unknown id changes nothing. */
-    fun duplicate(id: String): LayoutBook {
+    /**
+     * Copies one layout under a free name; an unknown id changes nothing.
+     * [copyFormat] is the localized `%1$s copy` pattern.
+     */
+    fun duplicate(
+        id: String,
+        copyFormat: String,
+    ): LayoutBook {
         val source = layouts.firstOrNull { it.id == id } ?: return this
-        val copy = source.copy(id = nextId(), name = uniqueName("${source.name} copy"))
+        val copy = source.copy(id = nextId(), name = uniqueName(String.format(copyFormat, source.name)))
         return copy(layouts = layouts + copy)
     }
 

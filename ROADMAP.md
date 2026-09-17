@@ -12,7 +12,7 @@ keyboard; the phone does the speech-to-text and streams text to it.
   golden vectors. The phone sends UTF-8 text snapshots; the dongle holds the
   shadow text and types the minimal correction (longest common prefix, then
   backspaces, then the new tail). Snapshots heal packet loss and make the
-  dongle testable from any BLE terminal. A profile whose layout is not US plans
+  dongle testable from any BLE terminal. A device whose layout is not US plans
   that correction on the phone and sends it as `0x05` key presses instead: the
   dongle cannot carry every host table, but `android/proto` already mirrors the
   planner the app already tests.
@@ -207,8 +207,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    secondary-tinted command keycap plays its steps directly, no trigger text
    typed and the dictation shadow untouched, kept as an `@command-N` reference
    that drops at load when its command is deleted. Settings itself became a
-   list of sections (Profiles, Pairing, Appearance, Keys, Commands, Logs, Debug,
-   About) over a hand-rolled stack, so each subject owns its screen and profiles
+   list of sections (Devices, Pairing, Appearance, Keys, Commands, Logs, Debug,
+   About) over a hand-rolled stack, so each subject owns its screen and devices
    have a home. The prototype's mark is now the app's identity: one geometry,
    drawn as a primary-tinted 28 dp brand row over the whole shell and a 64 dp
    logo on the pairing overlay, and wired as the adaptive launcher icon with a
@@ -224,30 +224,31 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    at a time; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
    carries the device verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): the
-   2-pass accuracy mode landed (`tasks/add-a-two-pass-stt-mode.typ`): a
-   profile's Second pass setting re-recognizes each finalized segment with an
+   2-pass accuracy mode landed (`tasks/add-a-two-pass-stt-mode.typ`): the
+   global Second pass setting re-recognizes each finalized segment with an
    offline sherpa model on its own worker and rewrites the typed draft through
    the dongle's snapshot diff, holding the draft as the link's shadow until the
    rewrite arrives and dropping a late one rather than crossing segments;
    `moonshine-base-en-v2` and `sensevoice-zh-en-int8` are the shipped offline
-   entries, with measurements in `docs/android-two-pass.md`. Per-machine
-   profiles landed: each profile is a name, an ordered language preference
-   list, an ordered host-layout cycle with its switch hotkey and an optional
-   model pin; one active profile drives model resolution and the live session,
-   a pin must cover the whole list, and the best-covering entry wins otherwise.
-   An active-model change reloads the recognizer, and profiles are pure user
-   content — a fresh install dictates with the global model choice and US
-   English, and the first profile added is seeded from that choice. A mixed-script utterance is typed as runs: the planner
+   entries. Devices landed: a device is a name, an ordered host-layout cycle
+   with its switch hotkey, and languages derived from the built-in layouts
+   (`scripts/layouts.tsv` tags them) — the global pick wins when it covers
+   what a device types, the best-covering entry otherwise, the catalog default
+   when nothing covers it. Activating a model asks which device uses it; with
+   none, a focused model creates its matching device and a multilingual one
+   opens the editor prefilled. The second pass is a global switch, refused
+   when it cannot cover the languages in use. Devices are pure user content; a
+   fresh install dictates with the global model choice and US English. A mixed-script utterance is typed as runs: the planner
    keeps the host's active layout while it can type the next character and
-   presses the profile's hotkey to switch, tracking the host across segments.
+   presses the device's hotkey to switch, tracking the host across segments.
    A run the US table can type keeps the dongle-side snapshot diff (it heals
    after a drop); everything else is planned on the phone as key presses.
    The tables are generated: `just layouts` compiles a tracked list through
    nixpkgs libxkbcommon into `proto/src/main/resources/layouts.txt`, so us, ru,
    de, fr and es (AltGr levels included) ship from one generator that
    `scripts/layout-chords.tsv` and `layouts-check` hold honest. User tables landed beside
-   them, built in Settings from a drawn keyboard, stored like profiles and
-   selected by a profile; mixed-script runs landed with a per-profile layout
+   them, built in Settings from a drawn keyboard, stored like devices and
+   selected by a device; mixed-script runs landed with a per-device layout
    cycle and switch hotkey. The app UI localizes for the languages it
    recognizes: an English source locale, Russian and Simplified Chinese
    resource sets and a per-app language selector; the umbrella closes when

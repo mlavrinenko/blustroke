@@ -338,22 +338,35 @@ class DictationController(
     }
 
     /**
-     * Makes [entry] the global model and reloads a live session. The model
-     * choice is global by design; a device carries no model. The Models screen
-     * asks which device the model should run with before calling this.
+     * Makes [entry] the global model for [device]: the model pref is written
+     * first and the device is created or activated in one save, so the live
+     * session restarts once with the final pair. The model choice is global by
+     * design; the device only supplies the host layouts. Returns the device
+     * refusal, or null when activated.
      */
-    fun activate(entry: ModelEntry) {
+    fun activateOn(
+        entry: ModelEntry,
+        device: Device,
+    ): DeviceError? {
         if (!entry.isStreaming) {
             appendLog("${entry.name} is a second-pass model; turn it on instead")
-            return
+            return null
         }
         if (installed[entry.id] != true) {
             appendLog("download ${entry.name} before activating it")
-            return
+            return null
         }
+        val refusal =
+            if (device.id.isEmpty()) {
+                devices.book.validate(device.name)
+            } else {
+                devices.book.validate(device.name, exceptId = device.id)
+            }
+        if (refusal != null) return refusal
         prefs.setActiveId(entry.id)
-        onDevicesChanged()
-        appendLog("active model: ${entry.name}")
+        devices.put(device)
+        appendLog("active model: ${entry.name} for ${device.name}")
+        return null
     }
 
     /**

@@ -82,7 +82,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                 modifier = Modifier.padding(top = 4.dp),
             )
             for (choice in catalog.builtIn) {
-                val copyName = stringResource(R.string.keyboard_layouts_copy_name, choice.name)
+                val copyName = stringResource(R.string.common_copy_name, choice.name)
                 BuiltInLayoutRow(
                     choice = choice,
                     onCopy = {
@@ -113,6 +113,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                     fontSize = 13.sp,
                 )
             }
+            val copyFormat = stringResource(R.string.common_copy_name)
             for (layout in book.layouts) {
                 UserLayoutRow(
                     layout = layout,
@@ -124,7 +125,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
                     },
                     onDuplicate = {
                         refusal = null
-                        store.duplicate(layout.id)
+                        store.duplicate(layout.id, copyFormat)
                     },
                     onDelete = {
                         refusal = store.remove(layout.id)

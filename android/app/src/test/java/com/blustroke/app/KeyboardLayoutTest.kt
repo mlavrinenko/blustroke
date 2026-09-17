@@ -115,7 +115,7 @@ class KeyboardLayoutTest {
     @Test
     fun `duplicate copies under a free name and update keeps the id`() {
         val book = LayoutBook(listOf(mine))
-        val copied = book.duplicate("layout-1")
+        val copied = book.duplicate("layout-1", "%1\$s copy")
         assertEquals("Mine copy", copied.layouts[1].name)
         assertEquals("layout-2", copied.layouts[1].id)
         val updated = book.update("layout-1", "Renamed", Mods.SHIFT, emptyList())

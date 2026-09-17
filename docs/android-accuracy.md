@@ -24,8 +24,8 @@ comparison is a maintainer step and the audio never leaves the device:
 The same swap-and-run path measured the multilingual entries: generate the
 language clip, push it under its own name
 (`adb push android/models/sample-ru.wav /sdcard/Android/data/com.blustroke.app/files/`),
-give the active profile that language and run the WAV probe — the probe takes
-`sample-<tag>.wav` when it exists, so there is no rename. T-one (Russian,
+give the active device a layout for that language and run the WAV probe —
+the probe takes `sample-<tag>.wav` when it exists, so there is no rename. T-one (Russian,
 streaming CTC) measured RTF ~0.18 and ~628 MB peak on its 6.36 s reference
 clip; the bilingual zh-en zipformer measured RTF ~0.46 and ~442 MB on the
 code-switched `sample-zh-en.wav`, transcribing its Chinese/English mix.
@@ -39,7 +39,8 @@ closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 
 The 2-pass mode re-recognizes each finalized segment with an offline model on a
 separate worker and rewrites the already-typed draft through the dongle's
-snapshot diff. It is a per-profile setting, off by default; a rewrite that
+snapshot diff. It is a global setting on the Models screen, off by default; a
+rewrite that
 arrives after the next utterance's first partial is typed is dropped, and a
 segment that fired a text command is never re-recognized (its spoken trigger
 would come back).
@@ -48,12 +49,12 @@ would come back).
    `just android-model moonshine-base-en-v2` (English, 135 MB, MIT) and/or
    `just android-model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
    `just android-install`, `just android-push-models`.
-2. In Settings -> Profiles, edit the profile: keep its languages and streaming
-   model pin, choose the **Second pass** model (Off is the default) and save.
+2. On the Models screen, unfold an offline entry and turn its **Second pass**
+   switch on (only entries covering the languages in use can be turned on).
    A live session restarts; `BlustrokeService` logs `2pass <id> enabled` and
    `second pass <id> ready in …ms`.
-3. Compare without touching a profile with the `twopass` extra, which overrides
-   the profile's pick for one WAV probe run:
+3. Compare without touching the setting with the `twopass` extra, which
+   overrides the pick for one WAV probe run:
    `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2`.
    The log prints the streaming metric line (`audio … RTF … | <draft>`) and
    then `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.

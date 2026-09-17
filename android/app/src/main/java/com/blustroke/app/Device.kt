@@ -106,10 +106,16 @@ data class DeviceBook(
         )
     }
 
-    /** Copies one device under a free name; the copy is not activated. */
-    fun duplicate(id: String): DeviceBook {
+    /**
+     * Copies one device under a free name; the copy is not activated.
+     * [copyFormat] is the localized `%1$s copy` pattern.
+     */
+    fun duplicate(
+        id: String,
+        copyFormat: String,
+    ): DeviceBook {
         val source = devices.firstOrNull { it.id == id } ?: return this
-        val copy = source.copy(id = nextId(), name = uniqueName("${source.name} copy"))
+        val copy = source.copy(id = nextId(), name = uniqueName(String.format(copyFormat, source.name)))
         return copy(devices = devices + copy)
     }
 
@@ -173,14 +179,90 @@ fun ModelEntry.covers(languages: List<Language>): Boolean = languages.all { this
 private fun ModelEntry.coversFirst(languages: List<Language>): Boolean =
     languages.firstOrNull()?.let { this.languages.supports(it) } ?: true
 
+/** How well one model fits one device, in the picker's display order. */
+enum class DeviceFit { FULL, PARTIAL, NONE }
+
+/** One device's fit for a model, with the languages it cannot recognize. */
+data class DeviceMatch(
+    val device: Device,
+    val fit: DeviceFit,
+    val missing: List<Language>,
+)
+
 /**
- * The catalog entry dictation uses. The model is a global choice: it wins when
- * it covers every derived language, and otherwise the entry covering the most
- * of them wins, with the catalog default breaking the tie. When nothing covers
- * the first language the default wins, exactly as a single unknown language
- * did. An empty list means no derived languages: the global choice wins, else
- * the default. Only streaming entries compete; an offline entry is a second
- * pass, never the live recognizer.
+ * Every device with its fit for [entry], full fits first and the given order
+ * kept inside a fit. A device whose layouts name no language is a full fit:
+ * there is nothing to check, and unknown never blocks activation.
+ */
+fun deviceMatches(
+    entry: ModelEntry,
+    devices: List<Device>,
+    layouts: LayoutCatalog,
+): List<DeviceMatch> =
+    devices
+        .map { device ->
+            val derived = deviceLanguages(device, layouts)
+            val missing = derived.filterNot { entry.languages.supports(it) }
+            val fit =
+                when {
+                    missing.isEmpty() -> DeviceFit.FULL
+                    missing.size < derived.size -> DeviceFit.PARTIAL
+                    else -> DeviceFit.NONE
+                }
+            DeviceMatch(device, fit, missing)
+        }.sortedBy { it.fit.ordinal }
+
+/**
+ * The languages dictation uses: the device's derived list, or the active
+ * model's coverage when no layout names one (a fresh install, a custom-only
+ * device), so a second pass is checked against what is actually recognized.
+ */
+fun languagesInUse(
+    derived: List<Language>,
+    main: ModelEntry?,
+): List<Language> = derived.ifEmpty { main?.languages?.languages.orEmpty() }
+
+/**
+ * The built-in layout for [entry] when the model recognizes exactly one
+ * language and a shipped layout types it, so the first device can be created
+ * without opening the editor. Null sends the user to the editor instead.
+ */
+fun autoDeviceLayout(
+    entry: ModelEntry,
+    layouts: LayoutCatalog,
+): String? {
+    val language = entry.languages.languages.singleOrNull() ?: return null
+    return layouts.builtIn.firstOrNull { it.language == language }?.id
+}
+
+/**
+ * The device editor prefill for [entry]: a layout for every covered language
+ * that ships one, the US layout when none does (the editor needs a row to
+ * start from), and the model's language label as a name.
+ */
+fun activationSeed(
+    entry: ModelEntry,
+    layouts: LayoutCatalog,
+    languages: LanguageCatalog,
+): Device {
+    val matched =
+        entry.languages.languages
+            .mapNotNull { language -> layouts.builtIn.firstOrNull { it.language == language }?.id }
+            .distinct()
+    return deviceDraft(
+        name = languages.label(entry.languages),
+        layoutIds = matched.ifEmpty { listOf(LayoutCatalog.DEFAULT_ID) },
+    )
+}
+
+/**
+ * The catalog entry dictation uses. The global choice is authoritative: an
+ * explicit pick wins even when a device types languages it cannot recognize,
+ * because activation showed the fit and the user confirmed. Without a usable
+ * pick, the entry covering the most derived languages wins and the catalog
+ * default breaks the tie; nothing covering the first language, or no derived
+ * languages at all, means the default. Only streaming entries compete; an
+ * offline entry is a second pass, never the live recognizer.
  */
 fun resolveDictationModel(
     languages: List<Language>,
@@ -189,11 +271,11 @@ fun resolveDictationModel(
 ): ModelEntry {
     val streaming = entries.filter { it.isStreaming }
     require(streaming.isNotEmpty()) { "the model catalog has no streaming entries" }
-    if (languages.isEmpty()) {
-        return streaming.firstOrNull { it.id == globalModelId } ?: streaming.first { it.isDefault }
-    }
-    val pinned = streaming.firstOrNull { it.id == globalModelId }
-    if (pinned != null && pinned.covers(languages)) return pinned
+    // An explicit pick always wins, even when a device types languages it
+    // cannot recognize: the activation picker said so, and silently swapping
+    // the model would undo the user's choice.
+    streaming.firstOrNull { it.id == globalModelId }?.let { return it }
+    if (languages.isEmpty()) return streaming.first { it.isDefault }
     val covering = streaming.filter { it.coversFirst(languages) }
     if (covering.isEmpty()) return streaming.first { it.isDefault }
     val rank =
@@ -201,6 +283,21 @@ fun resolveDictationModel(
             languages.count { entry.languages.supports(it) }
         }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
     return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }
+}
+
+/**
+ * The compact one-line summary of a device: its layout cycle and the
+ * languages those layouts derive, as the Devices screen and the model picker
+ * both show it.
+ */
+fun deviceSummary(
+    device: Device,
+    layouts: LayoutCatalog,
+    languages: LanguageCatalog,
+): String {
+    val cycle = device.layoutIds.joinToString(" → ") { layouts.name(it) }
+    val derived = languages.label(deviceLanguages(device, layouts))
+    return listOf(cycle, derived).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 /**

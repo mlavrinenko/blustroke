@@ -5,14 +5,15 @@ second-pass mode's design, models and measurements.
 
 ## What it does
 
-With a profile's **Second pass** set, each finalized segment is re-recognized
+With the global **Second pass** switched on, each finalized segment is
+re-recognized
 by an offline sherpa-onnx model that sees the whole utterance, and the better
 text replaces the already-typed streaming draft. Live partials keep working:
 the draft is typed at the endpoint exactly as before, so the response is never
 slower than plain streaming; only the correction waits on the offline decode.
-The mode is off by default (a profile with no second-pass pick behaves exactly
-as before) and is best-effort: a missing or unloadable model logs a warning and
-streaming continues.
+The mode is off by default (no second-pass pick behaves exactly as before)
+and is best-effort: a missing or unloadable model logs a warning and streaming
+continues.
 
 ## How the rewrite stays safe
 
@@ -70,11 +71,11 @@ model roughly doubles the resident set; on a 4 GB phone the mode is a
 deliberate trade. The accented A/B on the Honor is the maintainer's step; the
 procedure is in [android-accuracy.md](android-accuracy.md).
 
-Headless comparison needs no profile edit:
+Headless comparison needs no setting change:
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2
 ```
 
 The `twopass <id>` extra runs the WAV probe's second pass with that catalog
-entry; the profile's own **Second pass** setting is used when it is absent.
+entry; the **Second pass** setting is used when it is absent.

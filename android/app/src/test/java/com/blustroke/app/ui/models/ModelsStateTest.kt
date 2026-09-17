@@ -2,7 +2,6 @@ package com.blustroke.app.ui.models
 
 import com.blustroke.app.DownloadState
 import com.blustroke.app.Language
-import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.ModelFamily
@@ -123,33 +122,9 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `labels glyphs and tones are stable`() {
-        assertEquals(R.string.model_state_not_downloaded, modelLabel(ModelRowState.NOT_DOWNLOADED))
-        assertEquals(R.string.model_state_downloading, modelLabel(ModelRowState.DOWNLOADING))
-        assertEquals(R.string.model_state_verifying, modelLabel(ModelRowState.VERIFYING))
-        assertEquals(R.string.model_state_ready, modelLabel(ModelRowState.READY))
-        assertEquals(R.string.model_state_error, modelLabel(ModelRowState.ERROR))
-
-        assertEquals("–", modelGlyph(ModelRowState.NOT_DOWNLOADED))
-        assertEquals("↓", modelGlyph(ModelRowState.DOWNLOADING))
-        assertEquals("i", modelGlyph(ModelRowState.VERIFYING))
-        assertEquals("✓", modelGlyph(ModelRowState.READY))
-        assertEquals("!", modelGlyph(ModelRowState.ERROR))
-
-        assertEquals(ModelTone.NEUTRAL, modelTone(ModelRowState.NOT_DOWNLOADED))
-        assertEquals(ModelTone.INFO, modelTone(ModelRowState.DOWNLOADING))
-        assertEquals(ModelTone.INFO, modelTone(ModelRowState.VERIFYING))
-        assertEquals(ModelTone.SUCCESS, modelTone(ModelRowState.READY))
-        assertEquals(ModelTone.ERROR, modelTone(ModelRowState.ERROR))
-    }
-
-    @Test
-    fun `meta line names size mode language rtf and ram`() {
-        val names = LanguageCatalog.parse("en English")
-        assertEquals(
-            UiText(R.string.models_meta, 73, "streaming", "English", 0.09, 320),
-            modelMeta(entry(), names),
-        )
+    fun `mode names resolve to resources`() {
+        assertEquals(R.string.model_mode_streaming, modeLabel(ModelMode.STREAMING))
+        assertEquals(R.string.model_mode_two_pass, modeLabel(ModelMode.TWO_PASS))
     }
 
     @Test

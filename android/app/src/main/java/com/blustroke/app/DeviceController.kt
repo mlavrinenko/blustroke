@@ -59,12 +59,42 @@ class DeviceController(
         return null
     }
 
-    /** Copies one device under a free name; the copy is not activated. */
-    fun duplicate(id: String) {
-        val next = book.duplicate(id)
+    /**
+     * Copies one device under a free name; the copy is not activated.
+     * [copyFormat] is the localized `%1$s copy` pattern.
+     */
+    fun duplicate(
+        id: String,
+        copyFormat: String,
+    ) {
+        val next = book.duplicate(id, copyFormat)
         if (next == book) return
         book = next
         save()
+    }
+
+    /**
+     * Adds [device] (when it carries no id) or replaces it, and makes it
+     * active in one save, so a caller pairing it with a model change does not
+     * resolve an intermediate state. Returns a refusal or null when saved.
+     */
+    fun put(device: Device): DeviceError? {
+        val error =
+            if (device.id.isEmpty()) {
+                book.validate(device.name)
+            } else {
+                book.validate(device.name, exceptId = device.id)
+            }
+        if (error != null) return error
+        book =
+            if (device.id.isEmpty()) {
+                val added = book.add(device.name, device.layoutIds, device.switchChord)
+                added.copy(activeId = added.devices.last().id)
+            } else {
+                book.update(device.id, device.name, device.layoutIds, device.switchChord).activate(device.id)
+            }
+        save()
+        return null
     }
 
     /** Makes one device active; the host reloads the typing plan. */

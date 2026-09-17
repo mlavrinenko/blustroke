@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="brand_at_device">@ %1$s</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
     <string name="stop">Stop</string>
@@ -202,18 +203,14 @@
     <string name="model_progress">Downloading %1$s… %2$d%% (%3$s/%4$s MB)</string>
     <string name="model_progress_unknown">Downloading %1$s… %2$s MB</string>
     <string name="models_title">Speech models</string>
-    <string name="model_state_not_downloaded">not downloaded</string>
-    <string name="model_state_downloading">downloading</string>
     <string name="model_state_verifying">verifying</string>
-    <string name="model_state_ready">ready</string>
-    <string name="model_state_error">error</string>
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB RAM</string>
     <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
-    <string name="model_delete_message">Delete “%1$s” from this device?</string>
+    <string name="model_delete_message">Delete “%1$s” from this phone?</string>
 
     <!-- Pairing help, shared by the Settings row and the first-run overlay. -->
     <string name="step_plug">Getting started: plug in the dongle, hold its button (SW1) until the blue LED blinks, then press Listen.</string>
@@ -300,11 +297,40 @@
     <string name="command_error_bad_pre_word">The pre-word needs a word and no tabs or line breaks.</string>
     <string name="command_error_bad_post_word">The post-word needs a word and no tabs or line breaks.</string>
 
+    <!-- Models -> activation and second pass. -->
+    <string name="model_mode_streaming">streaming</string>
+    <string name="model_mode_two_pass">2-pass</string>
+    <string name="languages_note_single">%1$s only.</string>
+    <string name="languages_note_mixed">Freely mixes %1$s in one utterance.</string>
+    <string name="languages_note_separate">%1$s, one language per utterance.</string>
+    <string name="models_pick_device">Use with this device</string>
+    <string name="models_expand">Show details</string>
+    <string name="models_collapse">Hide details</string>
+    <string name="devices_chord_usage">usage 0x%1$s</string>
+    <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
+
+    <string name="models_info_use">One model is active at a time. Activating a model asks which device should use it; the device supplies the host keyboard layouts.</string>
+    <string name="models_missing_coverage">does not recognize %1$s</string>
+    <string name="models_use_with">Use “%1$s” with which device?</string>
+    <string name="models_use_with_note">Devices the model recognizes fully come first. A dimmed device is still usable, but the model will not recognize every language it types.</string>
+    <string name="models_device_new">New device</string>
+    <string name="models_device_missing">misses %1$s</string>
+    <string name="models_warn_title">Use anyway?</string>
+    <string name="models_warn_body">“%1$s” does not recognize %2$s. Dictation will only work in the languages this model covers.</string>
+    <string name="models_warn_confirm">Use anyway</string>
+    <string name="models_in_use_on">in use on %1$s</string>
+    <string name="models_second_pass">Second pass</string>
+    <string name="models_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default.</string>
+    <string name="models_second_pass_download">Download this model before turning the second pass on.</string>
+    <string name="models_second_pass_missing">Does not recognize: %1$s.</string>
+
     <!-- Settings -> Devices. -->
     <string name="devices_title">Devices</string>
     <string name="devices_intro">Each device is one computer: the host keyboard layouts the dongle types through.</string>
     <string name="devices_dongle_note">The dongle cannot see which computer it is plugged into, so pick the device yourself.</string>
     <string name="devices_empty">No devices yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
+    <string name="devices_switch_warn_title">Switch anyway?</string>
+    <string name="devices_switch_warn_confirm">Switch anyway</string>
     <string name="devices_add">Add device</string>
     <string name="devices_new_title">New device</string>
     <string name="devices_edit_title">Edit device</string>
@@ -361,7 +387,7 @@
     <string name="keyboard_layouts_cancel">Cancel</string>
     <string name="keyboard_layouts_none">None</string>
     <string name="keyboard_layouts_mods_help">The level the editor opens on: hold this when assigning, so a key can carry its shift or AltGr character too.</string>
-    <string name="keyboard_layouts_copy_name">%1$s copy</string>
+    <string name="common_copy_name">%1$s copy</string>
     <string name="keyboard_layouts_error_name">Give the layout a name.</string>
     <string name="keyboard_layouts_error_taken">Another layout already has that name.</string>
     <string name="keyboard_layouts_error_in_use">A profile uses this layout; repoint the profile first.</string>

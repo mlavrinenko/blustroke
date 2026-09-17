@@ -62,19 +62,6 @@ class LanguageCatalog private constructor(
     /** The compact label for an ordered preference list, e.g. `English + Russian`. */
     fun label(languages: List<Language>): String = languages.joinToString(" + ") { name(it) }
 
-    /**
-     * One sentence on what the model covers and whether it mixes, generated
-     * from the coverage so the UI never restates what the catalog cannot check.
-     */
-    fun note(coverage: LanguageCoverage): String {
-        val labels = coverage.languages.joinToString(" and ") { name(it) }
-        return when {
-            coverage.languages.size == 1 -> "$labels only."
-            coverage.mixing -> "Freely mixes $labels in one utterance."
-            else -> "$labels, one language per utterance."
-        }
-    }
-
     /** Returns [language] when the registry names it; throws otherwise. */
     fun require(language: Language): Language {
         require(names.containsKey(language.tag)) {

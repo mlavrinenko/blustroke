@@ -206,6 +206,7 @@ fun DeviceEditorSheet(
                         val error = onSave(name, chosenLayouts, switchChordFrom(chordMods, chordKey))
                         if (error == null) onDismiss() else refusal = error
                     },
+                    enabled = chosenLayouts.size <= 1 || switchChordFrom(chordMods, chordKey) != null,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
@@ -242,7 +243,12 @@ private fun ChipRow(content: @Composable () -> Unit) {
     }
 }
 
-/** The eight HID modifier bits a switch chord may hold, with their labels. */
+/**
+ * The eight HID modifier bits a switch chord may hold. The labels are key
+ * legends keyed to USB HID, deliberately not translated: a host hotkey is
+ * configured as Ctrl/Shift/Alt/Super and those names are what a keyboard
+ * prints on its caps in every locale.
+ */
 private val LAYOUT_CHORD_MODIFIERS: List<Pair<String, Int>> =
     listOf(
         "Ctrl" to Mods.CTRL.bits,
@@ -308,13 +314,18 @@ private fun switchChordFrom(
 }
 
 /** `Ctrl+Shift+Super usage 0x2C` for the editor's preview. */
+@Composable
 private fun switchChordLabel(
     mods: Int,
     scancode: Int,
 ): String {
     val held = LAYOUT_CHORD_MODIFIERS.filter { mods and it.second != 0 }.joinToString("+") { it.first }
     val key = scancode.toString(16).uppercase().padStart(2, '0')
-    return if (held.isEmpty()) "usage 0x$key" else "$held+usage 0x$key"
+    return if (held.isEmpty()) {
+        stringResource(R.string.devices_chord_usage, key)
+    } else {
+        stringResource(R.string.devices_chord_label, held, key)
+    }
 }
 
 private fun Char.isHexDigit(): Boolean = isDigit() || this in 'a'..'f' || this in 'A'..'F'

@@ -49,9 +49,15 @@ class LayoutController(
         return null
     }
 
-    /** Copies one layout under a free name; an unknown id changes nothing. */
-    fun duplicate(id: String) {
-        val next = book.duplicate(id)
+    /**
+     * Copies one layout under a free name; an unknown id changes nothing.
+     * [copyFormat] is the localized `%1$s copy` pattern.
+     */
+    fun duplicate(
+        id: String,
+        copyFormat: String,
+    ) {
+        val next = book.duplicate(id, copyFormat)
         if (next == book) return
         book = next
         save()

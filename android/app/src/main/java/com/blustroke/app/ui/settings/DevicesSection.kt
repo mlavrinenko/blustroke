@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -32,11 +33,11 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.Device
 import com.blustroke.app.DeviceError
 import com.blustroke.app.DictationController
-import com.blustroke.app.LanguageCatalog
-import com.blustroke.app.LayoutCatalog
+import com.blustroke.app.Language
 import com.blustroke.app.R
 import com.blustroke.app.deviceDraft
 import com.blustroke.app.deviceLanguages
+import com.blustroke.app.deviceSummary
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
@@ -54,9 +55,15 @@ fun DevicesSection(controller: DictationController) {
     val book = devices.book
     val layouts = controller.layouts
     val languages = controller.languages
+    val activeModel = controller.active
     var editing by remember { mutableStateOf<Device?>(null) }
+    var switchWarn by remember { mutableStateOf<Device?>(null) }
     var adding by remember { mutableStateOf(false) }
     var refusal by remember { mutableStateOf<DeviceError?>(null) }
+
+    /** The languages [device] types that the active model cannot recognize. */
+    fun missingFor(device: Device): List<Language> =
+        deviceLanguages(device, layouts).filterNot { controller.active?.languages?.supports(it) ?: true }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -87,6 +94,7 @@ fun DevicesSection(controller: DictationController) {
                 )
             }
 
+            val copyFormat = stringResource(R.string.common_copy_name)
             for (device in book.devices) {
                 DeviceRow(
                     device = device,
@@ -95,14 +103,18 @@ fun DevicesSection(controller: DictationController) {
                     lastDevice = book.devices.size <= 1,
                     onActivate = {
                         refusal = null
-                        devices.activate(device.id)
+                        if (missingFor(device).isEmpty()) {
+                            devices.activate(device.id)
+                        } else {
+                            switchWarn = device
+                        }
                     },
                     onEdit = {
                         adding = false
                         refusal = null
                         editing = device
                     },
-                    onDuplicate = { devices.duplicate(device.id) },
+                    onDuplicate = { devices.duplicate(device.id, copyFormat) },
                     onDelete = { refusal = devices.remove(device.id) },
                 )
             }
@@ -115,6 +127,39 @@ fun DevicesSection(controller: DictationController) {
                 Text(stringResource(R.string.devices_add))
             }
         }
+    }
+
+    switchWarn?.let { device ->
+        val missing = missingFor(device)
+        AlertDialog(
+            onDismissRequest = { switchWarn = null },
+            title = { Text(stringResource(R.string.devices_switch_warn_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.models_warn_body,
+                        activeModel?.name.orEmpty(),
+                        missing.joinToString(", ") { languages.name(it) },
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        switchWarn = null
+                        devices.activate(device.id)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.devices_switch_warn_confirm), color = colors.warning)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { switchWarn = null }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
     }
 
     if (adding || editing != null) {
@@ -198,20 +243,4 @@ private fun DeviceRow(
             }
         }
     }
-}
-
-/** One line for a row: the layout cycle and the languages it derives. */
-private fun deviceSummary(
-    device: Device,
-    layouts: LayoutCatalog,
-    languages: LanguageCatalog,
-): String {
-    val cycle =
-        device.layoutIds
-            .takeIf { it.isNotEmpty() }
-            ?.joinToString(" → ") { layouts.name(it) }
-            ?: layouts.name(null)
-    val derived = deviceLanguages(device, layouts)
-    return listOfNotNull(cycle, derived.takeIf { it.isNotEmpty() }?.let { languages.label(it) })
-        .joinToString(" · ")
 }

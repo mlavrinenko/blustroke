@@ -31,15 +31,15 @@ alone.
   tag `v1.13.8` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
   Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
   `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
-- `just android-models` reads the tracked catalog
-  (`app/src/main/assets/model-catalog.txt`) and downloads the **default**
-  entry — the 2023-06-26 chunk-16-left-64 int8 zipformer (encoder + joiner
-  int8, decoder float32) and `tokens.txt` — into `models/sherpa/<id>/`, then
-  generates the WAV probe fixtures (below). The catalog is the
-  single source for model ids, metadata, file names, URLs and sha256 pins, so
-  the recipe and the in-app download cannot drift; its header documents every
-  key, and `just android-model <id>` fetches any other entry (the fp32 encoder
-  `zipformer-en-fp32`, ~265 MB, or a 2-pass offline model).
+- `just android-models` reads the tracked catalog (`app/src/main/assets/model-
+  catalog.txt`) and downloads the **default** entry — the 2023-06-26
+  chunk-16-left-64 int8 zipformer (encoder + joiner int8, decoder float32) and
+  `tokens.txt` — into `models/sherpa/<id>/`, then generates the WAV probe
+  fixtures (below). The catalog is the single source for model ids, file names,
+  URLs and sha256 pins, so the recipe and the in-app download cannot drift; its
+  header documents every key, and `just android-model <id>` fetches any other
+  entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB, or a 2-pass offline
+  model).
 - `just android-samples` synthesizes the WAV probe fixtures through
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
@@ -50,14 +50,14 @@ alone.
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
   the texts, names and per-language voice picks for the default model. Copy
   `.env.example` to `.env` (gitignored; `.envrc` and `scripts/say.sh` both load
-  it) to point this machine at its own server. The
-  fixtures are synthetic and uncommitted; `android-probe` calls this recipe,
-  the model fetches stay offline beside it, and an existing fixture is kept.
+  it). The fixtures are synthetic and uncommitted; `android-probe` calls this
+  recipe, the model fetches stay offline beside it, and an existing fixture is
+  kept.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
   a tag-to-display-name mapping lives, so adding a language is a data change.
   `ModelCatalog.load` fails when a model names a tag it does not list, and the
-  picker and Settings derive their labels and mixing notes from it; there is no
-  Kotlin `when` to update. The shipped catalog has the focused English pair,
+  picker and Settings derive their labels and mixing notes from it, so no
+  Kotlin `when` lives beside the data. The shipped catalog has the English pair,
   the focused Russian `t-one-ru` (streaming T-one CTC, RTF ~0.18, ~628 MB) and
   the multilingual `zipformer-zh-en-int8` (Chinese + English, freely mixed,
   RTF ~0.46, ~442 MB). The offline 2-pass models live in the same catalog; the
@@ -67,7 +67,7 @@ alone.
   its display name, and the generator writes the reverse map — code point to
   HID scancode and modifier byte — for us, ru, de, fr and es. The `:proto`
   module owns the asset as a classpath resource, so its `UsEnglish` mirror and
-  the app's `LayoutCatalog` read the same bytes; the profile picker offers every
+  the app's `LayoutCatalog` read the same bytes; the device editor offers every
   listed layout and adding one is a data change, never a Kotlin table. The rows
   are pinned against `scripts/layout-chords.tsv`, and `just check`'s
   `layouts-check` arm regenerates and fails when the committed asset drifts. The
@@ -78,38 +78,31 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The app's Models screen lists each entry (size, mode, language coverage, RTF,
-  RAM and the generated mixing note), marks the active one, shows its live state
-  (missing / downloading percent / verifying / ready / error) and offers
-  Download, Retry, Activate and confirmed Delete. With no profile yet,
-  activating stores the global model choice. Activating pins the entry on the
-  **active profile**: an entry that does not cover every language the profile
-  lists is refused with a pointer to the profile editor, and a profile with no
-  pin resolves against its ordered list — the first language is what dictation
-  recognizes, so the entry covering the most of the list wins and the catalog
-  default breaks a tie.
-- Settings -> Profiles is one entry per computer: a name, an ordered language
-  preference list (`Any`, or registry tags added, removed and reordered in the
-  editor), an ordered host-layout cycle with the hotkey that steps it, and an
-  optional model pin (`Auto` follows the languages). The editor adds, removes
-  and reorders the host layouts and warns that the order must match the host's
-  own cycle; the switch hotkey is a key plus any HID modifier bit (e.g.
-  Super+Space). It filters the pin
-  choices to entries covering the whole list and names the languages the
-  resolved model cannot switch to, so a partial model is never mistaken for a
-  full one. The active profile is remembered across restarts, drives both the
-  recognizer and the host layouts, and switching it — or reordering the cycle
-  or changing the hotkey — restarts a live session so
-  the model reloads; a rename or another profile's edit does not interrupt
-  dictation.
-  Profiles are pure user content: a fresh install starts with an empty list,
-  dictating with the global model choice (the catalog default when unset) and
-  US English, and the screen's empty state says so. The first profile the user
-  adds is seeded with the model currently in force; no profile is ever created
-  automatically, and an existing store is left untouched. The section states
-  that the dongle cannot see which computer it is plugged into — USB HID
-  carries no host identity — so the pick is manual.
-- A profile's segments are planned on the phone across its layout cycle: runs
+- The app's Models screen is dense: one row per entry with its name and
+  languages, a Download / Retry / Activate control or a percentage while it
+  transfers; tapping unfolds size, mode, RTF, RAM, the coverage note, a
+  confirmed Delete and — for an offline entry — the second-pass switch, with
+  guidance behind the header's (i). Activating asks which device should use the
+  model: full-coverage devices first, the rest dimmed with the languages they
+  miss, a pick of one asking again. With no device, a focused model creates the
+  matching one and activates, a multilingual one opens the editor prefilled, and
+  the second pass is a global switch, refused with its reason when it cannot
+  cover the languages dictation uses.
+- Settings -> Devices is one compact row per computer: a name, the host-layout
+  cycle and the languages it derives (us gives English, ru Russian, …), a tap
+  to edit, a trailing Use control (a check badge when active) and copy/delete
+  behind an overflow; the sheet holds name, layouts and the switch hotkey,
+  guidance behind (i) icons. The active device is remembered across restarts,
+  drives the typing plan, and switching it — or reordering the cycle or
+  changing the hotkey — restarts a live session; a rename or another device's
+  edit does not interrupt dictation. Devices are pure user content: a fresh
+  install has none and dictates with the global model choice (the catalog
+  default when unset) and US English, and only the activation flow creates
+  one. The dongle cannot see which computer it is plugged into — USB HID
+  carries no host identity — so the pick is manual. An explicit model pick
+  always wins; without one, the best-covering entry wins and the catalog
+  default covers the rest.
+- A device's segments are planned on the phone across its layout cycle: runs
   of one layout are typed as `0x05` key presses (AltGr included — protocol 2
   carries every modifier bit) and the switch hotkey is pressed between runs,
   so "привет Blustroke" types with the scripts intact and the tracker knows
@@ -119,7 +112,7 @@ alone.
   A character no listed layout can type is reported, never silently mistyped.
   Settings -> Keyboard layouts defines a user layout as a character-to-key
   table, built by tapping a drawn keyboard; built-ins stay read-only and a
-  profile still resolves when the layout it names is gone.
+  device still resolves when the layout it names is gone.
 - `just android-probe` runs all of the above plus `android-install`.
 
 - `just android-moonshine-models` downloads the Moonshine tiny streaming English
@@ -199,25 +192,31 @@ host text, so a long dictation types forward and only the current segment
 corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
 A segment stays far under the 1023-byte frame limit; a pathological overrun is
-split at a word boundary (logged), never truncated. With a profile's Second
-pass set, the endpoint also hands the audio to an offline model that rewrites
+split at a word boundary (logged), never truncated. With the second pass
+on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
-**Stop listening** releases the mic, recognizer and every dongle key. **Clear**
+**Stop listening** releases the mic, recognizer and every dongle key. On the
+controls row the status chip takes the width the old icon buttons held and
+Listen keeps a fixed width, so neither shifts with its state; the overflow
+menu carries **Copy transcript**, **Clear transcript** and **Delete last
+phrase**. Clear
 empties the transcript and starts a fresh session without stopping dictation:
 it resets the recognizer and sends `ReleaseAll` + `Reset` over the live link,
 so the dongle's shadow clears and no key stays held, while text already typed
-on the host is untouched — `Reset` clears only the dongle's shadow. **Hold
-Clear** instead deletes the current phrase: the dongle backspaces what it typed
+on the host is untouched — `Reset` clears only the dongle's shadow. Delete last
+phrase instead deletes the current phrase: the dongle backspaces what it typed
 for the segment, the recognizer discards it and the transcript drops it, while
 earlier text is kept; a failed delete is logged and leaves the phrase intact.
+The brand row over every destination names the active device after an `@` with
+the model pair on a smaller line under it, visible wherever the user is.
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot.
 **Reconnect** rebuilds the link and the recognizer without losing the
 transcript: the on-screen text is re-seeded as committed and the segment queues
 are dropped, so it survives and the host is not retyped. A **Clear**, or a
-profile or model switch, starts a fresh transcript.
+device or model switch, starts a fresh transcript.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -230,7 +229,8 @@ active entry verifies, so a fresh install with network needs no adb
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
-the status chip, Listen, Clear, Copy, the follow/jump transcript, the metrics
+the status chip, a fixed-width Listen button, one overflow menu holding Copy,
+Clear and Delete-last-phrase, the follow/jump transcript, the metrics
 sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
 and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
 Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose
@@ -251,8 +251,8 @@ screen's own; a send or decode failure is a logged line.
 
 The accuracy and multilingual device procedures are in
 [docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
-language host checks, `just android-profile-fixtures` seeds the tracked
-`fixtures/profiles.txt` (US, Russian, bilingual) onto a current debug build.
+language host checks, `just android-device-fixtures` seeds the tracked
+`fixtures/devices.txt` (US, Russian, bilingual) onto a current debug build.
 
 ## Theme, Settings and logs
 

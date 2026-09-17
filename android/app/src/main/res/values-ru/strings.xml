@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="brand_at_device">@ %1$s</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
     <string name="stop">Стоп</string>
@@ -28,7 +29,7 @@
     <string name="action_forget">Забыть</string>
     <string name="common_none">Нет</string>
     <string name="common_any">Любой</string>
-    <string name="common_active">активен</string>
+    <string name="common_active">активно</string>
     <string name="common_more">Ещё</string>
     <string name="common_unknown">неизвестно</string>
 
@@ -189,18 +190,14 @@
     <string name="model_progress">Скачивание %1$s… %2$d%% (%3$s/%4$s МБ)</string>
     <string name="model_progress_unknown">Скачивание %1$s… %2$s МБ</string>
     <string name="models_title">Речевые модели</string>
-    <string name="model_state_not_downloaded">не скачана</string>
-    <string name="model_state_downloading">скачивается</string>
     <string name="model_state_verifying">проверка</string>
-    <string name="model_state_ready">готова</string>
-    <string name="model_state_error">ошибка</string>
     <string name="model_active_badge">активна</string>
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d МБ · %2$s · %3$s · RTF %4$.2f · ~%5$d МБ ОЗУ</string>
     <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>
-    <string name="model_delete_message">Удалить «%1$s» с этого устройства?</string>
+    <string name="model_delete_message">Удалить «%1$s» с этого телефона?</string>
 
     <string name="step_plug">Начало работы: вставьте донгл, удерживайте его кнопку (SW1), пока не мигнёт синий светодиод, затем нажмите «Слушать».</string>
     <string name="step_searching">Поиск донгла…</string>
@@ -281,11 +278,40 @@
     <string name="command_error_bad_pre_word">Слово до должно содержать слово и не содержать табуляций или переносов строк.</string>
     <string name="command_error_bad_post_word">Слово после должно содержать слово и не содержать табуляций или переносов строк.</string>
 
+    <!-- Models -> activation and second pass. -->
+    <string name="model_mode_streaming">потоковый</string>
+    <string name="model_mode_two_pass">2 прохода</string>
+    <string name="languages_note_single">Только %1$s.</string>
+    <string name="languages_note_mixed">Свободно смешивает %1$s в одной фразе.</string>
+    <string name="languages_note_separate">%1$s, один язык на фразу.</string>
+    <string name="models_pick_device">Использовать с этим устройством</string>
+    <string name="models_expand">Показать подробности</string>
+    <string name="models_collapse">Скрыть подробности</string>
+    <string name="devices_chord_usage">usage 0x%1$s</string>
+    <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
+
+    <string name="models_info_use">Активна только одна модель. При активации приложение спросит, какое устройство её использует; устройство задаёт раскладки клавиатуры хоста.</string>
+    <string name="models_missing_coverage">не распознаёт %1$s</string>
+    <string name="models_use_with">Использовать «%1$s» с каким устройством?</string>
+    <string name="models_use_with_note">Сначала идут устройства, которые модель распознаёт полностью. Затемнённое устройство тоже можно выбрать, но модель не распознает все языки, которые оно печатает.</string>
+    <string name="models_device_new">Новое устройство</string>
+    <string name="models_device_missing">не покрывает %1$s</string>
+    <string name="models_warn_title">Всё равно использовать?</string>
+    <string name="models_warn_body">«%1$s» не распознаёт %2$s. Диктовка будет работать только на языках, которые покрывает эта модель.</string>
+    <string name="models_warn_confirm">Всё равно использовать</string>
+    <string name="models_in_use_on">используется на %1$s</string>
+    <string name="models_second_pass">Второй проход</string>
+    <string name="models_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен.</string>
+    <string name="models_second_pass_download">Скачайте модель, прежде чем включать второй проход.</string>
+    <string name="models_second_pass_missing">Не распознаёт: %1$s.</string>
+
     <!-- Settings -> Devices. -->
     <string name="devices_title">Устройства</string>
     <string name="devices_intro">Каждое устройство — один компьютер: раскладки клавиатуры хоста, через которые печатает донгл.</string>
     <string name="devices_dongle_note">Донгл не видит, к какому компьютеру он подключён, поэтому устройство выбираете вы.</string>
     <string name="devices_empty">Устройств пока нет. Диктовка использует модель, выбранную на экране «Модели», и раскладку US, пока вы не добавите устройство.</string>
+    <string name="devices_switch_warn_title">Всё равно переключиться?</string>
+    <string name="devices_switch_warn_confirm">Всё равно переключиться</string>
     <string name="devices_add">Добавить устройство</string>
     <string name="devices_new_title">Новое устройство</string>
     <string name="devices_edit_title">Изменить устройство</string>
@@ -340,7 +366,7 @@
     <string name="keyboard_layouts_cancel">Отмена</string>
     <string name="keyboard_layouts_none">Нет</string>
     <string name="keyboard_layouts_mods_help">Уровень, на котором открывается редактор: удерживайте его при назначении, чтобы клавиша могла нести и свой символ shift или AltGr.</string>
-    <string name="keyboard_layouts_copy_name">%1$s (копия)</string>
+    <string name="common_copy_name">%1$s (копия)</string>
     <string name="keyboard_layouts_error_name">Дайте раскладке название.</string>
     <string name="keyboard_layouts_error_taken">Другая раскладка уже имеет такое название.</string>
     <string name="keyboard_layouts_error_in_use">Эта раскладка используется профилем; сначала переназначьте профиль.</string>

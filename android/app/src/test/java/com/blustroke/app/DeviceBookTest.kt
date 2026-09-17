@@ -193,7 +193,7 @@ class DeviceBookTest {
 
     @Test
     fun `duplicate gets a free name and stays inactive`() {
-        val book = DeviceBook(devices, "device-1").duplicate("device-1")
+        val book = DeviceBook(devices, "device-1").duplicate("device-1", "%1\$s copy")
         assertEquals("Desk copy", book.devices[2].name)
         assertEquals("device-1", book.activeId)
         assertEquals(devices[0].copy(id = "device-3", name = "Desk copy"), book.devices[2])
@@ -288,9 +288,15 @@ class DeviceBookTest {
     }
 
     @Test
-    fun `resolve ignores a global pick that covers only part of the list`() {
+    fun `resolve keeps an explicit pick even when it covers only part of the list`() {
         val entries = listOf(entry("en-only", listOf("en")), entry("en-ru", listOf("en", "ru")))
-        assertEquals("en-ru", resolveDictationModel(listOf(en, ru), "en-only", entries).id)
+        assertEquals("en-only", resolveDictationModel(listOf(en, ru), "en-only", entries).id)
+    }
+
+    @Test
+    fun `resolve falls back to coverage for an unknown pick`() {
+        val entries = listOf(entry("en-only", listOf("en")), entry("en-ru", listOf("en", "ru")))
+        assertEquals("en-ru", resolveDictationModel(listOf(en, ru), "gone", entries).id)
     }
 
     @Test

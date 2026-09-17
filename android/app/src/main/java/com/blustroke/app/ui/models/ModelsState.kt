@@ -1,21 +1,18 @@
 package com.blustroke.app.ui.models
 
 import com.blustroke.app.DownloadState
-import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
 
-// The pure Models-screen state model: a catalog row to its visual state, the
-// status label and tone, which action it offers, the download progress text and
-// the delete-confirmation wording. No Compose and no Android types, so the JVM
-// tests pin the precedence and actions without Robolectric.
+// The pure Models-screen state model: a catalog row to its visual state, which
+// action it offers, the download progress text and the delete-confirmation
+// wording. No Compose and no Android types, so the JVM tests pin the precedence
+// and actions without Robolectric.
 
 /** The visual state of a catalog row, in precedence order. */
 enum class ModelRowState { NOT_DOWNLOADED, DOWNLOADING, VERIFYING, READY, ERROR }
-
-/** The semantic colour role a row's status badge paints itself with. */
-enum class ModelTone { NEUTRAL, INFO, SUCCESS, ERROR }
 
 /** The action a row offers; the screen maps each to a control. */
 enum class ModelAction { DOWNLOAD, RETRY, ACTIVATE, DELETE }
@@ -24,9 +21,6 @@ enum class ModelAction { DOWNLOAD, RETRY, ACTIVATE, DELETE }
 data class ModelRowUi(
     val state: ModelRowState,
     val active: Boolean,
-    val labelRes: Int,
-    val glyph: String,
-    val tone: ModelTone,
     val progressPercent: Int?,
     val bytes: String?,
     val actions: List<ModelAction>,
@@ -71,9 +65,6 @@ fun modelRow(
     return ModelRowUi(
         state = state,
         active = active,
-        labelRes = modelLabel(state),
-        glyph = modelGlyph(state),
-        tone = modelTone(state),
         progressPercent = percent,
         bytes = bytes,
         actions = actions,
@@ -105,48 +96,12 @@ private fun deletable(
             ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> false
         }
 
-/** The status word the badge shows; the active marker is separate. */
-fun modelLabel(state: ModelRowState): Int =
-    when (state) {
-        ModelRowState.NOT_DOWNLOADED -> R.string.model_state_not_downloaded
-        ModelRowState.DOWNLOADING -> R.string.model_state_downloading
-        ModelRowState.VERIFYING -> R.string.model_state_verifying
-        ModelRowState.READY -> R.string.model_state_ready
-        ModelRowState.ERROR -> R.string.model_state_error
+/** The localized name of a model mode, for the row's measurement line. */
+fun modeLabel(mode: ModelMode): Int =
+    when (mode) {
+        ModelMode.STREAMING -> R.string.model_mode_streaming
+        ModelMode.TWO_PASS -> R.string.model_mode_two_pass
     }
-
-/** The glyph that pairs with the tone, so state is never colour alone. */
-fun modelGlyph(state: ModelRowState): String =
-    when (state) {
-        ModelRowState.NOT_DOWNLOADED -> "–"
-        ModelRowState.DOWNLOADING -> "↓"
-        ModelRowState.VERIFYING -> "i"
-        ModelRowState.READY -> "✓"
-        ModelRowState.ERROR -> "!"
-    }
-
-/** The semantic colour role for the status badge. */
-fun modelTone(state: ModelRowState): ModelTone =
-    when (state) {
-        ModelRowState.NOT_DOWNLOADED -> ModelTone.NEUTRAL
-        ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> ModelTone.INFO
-        ModelRowState.READY -> ModelTone.SUCCESS
-        ModelRowState.ERROR -> ModelTone.ERROR
-    }
-
-/** The row's measurement line: size, mode, languages, RTF and measured RAM. */
-fun modelMeta(
-    entry: ModelEntry,
-    languages: LanguageCatalog,
-): UiText =
-    UiText(
-        R.string.models_meta,
-        entry.sizeMb,
-        entry.mode.label,
-        languages.label(entry.languages),
-        entry.rtf,
-        entry.memoryMb,
-    )
 
 /** The note under the list, given whether any entry verifies clean. */
 fun modelsNote(anyReady: Boolean): Int = if (anyReady) R.string.models_note_ready else R.string.models_note_none

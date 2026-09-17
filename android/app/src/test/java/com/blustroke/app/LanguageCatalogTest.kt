@@ -45,21 +45,6 @@ class LanguageCatalogTest {
     }
 
     @Test
-    fun `note states a focused model's limit`() {
-        assertEquals("Russian only.", names.note(coverage("ru")))
-    }
-
-    @Test
-    fun `note states code-switching`() {
-        assertEquals("Freely mixes Chinese and English in one utterance.", names.note(coverage("zh", "en", mixing = true)))
-    }
-
-    @Test
-    fun `note states one language per utterance`() {
-        assertEquals("Chinese and English, one language per utterance.", names.note(coverage("zh", "en")))
-    }
-
-    @Test
     fun `coverage rejects empty and duplicate languages`() {
         assertFailsWith<IllegalArgumentException> { coverage() }
         assertFailsWith<IllegalArgumentException> { coverage("en", "en") }
