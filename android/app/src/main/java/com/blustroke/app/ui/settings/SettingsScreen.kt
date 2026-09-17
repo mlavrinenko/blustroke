@@ -67,9 +67,9 @@ fun SettingsScreen(
         }
     BackHandler { nav = nav.back() }
     when (section) {
-        SettingsSection.PROFILES -> {
+        SettingsSection.DEVICES -> {
             SectionScaffold(section, { nav = nav.back() }) {
-                ProfilesSection(controller)
+                DevicesSection(controller)
             }
         }
 
@@ -444,26 +444,17 @@ private fun AboutSection(controller: DictationController) {
             AboutLine(stringResource(R.string.about_version), version)
             AboutLine(stringResource(R.string.about_engine), DictationController.ENGINE)
             AboutLine(
-                stringResource(R.string.about_profile),
-                controller.profiles.active?.name ?: context.getString(R.string.common_none),
+                stringResource(R.string.about_device),
+                controller.devices.active?.name ?: context.getString(R.string.common_none),
             )
             AboutLine(
                 stringResource(R.string.about_active_model),
                 active?.name ?: context.getString(R.string.common_none),
             )
             AboutLine(
-                label = stringResource(R.string.about_languages),
-                value =
-                    controller.profiles.active
-                        ?.languages
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.let { controller.languages.label(it) }
-                        ?: context.getString(R.string.common_any),
-            )
-            AboutLine(
                 label = stringResource(R.string.about_host_layouts),
                 value =
-                    controller.profiles.active
+                    controller.devices.active
                         ?.layoutIds
                         ?.takeIf { it.isNotEmpty() }
                         ?.joinToString(" → ") { controller.layouts.name(it) }

@@ -23,12 +23,12 @@ data class LayoutEntry(
 
 /**
  * A keyboard layout the user built: a named table of character to key stroke,
- * selected by a profile exactly like a generated built-in.
+ * selected by a device exactly like a generated built-in.
  *
  * [defaultMods] is the level the editor opens on and the modifier set an entry
  * without its own mods falls back to; every entry keeps its own [LayoutEntry.mods]
  * so one key can type several characters. This is deliberately pure data: the
- * tolerant codec lives here beside [ProfileBook]'s, and the Android store lives
+ * tolerant codec lives here beside [DeviceBook]'s, and the Android store lives
  * in [LayoutPrefs], so the interesting half is exercised by JVM tests.
  */
 data class StoredLayout(
@@ -52,8 +52,8 @@ data class StoredLayout(
 /**
  * A refused layout edit, with the plain-language reason the screen shows.
  *
- * [IN_USE] is the delete guard: a profile still names the layout, so removing
- * it would leave the profile pointing at nothing.
+ * [IN_USE] is the delete guard: a device still names the layout, so removing
+ * it would leave the device pointing at nothing.
  */
 enum class LayoutError(
     val descriptionRes: Int,
@@ -123,9 +123,9 @@ data class LayoutBook(
     }
 
     /**
-     * Removes one layout. A layout a profile still names is kept: [inUse] says
-     * whether some profile's cycle lists [id], so the caller can refuse instead
-     * of silently breaking that profile.
+     * Removes one layout. A layout a device still names is kept: [inUse] says
+     * whether some device's cycle lists [id], so the caller can refuse instead
+     * of silently breaking that device.
      */
     fun remove(
         id: String,

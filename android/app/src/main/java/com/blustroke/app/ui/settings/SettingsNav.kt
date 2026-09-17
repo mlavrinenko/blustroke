@@ -12,7 +12,7 @@ enum class SettingsSection(
     val titleRes: Int,
     val summaryRes: Int,
 ) {
-    PROFILES(R.string.settings_profiles_title, R.string.settings_profiles_summary),
+    DEVICES(R.string.settings_devices_title, R.string.settings_devices_summary),
     KEYBOARD_LAYOUTS(R.string.settings_keyboard_layouts_title, R.string.settings_keyboard_layouts_summary),
     PAIRING(R.string.settings_pairing_title, R.string.settings_pairing_summary),
     APPEARANCE(R.string.settings_appearance_title, R.string.settings_appearance_summary),

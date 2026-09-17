@@ -45,9 +45,9 @@ import kotlin.math.max
  * microphone and recognizer, releases every dongle key and drops the
  * notification.
  *
- * When the active profile names a 2-pass model, the endpoint's audio is also
- * decoded by an offline recognizer on its own worker, and the result replaces
- * the already-typed draft through the dongle's snapshot diff (see
+ * When the global second pass names a 2-pass model, the endpoint's audio is
+ * also decoded by an offline recognizer on its own worker, and the result
+ * replaces the already-typed draft through the dongle's snapshot diff (see
  * [applyRevision]). The typing session keeps the draft held open for that
  * rewrite; if the next utterance's first words arrive first, the hold is
  * committed and the pass is dropped, so a late rewrite can never retype across
@@ -62,7 +62,7 @@ class DictationService : Service() {
 
         /**
          * Rebuilds a live session in place: the worker and the recognizer are
-         * replaced so a profile switch reloads the model and the host layout,
+         * replaced so a device switch reloads the model and the host layout,
          * while the dongle link is kept unless [EXTRA_FRESH_LINK] asks for a
          * reconnect. One intent, so no stop/start race.
          */
@@ -128,7 +128,7 @@ class DictationService : Service() {
 
     /**
      * The layout [linkSession] was built with. A session created before the
-     * profile was read (the link can report Linked while the worker is still
+     * device was read (the link can report Linked while the worker is still
      * resolving it) would otherwise keep the previous layout for the whole run.
      */
     @Volatile
@@ -137,7 +137,7 @@ class DictationService : Service() {
     @Volatile
     private var sherpa: SherpaSession? = null
 
-    /** The profile's offline re-recognizer, or null when the mode is off. */
+    /** The device's offline re-recognizer, or null when the mode is off. */
     private var secondPass: OfflineSession? = null
 
     /** Runs second-pass decodes serially, off the audio thread. */
@@ -153,7 +153,7 @@ class DictationService : Service() {
     @Volatile
     private var layouts: List<Layout> = listOf(UsEnglish)
 
-    /** The profile's switch hotkey, or null when it configured none. */
+    /** The device's switch hotkey, or null when it configured none. */
     @Volatile
     private var switchChord: SwitchChord? = null
 
@@ -336,13 +336,13 @@ class DictationService : Service() {
     /**
      * Rebuilds a live session without going through stop/start: the reader and
      * the sender are replaced, and the recognizer and typing session are
-     * rebuilt by the new worker, so a profile switch picks up its model and
+     * rebuilt by the new worker, so a device switch picks up its model and
      * host layout. The dongle link is kept (a switch is not a reconnect)
      * unless [freshLink] asks for one; an idle service just starts.
      *
      * A link-only restart ([freshLink]) carries the on-screen transcript into
      * the rebuilt recognizer and drops the segment queues, so the user sees the
-     * same session and the host is not retyped. A profile or model switch
+     * same session and the host is not retyped. A device or model switch
      * starts a fresh transcript.
      */
     private fun restartListening(freshLink: Boolean) {
@@ -354,7 +354,7 @@ class DictationService : Service() {
             startListening()
             return
         }
-        // A link-only reconnect continues the transcript on screen; a profile
+        // A link-only reconnect continues the transcript on screen; a device
         // or model switch starts fresh. Capture it while the display is live.
         val carry = RestartCarry.of(freshLink, DictationBus.state.text)
         listening = false
@@ -504,20 +504,21 @@ class DictationService : Service() {
     private fun runSession(seed: String) {
         try {
             val base = getExternalFilesDir(null) ?: filesDir
-            // The profile comes first: the layout field must be current before
+            // The device comes first: the layout field must be current before
             // the link can report Linked and the sender can build its session.
-            val profile = profileBook(ProfilePrefs(this).load()).active
-            // No profile: US English, the layout a bare dongle is built for.
+            val device = deviceBook(DevicePrefs(this).load()).active
+            // No device: US English, the layout a bare dongle is built for.
             val layoutCatalog = LayoutCatalog.load(LayoutPrefs(this).load())
-            val ids = profile?.layoutIds?.takeIf { it.isNotEmpty() } ?: listOf(LayoutCatalog.DEFAULT_ID)
+            val ids = device?.layoutIds?.takeIf { it.isNotEmpty() } ?: listOf(LayoutCatalog.DEFAULT_ID)
             val choices = ids.map { layoutCatalog.resolve(it) }
             layouts = choices.map { it.layout }
-            switchChord = profile?.switchChord
+            switchChord = device?.switchChord
             dongleIndex = choices.indexOfFirst { it.id == LayoutCatalog.DEFAULT_ID }
             connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
-            val active = resolveDictationModel(profile, ModelPrefs(this).activeId(), catalog)
+            val modelPrefs = ModelPrefs(this)
+            val active = resolveDictationModel(device, modelPrefs.activeId(), catalog)
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo("model ${active.id} (${active.mode.label}), layouts ${ids.joinToString(">")}")
             val missing = ModelStore.absent(dir, active.files)
@@ -535,7 +536,7 @@ class DictationService : Service() {
             sherpa = session
             // The second pass is best-effort: a missing or unloadable model
             // disables the mode for this session instead of failing dictation.
-            buildSecondPass(base, profile, catalog)
+            buildSecondPass(base, modelPrefs.secondPassId(), catalog)
             DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
             notifyText(getString(R.string.notification_listening))
 
@@ -650,7 +651,7 @@ class DictationService : Service() {
         val existing = link
         if (existing != null && existing.isLinked()) {
             // A restart keeps the dongle link: only the recognizer and the
-            // typing session change with a profile.
+            // typing session change with a device.
             return
         }
         existing?.close()
@@ -848,18 +849,18 @@ class DictationService : Service() {
     }
 
     /**
-     * Builds the profile's offline recognizer when its catalog entry is
+     * Builds the globally chosen offline recognizer when its catalog entry is
      * installed. Any failure disables the mode for this session and is logged:
      * dictation itself must not depend on the second pass.
      */
     private fun buildSecondPass(
         base: File,
-        profile: Profile?,
+        secondPassId: String?,
         catalog: List<ModelEntry>,
     ) {
-        val entry = resolveSecondPassModel(profile, catalog)
+        val entry = resolveSecondPassModel(secondPassId, catalog)
         if (entry == null) {
-            profile?.secondPassModelId?.let { named ->
+            secondPassId?.let { named ->
                 logWarn("2pass: model $named is not a 2-pass catalog entry; continuing without")
             }
             return
@@ -997,7 +998,7 @@ class DictationService : Service() {
         var session = linkSession
         if (session != null && linkSessionLayouts !== layouts) {
             // The session predates the current layouts (it can be built from
-            // the link callback before the worker resolves the profile); rebuild
+            // the link callback before the worker resolves the device); rebuild
             // it rather than type the wrong tables' strokes.
             runCatching { session.stop() }
             session = null

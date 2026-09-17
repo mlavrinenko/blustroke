@@ -16,7 +16,7 @@ class RestartCarryTest {
     }
 
     @Test
-    fun `a profile or model switch starts fresh`() {
+    fun `a device or model switch starts fresh`() {
         val carry = RestartCarry.of(freshLink = false, display = "hello world")
 
         assertFalse(carry.continues)

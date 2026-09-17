@@ -132,7 +132,7 @@ internal fun offlineModelConfig(
                     OfflineSenseVoiceModelConfig(
                         model = path("model"),
                         // Empty means the model detects the language itself,
-                        // which is what a bilingual profile needs.
+                        // which is what a bilingual device needs.
                         language = "",
                         useInverseTextNormalization = true,
                     ),

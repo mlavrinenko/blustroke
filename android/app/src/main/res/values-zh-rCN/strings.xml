@@ -53,8 +53,8 @@
     <string name="token_outline">轮廓</string>
 
     <string name="settings_title">设置</string>
-    <string name="settings_profiles_title">配置文件</string>
-    <string name="settings_profiles_summary">每台电脑一个：语言、布局和模型</string>
+    <string name="settings_devices_title">设备</string>
+    <string name="settings_devices_summary">每台电脑一个：键盘布局</string>
     <string name="settings_keyboard_layouts_title">键盘布局</string>
     <string name="settings_keyboard_layouts_summary">在绘制的键盘上定义自己的布局</string>
     <string name="settings_pairing_title">配对</string>
@@ -125,9 +125,8 @@
 
     <string name="about_version">版本</string>
     <string name="about_engine">引擎</string>
-    <string name="about_profile">配置文件</string>
+    <string name="about_device">设备</string>
     <string name="about_active_model">当前模型</string>
-    <string name="about_languages">语言</string>
     <string name="about_host_layouts">主机布局</string>
     <string name="about_logs_privacy">日志从不包含配对信息、设备地址或听写文本。</string>
 
@@ -197,7 +196,7 @@
     <string name="model_active_badge">当前</string>
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB 内存</string>
-    <string name="models_note_ready">当前模型是当前配置文件用于听写的模型。删除已固定的模型会回退到覆盖该配置文件语言的模型。</string>
+    <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>
     <string name="model_delete_message">从此设备删除“%1$s”？</string>
@@ -281,36 +280,24 @@
     <string name="command_error_bad_pre_word">前置词需要包含文字，且不能有制表符或换行。</string>
     <string name="command_error_bad_post_word">后置词需要包含文字，且不能有制表符或换行。</string>
 
-    <string name="profiles_title">配置文件</string>
-    <string name="profiles_intro">每个配置文件对应一台电脑：要识别什么内容，以及其键盘使用的布局。</string>
-    <string name="profiles_dongle_note">接收器无法知道它插在哪台电脑上，所以请自行选择配置文件。</string>
-    <string name="profiles_empty">还没有配置文件。添加之前，听写会使用“模型”页选择的模型和 US 键盘布局。</string>
-    <string name="profiles_add">添加配置文件</string>
-    <string name="profiles_summary_any_language">任意语言</string>
-    <string name="profiles_summary_no_model">无模型</string>
-    <string name="profiles_name">名称</string>
-    <string name="profiles_languages">语言</string>
-    <string name="profiles_languages_note">按优先级排序：听写识别第一个，其余的供模型在能够时切换。</string>
-    <string name="profiles_any_language">任意语言。</string>
-    <string name="profiles_host_layouts">主机键盘布局</string>
-    <string name="profiles_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换，所以这个顺序必须与主机自身的布局顺序一致。</string>
-    <string name="profiles_switch_hotkey">布局切换热键</string>
-    <string name="profiles_switch_required">有多个布局时，请设置切换热键，以便听写能在它们之间移动。</string>
-    <string name="profiles_model">模型</string>
-    <string name="profiles_no_models">目录中还没有模型。</string>
-    <string name="profiles_auto">自动</string>
-    <string name="profiles_switching_note">切换到配置文件会重新加载模型；启动期间听写会停止。</string>
-    <string name="profiles_second_pass">第二遍识别</string>
-    <string name="profiles_second_pass_off">关闭</string>
-    <string name="profiles_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭。</string>
-    <string name="profiles_key_usage_error">请输入 01 到 FF 之间的按键 usage；E0-E7 是修饰键，不是按键。</string>
-    <string name="profiles_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。请将主机设为基于按键的热键，例如 Super+Space。</string>
-    <string name="profiles_key_usage_label">按键 usage（十六进制，例如 2C 表示 Space）</string>
-    <string name="profiles_note_no_cover">没有目录模型覆盖 %1$s；听写将回退到 %2$s。</string>
-    <string name="profiles_note_partial">%1$s 覆盖 %2$s；无法切换到 %3$s。</string>
-    <string name="profile_error_name">请为配置文件命名。</string>
-    <string name="profile_error_taken">另一个配置文件已使用该名称。</string>
-    <string name="profile_error_last">请至少保留一个配置文件。</string>
+    <!-- Settings -> Devices. -->
+    <string name="devices_title">设备</string>
+    <string name="devices_intro">每台设备对应一台电脑：接收器通过其键盘布局输入。</string>
+    <string name="devices_dongle_note">接收器无法知道它插在哪台电脑上，所以请自行选择设备。</string>
+    <string name="devices_empty">还没有设备。添加之前，听写会使用“模型”页选择的模型和 US 键盘布局。</string>
+    <string name="devices_add">添加设备</string>
+    <string name="devices_name">名称</string>
+    <string name="devices_host_layouts">主机键盘布局</string>
+    <string name="devices_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换，所以这个顺序必须与主机自身的布局顺序一致。</string>
+    <string name="devices_switch_hotkey">布局切换热键</string>
+    <string name="devices_switch_required">有多个布局时，请设置切换热键，以便听写能在它们之间移动。</string>
+    <string name="devices_switching_note">切换设备会重新加载键入方案；启动期间听写会停止。</string>
+    <string name="devices_key_usage_error">请输入 01 到 FF 之间的按键 usage；E0-E7 是修饰键，不是按键。</string>
+    <string name="devices_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。请将主机设为基于按键的热键，例如 Super+Space。</string>
+    <string name="devices_key_usage_label">按键 usage（十六进制，例如 2C 表示 Space）</string>
+    <string name="device_error_name">请为设备命名。</string>
+    <string name="device_error_taken">另一个设备已使用该名称。</string>
+    <string name="device_error_last">请至少保留一个设备。</string>
 
     <string name="appearance_title">外观</string>
     <string name="appearance_intro">默认使用深色。</string>

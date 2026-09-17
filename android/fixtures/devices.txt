@@ -1,9 +1,9 @@
-# Synthetic profiles for `just android-profile-fixtures`. The recipe validates
-# this file through ProfileBookTest, then writes both keys into the app's
+# Synthetic devices for `just android-device-fixtures`. The recipe validates
+# this file through DeviceBookTest, then writes both keys into the app's
 # `shared_prefs/blustroke.xml` on an attached debug build.
 #
-# `active_profile` names a profile in `profiles`. `profiles` is the store value
-# in the app's own encoding — records separated by U+001E, fields by U+001F —
-# so `decodeProfiles` reads it unchanged. Keep every profile synthetic.
-active_profile=profile-3
-profiles=profile-1Deskusenprofile-2Laptoprurut-one-ruprofile-3Bilingualru>usen,ru8:2c
+# `active_device` names a device in `devices`. `devices` is the store value in
+# the app's own encoding — records separated by U+001E, fields by U+001F — so
+# `decodeDevices` reads it unchanged. Keep every device synthetic.
+active_device=device-3
+devices=device-1Deskusdevice-2Laptoprudevice-3Bilingualru>us8:2c

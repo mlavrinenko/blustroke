@@ -77,7 +77,7 @@ object DictationBus {
 }
 
 /**
- * What a session restart carries across. A profile or model switch starts a
+ * What a session restart carries across. A device or model switch starts a
  * new transcript; a link-only reconnect continues the one on screen, so the
  * words recognized while the link was down do not vanish and the host is not
  * retyped. The decision is pure so the JVM tests pin it without the service.
@@ -92,7 +92,7 @@ data class RestartCarry(
 
         /**
          * The carry for a restart of [freshLink]: [display] survives a link-only
-         * reconnect, and is dropped for a profile or model switch.
+         * reconnect, and is dropped for a device or model switch.
          */
         fun of(
             freshLink: Boolean,

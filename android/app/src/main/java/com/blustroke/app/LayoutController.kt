@@ -9,9 +9,9 @@ import com.blustroke.proto.Mods
  * The observable user-layout book: every edit validates, persists, and notifies
  * the host so the layout registry and any live session pick the change up.
  *
- * A layout a profile still names cannot be deleted: [inUse] answers whether any
- * profile's cycle lists an id, and [remove] refuses with [LayoutError.IN_USE]
- * instead of leaving a profile pointing at nothing. Built-ins are not in the
+ * A layout a device still names cannot be deleted: [inUse] answers whether any
+ * device's cycle lists an id, and [remove] refuses with [LayoutError.IN_USE]
+ * instead of leaving a device pointing at nothing. Built-ins are not in the
  * book, so they can neither be edited nor deleted.
  */
 class LayoutController(
@@ -57,7 +57,7 @@ class LayoutController(
         save()
     }
 
-    /** Removes one layout; a layout a profile names is refused. */
+    /** Removes one layout; a layout a device names is refused. */
     fun remove(id: String): LayoutError? {
         if (inUse(id)) return LayoutError.IN_USE
         val next = book.remove(id, inUse = false)

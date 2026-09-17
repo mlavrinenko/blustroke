@@ -6,66 +6,60 @@ import androidx.compose.runtime.setValue
 import com.blustroke.proto.SwitchChord
 
 /**
- * The observable profile book: every edit validates, persists, and notifies the
- * host so the active profile change reaches the recognizer and the live session.
+ * The observable device book: every edit validates, persists, and notifies the
+ * host so the active device change reaches the live session.
  *
- * The book starts empty on a fresh install. No profile is created
+ * The book starts empty on a fresh install. No device is created
  * automatically: the user adds the first one, and until then dictation uses the
  * global model choice and the US layout.
  */
-class ProfileController(
-    private val prefs: ProfilePrefs,
+class DeviceController(
+    private val prefs: DevicePrefs,
     private val onChanged: () -> Unit,
 ) {
-    var book by mutableStateOf(profileBook(prefs.load()))
+    var book by mutableStateOf(deviceBook(prefs.load()))
         private set
 
-    /** The active profile, or null while the user has added none. */
-    val active: Profile? get() = book.active
+    /** The active device, or null while the user has added none. */
+    val active: Device? get() = book.active
 
-    /** Appends a profile; returns a refusal or null when saved. */
+    /** Appends a device; returns a refusal or null when saved. */
     fun add(
         name: String,
         layoutIds: List<String>,
-        languages: List<Language>,
-        modelId: String?,
         switchChord: SwitchChord?,
-        secondPassModelId: String? = null,
-    ): ProfileError? {
+    ): DeviceError? {
         book.validate(name)?.let { return it }
-        book = book.add(name, layoutIds, languages, modelId, switchChord, secondPassModelId)
+        book = book.add(name, layoutIds, switchChord)
         save()
         return null
     }
 
-    /** Replaces one profile; returns a refusal or null when saved. */
+    /** Replaces one device; returns a refusal or null when saved. */
     fun update(
         id: String,
         name: String,
         layoutIds: List<String>,
-        languages: List<Language>,
-        modelId: String?,
         switchChord: SwitchChord?,
-        secondPassModelId: String? = null,
-    ): ProfileError? {
+    ): DeviceError? {
         book.validate(name, exceptId = id)?.let { return it }
-        val next = book.update(id, name, layoutIds, languages, modelId, switchChord, secondPassModelId)
+        val next = book.update(id, name, layoutIds, switchChord)
         if (next == book) return null
         book = next
         save()
         return null
     }
 
-    /** Removes one profile; the last one is refused so the app keeps a choice. */
-    fun remove(id: String): ProfileError? {
+    /** Removes one device; the last one is refused so the app keeps a choice. */
+    fun remove(id: String): DeviceError? {
         val next = book.remove(id)
-        if (next == book) return ProfileError.LAST_PROFILE
+        if (next == book) return DeviceError.LAST_DEVICE
         book = next
         save()
         return null
     }
 
-    /** Copies one profile under a free name; the copy is not activated. */
+    /** Copies one device under a free name; the copy is not activated. */
     fun duplicate(id: String) {
         val next = book.duplicate(id)
         if (next == book) return
@@ -73,27 +67,10 @@ class ProfileController(
         save()
     }
 
-    /** Makes one profile active; the host reloads the recognizer. */
+    /** Makes one device active; the host reloads the typing plan. */
     fun activate(id: String) {
         if (book.activeId == id) return
         book = book.activate(id)
-        save()
-    }
-
-    /** Pins the active profile to [modelId], or clears the pin when null. */
-    fun setModel(modelId: String?) {
-        val profile = book.active ?: return
-        if (profile.modelId == modelId) return
-        book =
-            book.update(
-                profile.id,
-                profile.name,
-                profile.layoutIds,
-                profile.languages,
-                modelId,
-                profile.switchChord,
-                profile.secondPassModelId,
-            )
         save()
     }
 

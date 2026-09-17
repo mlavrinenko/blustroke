@@ -125,7 +125,7 @@ class KeyboardLayoutTest {
     }
 
     @Test
-    fun `remove keeps a layout a profile names`() {
+    fun `remove keeps a layout a device names`() {
         val book = LayoutBook(listOf(mine))
         assertEquals(book, book.remove("layout-1", inUse = true))
         assertTrue(book.remove("layout-1", inUse = false).layouts.isEmpty())
@@ -158,7 +158,7 @@ class KeyboardLayoutTest {
     }
 
     @Test
-    fun `an unknown profile layout id falls back to the default`() {
+    fun `an unknown device layout id falls back to the default`() {
         val catalog = LayoutCatalog.parse(asset, listOf(mine))
         assertEquals("us", catalog.resolve("deleted-layout").id)
         assertEquals("us", catalog.resolve(null).id)

@@ -4,7 +4,7 @@
   title: "Rename profiles to devices and drop model refs",
   priority: 7,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 17),
+  status: wip(2026, 9, 17)[parallel to the pending 2-pass device check],
   links: (),
 )
 

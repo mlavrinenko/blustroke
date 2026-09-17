@@ -27,113 +27,93 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.Device
+import com.blustroke.app.DeviceError
 import com.blustroke.app.DictationController
-import com.blustroke.app.Language
-import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LayoutCatalog
-import com.blustroke.app.ModelEntry
-import com.blustroke.app.ModelMode
-import com.blustroke.app.Profile
-import com.blustroke.app.ProfileError
 import com.blustroke.app.R
-import com.blustroke.app.profileDraft
-import com.blustroke.app.profileModelNote
-import com.blustroke.app.resolveProfileModel
+import com.blustroke.app.deviceDraft
 import com.blustroke.app.ui.LocalBlustrokeColors
-import com.blustroke.app.ui.text
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.isChordKey
 
 /**
- * Settings -> Profiles: one row per remote machine and an inline add/edit form.
+ * Settings -> Devices: one row per remote computer and an inline add/edit
+ * form.
  *
- * A profile names the languages to recognize (in preference order), the host
- * keyboard layout to type on, and the model to load; activating one reloads the
- * recognizer, so the switch is a deliberate tap and never happens on its own.
+ * A device names the host keyboard layouts to type through and the chord that
+ * cycles them; activating one reloads the typing plan, so the switch is a
+ * deliberate tap and never happens on its own.
  */
 @Composable
-fun ProfilesSection(controller: DictationController) {
+fun DevicesSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    val profiles = controller.profiles
-    val book = profiles.book
-    val models = controller.catalog
-    val languages = controller.languages
+    val devices = controller.devices
+    val book = devices.book
     val layouts = controller.layouts
     var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Profile?>(null) }
-    var refusal by remember { mutableStateOf<ProfileError?>(null) }
+    var editing by remember { mutableStateOf<Device?>(null) }
+    var refusal by remember { mutableStateOf<DeviceError?>(null) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.profiles_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.devices_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                stringResource(R.string.profiles_intro),
+                stringResource(R.string.devices_intro),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
             Text(
-                stringResource(R.string.profiles_dongle_note),
+                stringResource(R.string.devices_dongle_note),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
             )
 
-            if (book.profiles.isEmpty()) {
+            if (book.devices.isEmpty()) {
                 Text(
-                    stringResource(R.string.profiles_empty),
+                    stringResource(R.string.devices_empty),
                     color = colors.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
 
-            for (profile in book.profiles) {
-                ProfileRow(
-                    profile = profile,
-                    active = profile.id == book.active?.id,
-                    summary = profileSummary(profile, models, languages, layouts),
-                    lastProfile = book.profiles.size <= 1,
+            for (device in book.devices) {
+                DeviceRow(
+                    device = device,
+                    active = device.id == book.active?.id,
+                    summary = deviceSummary(device, layouts),
+                    lastDevice = book.devices.size <= 1,
                     onActivate = {
                         refusal = null
-                        profiles.activate(profile.id)
+                        devices.activate(device.id)
                     },
                     onEdit = {
                         adding = false
                         refusal = null
-                        editing = profile
+                        editing = device
                     },
-                    onDuplicate = { profiles.duplicate(profile.id) },
-                    onDelete = { refusal = profiles.remove(profile.id) },
+                    onDuplicate = { devices.duplicate(device.id) },
+                    onDelete = { refusal = devices.remove(device.id) },
                 )
             }
             refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
 
             if (adding || editing != null) {
-                ProfileEditor(
+                DeviceEditor(
                     initial = editing,
-                    seed = profileDraft(controller.active?.id),
-                    models = models,
-                    languages = languages,
+                    seed = deviceDraft(),
                     layouts = layouts,
                     onCancel = {
                         adding = false
                         editing = null
                     },
-                    onSave = { name, layoutIds, chosen, modelId, switchChord, secondPassId ->
+                    onSave = { name, layoutIds, switchChord ->
                         val error =
                             editing
-                                ?.let {
-                                    profiles.update(
-                                        it.id,
-                                        name,
-                                        layoutIds,
-                                        chosen,
-                                        modelId,
-                                        switchChord,
-                                        secondPassId,
-                                    )
-                                }
-                                ?: profiles.add(name, layoutIds, chosen, modelId, switchChord, secondPassId)
+                                ?.let { devices.update(it.id, name, layoutIds, switchChord) }
+                                ?: devices.add(name, layoutIds, switchChord)
                         if (error == null) {
                             adding = false
                             editing = null
@@ -146,20 +126,20 @@ fun ProfilesSection(controller: DictationController) {
                     onClick = { adding = true },
                     modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
                 ) {
-                    Text(stringResource(R.string.profiles_add))
+                    Text(stringResource(R.string.devices_add))
                 }
             }
         }
     }
 }
 
-/** One profile: name and summary, then use, edit, copy and delete. */
+/** One device: name and summary, then use, edit, copy and delete. */
 @Composable
-private fun ProfileRow(
-    profile: Profile,
+private fun DeviceRow(
+    device: Device,
     active: Boolean,
     summary: String,
-    lastProfile: Boolean,
+    lastDevice: Boolean,
     onActivate: () -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
@@ -169,11 +149,16 @@ private fun ProfileRow(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(profile.name, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(device.name, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Text(summary, color = colors.onSurfaceVariant, fontSize = 12.sp)
             }
             if (active) {
-                Text(stringResource(R.string.common_active), color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.common_active),
+                    color = colors.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -188,7 +173,7 @@ private fun ProfileRow(
             TextButton(onClick = onDuplicate, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_copy))
             }
-            if (!lastProfile) {
+            if (!lastDevice) {
                 TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.action_delete), color = colors.error)
                 }
@@ -197,54 +182,29 @@ private fun ProfileRow(
     }
 }
 
-/**
- * One line for a row: languages, layout and the model the profile resolves to,
- * so the list says what a switch would change without opening the editor.
- */
+/** One line for a row: the host layout cycle the device types through. */
 @Composable
-private fun profileSummary(
-    profile: Profile,
-    models: List<ModelEntry>,
-    languages: LanguageCatalog,
+private fun deviceSummary(
+    device: Device,
     layouts: LayoutCatalog,
-): String {
-    val listed =
-        if (profile.languages.isEmpty()) {
-            stringResource(R.string.profiles_summary_any_language)
-        } else {
-            languages.label(profile.languages)
-        }
-    val model =
-        if (models.isEmpty()) {
-            stringResource(R.string.profiles_summary_no_model)
-        } else {
-            resolveProfileModel(profile, models).name
-        }
-    val hostLayouts =
-        profile.layoutIds
-            .takeIf { it.isNotEmpty() }
-            ?.joinToString(" → ") { layouts.name(it) }
-            ?: layouts.name(null)
-    return "$listed · $hostLayouts · $model"
-}
+): String =
+    device.layoutIds
+        .takeIf { it.isNotEmpty() }
+        ?.joinToString(" → ") { layouts.name(it) }
+        ?: layouts.name(null)
 
 /** The inline add/edit form; [onSave] returns a refusal or null when saved. */
 @Composable
-private fun ProfileEditor(
-    initial: Profile?,
-    seed: Profile,
-    models: List<ModelEntry>,
-    languages: LanguageCatalog,
+private fun DeviceEditor(
+    initial: Device?,
+    seed: Device,
     layouts: LayoutCatalog,
     onCancel: () -> Unit,
     onSave: (
         name: String,
         layoutIds: List<String>,
-        languages: List<Language>,
-        modelId: String?,
         switchChord: SwitchChord?,
-        secondPassModelId: String?,
-    ) -> ProfileError?,
+    ) -> DeviceError?,
 ) {
     val colors = LocalBlustrokeColors.current
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
@@ -259,60 +219,7 @@ private fun ProfileEditor(
                 .orEmpty(),
         )
     }
-    var chosen by remember(initial) { mutableStateOf(initial?.languages ?: seed.languages) }
-    var modelId by remember(initial) { mutableStateOf(initial?.modelId ?: seed.modelId) }
-    var secondPassId by remember(initial) {
-        mutableStateOf(initial?.secondPassModelId ?: seed.secondPassModelId)
-    }
-    var refusal by remember(initial) { mutableStateOf<ProfileError?>(null) }
-
-    // Only languages some model recognizes can be chosen, so a profile never
-    // points at a language the catalog cannot serve.
-    val languageOptions = models.flatMap { it.languages.languages }.distinct()
-    // A pin must cover every listed language; a partial entry is what Auto is
-    // for, and the note under the picker says what the resolved one misses.
-    val pinnedOptions =
-        models.filter { entry ->
-            entry.isStreaming && (chosen.isEmpty() || chosen.all { entry.languages.supports(it) })
-        }
-    // The second pass is an offline model: it must cover the same languages,
-    // and Off is always the default.
-    val secondPassOptions =
-        models.filter { entry ->
-            entry.mode == ModelMode.TWO_PASS &&
-                (chosen.isEmpty() || chosen.all { entry.languages.supports(it) })
-        }
-    val draft =
-        Profile(
-            "",
-            name,
-            chosenLayouts,
-            chosen,
-            modelId,
-            switchChordFrom(chordMods, chordKey),
-            secondPassId,
-        )
-
-    /** Replaces the list, dropping a pin the wider list outgrows. */
-    fun choose(next: List<Language>) {
-        chosen = next
-        val pinned = models.firstOrNull { it.id == modelId }
-        if (pinned != null && next.any { !pinned.languages.supports(it) }) modelId = null
-        val pass = models.firstOrNull { it.id == secondPassId }
-        if (pass != null && next.any { !pass.languages.supports(it) }) secondPassId = null
-        refusal = null
-    }
-
-    /** Moves one language one step; the buttons disable at the ends. */
-    fun move(
-        index: Int,
-        delta: Int,
-    ) {
-        val next = chosen.toMutableList()
-        val moved = next.removeAt(index)
-        next.add((index + delta).coerceIn(0, next.size), moved)
-        choose(next)
-    }
+    var refusal by remember(initial) { mutableStateOf<DeviceError?>(null) }
 
     /** Moves one host layout one step in the cycle; the buttons disable at the ends. */
     fun moveLayout(
@@ -336,77 +243,14 @@ private fun ProfileEditor(
                 name = it
                 refusal = null
             },
-            label = { Text(stringResource(R.string.profiles_name)) },
+            label = { Text(stringResource(R.string.devices_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text(stringResource(R.string.profiles_languages), color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.devices_host_layouts), color = colors.onSurfaceVariant, fontSize = 12.sp)
         Text(
-            stringResource(R.string.profiles_languages_note),
-            color = colors.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
-        if (chosen.isEmpty()) {
-            Text(stringResource(R.string.profiles_any_language), color = colors.onSurface, fontSize = 13.sp)
-        }
-        chosen.forEachIndexed { index, option ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    languages.name(option),
-                    fontSize = 14.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    enabled = index > 0,
-                    onClick = { move(index, -1) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.action_up))
-                }
-                TextButton(
-                    enabled = index < chosen.lastIndex,
-                    onClick = { move(index, 1) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.action_down))
-                }
-                TextButton(
-                    onClick = { choose(chosen.filterNot { it == option }) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.action_remove), color = colors.error)
-                }
-            }
-        }
-        val addable = languageOptions.filterNot { it in chosen }
-        if (chosen.isNotEmpty() || addable.isNotEmpty()) {
-            ChipRow {
-                if (chosen.isNotEmpty()) {
-                    FilterChip(
-                        selected = false,
-                        onClick = { choose(emptyList()) },
-                        label = { Text(stringResource(R.string.common_any)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-                for (option in addable) {
-                    FilterChip(
-                        selected = false,
-                        onClick = { choose(chosen + option) },
-                        label = { Text(languages.name(option)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-        }
-
-        Text(stringResource(R.string.profiles_host_layouts), color = colors.onSurfaceVariant, fontSize = 12.sp)
-        Text(
-            stringResource(R.string.profiles_host_layouts_note),
+            stringResource(R.string.devices_host_layouts_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -459,7 +303,7 @@ private fun ProfileEditor(
                 }
             }
         }
-        Text(stringResource(R.string.profiles_switch_hotkey), color = colors.onSurfaceVariant, fontSize = 12.sp)
+        Text(stringResource(R.string.devices_switch_hotkey), color = colors.onSurfaceVariant, fontSize = 12.sp)
         SwitchChordEditor(
             chordMods = chordMods,
             keyHex = chordKey,
@@ -474,85 +318,17 @@ private fun ProfileEditor(
         )
         if (chosenLayouts.size > 1 && switchChordFrom(chordMods, chordKey) == null) {
             Text(
-                stringResource(R.string.profiles_switch_required),
+                stringResource(R.string.devices_switch_required),
                 color = colors.error,
                 fontSize = 12.sp,
             )
         }
 
-        Text(stringResource(R.string.profiles_model), color = colors.onSurfaceVariant, fontSize = 12.sp)
-        if (models.isEmpty()) {
-            Text(stringResource(R.string.profiles_no_models), color = colors.error, fontSize = 12.sp)
-        } else {
-            ChipRow {
-                FilterChip(
-                    selected = modelId == null,
-                    onClick = {
-                        modelId = null
-                        refusal = null
-                    },
-                    label = { Text(stringResource(R.string.profiles_auto)) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-                for (entry in pinnedOptions) {
-                    FilterChip(
-                        selected = modelId == entry.id,
-                        onClick = {
-                            modelId = entry.id
-                            refusal = null
-                        },
-                        label = { Text(entry.name) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-            profileModelNote(draft, resolveProfileModel(draft, models), languages)?.let {
-                Text(it.text(), color = colors.onSurfaceVariant, fontSize = 12.sp)
-            }
-        }
-
-        Text(stringResource(R.string.profiles_second_pass), color = colors.onSurfaceVariant, fontSize = 12.sp)
-        ChipRow {
-            FilterChip(
-                selected = secondPassId == null,
-                onClick = {
-                    secondPassId = null
-                    refusal = null
-                },
-                label = { Text(stringResource(R.string.profiles_second_pass_off)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-            for (entry in secondPassOptions) {
-                FilterChip(
-                    selected = secondPassId == entry.id,
-                    onClick = {
-                        secondPassId = entry.id
-                        refusal = null
-                    },
-                    label = { Text(entry.name) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-            }
-        }
-        Text(
-            stringResource(R.string.profiles_second_pass_note),
-            color = colors.onSurfaceVariant,
-            fontSize = 12.sp,
-        )
-
         refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    refusal =
-                        onSave(
-                            name,
-                            chosenLayouts,
-                            chosen,
-                            modelId,
-                            switchChordFrom(chordMods, chordKey),
-                            secondPassId,
-                        )
+                    refusal = onSave(name, chosenLayouts, switchChordFrom(chordMods, chordKey))
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
@@ -563,7 +339,7 @@ private fun ProfileEditor(
             }
         }
         Text(
-            stringResource(R.string.profiles_switching_note),
+            stringResource(R.string.devices_switching_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
@@ -613,10 +389,10 @@ private fun SwitchChordEditor(
         if (scancode != null && isChordKey(scancode)) {
             switchChordLabel(chordMods, scancode)
         } else {
-            stringResource(R.string.profiles_key_usage_error)
+            stringResource(R.string.devices_key_usage_error)
         }
     Text(
-        stringResource(R.string.profiles_chord_note),
+        stringResource(R.string.devices_chord_note),
         color = colors.onSurfaceVariant,
         fontSize = 12.sp,
     )
@@ -633,7 +409,7 @@ private fun SwitchChordEditor(
     OutlinedTextField(
         value = keyHex,
         onValueChange = { raw -> onKey(raw.filter { it.isHexDigit() }.uppercase()) },
-        label = { Text(stringResource(R.string.profiles_key_usage_label)) },
+        label = { Text(stringResource(R.string.devices_key_usage_label)) },
         singleLine = true,
         textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
         modifier = Modifier.fillMaxWidth(),

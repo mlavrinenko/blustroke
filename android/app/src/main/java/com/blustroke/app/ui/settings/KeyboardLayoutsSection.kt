@@ -47,8 +47,8 @@ import com.blustroke.proto.Mods
  * tables, and an inline editor built around a drawn keyboard.
  *
  * A built-in is never edited in place: Copy opens the editor prefilled with its
- * table, and saving appends a new user layout. A layout a profile still names
- * cannot be deleted; the refusal names the reason and the profile editor is
+ * table, and saving appends a new user layout. A layout a device still names
+ * cannot be deleted; the refusal names the reason and the device editor is
  * where the cycle is repointed.
  */
 @Composable

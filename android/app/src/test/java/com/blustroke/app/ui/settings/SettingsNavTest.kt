@@ -51,7 +51,7 @@ class SettingsNavTest {
     fun `the registry lists every current subject in order`() {
         assertEquals(
             listOf(
-                SettingsSection.PROFILES,
+                SettingsSection.DEVICES,
                 SettingsSection.KEYBOARD_LAYOUTS,
                 SettingsSection.PAIRING,
                 SettingsSection.APPEARANCE,

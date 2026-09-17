@@ -53,8 +53,8 @@
     <string name="token_outline">Граница</string>
 
     <string name="settings_title">Настройки</string>
-    <string name="settings_profiles_title">Профили</string>
-    <string name="settings_profiles_summary">По одному на компьютер: языки, раскладка и модель</string>
+    <string name="settings_devices_title">Устройства</string>
+    <string name="settings_devices_summary">По одному на компьютер: раскладки клавиатуры</string>
     <string name="settings_keyboard_layouts_title">Раскладки клавиатуры</string>
     <string name="settings_keyboard_layouts_summary">Создавайте свои раскладки на нарисованной клавиатуре</string>
     <string name="settings_pairing_title">Сопряжение</string>
@@ -125,9 +125,8 @@
 
     <string name="about_version">Версия</string>
     <string name="about_engine">Движок</string>
-    <string name="about_profile">Профиль</string>
+    <string name="about_device">Устройство</string>
     <string name="about_active_model">Активная модель</string>
-    <string name="about_languages">Языки</string>
     <string name="about_host_layouts">Раскладки хоста</string>
     <string name="about_logs_privacy">Журнал никогда не содержит сопряжения, адреса устройства или текста диктовки.</string>
 
@@ -197,7 +196,7 @@
     <string name="model_active_badge">активна</string>
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d МБ · %2$s · %3$s · RTF %4$.2f · ~%5$d МБ ОЗУ</string>
-    <string name="models_note_ready">Активная модель — та, которой диктует активный профиль. При удалении закреплённой модели произойдёт откат к модели, покрывающей язык профиля.</string>
+    <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>
     <string name="model_delete_message">Удалить «%1$s» с этого устройства?</string>
@@ -281,36 +280,24 @@
     <string name="command_error_bad_pre_word">Слово до должно содержать слово и не содержать табуляций или переносов строк.</string>
     <string name="command_error_bad_post_word">Слово после должно содержать слово и не содержать табуляций или переносов строк.</string>
 
-    <string name="profiles_title">Профили</string>
-    <string name="profiles_intro">Каждый профиль — один компьютер: что распознавать и какую раскладку использует его клавиатура.</string>
-    <string name="profiles_dongle_note">Донгл не видит, к какому компьютеру он подключён, поэтому профиль выбираете вы.</string>
-    <string name="profiles_empty">Профилей пока нет. Диктовка использует модель, выбранную на экране «Модели», и раскладку US, пока вы не добавите профиль.</string>
-    <string name="profiles_add">Добавить профиль</string>
-    <string name="profiles_summary_any_language">Любой язык</string>
-    <string name="profiles_summary_no_model">нет модели</string>
-    <string name="profiles_name">Название</string>
-    <string name="profiles_languages">Языки</string>
-    <string name="profiles_languages_note">В порядке предпочтения: первый диктовка распознаёт, остальные — те, на которые модель должна переключаться, когда может.</string>
-    <string name="profiles_any_language">Любой язык.</string>
-    <string name="profiles_host_layouts">Раскладки клавиатуры хоста</string>
-    <string name="profiles_host_layouts_note">В порядке перебора на хосте: первая — раскладка, в которой хост обычно находится. Диктовка удерживает активную, пока может напечатать следующее слово, и переключается горячей клавишей ниже, поэтому этот порядок должен совпадать с порядком раскладок на хосте.</string>
-    <string name="profiles_switch_hotkey">Горячая клавиша переключения раскладки</string>
-    <string name="profiles_switch_required">При нескольких раскладках задайте горячую клавишу переключения, чтобы диктовка могла между ними переходить.</string>
-    <string name="profiles_model">Модель</string>
-    <string name="profiles_no_models">В каталоге пока нет моделей.</string>
-    <string name="profiles_auto">Авто</string>
-    <string name="profiles_switching_note">Переключение профиля перезагружает модель; диктовка останавливается на время запуска.</string>
-    <string name="profiles_second_pass">Второй проход</string>
-    <string name="profiles_second_pass_off">Выкл.</string>
-    <string name="profiles_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен.</string>
-    <string name="profiles_key_usage_error">Введите usage клавиши от 01 до FF; E0-E7 — это модификаторы, а не клавиши.</string>
-    <string name="profiles_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Назначьте хосту горячую клавишу на основе клавиши, например Super+Space.</string>
-    <string name="profiles_key_usage_label">Usage клавиши (hex, напр. 2C для Space)</string>
-    <string name="profiles_note_no_cover">Ни одна модель из каталога не покрывает %1$s; диктовка откатится к %2$s.</string>
-    <string name="profiles_note_partial">%1$s покрывает %2$s; не может переключиться на %3$s.</string>
-    <string name="profile_error_name">Дайте профилю название.</string>
-    <string name="profile_error_taken">Другой профиль уже имеет такое название.</string>
-    <string name="profile_error_last">Оставьте хотя бы один профиль.</string>
+    <!-- Settings -> Devices. -->
+    <string name="devices_title">Устройства</string>
+    <string name="devices_intro">Каждое устройство — один компьютер: раскладки клавиатуры хоста, через которые печатает донгл.</string>
+    <string name="devices_dongle_note">Донгл не видит, к какому компьютеру он подключён, поэтому устройство выбираете вы.</string>
+    <string name="devices_empty">Устройств пока нет. Диктовка использует модель, выбранную на экране «Модели», и раскладку US, пока вы не добавите устройство.</string>
+    <string name="devices_add">Добавить устройство</string>
+    <string name="devices_name">Название</string>
+    <string name="devices_host_layouts">Раскладки клавиатуры хоста</string>
+    <string name="devices_host_layouts_note">В порядке перебора на хосте: первая — раскладка, в которой хост обычно находится. Диктовка удерживает активную, пока может напечатать следующее слово, и переключается горячей клавишей ниже, поэтому этот порядок должен совпадать с порядком раскладок на хосте.</string>
+    <string name="devices_switch_hotkey">Горячая клавиша переключения раскладки</string>
+    <string name="devices_switch_required">При нескольких раскладках задайте горячую клавишу переключения, чтобы диктовка могла между ними переходить.</string>
+    <string name="devices_switching_note">Переключение устройства перезагружает раскладки; диктовка останавливается на время запуска.</string>
+    <string name="devices_key_usage_error">Введите usage клавиши от 01 до FF; E0-E7 — это модификаторы, а не клавиши.</string>
+    <string name="devices_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Назначьте хосту горячую клавишу на основе клавиши, например Super+Space.</string>
+    <string name="devices_key_usage_label">Usage клавиши (hex, напр. 2C для Space)</string>
+    <string name="device_error_name">Дайте устройству название.</string>
+    <string name="device_error_taken">Другое устройство уже имеет такое название.</string>
+    <string name="device_error_last">Оставьте хотя бы одно устройство.</string>
 
     <string name="appearance_title">Оформление</string>
     <string name="appearance_intro">Тёмная тема по умолчанию.</string>

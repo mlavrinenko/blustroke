@@ -78,7 +78,7 @@ class FrameTransport(
  * commits the longest fitting word-aligned prefix and keeps revising only the
  * remainder — never truncates — and reports it through [onError].
  *
- * [layouts] is the profile's ordered host-layout cycle and [switchChord] the
+ * [layouts] is the device's ordered host-layout cycle and [switchChord] the
  * hotkey that moves along it. A segment the layout at [dongleIndex] — the table
  * the firmware ships, US — can type keeps the dongle-side snapshot and its
  * heal-after-drop; anything else is planned here, across the cycle, and sent as

@@ -4,9 +4,9 @@ import android.content.res.AssetManager
 
 /**
  * A language a model can recognize, as a BCP-47 primary tag (`en`, `ru`, `zh`,
- * `yue`). The tag is the machine identity: profiles will store one and an
- * engine config will carry it. The display name is [LanguageCatalog]'s job, so
- * adding a language never means editing code.
+ * `yue`). The tag identifies a language a model recognizes and a layout can
+ * name; the display name is [LanguageCatalog]'s job, so adding a language never
+ * means editing code.
  */
 @JvmInline
 value class Language private constructor(

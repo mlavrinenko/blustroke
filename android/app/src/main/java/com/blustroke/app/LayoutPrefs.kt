@@ -3,7 +3,7 @@ package com.blustroke.app
 import android.content.Context
 
 /**
- * Persists the user's keyboard layouts, keyed beside the profile store. The
+ * Persists the user's keyboard layouts, keyed beside the device store. The
  * codec is [encodeLayouts]/[decodeLayouts], so a malformed record is dropped
  * rather than crashing the app; built-ins are not stored here at all.
  */

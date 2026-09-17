@@ -58,8 +58,8 @@
 
     <!-- Settings: the section list and its screens. -->
     <string name="settings_title">Settings</string>
-    <string name="settings_profiles_title">Profiles</string>
-    <string name="settings_profiles_summary">One per machine: languages, layout and model</string>
+    <string name="settings_devices_title">Devices</string>
+    <string name="settings_devices_summary">One per computer: the keyboard layouts it uses</string>
     <string name="settings_keyboard_layouts_title">Keyboard layouts</string>
     <string name="settings_keyboard_layouts_summary">Define your own layouts from a drawn keyboard</string>
     <string name="settings_pairing_title">Pairing</string>
@@ -133,9 +133,8 @@
     <!-- Settings -> About. -->
     <string name="about_version">Version</string>
     <string name="about_engine">Engine</string>
-    <string name="about_profile">Profile</string>
+    <string name="about_device">Device</string>
     <string name="about_active_model">Active model</string>
-    <string name="about_languages">Languages</string>
     <string name="about_host_layouts">Host layouts</string>
     <string name="about_logs_privacy">Logs never carry a bond, a device address or transcript text.</string>
 
@@ -210,7 +209,7 @@
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d MB · %2$s · %3$s · RTF %4$.2f · ~%5$d MB RAM</string>
-    <string name="models_note_ready">The active model is what the active profile dictates with. Deleting a pinned model falls back to one covering the profile\'s language.</string>
+    <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
     <string name="model_delete_message">Delete “%1$s” from this device?</string>
@@ -300,37 +299,24 @@
     <string name="command_error_bad_pre_word">The pre-word needs a word and no tabs or line breaks.</string>
     <string name="command_error_bad_post_word">The post-word needs a word and no tabs or line breaks.</string>
 
-    <!-- Settings -> Profiles. -->
-    <string name="profiles_title">Profiles</string>
-    <string name="profiles_intro">Each profile is one computer: what to recognize and the layout its keyboard uses.</string>
-    <string name="profiles_dongle_note">The dongle cannot see which computer it is plugged into, so pick the profile yourself.</string>
-    <string name="profiles_empty">No profiles yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
-    <string name="profiles_add">Add profile</string>
-    <string name="profiles_summary_any_language">Any language</string>
-    <string name="profiles_summary_no_model">no model</string>
-    <string name="profiles_name">Name</string>
-    <string name="profiles_languages">Languages</string>
-    <string name="profiles_languages_note">In preference order: dictation recognizes the first, the rest are what a model should switch to when it can.</string>
-    <string name="profiles_any_language">Any language.</string>
-    <string name="profiles_host_layouts">Host keyboard layouts</string>
-    <string name="profiles_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>
-    <string name="profiles_switch_hotkey">Layout switch hotkey</string>
-    <string name="profiles_switch_required">With more than one layout, set the switch hotkey so dictation can move between them.</string>
-    <string name="profiles_model">Model</string>
-    <string name="profiles_no_models">No models in the catalog yet.</string>
-    <string name="profiles_auto">Auto</string>
-    <string name="profiles_switching_note">Switching to a profile reloads the model; dictation stops while it starts.</string>
-    <string name="profiles_second_pass">Second pass</string>
-    <string name="profiles_second_pass_off">Off</string>
-    <string name="profiles_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default.</string>
-    <string name="profiles_key_usage_error">Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys.</string>
-    <string name="profiles_chord_note">The chord your host uses to cycle layouts, pressed between runs. Set the host to a key-based hotkey such as Super+Space.</string>
-    <string name="profiles_key_usage_label">Key usage (hex, e.g. 2C for Space)</string>
-    <string name="profiles_note_no_cover">No catalog model covers %1$s; dictation falls back to %2$s.</string>
-    <string name="profiles_note_partial">%1$s covers %2$s; cannot switch to %3$s.</string>
-    <string name="profile_error_name">Give the profile a name.</string>
-    <string name="profile_error_taken">Another profile already has that name.</string>
-    <string name="profile_error_last">Keep at least one profile.</string>
+    <!-- Settings -> Devices. -->
+    <string name="devices_title">Devices</string>
+    <string name="devices_intro">Each device is one computer: the host keyboard layouts the dongle types through.</string>
+    <string name="devices_dongle_note">The dongle cannot see which computer it is plugged into, so pick the device yourself.</string>
+    <string name="devices_empty">No devices yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
+    <string name="devices_add">Add device</string>
+    <string name="devices_name">Name</string>
+    <string name="devices_host_layouts">Host keyboard layouts</string>
+    <string name="devices_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>
+    <string name="devices_switch_hotkey">Layout switch hotkey</string>
+    <string name="devices_switch_required">With more than one layout, set the switch hotkey so dictation can move between them.</string>
+    <string name="devices_switching_note">Switching to a device reloads the typing plan; dictation stops while it starts.</string>
+    <string name="devices_key_usage_error">Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys.</string>
+    <string name="devices_chord_note">The chord your host uses to cycle layouts, pressed between runs. Set the host to a key-based hotkey such as Super+Space.</string>
+    <string name="devices_key_usage_label">Key usage (hex, e.g. 2C for Space)</string>
+    <string name="device_error_name">Give the device a name.</string>
+    <string name="device_error_taken">Another device already has that name.</string>
+    <string name="device_error_last">Keep at least one device.</string>
 
     <!-- Settings -> Appearance. -->
     <string name="appearance_title">Appearance</string>

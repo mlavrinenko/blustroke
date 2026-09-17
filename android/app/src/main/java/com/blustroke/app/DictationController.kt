@@ -76,7 +76,7 @@ class DictationController(
     var languages by mutableStateOf(LanguageCatalog.EMPTY)
         private set
 
-    /** The host layout registry the profile picker and typing plans resolve through. */
+    /** The host layout registry the device picker and typing plans resolve through. */
     var layouts by mutableStateOf(LayoutCatalog.EMPTY)
         private set
 
@@ -110,27 +110,34 @@ class DictationController(
 
     private val prefs = ModelPrefs(activity)
 
-    /** The per-machine profiles; the active one drives model and layout. */
-    val profiles = ProfileController(ProfilePrefs(activity)) { onProfilesChanged() }
+    /** The per-computer devices; the active one drives the host layouts. */
+    val devices = DeviceController(DevicePrefs(activity)) { onDevicesChanged() }
 
     /**
      * The user's own keyboard layouts. An edit re-resolves the registry and
-     * restarts a live session, so a profile that names the layout picks the
-     * change up immediately. A layout a profile names is refused deletion here,
-     * where the profile book is in reach.
+     * restarts a live session, so a device that names the layout picks the
+     * change up immediately. A layout a device names is refused deletion here,
+     * where the device book is in reach.
      */
     val layoutStore =
         LayoutController(
             LayoutPrefs(activity),
-            inUse = { id -> profiles.book.profiles.any { id in it.layoutIds } },
+            inUse = { id -> devices.book.devices.any { id in it.layoutIds } },
             onChanged = { onLayoutsChanged() },
         )
 
     /**
-     * What the live session started with, so a profile edit that leaves that
-     * alone (a rename, another profile's edit) skips the recognizer reload.
+     * The global second-pass entry, resolved from the pref and the catalog.
+     * Null is the normal case.
      */
-    private var liveProfileId: String? = null
+    var secondPass by mutableStateOf<ModelEntry?>(null)
+        private set
+
+    /**
+     * What the live session started with, so a device edit that leaves that
+     * alone (a rename, another device's edit) skips the recognizer reload.
+     */
+    private var liveDeviceId: String? = null
     private var liveLayoutSignature: String? = null
     private var liveModelId: String? = null
     private var liveSecondPassId: String? = null
@@ -226,7 +233,8 @@ class DictationController(
             activeError = activity.getString(R.string.model_catalog_error)
             return
         }
-        active = resolveDictationModel(profiles.active, prefs.activeId(), entries)
+        active = resolveDictationModel(devices.active, prefs.activeId(), entries)
+        secondPass = resolveSecondPassModel(prefs.secondPassId(), entries)
         val base = modelDir()
         modelThread =
             Thread {
@@ -328,36 +336,35 @@ class DictationController(
             }.also { it.start() }
     }
 
+    /**
+     * Makes [entry] the global model and reloads a live session. The model
+     * choice is global by design; a device carries no model. The Models screen
+     * asks which device the model should run with before calling this.
+     */
     fun activate(entry: ModelEntry) {
         if (!entry.isStreaming) {
-            appendLog("${entry.name} is a second-pass model; pick it in a profile")
+            appendLog("${entry.name} is a second-pass model; turn it on instead")
             return
         }
         if (installed[entry.id] != true) {
             appendLog("download ${entry.name} before activating it")
             return
         }
-        val profile = profiles.active
-        if (profile == null) {
-            // No profile yet: the global choice drives dictation and seeds the
-            // first profile the user adds.
-            prefs.setActiveId(entry.id)
-            onProfilesChanged()
-            appendLog("active model: ${entry.name}")
-            return
-        }
-        val wanted = profile.languages
-        val missing = wanted.filterNot { entry.languages.supports(it) }
-        if (missing.isNotEmpty()) {
-            appendLog(
-                "${entry.name} does not cover " +
-                    missing.joinToString(", ") { languages.name(it) } +
-                    "; edit the active profile",
-            )
-            return
-        }
-        profiles.setModel(entry.id)
+        prefs.setActiveId(entry.id)
+        onDevicesChanged()
         appendLog("active model: ${entry.name}")
+    }
+
+    /**
+     * Turns [entry] into the global second pass, or off when null. The Models
+     * screen checks compatibility before calling this; the call itself only
+     * persists the choice and restarts a live session.
+     */
+    fun chooseSecondPass(entry: ModelEntry?) {
+        if (prefs.secondPassId() == entry?.id) return
+        prefs.setSecondPassId(entry?.id)
+        onDevicesChanged()
+        appendLog(if (entry == null) "second pass off" else "second pass: ${entry.name}")
     }
 
     /** Deletes a non-default entry; an active one falls back to the default. */
@@ -369,14 +376,10 @@ class DictationController(
         }
         dir.delete()
         if (active?.id == entry.id) {
-            if (profiles.active == null) {
-                prefs.setActiveId(null)
-            } else {
-                profiles.setModel(null)
-            }
+            prefs.setActiveId(null)
             appendLog(
                 "active model deleted; falling back to " +
-                    resolveDictationModel(profiles.active, prefs.activeId(), catalog).name,
+                    resolveDictationModel(devices.active, prefs.activeId(), catalog).name,
             )
         } else {
             appendLog("deleted model ${entry.name}")
@@ -385,38 +388,40 @@ class DictationController(
     }
 
     /**
-     * Re-resolves the active model after a profile edit or a global model
-     * change, and restarts a live session so the service reloads the recognizer
-     * and the host layout. An edit that leaves the active profile's model and
-     * layout alone (a rename, a duplicate, a change to another profile) does
-     * not interrupt dictation. While idle the next start reads both itself, so
-     * there is nothing to do.
+     * Re-resolves the active model and the second pass after a device edit or
+     * a global model change, and restarts a live session so the service
+     * reloads the recognizer and the host layout. An edit that leaves the
+     * active device's layouts and the model choice alone (a rename, a
+     * duplicate, a change to another device) does not interrupt dictation.
+     * While idle the next start reads both itself, so there is nothing to do.
      */
-    private fun onProfilesChanged() {
+    private fun onDevicesChanged() {
         val entries = catalog
         val next =
             if (entries.isEmpty()) {
                 null
             } else {
-                resolveDictationModel(profiles.active, prefs.activeId(), entries)
+                resolveDictationModel(devices.active, prefs.activeId(), entries)
             }
         if (next?.id != active?.id) {
             refreshModel()
         }
-        val profile = profiles.active
+        val pass = if (entries.isEmpty()) null else resolveSecondPassModel(prefs.secondPassId(), entries)
+        secondPass = pass
+        val device = devices.active
         val liveChanged =
-            profile?.id != liveProfileId ||
-                profile?.layoutSignature() != liveLayoutSignature ||
+            device?.id != liveDeviceId ||
+                device?.layoutSignature() != liveLayoutSignature ||
                 next?.id != liveModelId ||
-                profile?.secondPassModelId != liveSecondPassId
+                pass?.id != liveSecondPassId
         if (liveChanged) restartSession()
     }
 
     /**
      * Re-resolves the layout registry after a user-layout edit and restarts a
      * live session so the service rebuilds its tables. Layout content is not
-     * part of [Profile.layoutSignature], so an edit needs its own restart; a
-     * profile that names the edited layout picks it up on the next start either
+     * part of [Device.layoutSignature], so an edit needs its own restart; a
+     * device that names the edited layout picks it up on the next start either
      * way.
      */
     private fun onLayoutsChanged() {
@@ -428,7 +433,7 @@ class DictationController(
      * Rebuilds a live session in place so the service reloads the recognizer
      * and the host layout. One [DictationService.ACTION_RESTART] intent, so the
      * stop and the start cannot race; an idle service is left for the next
-     * start, which reads the profile itself.
+     * start, which reads the device itself.
      */
     private fun restartSession() {
         val phase = dictation.phase
@@ -488,10 +493,10 @@ class DictationController(
     }
 
     private fun startListening() {
-        liveProfileId = profiles.active?.id
-        liveLayoutSignature = profiles.active?.layoutSignature()
+        liveDeviceId = devices.active?.id
+        liveLayoutSignature = devices.active?.layoutSignature()
         liveModelId = active?.id
-        liveSecondPassId = profiles.active?.secondPassModelId
+        liveSecondPassId = secondPass?.id
         // The service owns the radio while dictating. Close the screen's link
         // first: the dongle advertises only while unconnected, so a link held
         // here keeps the service's own scan from ever finding it.
@@ -974,9 +979,9 @@ class DictationController(
     }
 
     /**
-     * The probe clip for the active profile: `sample-<language>.wav` when the
-     * profile's first language names one and that file is present, else the
-     * generic `sample.wav`, so a measurement uses speech in the model's
+     * The probe clip for the active device: `sample-<language>.wav` when a
+     * language the device's layouts name has one and the file is present, else
+     * the generic `sample.wav`, so a measurement uses speech in the model's
      * language.
      */
     private fun sampleFile(
@@ -994,7 +999,7 @@ class DictationController(
             return
         }
         val base = modelDir()
-        val file = sampleFile(base, profiles.active?.languages.orEmpty())
+        val file = sampleFile(base, emptyList())
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return
@@ -1012,7 +1017,7 @@ class DictationController(
         val session = SherpaSession.build(dir, entry) { appendLog(it) }
         val secondEntry =
             catalog
-                .firstOrNull { it.id == (secondPassProbe ?: profiles.active?.secondPassModelId) }
+                .firstOrNull { it.id == (secondPassProbe ?: prefs.secondPassId()) }
                 ?.takeIf { it.mode == ModelMode.TWO_PASS }
         val offline =
             secondEntry?.let { pass ->

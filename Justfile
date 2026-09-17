@@ -455,38 +455,38 @@ android-build:
 android-test:
     bash -c 'cd android && ./gradlew :proto:test :app:testDebugUnitTest'
 
-# Seed the tracked profile fixture (android/fixtures/profiles.txt) onto an
+# Seed the tracked device fixture (android/fixtures/devices.txt) onto an
 # attached debug device, so a device check starts from a known book — Russian
 # typing, two layouts, several languages — instead of manual tapping. The
-# fixture is validated through ProfileBookTest first, so a malformed file
+# fixture is validated through DeviceBookTest first, so a malformed file
 # aborts before the device is touched. Needs a debuggable `com.blustroke.app`
 # (`run-as`); it writes the two profile keys into shared_prefs/blustroke.xml,
 # leaves the app's other settings alone, then reads the file back and fails
 # loudly when the bytes did not land. It stops when the installed build is
 # older than the APK it just built, so a stale codec cannot drop the fixture.
-android-profile-fixtures:
+android-device-fixtures:
     #!/usr/bin/env bash
     set -euo pipefail
     pkg=com.blustroke.app
-    fixture=android/fixtures/profiles.txt
+    fixture=android/fixtures/devices.txt
     apk=android/app/build/outputs/apk/debug/app-debug.apk
 
     if ! adb get-state >/dev/null 2>&1; then
-        echo 'android-profile-fixtures: no device or emulator attached (adb get-state failed)' >&2
+        echo 'android-device-fixtures: no device or emulator attached (adb get-state failed)' >&2
         exit 1
     fi
 
     # One Gradle call validates the fixture and builds the APK: the fixture is
     # pinned to the current codec, so the device must be running that build.
-    (cd android && ./gradlew -q :app:assembleDebug :app:testDebugUnitTest --tests 'com.blustroke.app.ProfileBookTest')
+    (cd android && ./gradlew -q :app:assembleDebug :app:testDebugUnitTest --tests 'com.blustroke.app.DeviceBookTest')
 
     installed=$(adb shell pm path "$pkg" 2>/dev/null | sed 's/^package://' | tr -d '\r')
     if [ -z "$installed" ]; then
-        echo "android-profile-fixtures: $pkg is not installed; run \`just android-install\`" >&2
+        echo "android-device-fixtures: $pkg is not installed; run \`just android-install\`" >&2
         exit 1
     fi
     if ! adb shell run-as "$pkg" true >/dev/null 2>&1; then
-        echo "android-profile-fixtures: $pkg is not debuggable (run-as failed)" >&2
+        echo "android-device-fixtures: $pkg is not debuggable (run-as failed)" >&2
         exit 1
     fi
 
@@ -495,7 +495,7 @@ android-profile-fixtures:
     # one just built and stop rather than seed a store the app cannot read.
     installed_mtime=$(adb shell stat -c %Y "$installed" | tr -d '\r')
     if [ "$installed_mtime" -lt "$(stat -c %Y "$apk")" ]; then
-        echo "android-profile-fixtures: the installed $pkg predates $apk; run \`just android-install\` so the device codec matches the fixture" >&2
+        echo "android-device-fixtures: the installed $pkg predates $apk; run \`just android-install\` so the device codec matches the fixture" >&2
         exit 1
     fi
 
@@ -526,7 +526,7 @@ android-profile-fixtures:
                 continue
             key, _, value = line.partition("=")
             values[key] = value
-    missing = {"active_profile", "profiles"} - values.keys()
+    missing = {"active_device", "devices"} - values.keys()
     if missing:
         raise SystemExit("fixture is missing: " + ", ".join(sorted(missing)))
 
@@ -557,20 +557,20 @@ android-profile-fixtures:
         xml = ""
 
     if xml.strip():
-        for key in ("active_profile", "profiles"):
+        for key in ("active_device", "devices"):
             pattern = re.compile(r'<string name="%s">.*?</string>' % re.escape(key), re.S)
             if pattern.search(xml):
                 xml = pattern.sub(lambda _match, e=element(key): e, xml)
             else:
                 xml = xml.replace("</map>", "    " + element(key) + "\n</map>", 1)
-        for key in ("active_profile", "profiles"):
+        for key in ("active_device", "devices"):
             if element(key) not in xml:
                 raise SystemExit("could not place " + key + " in the existing store")
     else:
         xml = (
             "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n"
             + "<map>\n"
-            + "".join("    " + element(key) + "\n" for key in ("active_profile", "profiles"))
+            + "".join("    " + element(key) + "\n" for key in ("active_device", "devices"))
             + "</map>\n"
         )
     sys.stdout.write(xml)
@@ -584,13 +584,13 @@ android-profile-fixtures:
     # file compared against still carries every setting the merge preserved.
     adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml > "$back"
     if ! cmp -s "$xml" "$back"; then
-        echo 'android-profile-fixtures: seeded file did not read back unchanged' >&2
+        echo 'android-device-fixtures: seeded file did not read back unchanged' >&2
         diff -u "$xml" "$back" >&2 || true
         exit 1
     fi
     adb shell am force-stop "$pkg"
 
-    active=$(sed -n 's/^active_profile=//p' "$fixture")
+    active=$(sed -n 's/^active_device=//p' "$fixture")
     echo "seeded $fixture onto $pkg (active $active)"
 
 # Every Kotlin source ktlint owns: the app's own package (the vendored sherpa
