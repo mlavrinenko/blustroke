@@ -17,13 +17,13 @@ import java.io.File
  *
  * The offline API is create stream, feed all samples, decode once, read the
  * result. One instance is not safe to decode from two threads at a time, so
- * the service serializes every call on a single-thread executor, and the WAV
- * probe calls it from its own worker. Building the recognizer loads the model
- * and must stay off the main thread.
+ * [SecondPass] serializes every call on its worker, and the WAV probe calls it
+ * from its own worker. Building the recognizer loads the model and must stay
+ * off the main thread.
  */
 class OfflineSession private constructor(
     private val recognizer: OfflineRecognizer,
-) {
+) : OfflineDecoder {
     companion object {
         /** The rate [transcribe] feeds; the app records and resamples to it. */
         const val SAMPLE_RATE: Int = SherpaSession.SAMPLE_RATE
@@ -63,7 +63,7 @@ class OfflineSession private constructor(
      * Recognizes one whole segment of 16 kHz mono floats and returns its text,
      * exactly as the model wrote it (the caller normalizes case).
      */
-    fun transcribe(samples: FloatArray): String {
+    override fun transcribe(samples: FloatArray): String {
         val stream = recognizer.createStream()
         try {
             stream.acceptWaveform(samples, SAMPLE_RATE)
@@ -75,7 +75,7 @@ class OfflineSession private constructor(
     }
 
     /** Releases the native recognizer. Must not race a [transcribe]. */
-    fun release() {
+    override fun release() {
         recognizer.release()
     }
 }
