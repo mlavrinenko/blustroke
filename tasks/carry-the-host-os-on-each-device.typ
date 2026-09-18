@@ -4,7 +4,11 @@
   title: "Carry the host OS on each device",
   priority: 5,
   tags: ("android",),
-  status: proposed(2026, 9, 18),
+  status: done(
+    2026,
+    9,
+    18,
+  )[HostOs on Device: persisted as chord,os, editor chips, summary and signature; old records read as Linux, the fixture pins macOS, android-test and android-check green],
 )
 
 == AS-IS
