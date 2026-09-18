@@ -86,11 +86,19 @@ nothing about decoding. Only a transducer can be biased: with T-one (CTC) or a
 phrases are never logged, only their count.
 
 The WAV probe takes a one-run override, so the store needs no edit for a
-measurement (several phrases are `;`-separated; `none` is the empty list):
+measurement (`none` is the empty list):
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity \
   --ez autorun true --es hotwords BLUSTROKE --es twopass none
+```
+
+Several phrases are `;`-separated inside one argument, so quote the whole
+command for the device shell:
+
+```
+adb shell "am start -n com.blustroke.app/.MainActivity \
+  --ez autorun true --es hotwords 'BLUSTROKE;KUBERNETES' --es twopass none"
 ```
 
 On the Honor (BMH-AN10) with the shipped int8 English zipformer and its 7.52 s
