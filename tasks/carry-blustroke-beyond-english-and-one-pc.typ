@@ -4,7 +4,11 @@
   title: "Carry blustroke beyond English and one PC",
   priority: 8,
   tags: ("roadmap",),
-  status: proposed(2026, 9, 13),
+  status: done(
+    2026,
+    9,
+    18,
+  )[all seven children done; layouts generated and corpus-verified after the VM's removal; per-OS divergences left to support-macos-option-host-layouts and support-windows-altgr-host-layouts],
   links: related(
     "ship-blustroke-phone-speech-to-any-pc-over-a-usb-dongle.typ",
   )[v1]
@@ -60,3 +64,14 @@
 
 - Language and layout are independent axes; conflating them in one setting
   will confuse users. Devices keep them separate per machine.
+
+== Outcome
+
+All seven children are done: profiles became devices, multilingual models and
+the second pass landed, and `just layouts` generates us/ru/de/fr/es from the
+pinned libxkbcommon with `scripts/layout-chords.tsv` as the corpus. The
+Acceptance's pinned-VM clause is superseded by that task's own Revision: the VM
+was removed the day it landed, and the corpus plus `layouts-check` now verify
+every generated layout without hardware. Per-OS divergences are out of scope
+here and are tracked by `support-macos-option-host-layouts` and
+`support-windows-altgr-host-layouts`.
