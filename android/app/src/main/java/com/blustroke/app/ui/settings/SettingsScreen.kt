@@ -103,6 +103,12 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection.HOTWORDS -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                HotwordsSection(controller)
+            }
+        }
+
         SettingsSection.KEYS -> {
             SectionScaffold(section, { nav = nav.back() }) {
                 KeysSection(controller.keyRegistry)

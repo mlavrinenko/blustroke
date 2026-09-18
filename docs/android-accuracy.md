@@ -66,6 +66,49 @@ words did not reproduce, and with no measured accuracy win the default stays
 greedy; beam is the opt-in lever for accented speech, where the A/B procedure
 above (push a clip over `sample.wav`) applies the same way.
 
+## Hotwords (contextual biasing)
+
+Settings -> **Hotwords** keeps one phrase list per device, empty by default.
+The live session builds its stream with the list, so a name the model tends to
+mishear is recognized as written; a phrase may carry sherpa's per-phrase boost
+as a trailing `:2.0`. The catalog entry names the model's tokenizer: sherpa's
+modeling unit and a `bpe.vocab` committed under `assets/hotwords/` and exported
+from the model's own `bpe.model` (the engine reads the vocab text, not the
+binary model). Phrases are uppercased before encoding because that BPE is
+trained on uppercase text; the transcript is sentence-cased as usual, so a
+mid-sentence phrase prints lowercase.
+
+A non-empty list forces `modified_beam_search` for the session, even when
+Settings -> Decoding says Greedy, and the card says so. An empty list changes
+nothing about decoding. Only a transducer can be biased: with T-one (CTC) or a
+2-pass model active the card names the model, the list is ignored and
+`BlustrokeService` logs `hotwords: <id> cannot use them; ignoring <n>`. The
+phrases are never logged, only their count.
+
+The WAV probe takes a one-run override, so the store needs no edit for a
+measurement (several phrases are `;`-separated; `none` is the empty list):
+
+```
+adb shell am start -n com.blustroke.app/.MainActivity \
+  --ez autorun true --es hotwords BLUSTROKE --es twopass none
+```
+
+On the Honor (BMH-AN10) with the shipped int8 English zipformer and its 7.52 s
+synthetic sample:
+
+| List | Method | Wall | RTF | Peak RSS |
+| --- | --- | --- | --- | --- |
+| none | beam | 0.87 s | 0.116 | 276–285 MB |
+| `BLUSTROKE` | beam (forced) | 0.87 s | 0.116 | 278–280 MB |
+| `BLUSTROKE`, setting Greedy | beam (forced) | 0.87 s | 0.116 | 280 MB |
+
+The baseline transcribes the brand as "blush stroke"; the one hotword joins and
+corrects it to "blustroke", and removing the list restores the baseline exactly.
+Sherpa's default score 1.5 was enough, so no `:score` tuning was needed for this
+phrase; a rare term that still slips through is the case to raise it, one
+phrase at a time. The real test is the maintainer's own names over the accented
+clip procedure above.
+
 ## Second pass (2-pass mode)
 
 The 2-pass mode re-recognizes each finalized segment with an offline model on a

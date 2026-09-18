@@ -16,6 +16,20 @@ data class ModelFile(
     val url: String,
 )
 
+/**
+ * How a model's hotwords are encoded: sherpa-onnx's [modelingUnit] and the
+ * vocab asset (under `assets/hotwords/`) its sentencepiece encoder reads. The
+ * unit must be one sherpa accepts; a model without this metadata cannot be
+ * biased, which is every CTC model and every 2-pass family.
+ */
+data class HotwordVocabulary(
+    val modelingUnit: String,
+    val asset: String,
+)
+
+/** The modeling units sherpa-onnx's hotword encoder understands. */
+private val HOTWORD_UNITS = setOf("bpe", "cjkchar", "cjkchar+bpe", "bbpe")
+
 /** How the recognizer consumes the model: live streaming, or a 2-pass rewrite. */
 enum class ModelMode(
     val label: String,
@@ -101,10 +115,15 @@ data class ModelEntry(
     val memoryMb: Int,
     val isDefault: Boolean,
     val files: List<ModelFile>,
+    val hotwordVocabulary: HotwordVocabulary? = null,
 ) {
     /** True when this entry can back live dictation rather than a second pass. */
     val isStreaming: Boolean
         get() = mode == ModelMode.STREAMING && family.streaming
+
+    /** True when the live recognizer can be biased toward hotwords. */
+    val canBias: Boolean
+        get() = family.canBeam && hotwordVocabulary != null
 }
 
 /**
@@ -130,6 +149,7 @@ object ModelCatalog {
         var rtf: Double = 0.0
         var memoryMb: Int = 0
         var isDefault: Boolean = false
+        var hotwordVocabulary: HotwordVocabulary? = null
         val files: MutableList<ModelFile> = mutableListOf()
 
         fun build(): ModelEntry {
@@ -145,6 +165,7 @@ object ModelCatalog {
                 memoryMb = memoryMb,
                 isDefault = isDefault,
                 files = files.toList(),
+                hotwordVocabulary = hotwordVocabulary,
             )
         }
     }
@@ -219,6 +240,10 @@ object ModelCatalog {
                     builder.files.add(parseFile(rest, line))
                 }
 
+                "hotwords" -> {
+                    builder.hotwordVocabulary = parseHotwordVocabulary(rest, line)
+                }
+
                 else -> {
                     throw IllegalArgumentException("unknown model catalog key '$key': $line")
                 }
@@ -238,6 +263,17 @@ object ModelCatalog {
         val parts = rest.split(Regex("\\s+"))
         require(parts.size == 4) { "malformed file line: $line" }
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
+    }
+
+    /** `hotwords <modeling-unit> <vocab-asset>`; the unit must be one sherpa reads. */
+    private fun parseHotwordVocabulary(
+        rest: String,
+        line: String,
+    ): HotwordVocabulary {
+        val parts = rest.split(Regex("\\s+"))
+        require(parts.size == 2) { "malformed hotwords line: $line" }
+        require(parts[0] in HOTWORD_UNITS) { "unknown hotword modeling unit '${parts[0]}': $line" }
+        return HotwordVocabulary(modelingUnit = parts[0], asset = parts[1])
     }
 
     /** Loads [ASSET] and parses it against the [languages] registry. */

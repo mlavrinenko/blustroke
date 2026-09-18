@@ -175,6 +175,57 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun parse_reads_a_hotword_vocabulary_and_defaults_it_off() {
+        val entries =
+            ModelCatalog.parse(
+                """
+                [model x]
+                languages en
+                default true
+                hotwords bpe librispeech-500.vocab
+                file encoder e a u
+                """.trimIndent(),
+                names,
+            )
+
+        assertEquals(
+            HotwordVocabulary(modelingUnit = "bpe", asset = "librispeech-500.vocab"),
+            entries[0].hotwordVocabulary,
+        )
+        assertEquals(true, entries[0].canBias)
+
+        val plain =
+            ModelCatalog.parse(
+                """
+                [model y]
+                family tone-ctc
+                languages ru
+                default true
+                file model m a u
+                """.trimIndent(),
+                names,
+            )
+        assertEquals(null, plain[0].hotwordVocabulary)
+        assertEquals(false, plain[0].canBias)
+    }
+
+    @Test
+    fun parse_rejects_an_unknown_hotword_modeling_unit() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                [model x]
+                languages en
+                default true
+                hotwords words words.vocab
+                file encoder e a u
+                """.trimIndent(),
+                names,
+            )
+        }
+    }
+
+    @Test
     fun parse_rejects_a_model_without_languages() {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(

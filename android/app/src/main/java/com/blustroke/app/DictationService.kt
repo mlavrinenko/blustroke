@@ -124,6 +124,9 @@ class DictationService : Service() {
     /** The user's text commands; read fresh so an edit is never stale. */
     private val commandPrefs by lazy { CommandPrefs(this) }
 
+    /** Every device's hotword list; the active device's biases its session. */
+    private val hotwordPrefs by lazy { HotwordPrefs(this) }
+
     @Volatile
     private var link: DongleLink? = null
 
@@ -555,16 +558,21 @@ class DictationService : Service() {
             val derived = deviceLanguages(device, layoutCatalog)
             val active = resolveDictationModel(derived, modelPrefs.activeId(), catalog)
             val decoding = modelPrefs.decoding()
+            val hotwords = device?.id?.let { hotwordPrefs.load(it) }.orEmpty()
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo(
-                "model ${active.id} (${active.mode.label}), decoding ${decoding.token}, layouts ${ids.joinToString(">")}",
+                "model ${active.id} (${active.mode.label}), decoding ${decoding.token}, " +
+                    "hotwords ${hotwords.size}, layouts ${ids.joinToString(">")}",
             )
             val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir, active, decoding) { logInfo(it) }
+            val session =
+                SherpaSession.build(dir, active, decoding, hotwords, hotwordVocab(active, hotwords)) {
+                    logInfo(it)
+                }
             // A link-only restart carried the on-screen transcript; seed it as
             // committed so the rebuilt recognizer continues the same session
             // and the next utterance opens a new segment after it.
@@ -660,6 +668,28 @@ class DictationService : Service() {
         } finally {
             releaseSession()
         }
+    }
+
+    /**
+     * The hotword vocab file for [entry], or null when [hotwords] is empty or
+     * the model cannot be biased. The phrases themselves never reach the log:
+     * only the count does, because a list holds names the user dictates.
+     */
+    private fun hotwordVocab(
+        entry: ModelEntry,
+        hotwords: List<Hotword>,
+    ): File? {
+        if (hotwords.isEmpty()) return null
+        val vocabulary = entry.hotwordVocabulary
+        if (vocabulary == null) {
+            logWarn("hotwords: ${entry.id} cannot use them; ignoring ${hotwords.size}")
+            return null
+        }
+        val file = HotwordVocab.ensure(this, vocabulary)
+        if (file == null) {
+            logWarn("hotwords: the ${vocabulary.asset} vocabulary is unavailable; ignoring ${hotwords.size}")
+        }
+        return file
     }
 
     private fun releaseSession() {

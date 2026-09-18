@@ -72,4 +72,33 @@ class SherpaSessionTest {
             SherpaSession.decodingConfig(ModelFamily.TONE_CTC, DecodingMode.BEAM),
         )
     }
+
+    @Test
+    fun `hotwords force beam on a transducer even when greedy is chosen`() {
+        assertEquals(
+            "modified_beam_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.TRANSDUCER, DecodingMode.GREEDY, hotwords = true),
+        )
+    }
+
+    @Test
+    fun `tone ctc stays greedy with a hotword list`() {
+        assertEquals(
+            "greedy_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.TONE_CTC, DecodingMode.GREEDY, hotwords = true),
+        )
+    }
+
+    @Test
+    fun `a biased transducer carries the modeling unit and vocab`() {
+        val config =
+            SherpaSession.modelConfig(
+                ModelFamily.TRANSDUCER,
+                modelingUnit = "bpe",
+                bpeVocab = "/hotwords/librispeech-500.vocab",
+            ) { path(it) }
+
+        assertEquals("bpe", config.modelingUnit)
+        assertEquals("/hotwords/librispeech-500.vocab", config.bpeVocab)
+    }
 }

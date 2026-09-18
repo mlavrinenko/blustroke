@@ -21,6 +21,18 @@
 #   rtf       measured real-time factor on the Honor (wall / audio)
 #   memory    measured peak RSS on the Honor, in MB
 #   default   `true` marks the entry the app falls back to; exactly one entry
+#   hotwords  <unit> <vocab-asset>
+#             how sherpa's hotword encoder reads a phrase typed in Settings:
+#             the modeling unit (bpe, cjkchar, cjkchar+bpe or bbpe) and the
+#             vocab asset under assets/hotwords/. Omitted on models that cannot
+#             be biased: every CTC and every 2-pass family. The assets are
+#             exported from the model's bpe.model with sherpa's
+#             script/export_bpe_vocab.py and committed, because the engine's
+#             encoder reads the vocab text, never the binary model.
+#             librispeech-500.vocab is exported from the English repo's
+#             bpe.model (sha256 c53433de083c4a6ad12d034550ef22de68cec62c4f58932a7b6b8b2f1e743fa5);
+#             zh-en-500.vocab is the bilingual repo's own bpe.vocab
+#             (sha256 d0b642f3a2eacd5fadefdeff9e0e1358cab729647cbb7fe58cf738e1f7407029).
 #   file <role> <name> <sha256> <url>
 #             one recognizer file: role is the slot the engine names (encoder,
 #             decoder, joiner for a transducer; model for tone-ctc; and
@@ -37,6 +49,7 @@ languages en
 rtf 0.09
 memory 320
 default true
+hotwords bpe librispeech-500.vocab
 file encoder encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx 0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.int8.onnx
 file decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
 file joiner joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.int8.onnx
@@ -53,6 +66,7 @@ mode streaming
 languages en
 rtf 0.14
 memory 548
+hotwords bpe librispeech-500.vocab
 file encoder encoder-epoch-99-avg-1-chunk-16-left-64.onnx b67600b0eaf19069867f109a5b6ad78db10efba67ec8e781ea719c956d20261f https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-64.onnx
 file decoder decoder-epoch-99-avg-1-chunk-16-left-64.onnx 7bf787f90b194b307e5a4ad6a34fadb4e748304c35f78a8d66358a05b13ee6ef https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/decoder-epoch-99-avg-1-chunk-16-left-64.onnx
 file joiner joiner-epoch-99-avg-1-chunk-16-left-64.onnx 210591f72b3c56b8364f85f345dca240bc2b4c00632848f4aa923630d5639d3b https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/joiner-epoch-99-avg-1-chunk-16-left-64.onnx
@@ -86,6 +100,7 @@ languages zh en
 mix true
 rtf 0.46
 memory 442
+hotwords cjkchar+bpe zh-en-500.vocab
 file encoder encoder-epoch-99-avg-1.int8.onnx 8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/encoder-epoch-99-avg-1.int8.onnx
 file decoder decoder-epoch-99-avg-1.onnx 2e3b5ec371f8899ee6acd829fd753ba45772df57a91bdf37cde3136354e7db7d https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/decoder-epoch-99-avg-1.onnx
 file joiner joiner-epoch-99-avg-1.int8.onnx 1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/joiner-epoch-99-avg-1.int8.onnx

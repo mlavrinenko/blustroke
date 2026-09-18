@@ -36,11 +36,14 @@ data class Recognition(
  * Wraps the model config the probe measured, the recognizer, its stream and the
  * committed/partial text, so the foreground service and the WAV probe share one
  * copy. The recognizer decodes as [DecodingMode] chooses — greedy by default,
- * `modified_beam_search` for a transducer when the user asked for it. Building
- * the recognizer takes about three seconds and must stay off the main thread.
+ * `modified_beam_search` for a transducer when the user asked for it — and a
+ * non-empty hotword list forces beam, because the engine's contextual biasing
+ * only runs on that path. Building the recognizer takes about three seconds and
+ * must stay off the main thread.
  */
 class SherpaSession private constructor(
     private val recognizer: OnlineRecognizer,
+    hotwords: String,
     private val onLog: (String) -> Unit,
 ) {
     companion object {
@@ -72,12 +75,17 @@ class SherpaSession private constructor(
          * seconds. The on-device file names come from the catalog, the single
          * tracked source, rather than being repeated here. [decoding] is the
          * user's global choice; [decodingConfig] decides whether this entry can
-         * honor it.
+         * honor it. A non-empty [hotwords] list with the entry's catalog
+         * vocabulary and its materialized [hotwordVocab] file biases the
+         * recognizer: the stream is built with the phrases, the modeling unit
+         * comes from the catalog and the score from [HOTWORDS_SCORE].
          */
         fun build(
             modelDir: File,
             entry: ModelEntry,
             decoding: DecodingMode = DecodingMode.GREEDY,
+            hotwords: List<Hotword> = emptyList(),
+            hotwordVocab: File? = null,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
             val byRole = entry.files.associateBy { it.role }
@@ -88,11 +96,19 @@ class SherpaSession private constructor(
                 require(onDevice.isFile) { "missing model file: ${file.name}" }
                 return onDevice.absolutePath
             }
-            val (method, activePaths) = decodingConfig(entry.family, decoding)
+            val vocabulary = entry.hotwordVocabulary
+            val bias = hotwords.isNotEmpty() && vocabulary != null && hotwordVocab != null
+            val (method, activePaths) = decodingConfig(entry.family, decoding, bias)
             val config =
                 OnlineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig = modelConfig(entry.family, ::path),
+                    modelConfig =
+                        modelConfig(
+                            entry.family,
+                            modelingUnit = if (bias) vocabulary?.modelingUnit.orEmpty() else "",
+                            bpeVocab = if (bias) hotwordVocab?.absolutePath.orEmpty() else "",
+                            path = ::path,
+                        ),
                     endpointConfig =
                         EndpointConfig(
                             rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
@@ -100,11 +116,15 @@ class SherpaSession private constructor(
                     enableEndpoint = true,
                     decodingMethod = method,
                     maxActivePaths = activePaths,
+                    hotwordsScore = HOTWORDS_SCORE,
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OnlineRecognizer(config = config)
-            onLog("recognizer ready in ${SystemClock.elapsedRealtime() - start}ms ($method)")
-            return SherpaSession(recognizer, onLog)
+            onLog(
+                "recognizer ready in ${SystemClock.elapsedRealtime() - start}ms" +
+                    " ($method${if (bias) ", hotwords ${hotwords.size}" else ""})",
+            )
+            return SherpaSession(recognizer, if (bias) hotwordStreamText(hotwords) else "", onLog)
         }
 
         /**
@@ -114,17 +134,25 @@ class SherpaSession private constructor(
         const val BEAM_PATHS: Int = 4
 
         /**
+         * The per-token boost a hotword without its own `:score` gets. Sherpa's
+         * default; the measured A/B records whether a phrase needed more.
+         */
+        const val HOTWORDS_SCORE: Float = 1.5f
+
+        /**
          * The sherpa decoding method and active-path count for [family] under
          * [decoding]. Only a [ModelFamily.canBeam] family honors beam, so a
          * persisted beam choice cannot break a later CTC model; a non-beam
-         * choice is always `greedy_search`. Pure, so a JVM test pins both
-         * without the native recognizer.
+         * choice is always `greedy_search`. A non-empty hotword list forces
+         * beam, because sherpa's contextual biasing runs only on that path.
+         * Pure, so a JVM test pins all three without the native recognizer.
          */
         internal fun decodingConfig(
             family: ModelFamily,
             decoding: DecodingMode,
+            hotwords: Boolean = false,
         ): Pair<String, Int> =
-            if (decoding == DecodingMode.BEAM && family.canBeam) {
+            if ((decoding == DecodingMode.BEAM || hotwords) && family.canBeam) {
                 "modified_beam_search" to BEAM_PATHS
             } else {
                 "greedy_search" to BEAM_PATHS
@@ -132,11 +160,14 @@ class SherpaSession private constructor(
 
         /**
          * The sherpa model config for one [family], resolving each role
-         * through [path]. Pure except for [path], so a JVM test pins the role
-         * wiring without the native recognizer.
+         * through [path] and carrying the hotword tokenizer when the session is
+         * biased. Pure except for [path], so a JVM test pins the role wiring
+         * without the native recognizer.
          */
         internal fun modelConfig(
             family: ModelFamily,
+            modelingUnit: String = "",
+            bpeVocab: String = "",
             path: (String) -> String,
         ): OnlineModelConfig =
             when (family) {
@@ -152,6 +183,8 @@ class SherpaSession private constructor(
                         numThreads = 2,
                         debug = false,
                         provider = "cpu",
+                        modelingUnit = modelingUnit,
+                        bpeVocab = bpeVocab,
                     )
                 }
 
@@ -162,6 +195,8 @@ class SherpaSession private constructor(
                         numThreads = 2,
                         debug = false,
                         provider = "cpu",
+                        modelingUnit = modelingUnit,
+                        bpeVocab = bpeVocab,
                     )
                 }
 
@@ -171,7 +206,7 @@ class SherpaSession private constructor(
             }
     }
 
-    private val stream = recognizer.createStream()
+    private val stream = recognizer.createStream(hotwords)
     private var committed = ""
     private var partial = ""
 

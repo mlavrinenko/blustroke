@@ -156,11 +156,20 @@ class DictationController(
     /** The `decoding` extra: one probe run decodes this way instead of the pref. */
     private var decodingProbe: DecodingMode? = null
 
+    /** The `hotwords` extra: one probe run biases with this list, not the store. */
+    private var hotwordsProbe: List<Hotword>? = null
+
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
     /** The user's text commands; Settings edits them and the plan reads them. */
     val commands = CommandController(activity) { keyRegistry.registry }
+
+    /**
+     * The active device's hotword list. An edit persists per device and
+     * restarts a live session, which rebuilds the recognizer with the new bias.
+     */
+    val hotwords = HotwordController(HotwordPrefs(activity)) { onHotwordsChanged() }
 
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
@@ -211,6 +220,10 @@ class DictationController(
         // Read before `autorun` starts the probe, so it sees the override.
         intent.getStringExtra("twopass")?.let { secondPassProbe = it }
         intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
+        intent.getStringExtra("hotwords")?.let { raw ->
+            hotwordsProbe =
+                if (raw.equals("none", ignoreCase = true)) emptyList() else parseHotwords(raw.replace(';', '\n'))
+        }
         if (intent.getBooleanExtra("autorun", false)) {
             startWav()
         }
@@ -249,6 +262,7 @@ class DictationController(
         active = resolveDictationModel(derived, prefs.activeId(), entries)
         secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         decoding = prefs.decoding()
+        hotwords.refresh(devices.active?.id)
         val base = modelDir()
         modelThread =
             Thread {
@@ -473,6 +487,15 @@ class DictationController(
     private fun onLayoutsChanged() {
         layouts = LayoutCatalog.load(layoutStore.book.layouts)
         restartSession()
+    }
+
+    /**
+     * Rebuilds a live session after a hotword edit, so the service builds its
+     * stream with the new list. The rebuild carries the on-screen transcript,
+     * like a decoding change; an idle session reads the list on its next start.
+     */
+    private fun onHotwordsChanged() {
+        restartSession(carryTranscript = true)
     }
 
     /**
@@ -1041,6 +1064,23 @@ class DictationController(
         return if (tagged != null && tagged.isFile) tagged else File(base, WAV)
     }
 
+    /**
+     * The probe's hotword vocab file, or null when the list is empty or the
+     * model cannot be biased. The phrases never reach the log, only the count.
+     */
+    private fun probeHotwordVocab(
+        entry: ModelEntry,
+        hotwords: List<Hotword>,
+    ): File? {
+        if (hotwords.isEmpty()) return null
+        val vocabulary = entry.hotwordVocabulary
+        if (vocabulary == null) {
+            appendLog("hotwords: ${entry.id} cannot use them; ignoring ${hotwords.size}")
+            return null
+        }
+        return HotwordVocab.ensure(activity, vocabulary)
+    }
+
     private fun runWav() {
         val entry = active
         if (entry == null) {
@@ -1062,9 +1102,14 @@ class DictationController(
         val samples = WavAudio.resample(pcm, rate, SherpaSession.SAMPLE_RATE)
         appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
         val decoding = decodingProbe ?: prefs.decoding()
-        appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB), decoding ${decoding.token}")
+        val hotwords = hotwordsProbe ?: hotwords.phrases
+        val vocab = probeHotwordVocab(entry, hotwords)
+        appendLog(
+            "model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB), decoding ${decoding.token}" +
+                if (vocab == null) "" else ", hotwords ${hotwords.size}",
+        )
         val dir = ModelSelection.modelDir(base, entry.id)
-        val session = SherpaSession.build(dir, entry, decoding) { appendLog(it) }
+        val session = SherpaSession.build(dir, entry, decoding, hotwords, vocab) { appendLog(it) }
         val secondEntry =
             catalog
                 .firstOrNull { it.id == (secondPassProbe ?: prefs.secondPassId()) }
