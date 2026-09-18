@@ -29,6 +29,14 @@ class HotwordPrefs(
         edit.apply()
     }
 
+    /**
+     * Drops a deleted device's list. Device ids are reused, so leaving the
+     * entry behind would hand the old machine's names to its replacement.
+     */
+    fun remove(deviceId: String) {
+        prefs.edit().remove(key(deviceId)).apply()
+    }
+
     private fun key(deviceId: String): String = "$KEY_PREFIX$deviceId"
 
     private companion object {

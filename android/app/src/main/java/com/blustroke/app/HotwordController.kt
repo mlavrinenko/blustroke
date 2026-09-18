@@ -41,6 +41,11 @@ class HotwordController(
         if (next.size != phrases.size) commit(next)
     }
 
+    /** Drops a deleted device's stored list; the host refreshes the active one. */
+    fun forget(deviceId: String) {
+        prefs.remove(deviceId)
+    }
+
     private fun commit(next: List<Hotword>) {
         phrases = next
         deviceId?.let { prefs.save(it, next) }

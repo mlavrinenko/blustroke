@@ -171,6 +171,12 @@ class DictationController(
      */
     val hotwords = HotwordController(HotwordPrefs(activity)) { onHotwordsChanged() }
 
+    /** Device ids seen at the last book change, so a deletion can drop its list. */
+    private var knownDeviceIds: Set<String> =
+        devices.book.devices
+            .map { it.id }
+            .toSet()
+
     private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
 
@@ -466,6 +472,16 @@ class DictationController(
         val pass = if (entries.isEmpty()) null else resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         secondPass = pass
         val device = devices.active
+        // A removed device's hotwords go with it: ids are reused, so keeping
+        // the list would hand the old machine's names to its replacement. Then
+        // point the editor at whichever device is active now.
+        val currentIds =
+            devices.book.devices
+                .map { it.id }
+                .toSet()
+        (knownDeviceIds - currentIds).forEach { hotwords.forget(it) }
+        knownDeviceIds = currentIds
+        hotwords.refresh(device?.id)
         val liveChanged =
             device?.id != liveDeviceId ||
                 device?.layoutSignature() != liveLayoutSignature ||
