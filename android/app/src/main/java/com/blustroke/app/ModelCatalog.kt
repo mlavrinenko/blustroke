@@ -17,20 +17,21 @@ data class ModelFile(
 )
 
 /**
- * How a model's hotwords are encoded: sherpa-onnx's [modelingUnit] and the
- * vocab asset (under `assets/hotwords/`) its sentencepiece encoder reads. The
- * unit must be one sherpa accepts; a model without this metadata cannot be
+ * How a model's hotwords are encoded: sherpa-onnx's [modelingUnit] and, when
+ * the unit needs one, the vocab asset (under `assets/hotwords/`) its
+ * sentencepiece encoder reads. A `cjkchar` model splits phrases into
+ * characters and needs no vocab, so [asset] is null there; every bpe-style
+ * unit needs the file and the [modelSha256]/[modelUrl] pins of the `bpe.model`
+ * it was exported from. The app never fetches that model,
+ * `just android-hotwords-vocab` does, so the committed asset stays
+ * reproducible from the catalog alone. A model without this metadata cannot be
  * biased, which is every CTC model and every 2-pass family.
- *
- * [modelSha256] and [modelUrl] pin the `bpe.model` the asset was exported
- * from; the app never fetches it, `just android-hotwords-vocab` does, so the
- * committed asset stays reproducible from the catalog alone.
  */
 data class HotwordVocabulary(
     val modelingUnit: String,
-    val asset: String,
-    val modelSha256: String,
-    val modelUrl: String,
+    val asset: String? = null,
+    val modelSha256: String? = null,
+    val modelUrl: String? = null,
 )
 
 /** The modeling units sherpa-onnx's hotword encoder understands. */
@@ -272,14 +273,24 @@ object ModelCatalog {
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
     }
 
-    /** `hotwords <modeling-unit> <vocab-asset> <sha256> <url>`; the unit must be one sherpa reads. */
+    /**
+     * `hotwords <modeling-unit> [<vocab-asset> <sha256> <url>]`: the unit must
+     * be one sherpa reads, and `cjkchar` splits phrases into characters, so it
+     * carries no vocab while every bpe-style unit carries the asset and its
+     * source pin.
+     */
     private fun parseHotwordVocabulary(
         rest: String,
         line: String,
     ): HotwordVocabulary {
         val parts = rest.split(Regex("\\s+"))
+        val unit = parts[0]
+        require(unit in HOTWORD_UNITS) { "unknown hotword modeling unit '$unit': $line" }
+        if (unit == "cjkchar") {
+            require(parts.size == 1) { "the cjkchar unit takes no vocab: $line" }
+            return HotwordVocabulary(modelingUnit = unit)
+        }
         require(parts.size == 4) { "malformed hotwords line: $line" }
-        require(parts[0] in HOTWORD_UNITS) { "unknown hotword modeling unit '${parts[0]}': $line" }
         return HotwordVocabulary(
             modelingUnit = parts[0],
             asset = parts[1],

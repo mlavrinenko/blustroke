@@ -672,8 +672,9 @@ class DictationService : Service() {
 
     /**
      * The hotword vocab file for [entry], or null when [hotwords] is empty or
-     * the model cannot be biased. The phrases themselves never reach the log:
-     * only the count does, because a list holds names the user dictates.
+     * the model cannot be biased. A cjkchar vocabulary has no asset and is
+     * ready as-is. The phrases themselves never reach the log: only the count
+     * does, because a list holds names the user dictates.
      */
     private fun hotwordVocab(
         entry: ModelEntry,
@@ -685,9 +686,10 @@ class DictationService : Service() {
             logWarn("hotwords: ${entry.id} cannot use them; ignoring ${hotwords.size}")
             return null
         }
-        val file = HotwordVocab.ensure(this, vocabulary)
+        val asset = vocabulary.asset ?: return null
+        val file = HotwordVocab.ensure(this, asset)
         if (file == null) {
-            logWarn("hotwords: the ${vocabulary.asset} vocabulary is unavailable; ignoring ${hotwords.size}")
+            logWarn("hotwords: the $asset vocabulary is unavailable; ignoring ${hotwords.size}")
         }
         return file
     }

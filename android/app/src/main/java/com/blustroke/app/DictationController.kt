@@ -1081,8 +1081,9 @@ class DictationController(
     }
 
     /**
-     * The probe's hotword vocab file, or null when the list is empty or the
-     * model cannot be biased. The phrases never reach the log, only the count.
+     * The probe's hotword vocab file, or null when the list is empty, the
+     * model cannot be biased, or a cjkchar unit needs no asset. The phrases
+     * never reach the log, only the count.
      */
     private fun probeHotwordVocab(
         entry: ModelEntry,
@@ -1094,7 +1095,8 @@ class DictationController(
             appendLog("hotwords: ${entry.id} cannot use them; ignoring ${hotwords.size}")
             return null
         }
-        return HotwordVocab.ensure(activity, vocabulary)
+        val asset = vocabulary.asset ?: return null
+        return HotwordVocab.ensure(activity, asset)
     }
 
     private fun runWav() {

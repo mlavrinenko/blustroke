@@ -72,9 +72,12 @@ Settings -> **Hotwords** keeps one phrase list per device, empty by default.
 The live session builds its stream with the list, so a name the model tends to
 mishear is recognized as written; a phrase may carry sherpa's per-phrase boost
 as a trailing `:2.0`. The catalog entry names the model's tokenizer: sherpa's
-modeling unit and a `bpe.vocab` committed under `assets/hotwords/` and exported
-from the model's own `bpe.model` (the engine reads the vocab text, not the
-binary model). Phrases are uppercased before encoding because that BPE is
+modeling unit and, for a bpe-style unit, a `bpe.vocab` committed under
+`assets/hotwords/` and exported from the model's own `bpe.model` (the engine
+reads the vocab text, not the binary model); a `cjkchar` model needs no vocab
+and carries the unit alone. Adding a model with hotwords is one catalog line
+plus `just android-hotwords-vocab`, which re-exports every asset from the
+pinned models. Phrases are uppercased before encoding because that BPE is
 trained on uppercase text; the transcript is sentence-cased as usual, so a
 mid-sentence phrase prints lowercase.
 

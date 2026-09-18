@@ -21,14 +21,16 @@
 #   rtf       measured real-time factor on the Honor (wall / audio)
 #   memory    measured peak RSS on the Honor, in MB
 #   default   `true` marks the entry the app falls back to; exactly one entry
-#   hotwords  <unit> <vocab-asset> <sha256> <url>
-#             how sherpa's hotword encoder reads a phrase typed in Settings:
-#             the modeling unit (bpe, cjkchar, cjkchar+bpe or bbpe) and the
-#             vocab asset under assets/hotwords/. The hash and URL pin the
-#             model's bpe.model the asset was exported from, so
-#             `just android-hotwords-vocab` can regenerate it: the engine's
-#             encoder reads the vocab text, never the binary model. Omitted on
-#             models that cannot be biased: every CTC and every 2-pass family.
+#   hotwords  <unit> [<vocab-asset> <sha256> <url>]
+#             how sherpa's hotword encoder reads a phrase typed in Settings.
+#             The unit is bpe, cjkchar, cjkchar+bpe or bbpe; a cjkchar model
+#             splits phrases into characters and carries the unit alone, while
+#             a bpe-style unit carries the vocab asset under assets/hotwords/
+#             and the bpe.model pins it was exported from. The engine's encoder
+#             reads the vocab text, never the binary model, and
+#             `just android-hotwords-vocab` regenerates the asset from those
+#             pins. Omitted on models that cannot be biased: every CTC and
+#             every 2-pass family.
 #   file <role> <name> <sha256> <url>
 #             one recognizer file: role is the slot the engine names (encoder,
 #             decoder, joiner for a transducer; model for tone-ctc; and

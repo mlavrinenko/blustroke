@@ -215,6 +215,24 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun parse_reads_a_cjkchar_vocabulary_without_an_asset() {
+        val entries =
+            ModelCatalog.parse(
+                """
+                [model x]
+                languages zh
+                default true
+                hotwords cjkchar
+                file model m a u
+                """.trimIndent(),
+                names,
+            )
+
+        assertEquals(HotwordVocabulary(modelingUnit = "cjkchar"), entries[0].hotwordVocabulary)
+        assertEquals(true, entries[0].canBias)
+    }
+
+    @Test
     fun parse_rejects_an_unknown_hotword_modeling_unit() {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(
@@ -240,6 +258,18 @@ class ModelCatalogTest {
                 default true
                 hotwords bpe librispeech-500.vocab
                 file encoder e a u
+                """.trimIndent(),
+                names,
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                [model x]
+                languages zh
+                default true
+                hotwords cjkchar cjk.vocab
+                file model m a u
                 """.trimIndent(),
                 names,
             )

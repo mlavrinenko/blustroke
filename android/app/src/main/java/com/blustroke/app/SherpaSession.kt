@@ -76,9 +76,10 @@ class SherpaSession private constructor(
          * tracked source, rather than being repeated here. [decoding] is the
          * user's global choice; [decodingConfig] decides whether this entry can
          * honor it. A non-empty [hotwords] list with the entry's catalog
-         * vocabulary and its materialized [hotwordVocab] file biases the
-         * recognizer: the stream is built with the phrases, the modeling unit
-         * comes from the catalog and the score from [HOTWORDS_SCORE].
+         * vocabulary biases the recognizer: the stream is built with the
+         * phrases, the modeling unit comes from the catalog, a bpe-style unit
+         * needs [hotwordVocab] materialized first, and the score comes from
+         * [HOTWORDS_SCORE].
          */
         fun build(
             modelDir: File,
@@ -97,7 +98,12 @@ class SherpaSession private constructor(
                 return onDevice.absolutePath
             }
             val vocabulary = entry.hotwordVocabulary
-            val bias = hotwords.isNotEmpty() && vocabulary != null && hotwordVocab != null
+            // A cjkchar vocabulary carries no file: the encoder splits phrases
+            // into characters, so only a bpe-style unit needs the asset.
+            val bias =
+                hotwords.isNotEmpty() &&
+                    vocabulary != null &&
+                    (vocabulary.asset == null || hotwordVocab != null)
             val (method, activePaths) = decodingConfig(entry.family, decoding, bias)
             val config =
                 OnlineRecognizerConfig(
