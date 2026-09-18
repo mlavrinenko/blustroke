@@ -110,7 +110,9 @@ file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da8
 # worker. The better text replaces the streaming draft through the dongle's
 # snapshot diff while the next utterance has not started; otherwise the draft
 # stands. `mode 2pass` marks the role, and the family decides the offline
-# sherpa config (Moonshine v2, SenseVoice, Whisper). Off by default.
+# sherpa config (Moonshine v2, SenseVoice, Whisper). A multilingual Whisper
+# entry (several `languages`) decodes with the active device's first language
+# as its hint; a focused entry keeps its one pinned language. Off by default.
 
 # Moonshine v2 base English, quantized (Moonshine AI, MIT code and weights;
 # Apache-2.0 sherpa-onnx conversion). Variable-length encoder, so a 3-8 s
@@ -155,3 +157,75 @@ rtf 0.06
 memory 624
 file model model.int8.onnx c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51 https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/model.int8.onnx
 file tokens tokens.txt f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/tokens.txt
+
+# Whisper small multilingual, int8 encoder and decoder (OpenAI, MIT). The
+# quality pick for broad coverage: the registry lists only the tags it knows,
+# en ru zh, and this size is the smallest whose Russian is worth a second
+# pass. For a multilingual entry the service passes the active device's first
+# language as Whisper's `language` hint, so a short or noisy segment cannot
+# auto-detect the wrong language; a focused entry keeps its pin. English
+# accuracy is not the reason to pick it: the Whisper paper's accented-English
+# WER barely moves with size (tiny 18.8, small 19.2) and Moonshine base is the
+# English entry. The cost is real: measured on the Honor (BMH-AN10) over the
+# 8.00 s sample-ru.wav with streaming T-one Russian resident, offline RTF ~1.19
+# and peak RSS ~1435 MB, so in continuous dictation the next utterance often
+# starts before the rewrite lands and the pass is dropped; the base entry below
+# is the lighter Russian option. Caveats: the fixed 30 s zero-pad gives every
+# segment a constant decode floor, the model hallucinates whole phrases on
+# silence or very short audio (the 0.1 s segment guard helps), and this sherpa
+# build exposes no initial_prompt, temperature or hotword knobs. On the probe
+# it fixed the draft's "линивую" to "ленивую", split the sentence and rendered
+# "Blustroke" as "Блюстровок".
+[model whisper-small-multi-int8]
+name 2-pass Whisper small multilingual int8
+size 358
+mode 2pass
+family whisper
+languages en ru zh
+rtf 1.19
+memory 1435
+file encoder small-encoder.int8.onnx 4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-encoder.int8.onnx
+file decoder small-decoder.int8.onnx acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-decoder.int8.onnx
+file tokens small-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/main/small-tokens.txt
+
+# Whisper base multilingual, int8 encoder and decoder (OpenAI, MIT): the
+# smaller Russian option beside the small entry, less than half its download
+# and a third of its decode time. Same multilingual hint rule and same
+# zero-pad, hallucination and missing-knob caveats. Measured on the Honor
+# (BMH-AN10) over the 8.00 s sample-ru.wav with streaming T-one Russian
+# resident: offline RTF ~0.36, peak RSS ~806 MB, init ~1.0 s; it fixed the
+# draft's "линивую" to "ленивую" and the sentence break, but rendered
+# "Blustroke" as "Блюстрог".
+[model whisper-base-multi-int8]
+name 2-pass Whisper base multilingual int8
+size 153
+mode 2pass
+family whisper
+languages en ru zh
+rtf 0.36
+memory 806
+file encoder base-encoder.int8.onnx 0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-encoder.int8.onnx
+file decoder base-decoder.int8.onnx 9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-decoder.int8.onnx
+file tokens base-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-tokens.txt
+
+# Whisper base.en, int8 encoder and decoder (OpenAI, MIT). The focused English
+# entry: one language pins `en`, so the device hint never applies. Base over
+# tiny because normal-English WER still improves with size, while the
+# accented-English WER the Whisper paper reports is flat across sizes (tiny
+# 18.8, small 19.2); small.en costs 3.7x the download for no accent win and
+# Moonshine base stays the English pick. Same zero-pad, hallucination and
+# missing-knob caveats as the multilingual entries. Measured on the Honor
+# (BMH-AN10) over the 7.52 s sample.wav with streaming int8 zipformer
+# resident: offline RTF ~0.27, peak RSS ~631 MB, init ~1.0 s; it fixed the
+# draft's "blush stroke" to "Blustroke" and added the sentence break.
+[model whisper-base-en-int8]
+name 2-pass Whisper base.en int8
+size 153
+mode 2pass
+family whisper
+languages en
+rtf 0.27
+memory 631
+file encoder base.en-encoder.int8.onnx ef6b936f4c9b1d90a3b68634b60c4ed8576b26172b33c2535ec0e933c9edb823 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-encoder.int8.onnx
+file decoder base.en-decoder.int8.onnx f7162ad6db2dbef16cfaeaa7f945b9d7dd9c1b8d472f6aca82f2273d185e4d41 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-decoder.int8.onnx
+file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-tokens.txt

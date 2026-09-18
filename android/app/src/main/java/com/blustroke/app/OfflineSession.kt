@@ -32,10 +32,14 @@ class OfflineSession private constructor(
          * Builds the recognizer from one 2-pass catalog [entry]; blocks for a
          * few seconds while the model loads. The on-device file names come from
          * the catalog, the single tracked source, never repeated here.
+         * [languageHint] is the active device's first language and only reaches
+         * a multilingual Whisper entry, whose decode would otherwise
+         * auto-detect from the segment alone; a focused entry keeps its pin.
          */
         fun build(
             modelDir: File,
             entry: ModelEntry,
+            languageHint: Language? = null,
             onLog: (String) -> Unit = {},
         ): OfflineSession {
             require(entry.mode == ModelMode.TWO_PASS) { "${entry.id} is not a 2-pass entry" }
@@ -50,7 +54,7 @@ class OfflineSession private constructor(
             val config =
                 OfflineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig = offlineModelConfig(entry, ::path),
+                    modelConfig = offlineModelConfig(entry, languageHint, ::path),
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OfflineRecognizer(config = config)
@@ -83,13 +87,15 @@ class OfflineSession private constructor(
 /**
  * The sherpa model config for one 2-pass [entry], resolving each role through
  * [path]. Pure except for [path], so a JVM test pins the role wiring without
- * the native recognizer.
+ * the native recognizer. [languageHint] is the active device's first language,
+ * used by a multilingual Whisper entry only.
  *
  * A transducer's or CTC model's family is not offline: those go through
  * [SherpaSession], and asking here is a programming error.
  */
 internal fun offlineModelConfig(
     entry: ModelEntry,
+    languageHint: Language? = null,
     path: (String) -> String,
 ): OfflineModelConfig =
     when (entry.family) {
@@ -99,11 +105,7 @@ internal fun offlineModelConfig(
                     OfflineWhisperModelConfig(
                         encoder = path("encoder"),
                         decoder = path("decoder"),
-                        language =
-                            entry.languages.languages
-                                .singleOrNull()
-                                ?.tag
-                                .orEmpty(),
+                        language = whisperLanguage(entry, languageHint),
                     ),
                 tokens = path("tokens"),
                 numThreads = 2,
@@ -147,3 +149,19 @@ internal fun offlineModelConfig(
             error("${entry.family.label} is a streaming family, not an offline one")
         }
     }
+
+/**
+ * The language Whisper decodes with. A focused entry pins its one language,
+ * whatever the device says. A multilingual entry takes [hint] when it covers
+ * it, so a short or noisy segment cannot flip to the wrong language; without
+ * a hint, or with one the model does not cover, Whisper auto-detects.
+ */
+internal fun whisperLanguage(
+    entry: ModelEntry,
+    hint: Language?,
+): String {
+    entry.languages.languages
+        .singleOrNull()
+        ?.let { return it.tag }
+    return hint?.takeIf { entry.languages.supports(it) }?.tag.orEmpty()
+}

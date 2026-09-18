@@ -229,20 +229,19 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    offline sherpa model on its own worker and rewrites the typed draft through
    the dongle's snapshot diff, holding the draft as the link's shadow until the
    rewrite arrives and dropping a late one rather than crossing segments;
-   `moonshine-base-en-v2` and `sensevoice-zh-en-int8` are the shipped offline
-   entries. Devices landed: a device is a name, an ordered host-layout cycle
-   with its switch hotkey, and languages derived from the built-in layouts
-   (`scripts/layouts.tsv` tags them) — the global pick wins when it covers
-   what a device types, the best-covering entry otherwise, the catalog default
-   when nothing covers it. Activating a model asks which device uses it; with
-   none, a focused model creates its matching device and a multilingual one
-   opens the editor prefilled. The second pass is a global switch, refused
-   when it cannot cover the languages in use. Devices are pure user content; a
-   fresh install dictates with the global model choice and US English. A mixed-script utterance is typed as runs: the planner
-   keeps the host's active layout while it can type the next character and
-   presses the device's hotkey to switch, tracking the host across segments.
-   A run the US table can type keeps the dongle-side snapshot diff (it heals
-   after a drop); everything else is planned on the phone as key presses.
+   `moonshine-base-en-v2` and `sensevoice-zh-en-int8` ship offline, joined by
+   `whisper-small-multi-int8`, `whisper-base-multi-int8` and the focused
+   `whisper-base-en-int8`; the multilingual ones take the device's first
+   language as Whisper's hint. Devices landed: a device is a name, an ordered
+   host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
+   them) — the global pick wins when it covers what a device types, the
+   best-covering entry otherwise, the catalog default when nothing covers it.
+   Activating a model asks which device uses it; with none it creates a
+   matching device, prefilled. The switch is refused without full coverage.
+   Devices are pure user content; a fresh install uses the global pick and US
+   English. A mixed-script utterance is typed as runs: the planner keeps the
+   host's layout while it can type, then switches for the next run.
+   A US-table run keeps the dongle-side snapshot diff, which heals after a drop; the rest is planned as key presses.
    The tables are generated: `just layouts` compiles a tracked list through
    nixpkgs libxkbcommon into `proto/src/main/resources/layouts.txt`, so us, ru,
    de, fr and es (AltGr levels included) ship from one generator that

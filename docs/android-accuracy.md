@@ -131,24 +131,38 @@ segment that fired a text command is never re-recognized (its spoken trigger
 would come back).
 
 1. Fetch the offline models, then install and push as usual:
-   `just android-model moonshine-base-en-v2` (English, 135 MB, MIT) and/or
+   `just android-model moonshine-base-en-v2` (English, 135 MB, MIT),
    `just android-model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
-   `just android-install`, `just android-push-models`.
+   `just android-model whisper-small-multi-int8` (English + Russian + Chinese,
+   358 MB, MIT), `just android-model whisper-base-multi-int8` (same coverage,
+   153 MB, MIT) and/or `just android-model whisper-base-en-int8` (focused
+   English, 153 MB, MIT), `just android-install`, `just android-push-models`.
 2. On the Models screen, unfold an offline entry and turn its **Second pass**
    switch on (only entries covering the languages in use can be turned on).
    A live session restarts; `BlustrokeService` logs `2pass <id> enabled` and
-   `second pass <id> ready in …ms`.
+   `second pass <id> ready in …ms`. A multilingual Whisper entry also gets the
+   active device's first language as its `language` hint; a focused entry
+   keeps its pin.
 3. Compare without touching the setting with the `twopass` extra, which
    overrides the pick for one WAV probe run:
    `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2`.
    The log prints the streaming metric line (`audio … RTF … | <draft>`) and
    then `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.
+   On a `ru`-first device the probe takes `sample-ru.wav`, so
+   `--es twopass whisper-base-multi-int8` measures the Russian pass with the
+   hint set to `ru`.
 4. For the accented A/B, push the accented clip over `sample.wav` as in the
    first procedure, run the probe with the setting Off and On, and compare the
    words; the mode's costs are the model download, its resident memory (on the
    P30 Pro, with the streaming int8 zipformer resident, Moonshine base peaked
-   at ~655 MB and SenseVoice at ~624 MB) and the rewrite delay (offline decode
-   time on each segment: ~0.5 s for the 7.5 s synthetic clip at RTF ~0.07).
-   The draft still appears live, so only the correction is late.
+   at ~655 MB and SenseVoice at ~624 MB; on the Honor, Whisper base.en peaked
+   at ~631 MB over `sample.wav`, Whisper base multilingual at ~806 MB and
+   Whisper small at ~1435 MB over `sample-ru.wav` with T-one resident) and the
+   rewrite delay (offline decode time on each segment: ~0.5 s for the 7.5 s
+   synthetic clip at RTF ~0.07; Whisper small ran at RTF ~1.19 on the Russian
+   sample, so its rewrite can land after the next utterance and be dropped).
+   The draft still appears live, so only the correction is late. Whisper pads
+   every segment to 30 s, so its decode floor is fixed and it can hallucinate
+   on silence or very short audio; prefer Moonshine when that matters.
 5. Remove the clip from the device when done and re-push the generated sample
    with `just android-push-models`.

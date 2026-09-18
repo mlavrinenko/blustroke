@@ -58,7 +58,7 @@ class OfflineSessionTest {
     fun `whisper asks for encoder decoder and tokens and pins a single language`() {
         val asked = mutableListOf<String>()
         val config =
-            offlineModelConfig(entry(ModelFamily.WHISPER)) {
+            offlineModelConfig(entry(ModelFamily.WHISPER), Language.parse("ru")) {
                 asked += it
                 path(it)
             }
@@ -68,6 +68,33 @@ class OfflineSessionTest {
         assertEquals("/models/decoder", config.whisper.decoder)
         assertEquals("en", config.whisper.language)
         assertEquals("/models/tokens", config.tokens)
+    }
+
+    @Test
+    fun `a multilingual whisper takes the active device's first language as the hint`() {
+        val config =
+            offlineModelConfig(entry(ModelFamily.WHISPER, listOf("en", "ru", "zh")), Language.parse("ru")) {
+                path(it)
+            }
+
+        assertEquals("ru", config.whisper.language)
+    }
+
+    @Test
+    fun `a multilingual whisper auto-detects when the device names no language`() {
+        val config = offlineModelConfig(entry(ModelFamily.WHISPER, listOf("en", "ru"))) { path(it) }
+
+        assertEquals("", config.whisper.language)
+    }
+
+    @Test
+    fun `a hint outside the coverage falls back to auto-detect`() {
+        val config =
+            offlineModelConfig(entry(ModelFamily.WHISPER, listOf("en", "ru")), Language.parse("zh")) {
+                path(it)
+            }
+
+        assertEquals("", config.whisper.language)
     }
 
     @Test

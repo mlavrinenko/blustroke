@@ -1106,7 +1106,8 @@ class DictationController(
             return
         }
         val base = modelDir()
-        val file = sampleFile(base, derivedLanguages())
+        val languages = derivedLanguages()
+        val file = sampleFile(base, languages)
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return
@@ -1140,7 +1141,7 @@ class DictationController(
                     appendLog("2pass ${pass.id}: missing ${passMissing.joinToString { it.name }}")
                     null
                 } else {
-                    runCatching { OfflineSession.build(passDir, pass) { appendLog(it) } }
+                    runCatching { OfflineSession.build(passDir, pass, languages.firstOrNull()) { appendLog(it) } }
                         .onFailure { appendLog("2pass ${pass.id}: ${reason(it)}") }
                         .getOrNull()
                 }

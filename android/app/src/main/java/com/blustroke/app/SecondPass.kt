@@ -57,17 +57,20 @@ class SecondPass internal constructor(
         /**
          * Builds the offline recognizer for one 2-pass catalog [entry], or
          * returns null and logs when the model cannot load: dictation must not
-         * depend on the second pass. [clock] times the decode for the RTF line.
+         * depend on the second pass. [languageHint] is the active device's
+         * first language, for a multilingual Whisper entry. [clock] times the
+         * decode for the RTF line.
          */
         fun build(
             modelDir: File,
             entry: ModelEntry,
+            languageHint: Language?,
             clock: () -> Long,
             onLog: (String) -> Unit,
             onWarn: (String, Throwable?) -> Unit,
         ): SecondPass? {
             val decoder =
-                runCatching { OfflineSession.build(modelDir, entry, onLog) }
+                runCatching { OfflineSession.build(modelDir, entry, languageHint, onLog) }
                     .onFailure { onWarn("2pass: ${entry.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
             return SecondPass(decoder, clock, onLog, onWarn)

@@ -40,7 +40,7 @@ no longer the newest pass skips itself before decoding.
 
 The catalog marks an offline model `mode 2pass`; `family` selects the sherpa
 config (`moonshine` is encoder + merged decoder, `sense-voice` one model file,
-`whisper` encoder + decoder). Two are shipped, fetched like any other entry
+`whisper` encoder + decoder). Four entries are shipped, fetched like any other
 (`just android-model <id>`, then `just android-push-models`):
 
 - `moonshine-base-en-v2` — Moonshine base English int8, 135 MB, MIT code and
@@ -51,10 +51,29 @@ config (`moonshine` is encoder + merged decoder, `sense-voice` one model file,
 - `sensevoice-zh-en-int8` — SenseVoice multilingual int8, 228 MB, one file with
   built-in inverse text normalization and language detection over Chinese,
   English, Cantonese, Japanese and Korean.
+- `whisper-small-multi-int8` — Whisper small multilingual int8, 358 MB, MIT,
+  the quality pick for `en`, `ru` and `zh` and the only shipped 2-pass entry
+  that covers Russian. A multilingual Whisper entry receives the active
+  device's first language as its `language` hint, so a short or noisy segment
+  cannot auto-detect the wrong language; a focused entry keeps its pin.
+- `whisper-base-multi-int8` — Whisper base multilingual int8, 153 MB, MIT,
+  the lighter Russian option: less than half the download and about a third
+  of the decode time of small, with the same coverage and hint rule.
+- `whisper-base-en-int8` — Whisper base.en int8, 153 MB, MIT, the focused
+  English entry; one language pins `en`, so the hint never applies. Base over
+  tiny because normal-English WER still improves with size while the
+  accented-English WER the Whisper paper reports is flat (tiny 18.8, small
+  19.2); small.en costs 3.7x the download for no accent win, and Moonshine
+  base stays the English pick.
 
-A Whisper entry needs only the same catalog plumbing, but none ships; the
-research did not justify it (accent WER flat with size, hallucination on short
-segments, no `initial_prompt`/temperature knobs in this sherpa version).
+Whisper caveats, stated wherever the model is chosen: every segment is
+zero-padded to 30 s, so each decode pays the same floor regardless of segment
+length; the model hallucinates whole phrases on silence or very short audio
+(the 0.1 s minimum segment guard helps); and this sherpa build exposes no
+`initial_prompt`, temperature or hotword knob. The latency caveat is real for
+the small entry: on the Honor its offline RTF was ~1.19, so in continuous
+speech the next utterance often starts before the rewrite lands and the pass
+is dropped; the base entry is the lighter choice.
 
 ## Measurements
 
@@ -66,7 +85,16 @@ English sample, with the streaming int8 zipformer resident:
 | `moonshine-base-en-v2` | ~0.07 | ~655 MB | ~1.0 s | fixed the draft's "blush stroke" to "Blustroke", added the sentence break |
 | `sensevoice-zh-en-int8` | ~0.06 | ~624 MB | ~1.7 s | split "Blustroke" differently |
 
-The streaming draft alone peaked at ~277 MB on the same run, so the second
+The Whisper entries were measured on the Honor (BMH-AN10, Android 10), each
+with the streaming model a device of its languages would run:
+
+| model | sample | streaming resident | offline RTF | peak RSS (both) | init | result |
+| --- | --- | --- | --- | --- | --- | --- |
+| `whisper-small-multi-int8` | 8.00 s `sample-ru.wav` | T-one Russian | ~1.19 | ~1435 MB | ~2.3 s | fixed "линивую" to "ленивую", added the sentence break; rendered "Blustroke" as "Блюстровок" |
+| `whisper-base-multi-int8` | 8.00 s `sample-ru.wav` | T-one Russian | ~0.36 | ~806 MB | ~1.0 s | fixed "линивую", added the sentence break; rendered "Blustroke" as "Блюстрог" |
+| `whisper-base-en-int8` | 7.52 s `sample.wav` | int8 zipformer | ~0.27 | ~631 MB | ~1.0 s | fixed "blush stroke" to "Blustroke", added the sentence break |
+
+The streaming draft alone peaked at ~277 MB on the P30 Pro run, so the second
 model roughly doubles the resident set; on a 4 GB phone the mode is a
 deliberate trade. The accented A/B on the Honor is the maintainer's step; the
 procedure is in [android-accuracy.md](android-accuracy.md).
@@ -78,4 +106,7 @@ adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es two
 ```
 
 The `twopass <id>` extra runs the WAV probe's second pass with that catalog
-entry; the **Second pass** setting is used when it is absent.
+entry; the **Second pass** setting is used when it is absent. The probe takes
+the active device's first language as the sample (`sample-<tag>.wav`) and as
+Whisper's hint, so a `ru`-first device measures with
+`--es twopass whisper-base-multi-int8` over `sample-ru.wav`.

@@ -840,7 +840,7 @@ class DictationService : Service() {
             logWarn("2pass: ${entry.id} is missing ${missing.joinToString()}; continuing without")
             return
         }
-        secondPass = SecondPass.build(dir, entry, SystemClock::elapsedRealtime, ::logInfo, ::logWarn)
+        secondPass = SecondPass.build(dir, entry, languages.firstOrNull(), SystemClock::elapsedRealtime, ::logInfo, ::logWarn)
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
     }
 
