@@ -4,7 +4,7 @@
   title: "Add user-configurable hotwords",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 17),
+  status: done(2026, 9, 18)[landed in d6144b0],
   links: depends-on("add-a-beam-search-decoding-setting.typ"),
 )
 
@@ -69,14 +69,21 @@
 
 == Files
 
-- android/app/src/main/java/com/blustroke/app/Profile.kt
+- android/app/src/main/java/com/blustroke/app/Hotwords.kt
+- android/app/src/main/java/com/blustroke/app/HotwordPrefs.kt
+- android/app/src/main/java/com/blustroke/app/HotwordController.kt
+- android/app/src/main/java/com/blustroke/app/HotwordVocab.kt
+- android/app/src/main/java/com/blustroke/app/ModelCatalog.kt
 - android/app/src/main/java/com/blustroke/app/SherpaSession.kt
 - android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/DictationController.kt
 - android/app/src/main/java/com/blustroke/app/ui/settings/
 - android/app/src/main/res/values/strings.xml
 - android/app/src/main/res/values-ru/strings.xml
 - android/app/src/main/res/values-zh-rCN/strings.xml
-- android/app/src/test/java/com/blustroke/app/ProfileBookTest.kt
+- android/app/src/main/assets/model-catalog.txt
+- android/app/src/main/assets/hotwords/
+- android/app/src/test/java/com/blustroke/app/HotwordsTest.kt
 - docs/android-accuracy.md
 
 
@@ -87,4 +94,33 @@
   appear silently.
 - A list that silently does nothing because beam is off is worse than no
   list; the coupling must be visible in the UI.
+
+
+== Outcome
+
+- Commit d6144b0. Profiles have become devices since this task was filed, so
+  the list is per device: `HotwordPrefs` stores one entry per device id
+  (`hotwords_<id>`), Settings -> Hotwords adds and deletes phrases with the
+  optional `:score`, and the pure `Hotwords` model drops blanks, duplicates,
+  lone scores and characters the wire cannot carry (JVM tests).
+- The engine's encoder needs the model's tokenizer, which the AS-IS missed: a
+  transducer catalog entry now names a modeling unit and a vocab asset, and
+  `assets/hotwords/` carries `librispeech-500.vocab` and `zh-en-500.vocab`
+  exported from the models' own `bpe.model`. `HotwordVocab` materializes the
+  asset for the native path and `SherpaSession` uppercases the phrases, builds
+  `createStream` with them, forces `modified_beam_search` when the list is not
+  empty and leaves an empty list on the Settings -> Decoding choice. CTC and
+  2-pass models are refused in the card and logged as ignored.
+- A/B on the Honor (BMH-AN10) with the shipped int8 English zipformer and its
+  7.52 s synthetic sample (`--es hotwords`, `--es twopass none`): baseline
+  "blush stroke", one `BLUSTROKE` hotword "blustroke" at RTF 0.116 / 278-280 MB
+  peak RSS against the beam baseline's 0.116 / 276-285 MB; the same hotword
+  with the setting on Greedy still logged `modified_beam_search`; removing the
+  list restored the baseline. The default score 1.5 needed no tuning.
+- Device checks: the card showed the empty state, `For Desk`, the beam note and
+  then the stored row; adding while a session listened rebuilt it (`hotwords 1`,
+  `(modified_beam_search, hotwords 1)`) and deleting rebuilt it (`hotwords 0`,
+  `greedy_search`) with the mic restarted. With T-one active the probe logged
+  `hotwords: t-one-ru cannot use them; ignoring 1` and stayed greedy.
+- `just check` green.
 
