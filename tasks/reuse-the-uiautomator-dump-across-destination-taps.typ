@@ -4,7 +4,7 @@
   title: "Reuse the uiautomator dump across destination taps",
   priority: 4,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 2dc6fc0],
   links: related(
     "add-a-headless-emulator-screenshot-loop.typ",
   )[same screenshot loop],
@@ -55,3 +55,10 @@ land re-dumps.
 - A cached coordinate is stale after rotation, cutout or locale changes; the
   AVD is a fixed pixel_6 profile in one locale, and the fallback covers it.
 
+
+== Outcome
+
+- Commit 2dc6fc0. One dump resolves all three destination centres and the
+  selected node; the walk taps from the cache. A tap that does not land
+  re-dumps, re-resolves the centre and retries before anything is captured.
+  A traced warm run makes exactly one hierarchy dump.

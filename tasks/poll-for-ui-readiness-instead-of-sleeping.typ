@@ -4,7 +4,7 @@
   title: "Poll for UI readiness instead of sleeping",
   priority: 4,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 2dc6fc0],
   links: related(
     "add-a-headless-emulator-screenshot-loop.typ",
   )[same screenshot loop],
@@ -54,3 +54,11 @@ bounded timeout that fails loudly.
 - The selected flag can trail the rendered frame by a frame or two; a short
   bounded settle covers it without reintroducing the fixed sleep.
 
+
+== Outcome
+
+- Commit 2dc6fc0. A `dumpsys window` poll waits for the app window instead of
+  the fixed 3s; each tap waits on the rendered selected indicator (a
+  raw-screencap sample) with the hierarchy as a bounded, authoritative
+  fallback. No unconditional sleep precedes a capture, and an unready UI
+  exits with a message. The warm run is ~17s against the 51s baseline.

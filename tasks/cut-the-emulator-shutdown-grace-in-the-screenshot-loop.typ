@@ -4,7 +4,7 @@
   title: "Cut the emulator shutdown grace in the screenshot loop",
   priority: 3,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 2dc6fc0],
   links: related(
     "add-a-headless-emulator-screenshot-loop.typ",
   )[same screenshot loop],
@@ -49,3 +49,9 @@ only after `adb devices` no longer lists emulator-5554.
 - A hard kill can leave the AVD disk dirty, but `-no-snapshot` means there is
   no snapshot to lose and var/android is disposable.
 
+
+== Outcome
+
+- Commit 2dc6fc0. `adb emu kill` gets a 2s grace before SIGTERM/SIGKILL, and
+  the trap returns only after `emulator-5554` leaves `adb devices`; a run
+  exits with no emulator behind it.

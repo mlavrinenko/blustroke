@@ -4,7 +4,7 @@
   title: "Boot the AVD from a snapshot after the first run",
   priority: 4,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 2dc6fc0],
   links: related(
     "add-a-headless-emulator-screenshot-loop.typ",
   )[same screenshot loop],
@@ -56,3 +56,12 @@ the snapshot and rebuilds it.
 - Snapshot resume is not an OS cold boot, so boot-time regressions stop being
   covered per run; the forced-cold path keeps that check available.
 
+
+== Outcome
+
+- Commit 2dc6fc0. The first run cold-boots and saves a `screens` snapshot
+  stamped with the emulator version and system image; later runs load it and
+  still reinstall the APK and `pm clear`. A stamp mismatch, a missing
+  snapshot, or a load the emulator rejects rebuilds cold, and
+  `BLUSTROKE_SCREENS_COLD=1` forces the cold path. The warm run drops to
+  ~17s from 51s.

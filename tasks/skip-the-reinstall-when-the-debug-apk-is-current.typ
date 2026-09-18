@@ -4,7 +4,7 @@
   title: "Skip the reinstall when the debug APK is current",
   priority: 4,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 18),
+  status: done(2026, 9, 18)[landed in 2dc6fc0],
   links: related(
     "add-a-headless-emulator-screenshot-loop.typ",
   )[same screenshot loop],
@@ -56,3 +56,10 @@ uses; a rebuilt APK still installs before the screenshots.
   syncs its clock from the host, and the same probe already gates
   android-device-fixtures.
 
+
+== Outcome
+
+- Commit 2dc6fc0. The script gates `adb install` on `pm path` + `stat -c %Y`
+  against the local APK, so a warm re-run logs no "Performing Streamed
+  Install" and still writes the three PNGs. A rebuilt APK installs once and
+  the boot snapshot is re-saved, so the run after it skips again.
