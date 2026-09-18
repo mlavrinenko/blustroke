@@ -27,7 +27,7 @@ Windows hosts are a checked target for the level-3 mappings: the
 divergence between the XKB level-3 table and the Windows driver table is
 recorded where the generator reads it, and either the generated rows are
 confirmed to hold on Windows or a Windows-specific correction is
-emitted. A Windows user with a de/fr/es profile types every level-3
+emitted. A Windows user with a de/fr/es device types every level-3
 character the asset lists.
 
 

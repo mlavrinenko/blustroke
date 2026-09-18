@@ -24,7 +24,7 @@ tree records where macOS diverges.
 
 macOS hosts are a checked target: the divergence between the XKB tables
 and the macOS Option tables is recorded where the generator reads it,
-and a macOS user with any listed profile either types the asset's
+and a macOS user with any listed device either types the asset's
 characters or gets a macOS-specific table that supplies them. A
 character macOS cannot express through a plain HID chord is reported,
 never mistyped.
@@ -43,7 +43,7 @@ never mistyped.
 == Acceptance
 
 + The XKB-to-macOS Option divergence is recorded, not implicit.
-+ Every character the app offers for a macOS profile types correctly, or
++ Every character the app offers for a macOS device types correctly, or
 + is reported as unsupported by the asset.
 + `just check` stays green.
 

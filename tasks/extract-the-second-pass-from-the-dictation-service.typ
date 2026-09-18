@@ -12,14 +12,14 @@
 
 == AS-IS
 
-- `DictationService` (~1000 lines) owns the 2-pass machinery inline: the
+- `DictationService` owns the 2-pass machinery inline: the
   `OfflineSession`, its executor, the pass sequence guard, the per-segment
   audio buffer, submission and the revision application, together with the
   microphone loop, the link session and the command path.
-- Beam and hotwords add more recognition state to the same class, and the
-  ordering rules (one pass in flight, stale results dropped, the rewrite
-  applied once) have no JVM test because they sit behind the Android
-  service.
+- Hotwords shipped into `SherpaSession` and the per-device store instead of
+  this class, but the 2-pass ordering rules (one pass in flight, stale
+  results dropped, the rewrite applied once) still have no JVM test because
+  they sit behind the Android service.
 
 
 == TO-BE

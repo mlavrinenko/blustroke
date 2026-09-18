@@ -27,9 +27,9 @@
 
 == TO-BE
 
-- A profile per remote machine carries the host layout and the STT language or
-  model. Non-English and multilingual models are downloadable, accuracy can be
-  raised with a second pass, and a host layout is generated data a profile
+- A device per remote machine carries the host layouts, and the global model
+  choice is bound to that device at activation. Non-English and multilingual models are downloadable, accuracy can be
+  raised with a second pass, and a host layout is generated data a device
   picks, so adding a language or a layout is configuration plus `just layouts`
   rather than new code.
 
@@ -40,8 +40,8 @@
 
 == Acceptance
 
-+ Every major language can be dictated: a profile's language list resolves to
-  a model, and adding a language or a host layout is configuration plus
++ Every major language can be dictated: a device's layout-derived languages resolve
+  to a model, and adding a language or a host layout is configuration plus
   `just layouts`, with no new table written by hand.
 + The pinned host VM verifies each generated layout end to end.
 + Each child is closed or carries a recorded reason it was dropped.
@@ -59,4 +59,4 @@
 == Risks
 
 - Language and layout are independent axes; conflating them in one setting
-  will confuse users. Profiles keep them separate per machine.
+  will confuse users. Devices keep them separate per machine.
