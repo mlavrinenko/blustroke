@@ -4,11 +4,7 @@
   title: "Add a two-pass STT mode",
   priority: 5,
   tags: ("android", "stt"),
-  status: blocked(
-    2026,
-    9,
-    18,
-  )[implementation landed in 341ac8f; end-to-end device verification by the maintainer pending],
+  status: done(2026, 9, 18)[verified end to end manually],
   links: related("carry-blustroke-beyond-english-and-one-pc.typ")[beyond v1]
     + depends-on("add-profiles-per-remote-machine.typ"),
 )
