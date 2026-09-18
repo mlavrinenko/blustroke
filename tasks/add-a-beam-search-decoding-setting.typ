@@ -4,7 +4,7 @@
   title: "Add a beam search decoding setting",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 17),
+  status: done(2026, 9, 18)[landed in 69474e8],
 )
 
 == AS-IS
@@ -87,3 +87,21 @@
 - Beam costs ~1.3x wall time and more RAM; measure on the Honor before
   shipping it as anything but opt-in.
 
+
+
+== Outcome
+
+- Commit 69474e8. Settings -> Decoding persists `greedy`/`beam` in
+  `ModelPrefs`; beam builds `modified_beam_search` with `maxActivePaths = 4`
+  for a transducer and the card refuses it for T-one, naming the model.
+- A live change rebuilds the recognizer and carries the transcript; the WAV
+  probe takes `--es decoding beam` (`--es twopass none` keeps the second pass
+  out), so both modes were measured on the Honor (BMH-AN10) with the shipped
+  int8 English zipformer on the 7.52 s synthetic sample, two runs each: greedy
+  RTF 0.107-0.108 / 276-281 MB peak, beam RTF 0.114 / 277-282 MB, identical
+  transcripts. Greedy stays the default; docs/android-accuracy.md records both.
+- Device checks: toggling greedy<->beam while listening logged
+  `recognizer ready in ... (modified_beam_search)` and the transcript survived
+  the restart unchanged; the T-one card showed "not a transducer model, so it
+  always decodes greedily".
+- `just check` green.
