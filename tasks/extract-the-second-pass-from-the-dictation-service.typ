@@ -4,7 +4,11 @@
   title: "Extract the second pass from the dictation service",
   priority: 4,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 17),
+  status: done(
+    2026,
+    9,
+    18,
+  )[JVM ordering tests; probe RTF 0.070/0.063, no catalog drift],
   links: related(
     "add-a-two-pass-stt-mode.typ",
   )[same revision path and session state],
@@ -32,6 +36,32 @@
   the streaming session already live.
 - The ordering rules are covered by a JVM test that injects a fake decoder,
   with no Android runtime.
+
+The API, fixed before coding:
+
+```kotlin
+interface OfflineDecoder {                // OfflineSession implements it; tests fake it
+    fun transcribe(samples: FloatArray): String
+    fun release()
+}
+
+class SecondPass(decoder, clock, onLog, onWarn) {
+    fun append(chunk: FloatArray)              // per captured chunk, capped at the segment limit
+    fun submit(onResult: (String) -> Unit)     // held endpoint: decode the buffered segment
+    fun drop()                                 // unheld endpoint: forget the segment's audio
+    fun invalidate()                           // clear/undo: drop the buffer, stale in-flight results
+    fun close()                                // queue the release behind the in-flight decode
+    companion object { fun build(modelDir, entry, clock, onLog, onWarn): SecondPass? }
+}
+```
+
+Every field or method gets one home. Into `SecondPass.kt`: `secondPass`,
+`passExecutor`, `passSeq`, `latestPassSeq`, `segmentAudio`, `drainAudio`,
+`submitSecondPass`, `SECOND_PASS_MIN_SAMPLES`, `MAX_SEGMENT_CHUNKS`, the
+`OfflineSession.build` call and the RTF log line. Staying in `DictationService`:
+`commandFired`, `Published.hold`, `applyRevision`, the endpoint branch that
+chooses `submit` or `drop`, the clear/undo calls to `invalidate`, and
+`buildSecondPass`'s model resolution and missing-file check.
 
 
 == Plan
