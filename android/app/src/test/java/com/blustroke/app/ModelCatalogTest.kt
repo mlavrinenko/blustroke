@@ -182,14 +182,19 @@ class ModelCatalogTest {
                 [model x]
                 languages en
                 default true
-                hotwords bpe librispeech-500.vocab
+                hotwords bpe librispeech-500.vocab aabb https://example.test/bpe.model
                 file encoder e a u
                 """.trimIndent(),
                 names,
             )
 
         assertEquals(
-            HotwordVocabulary(modelingUnit = "bpe", asset = "librispeech-500.vocab"),
+            HotwordVocabulary(
+                modelingUnit = "bpe",
+                asset = "librispeech-500.vocab",
+                modelSha256 = "aabb",
+                modelUrl = "https://example.test/bpe.model",
+            ),
             entries[0].hotwordVocabulary,
         )
         assertEquals(true, entries[0].canBias)
@@ -217,7 +222,23 @@ class ModelCatalogTest {
                 [model x]
                 languages en
                 default true
-                hotwords words words.vocab
+                hotwords words words.vocab aabb https://example.test/bpe.model
+                file encoder e a u
+                """.trimIndent(),
+                names,
+            )
+        }
+    }
+
+    @Test
+    fun parse_rejects_a_malformed_hotwords_line() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                [model x]
+                languages en
+                default true
+                hotwords bpe librispeech-500.vocab
                 file encoder e a u
                 """.trimIndent(),
                 names,

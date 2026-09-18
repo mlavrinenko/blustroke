@@ -21,10 +21,16 @@ data class ModelFile(
  * vocab asset (under `assets/hotwords/`) its sentencepiece encoder reads. The
  * unit must be one sherpa accepts; a model without this metadata cannot be
  * biased, which is every CTC model and every 2-pass family.
+ *
+ * [modelSha256] and [modelUrl] pin the `bpe.model` the asset was exported
+ * from; the app never fetches it, `just android-hotwords-vocab` does, so the
+ * committed asset stays reproducible from the catalog alone.
  */
 data class HotwordVocabulary(
     val modelingUnit: String,
     val asset: String,
+    val modelSha256: String,
+    val modelUrl: String,
 )
 
 /** The modeling units sherpa-onnx's hotword encoder understands. */
@@ -130,8 +136,9 @@ data class ModelEntry(
  * Parses the tracked catalog asset that both the app and the Android asset
  * recipes read, so the file names, URLs and hashes live in exactly one place.
  *
- * The format is `[model <id>]` sections with `key value` metadata lines and
- * `file <role> <name> <sha256> <url>` lines. Blank lines and lines starting
+ * The format is `[model <id>]` sections with `key value` metadata lines,
+ * `file <role> <name> <sha256> <url>` lines and, where hotwords are supported,
+ * `hotwords <unit> <asset> <sha256> <url>`. Blank lines and lines starting
  * with `#` are ignored; a malformed or unknown line throws.
  */
 object ModelCatalog {
@@ -265,15 +272,20 @@ object ModelCatalog {
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
     }
 
-    /** `hotwords <modeling-unit> <vocab-asset>`; the unit must be one sherpa reads. */
+    /** `hotwords <modeling-unit> <vocab-asset> <sha256> <url>`; the unit must be one sherpa reads. */
     private fun parseHotwordVocabulary(
         rest: String,
         line: String,
     ): HotwordVocabulary {
         val parts = rest.split(Regex("\\s+"))
-        require(parts.size == 2) { "malformed hotwords line: $line" }
+        require(parts.size == 4) { "malformed hotwords line: $line" }
         require(parts[0] in HOTWORD_UNITS) { "unknown hotword modeling unit '${parts[0]}': $line" }
-        return HotwordVocabulary(modelingUnit = parts[0], asset = parts[1])
+        return HotwordVocabulary(
+            modelingUnit = parts[0],
+            asset = parts[1],
+            modelSha256 = parts[2],
+            modelUrl = parts[3],
+        )
     }
 
     /** Loads [ASSET] and parses it against the [languages] registry. */

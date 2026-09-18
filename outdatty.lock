@@ -9,7 +9,7 @@ groups:
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
       android/app/src/main/assets/hotwords/zh-en-500.vocab: e5200c6958f696273fd841621681036e8ee1c5a7adc4eea14cab7762b050158a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
-      android/app/src/main/assets/model-catalog.txt: 951fe470e6d380718f69b73bd63ace675033859e013d5c48fcdd3d7aade14ccd
+      android/app/src/main/assets/model-catalog.txt: ba20cc70a64311d6b4d8dea83e7e87fd6c96fc5f64bc49fbc6ea70ff6923c0a4
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: e37c1661f8759920c0f40fc35493c4ae548889cfc876d913a8e445587bd9ef59
@@ -18,12 +18,12 @@ groups:
       android/app/src/main/java/com/blustroke/app/DeviceController.kt: 53ce0196e16b7a9fb3b7eba1824fed230b09eb37af0329d70e212c1522bffd6e
       android/app/src/main/java/com/blustroke/app/DevicePrefs.kt: a3443ba05b64edc6bba65004aa697cc3f2df7d5b6ed2dd9ba522fd090c9c7d5d
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 40834f11e6db2c86f5d8ac6309ff6474768d8e5fddd3d210e9c5d2668675fd89
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: ee46bab59c30c6873793041d902a36db1efbfdc9cf4641c0acd08e0f72c8b869
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: d2e8e1dffb083c8d9fe6b713991a72f96a27470a763757c77402da92e44a8639
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 06c8d8feac68e0cea0920547a21704225f05881e221f6dfc5ddc7ae7070d5595
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: b6193051b723980ec11e129d2023dc77ee0a58370dbee3bdacae59f7ff5ba99c
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: aa8863d1eb4a1f94e4fd7bdeb41f50dab14a2328f3cd9bc306ce63e06cf1e812
-      android/app/src/main/java/com/blustroke/app/HotwordController.kt: 47df678e30f124446cd4790ecc80bbd21a97cda2b73fc269703d3ebede194b89
-      android/app/src/main/java/com/blustroke/app/HotwordPrefs.kt: 74a112664fa7c2f183cff1de002fd09920cbf2ae9019b15cafa0e23f9c451d74
+      android/app/src/main/java/com/blustroke/app/HotwordController.kt: 40ee31cbc925b29a65443d7adf2c23626a95cd0d7be92f207a3ae01fcc123d42
+      android/app/src/main/java/com/blustroke/app/HotwordPrefs.kt: 60d07e3d844fe13a97b2f27b105f5c8ef0ca2f885ab82ab3111e88788a9ab4c6
       android/app/src/main/java/com/blustroke/app/HotwordVocab.kt: 081ed7ddb41b0f0859b54a7b6f7aea0d7d0ef93199840f5d9a66ef824cf29066
       android/app/src/main/java/com/blustroke/app/Hotwords.kt: 0802c9eb71e74f58e162351d7ca85767b4d55d5dcc020c044514a53231a1b954
       android/app/src/main/java/com/blustroke/app/Languages.kt: 7f7683eb4656c7511ffc2aa2899a73f995a5f670093b370b0dc5527be6156d51
@@ -33,7 +33,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/LinkState.kt: 2bae85646560704fab8c40b0ccad95047ed6d63301bf45e05e36f0672baaef33
       android/app/src/main/java/com/blustroke/app/LogBus.kt: 88fca12af061ce0d342ae6737d3d50e2918becec7de7e2f9e27ec88a0ec016a5
       android/app/src/main/java/com/blustroke/app/MainActivity.kt: 269e88ed09e9a88adb316460270791119269bf675fe2c234a56d8b4fe7dcc9aa
-      android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: 46fbc3b028755890dd6c547e8c355cb81e10e9476b6b4854c36e653d494ee375
+      android/app/src/main/java/com/blustroke/app/ModelCatalog.kt: cf0f5665e84a722e10a304f96b2563576150f1358329b3bd9fcb7cd8ec69a98f
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: bd262b1460c49cc6b3380f5c5feeefe92a2be2741c0078011670d16027acf288
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: 350bad777091bc00b9f4644464b951b689d6abf66e1de8e81c903c9d7b65916c
       android/app/src/main/java/com/blustroke/app/ModelStore.kt: 8558962966da09030cce0e242ec842949c338d884f9e8623e5dbbd84e266cf6c
@@ -128,7 +128,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/LanguageCatalogTest.kt: 07021696778be0e507b0bee7cb60b6be2ca7e6cd8c46331ae45dc7b6439b0bc0
       android/app/src/test/java/com/blustroke/app/LayoutCatalogTest.kt: 2bf29713b921786780f91a68fb3ed98e16df220af3b16fa10e7221725ac98bac
       android/app/src/test/java/com/blustroke/app/LogRingTest.kt: 777a290b32051e9c97b590a60d0ab0132a273ddee966eeb66cf4891e7a696e39
-      android/app/src/test/java/com/blustroke/app/ModelCatalogTest.kt: 8baa3808d403b2fe33531adc9951c563120a1138263e1d9f0f3c95ba572d4dae
+      android/app/src/test/java/com/blustroke/app/ModelCatalogTest.kt: 963967db28a1bfed3348fb79ce0a13907ad305dbd4a86fd612ca71dddad604f1
       android/app/src/test/java/com/blustroke/app/ModelSelectionTest.kt: 904fe91a80a9d1575b6da4557e93d42ed2eec4a84ee9a9e82f3092b8dd930789
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: afabc7582897996c6b6a95e4c68d0318564c59eab388e66d7898b7cf71482b60
       android/app/src/test/java/com/blustroke/app/OfflineSessionTest.kt: 1a84637bba11e8b8814e275ea0900b4ec1e2eca0234a85718338588b835b1768
@@ -176,7 +176,7 @@ groups:
     dependents:
       AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
       ROADMAP.md: b4c5b6f43c24a152d2a6b553d0291298d7e993c13a098406c4e8fb555b8cb864
-      docs/android-accuracy.md: 7201a3560b99a54be69bb78c2ea5b71e08b998fd84cfd9b94d7b582f97f2cb56
+      docs/android-accuracy.md: 20ef69f9886a5c4486dde98180b215fbfe6919749b57308fdec6c3a7cc64b052
       docs/android-two-pass.md: cf753e1ae7ad34e5f12657cc77b180332d595e7390e09f776d3d1a1012715045
   cli-docs:
     source:
@@ -191,8 +191,8 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 6a9c93053c80c6cb7c7e3d098cddcc89639897630a8913d7cfb98c512777a5c9
-      Justfile: 16765ec08a1cbad9d7b21af577caaaf7e02681c0f3973cd814ae15a84c33bf78
-      flake.nix: ea83a4c631031baf58192ed7ca1d25a9d61a55188f57c1e1245176cd64b85e18
+      Justfile: b5501cf13f455f41679cba48af2c3a71aac6aa8995032e4dc0735ee7859ef84b
+      flake.nix: 67f83d27e48f0caeaeddbb1bdcd6518851e14f40c981cda52467a62847760c5f
     dependents:
       AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230

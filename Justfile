@@ -311,6 +311,32 @@ android-sherpa:
     cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
     echo "sherpa-onnx {{ sherpa_tag }}: $(ls "$jni"/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
 
+# Regenerate the committed hotword vocab assets from the bpe.model each catalog
+# entry pins. The engine's encoder reads the vocab text, not the binary model,
+# so the export is committed under assets/hotwords/; this recipe fetches the
+# pinned models (network, like `references`) and re-exports with sherpa's own
+# script, so a new model or a sentencepiece bump lands as a reviewable diff.
+# Not a check arm: the assets are committed and the export needs network.
+android-hotwords-vocab: android-sherpa
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cache="android/.cache/hotwords"
+    assets="android/app/src/main/assets/hotwords"
+    mkdir -p "$cache" "$assets"
+    while read -r id unit asset sha url; do
+        model="$cache/$id.bpe.model"
+        just fetch "$url" "$model" "$sha"
+        python3 android/.cache/sherpa-onnx/scripts/export_bpe_vocab.py --bpe-model "$model"
+        cp -f "${model%.model}.vocab" "$assets/$asset"
+        echo "$asset ($unit, $id): $(sha256sum "$assets/$asset" | cut -d' ' -f1)"
+    done < <(awk '
+        /^[[:space:]]*#/ { next }
+        /^[[:space:]]*$/ { next }
+        /^\[model / { id = $2; sub(/\]$/, "", id); next }
+        $1 == "hotwords" { print id, $2, $3, $4, $5 }
+    ' '{{ model_catalog }}')
+    git status --short "$assets"
+
 # Generate the 16 kHz mono WAV probe fixtures, one per wave-1 language, with
 # the scripts/say.sh TTS generator. $TTS_URL points at an OpenAI-compatible
 # /v1/audio/speech endpoint (default http://localhost:8086); $TTS_MODEL and

@@ -175,10 +175,12 @@
             just
             # `just layouts` reads xkeyboard-config through xkbcli and loads
             # libxkbcommon for the keysym-to-Unicode table; python3 runs the
-            # generator. Pinned here, the generated asset is reproducible and
-            # offline.
+            # generator. The sentencepiece module drives
+            # `just android-hotwords-vocab`, which re-exports the committed
+            # bpe.vocab assets from the models' pinned bpe.model. Pinned here,
+            # both generated assets are reproducible and offline.
             libxkbcommon
-            python3
+            (python3.withPackages (ps: [ ps.sentencepiece ]))
             # The Kotlin linters. ktlint and detekt carry their own headless
             # JRE (one shared closure), so the Rust shell keeps no Android SDK
             # while `just check`'s Kotlin lint arm stays buildable in CI.
