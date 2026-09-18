@@ -4,7 +4,11 @@
   title: "Offer Whisper as a second-pass choice",
   priority: 4,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 17),
+  status: done(
+    2026,
+    9,
+    18,
+  )[whisper-small-multi (1.19, 1435 MB), whisper-base-multi (0.36, 806 MB) and whisper-base.en (0.27, 631 MB) pinned and measured on the Honor; language hint threaded; small's latency caveat documented],
   links: related(
     "add-a-two-pass-stt-mode.typ",
   )[extends the second-pass catalog with more models],
