@@ -3,13 +3,20 @@
 # `just android-screens`: boot a headless x86_64 AVD, install the debug APK,
 # walk the three bottom-bar destinations and capture one PNG each into
 # var/screens/. Review evidence, not a gate: it needs /dev/kvm and the first
-# run pays for the AVD.
+# run pays for the AVD and its boot snapshot.
 #
-# All emulator state stays inside the checkout's gitignored var/: the AVD under
-# var/android, the PNGs and the emulator log under var/screens. The SDK calls
-# below use the emulator SDK (ANDROID_EMULATOR_HOME, flake.nix), which carries
-# the system image; the app's compile SDK is not involved after the build.
-# The emulator gets its own port and the script refuses to touch another one.
+# All emulator state stays inside the checkout's gitignored var/: the AVD, its
+# `screens` snapshot and boot stamp under var/android, the PNGs and the
+# emulator log under var/screens. The SDK calls below use the emulator SDK
+# (ANDROID_EMULATOR_HOME, flake.nix), which carries the system image; the
+# app's compile SDK is not involved after the build. The emulator gets its own
+# port and the script refuses to touch another one.
+#
+# The first run cold-boots and saves a `screens` snapshot, stamped with the
+# emulator version and system image; later runs load it in seconds. The APK is
+# reinstalled only while the installed copy is older than the built one, but
+# `pm clear` always runs, so the rendered state is unchanged. Set
+# BLUSTROKE_SCREENS_COLD=1 to force the cold path (and rebuild the snapshot).
 
 set -euo pipefail
 
@@ -25,6 +32,16 @@ avd=blustroke-x86_64
 image='system-images;android-35;google_apis;x86_64'
 port=5554
 serial=emulator-$port
+snapshot=screens
+# The first-run pairing overlay's "Skip for now" button sits at a fixed point
+# on the pinned pixel_6 profile; the hierarchy dump after the tap verifies the
+# dismissal and falls back to the button's node if it is still up.
+overlay_x=540
+overlay_y=1215
+# Selected-indicator probe: a point inside the bar item's indicator pill, off
+# the icon glyph, midway through it vertically (1080x2400 pixel_6 profile).
+probe_x_offset=48
+probe_y=2200
 
 [ -f "$apk" ] || {
     echo "android-screens: $apk is missing; run \`just android-build\` first" >&2
@@ -45,63 +62,187 @@ mkdir -p "$out" "$ANDROID_AVD_HOME"
 
 tmpdir=$(mktemp -d)
 emu_pid=
-# Leave nothing behind: shut the emulator down (gracefully first, then by
-# signal) and drop the scratch dump on every exit, success or failure.
+save_snapshot=
+
+adb_() { adb -s "$serial" "$@"; }
+
+# Ask the emulator to quit, then escalate, and only return once the port is
+# free so the next run's "in use" guard cannot trip over a corpse. A snapshot
+# has already been saved explicitly by then, so `emu kill` need not linger.
+stop_emulator() {
+    [ -n "$emu_pid" ] || return 0
+    adb_ emu kill >/dev/null 2>&1 || true
+    for _ in 1 2 3 4; do
+        kill -0 "$emu_pid" 2>/dev/null || break
+        sleep 0.5
+    done
+    if kill -0 "$emu_pid" 2>/dev/null; then
+        kill "$emu_pid" >/dev/null 2>&1 || true
+        sleep 0.5
+    fi
+    kill -9 "$emu_pid" >/dev/null 2>&1 || true
+    wait "$emu_pid" 2>/dev/null || true
+    emu_pid=
+    for _ in $(seq 1 20); do
+        adb devices | grep -q "^$serial[[:space:]]" || break
+        sleep 0.5
+    done
+}
+
 cleanup() {
     local status=$?
-    if [ -n "$emu_pid" ]; then
-        adb -s "$serial" emu kill >/dev/null 2>&1 || true
-        for _ in $(seq 1 20); do
-            kill -0 "$emu_pid" 2>/dev/null || break
-            sleep 0.5
-        done
-        kill "$emu_pid" >/dev/null 2>&1 || true
-    fi
+    stop_emulator
     rm -rf "$tmpdir"
     return "$status"
 }
 trap cleanup EXIT
 
-# Parse the uiautomator hierarchy for a node whose text or content description
-# is exactly WANT and print its centre as "x y". When several nodes share the
-# label (a screen title above the bottom bar), the lowest one wins — that is
-# the bar. Prints nothing and fails when the node is absent.
-tap_text() {
-    local want=$1 tries=${2:-10} center x y
-    for _ in $(seq 1 "$tries"); do
-        adb -s "$serial" shell uiautomator dump /data/local/tmp/window.xml >/dev/null 2>&1 || true
-        adb -s "$serial" exec-out cat /data/local/tmp/window.xml >"$tmpdir/window.xml" 2>/dev/null || true
-        center=$(python3 - "$want" "$tmpdir/window.xml" <<'PY' || true
+# Dump the uiautomator hierarchy into $tmpdir/window.xml.
+dump_hierarchy() {
+    adb_ shell uiautomator dump /data/local/tmp/window.xml >/dev/null 2>&1 || true
+    adb_ exec-out cat /data/local/tmp/window.xml >"$tmpdir/window.xml" 2>/dev/null || true
+    [ -s "$tmpdir/window.xml" ]
+}
+
+# Parse the dump into the globals below. Each bottom-bar label resolves to its
+# lowest node (the bar, not a screen title above it); the selected node's
+# x-range says which destination is active; Skip is the overlay button.
+declare -A tap_x=() tap_y=()
+skip_x= skip_y= sel_x1= sel_x2= parsed_bar=
+parse_hierarchy() {
+    local -A new_x=() new_y=()
+    skip_x= skip_y= sel_x1= sel_x2= parsed_bar=
+    while IFS=$'\t' read -r key a b; do
+        case $key in
+        Dictate | Models | Settings)
+            new_x[$key]=$a
+            new_y[$key]=$b
+            ;;
+        Skip)
+            skip_x=$a
+            skip_y=$b
+            ;;
+        selected)
+            sel_x1=$a
+            sel_x2=$b
+            ;;
+        esac
+    done < <(python3 - "$tmpdir/window.xml" <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-want, path = sys.argv[1], sys.argv[2]
 try:
-    root = ET.parse(path).getroot()
+    root = ET.parse(sys.argv[1]).getroot()
 except (ET.ParseError, OSError):
-    sys.exit(1)
+    sys.exit(0)
+
 bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
-hits = []
+wanted = {
+    "Dictate": "Dictate",
+    "Models": "Models",
+    "Settings": "Settings",
+    "Skip": "Skip for now",
+}
+found = {key: [] for key in wanted}
+selected = []
 for node in root.iter("node"):
-    if want not in (node.get("text", ""), node.get("content-desc", "")):
-        continue
     match = bounds.match(node.get("bounds", ""))
-    if match:
-        x1, y1, x2, y2 = (int(part) for part in match.groups())
-        hits.append(((y1 + y2) // 2, (x1 + x2) // 2))
-if not hits:
-    sys.exit(1)
-y, x = max(hits)
-print(x, y)
+    if not match:
+        continue
+    x1, y1, x2, y2 = (int(part) for part in match.groups())
+    text, desc = node.get("text", ""), node.get("content-desc", "")
+    for key, label in wanted.items():
+        if label in (text, desc):
+            found[key].append(((y1 + y2) // 2, (x1 + x2) // 2))
+    # The active destination is the only selected node down in the bar.
+    if node.get("selected") == "true" and y1 > 2100 and x2 - x1 > 200:
+        selected.append((x1, x2))
+for key, hits in found.items():
+    if hits:
+        y, x = max(hits)
+        print(f"{key}\t{x}\t{y}")
+if selected:
+    print(f"selected\t{selected[0][0]}\t{selected[0][1]}")
 PY
-)
-        if [ -n "$center" ]; then
-            read -r x y <<<"$center"
-            adb -s "$serial" shell input tap "$x" "$y"
+    )
+    # Only a dump that carries the whole bar replaces the cached centres; a
+    # failed parse must not strand the next tap with no coordinates.
+    if [ -n "${new_x[Dictate]:-}" ] && [ -n "${new_x[Models]:-}" ] && [ -n "${new_x[Settings]:-}" ]; then
+        tap_x=() tap_y=()
+        local key
+        for key in "${!new_x[@]}"; do
+            tap_x[$key]=${new_x[$key]}
+            tap_y[$key]=${new_y[$key]}
+        done
+        parsed_bar=1
+    fi
+}
+
+# A hierarchy read that proves the three destinations are on screen. The one
+# dump a happy run makes; only an overlay or a failed tap pays for another.
+dump_and_parse() {
+    dump_hierarchy || return 1
+    parse_hierarchy
+    [ -n "$parsed_bar" ]
+}
+
+# Whether the last parsed dump has $1 as the active destination.
+selected_is() {
+    [ -n "$sel_x1" ] || return 1
+    [ "${tap_x[$1]}" -ge "$sel_x1" ] && [ "${tap_x[$1]}" -le "$sel_x2" ]
+}
+
+# Cheap readiness poll: read the rendered selected indicator from a raw
+# screencap. Exactly one third of the bar carries the pill, so $1 is selected
+# when its sample differs from the other two and theirs agree. Theme-agnostic,
+# and ~5x cheaper than a uiautomator dump.
+pixel_is_selected() {
+    adb_ exec-out screencap >"$tmpdir/raw.bin" 2>/dev/null || return 1
+    python3 - "$tmpdir/raw.bin" "$1" "$probe_y" "$probe_x_offset" \
+        "${tap_x[Dictate]}" "${tap_x[Models]}" "${tap_x[Settings]}" <<'PY'
+import struct
+import sys
+
+path, dest = sys.argv[1], sys.argv[2]
+y, dx = int(sys.argv[3]), int(sys.argv[4])
+xs = dict(zip(("Dictate", "Models", "Settings"), (int(v) for v in sys.argv[5:8])))
+with open(path, "rb") as handle:
+    data = handle.read()
+if len(data) < 12:
+    sys.exit(1)
+width, height, _ = struct.unpack_from("<III", data, 0)
+if len(data) < 12 + width * height * 4:
+    sys.exit(1)
+
+
+def pixel(cx):
+    offset = 12 + (y * width + cx + dx) * 4
+    return struct.unpack_from("<BBBB", data, offset)[:3]
+
+
+odd = pixel(xs[dest])
+others = [pixel(cx) for name, cx in xs.items() if name != dest]
+sys.exit(0 if odd != others[0] and others[0] == others[1] else 1)
+PY
+}
+
+# Tap a destination from the cached centre and wait for it to become active.
+# The rendered probe is the fast path; when it trails or a tap misses, the
+# hierarchy is authoritative and re-resolves a stale centre for the retry.
+select_destination() {
+    local dest=$1 attempt poll
+    for attempt in 1 2 3; do
+        adb_ shell input tap "${tap_x[$dest]}" "${tap_y[$dest]}" >/dev/null
+        for poll in $(seq 1 8); do
+            if pixel_is_selected "$dest"; then
+                return 0
+            fi
+            sleep 0.25
+        done
+        if dump_and_parse && selected_is "$dest"; then
             return 0
         fi
-        sleep 1
     done
     return 1
 }
@@ -109,12 +250,22 @@ PY
 # Capture the screen to var/screens/<name>.png and refuse a non-PNG.
 shot() {
     local name=$1
-    adb -s "$serial" exec-out screencap -p >"$out/$name.png"
+    adb_ exec-out screencap -p >"$out/$name.png"
     if [ "$(od -An -N4 -tx1 "$out/$name.png" | tr -d ' \n')" != 89504e47 ]; then
         echo "android-screens: $out/$name.png is not a PNG; see $out/emulator.log" >&2
         exit 1
     fi
     echo "captured $out/$name.png"
+}
+
+# Poll adb for the focused app window instead of sleeping a fixed interval.
+wait_for_focus() {
+    local tries=${1:-40}
+    for _ in $(seq 1 "$tries"); do
+        adb_ shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus=.*$pkg" && return 0
+        sleep 0.5
+    done
+    return 1
 }
 
 # The AVD is created once and reused; deleting var/android rebuilds it. pixel_6
@@ -131,55 +282,146 @@ if ! "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx "$avd"; then
     fi
 fi
 
+# The snapshot is disposable derived state. Stamp it with what produced it and
+# rebuild whenever the emulator or the system image moves; a missing stamp or
+# snapshot is a cold boot by construction.
+snapshot_dir="$ANDROID_AVD_HOME/$avd.avd/snapshots/$snapshot"
+stamp_file="$ANDROID_AVD_HOME/$avd.avd/screens.stamp"
+snapshot_identity() {
+    "$ANDROID_HOME/emulator/emulator" -version 2>&1 | head -n 1
+    sed -n 's/^\(abi.type\|tag.id\|image.sysdir.1\)=/\1=/p' "$ANDROID_AVD_HOME/$avd.avd/config.ini"
+}
+
+# Boot $1 ("snapshot" or "cold") and wait for sys.boot_completed. Cold boot is
+# the slow path (~25 s), snapshot load is a few seconds.
+start_emulator() {
+    local mode=$1 tries interval
+    local -a flags
+    if [ "$mode" = snapshot ]; then
+        tries=60 interval=1
+        flags=(-snapshot "$snapshot" -no-snapshot-save)
+        echo "booting $avd from snapshot $snapshot"
+    else
+        tries=180 interval=2
+        flags=(-no-snapshot)
+        echo "cold-booting $avd (snapshot $snapshot is saved on the way out)"
+    fi
+    "$ANDROID_HOME/emulator/emulator" -avd "$avd" \
+        -no-window -no-audio -no-boot-anim "${flags[@]}" \
+        -gpu swiftshader_indirect -port "$port" \
+        >"$out/emulator.log" 2>&1 </dev/null &
+    emu_pid=$!
+    # Disown so a dying emulator does not print a job-control "Aborted"
+    # notice; cleanup still owns the pid and kills it.
+    disown "$emu_pid" 2>/dev/null || true
+    timeout 300 adb -s "$serial" wait-for-device || return 1
+    local booted=
+    for _ in $(seq 1 "$tries"); do
+        booted=$(adb_ shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+        [ "$booted" = 1 ] && return 0
+        kill -0 "$emu_pid" 2>/dev/null || return 1
+        sleep "$interval"
+    done
+    return 1
+}
+
 adb start-server >/dev/null
-echo "booting $avd on $serial (log: $out/emulator.log)"
-"$ANDROID_HOME/emulator/emulator" -avd "$avd" \
-    -no-window -no-audio -no-boot-anim -no-snapshot \
-    -gpu swiftshader_indirect -port "$port" \
-    >"$out/emulator.log" 2>&1 </dev/null &
-emu_pid=$!
 
-timeout 300 adb -s "$serial" wait-for-device || {
-    echo "android-screens: $serial did not come up; see $out/emulator.log" >&2
-    exit 1
-}
-booted=
-for _ in $(seq 1 180); do
-    booted=$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-    [ "$booted" = 1 ] && break
-    kill -0 "$emu_pid" 2>/dev/null || {
-        echo "android-screens: the emulator died during boot" >&2
-        tail -n 20 "$out/emulator.log" >&2 || true
-        exit 1
-    }
-    sleep 2
-done
-[ "$booted" = 1 ] || {
-    echo "android-screens: $avd never reached sys.boot_completed" >&2
-    exit 1
-}
-adb -s "$serial" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
-adb -s "$serial" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-
-# A fresh install per run: `pm clear` drops the app's data, so the first-run
-# pairing overlay is always exercised and the Models screen always shows the
-# catalog download state rather than whatever a previous run left behind.
-adb -s "$serial" install -r "$apk"
-adb -s "$serial" shell pm clear "$pkg" >/dev/null
-adb -s "$serial" shell am start -W -n "$pkg/.MainActivity" >/dev/null
-sleep 3
-
-# The overlay covers the bar on first launch; it is not there on a re-run
-# without pm clear, so absence is fine.
-if tap_text "Skip for now" 5; then
-    sleep 1
+use_snapshot=
+if [ -z "${BLUSTROKE_SCREENS_COLD:-}" ] && [ -f "$snapshot_dir/snapshot.pb" ] \
+    && [ -f "$snapshot_dir/ram.bin" ] && [ -f "$stamp_file" ] \
+    && [ "$(cat "$stamp_file")" = "$(snapshot_identity)" ]; then
+    use_snapshot=1
 fi
 
-for destination in Dictate Models Settings; do
-    tap_text "$destination" || {
-        echo "android-screens: no \"$destination\" node on screen" >&2
+loaded=
+if [ -n "$use_snapshot" ]; then
+    # A snapshot the emulator rejects does not fail the process: it silently
+    # cold-boots from scratch, which the log records. Treat that as a miss and
+    # rebuild, so a corrupt snapshot cannot masquerade as a fast boot.
+    if start_emulator snapshot && ! grep -q "Failed to load snapshot" "$out/emulator.log"; then
+        loaded=1
+    else
+        echo "android-screens: snapshot $snapshot did not boot; rebuilding cold" >&2
+    fi
+fi
+if [ -z "$loaded" ]; then
+    stop_emulator
+    rm -rf "$snapshot_dir" "$stamp_file"
+    start_emulator cold || {
+        echo "android-screens: $avd never reached sys.boot_completed; see $out/emulator.log" >&2
         exit 1
     }
-    sleep 1
+    save_snapshot=1
+fi
+
+adb_ shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+adb_ shell wm dismiss-keyguard >/dev/null 2>&1 || true
+
+# Install only when the installed copy is older than the built one: the run
+# pays ~3.6 s for a streamed install it does not need after no source change.
+# The `pm clear` below still runs, so every run starts from fresh app data.
+installed=$(adb_ shell pm path "$pkg" 2>/dev/null | sed -n 's/^package://p' | tr -d '\r' | head -n 1 || true)
+installed_mtime=
+if [ -n "$installed" ]; then
+    installed_mtime=$(adb_ shell stat -c %Y "$installed" 2>/dev/null | tr -d '\r' || true)
+fi
+if [ -n "$installed_mtime" ] && [ "$installed_mtime" -ge "$(stat -c %Y "$apk")" ]; then
+    echo "installed $pkg is current; skipping adb install"
+else
+    adb_ install -r "$apk"
+    # A snapshot load restores the package manager's view, not a later
+    # install; rebuild the snapshot so the next warm run sees this APK.
+    save_snapshot=1
+fi
+adb_ shell pm clear "$pkg" >/dev/null
+adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
+wait_for_focus || {
+    echo "android-screens: $pkg never took focus; see $out/emulator.log" >&2
+    exit 1
+}
+
+# The first launch's pairing overlay covers the bar. Dismiss it at the pinned
+# point; the dump that follows is the run's one hierarchy read, and it also
+# recovers from a late-rendered overlay by tapping the Skip node it finds.
+adb_ shell input tap "$overlay_x" "$overlay_y" >/dev/null
+# The overlay needs a frame to recompose after the tap; a bounded settle here
+# keeps the run at one hierarchy read without an arbitrary wait before it.
+sleep 0.5
+ready=
+for _ in $(seq 1 10); do
+    if dump_and_parse && [ -z "$skip_x" ]; then
+        ready=1
+        break
+    fi
+    if [ -n "$skip_x" ]; then
+        adb_ shell input tap "$skip_x" "$skip_y" >/dev/null
+    else
+        adb_ shell input tap "$overlay_x" "$overlay_y" >/dev/null
+    fi
+    sleep 0.5
+done
+[ -n "$ready" ] || {
+    echo "android-screens: the bottom bar never appeared; see $out/emulator.log" >&2
+    exit 1
+}
+
+for destination in Dictate Models Settings; do
+    select_destination "$destination" || {
+        echo "android-screens: the \"$destination\" destination never became selected" >&2
+        exit 1
+    }
     shot "$(printf '%s' "$destination" | tr '[:upper:]' '[:lower:]')"
 done
+
+# Build the snapshot on the way out of a cold run, so the next run is warm.
+# Stamping only after a completed save keeps a half-written snapshot from
+# being trusted.
+if [ -n "$save_snapshot" ]; then
+    if adb_ emu avd snapshot save "$snapshot" >/dev/null 2>&1; then
+        snapshot_identity >"$stamp_file"
+        echo "saved snapshot $snapshot"
+    else
+        echo "android-screens: could not save snapshot $snapshot; the next run will cold-boot" >&2
+    fi
+fi

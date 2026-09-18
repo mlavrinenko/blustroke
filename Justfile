@@ -635,9 +635,11 @@ android-install: android-build
 
 # Render the app headless: build the debug APK, boot a project-local x86_64
 # AVD, walk the three destinations and write var/screens/<destination>.png.
-# Needs /dev/kvm; the first run creates the AVD under the gitignored var/ and
-# takes minutes. Outside `just check` — the PNGs are review evidence, not a
-# gate, and a booting emulator has no business blocking a commit.
+# Needs /dev/kvm; the first run creates the AVD under the gitignored var/,
+# cold-boots and saves a snapshot, and later runs load it in seconds. Set
+# BLUSTROKE_SCREENS_COLD=1 to force the cold boot (and rebuild the snapshot).
+# Outside `just check` — the PNGs are review evidence, not a gate, and a
+# booting emulator has no business blocking a commit.
 android-screens: android-build
     scripts/android-screens.sh
 
