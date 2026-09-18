@@ -396,9 +396,10 @@ class DictationController(
 
     /**
      * Persists [mode] as the global decoding choice and restarts a live session
-     * so the service rebuilds its recognizer, as a model switch does. The
-     * Settings control refuses beam for a family that cannot run it; the
-     * recognizer stays greedy for such an entry anyway.
+     * so the service rebuilds its recognizer. Unlike a model switch, the
+     * restart carries the on-screen transcript; an idle session picks the
+     * choice up on its next start. The Settings control refuses beam for a
+     * family that cannot run it; the recognizer stays greedy there anyway.
      */
     fun chooseDecoding(mode: DecodingMode) {
         if (prefs.decoding() == mode) return
