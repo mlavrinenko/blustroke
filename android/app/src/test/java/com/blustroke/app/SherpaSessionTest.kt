@@ -48,4 +48,28 @@ class SherpaSessionTest {
         assertEquals("/models/tokens", config.tokens)
         assertEquals("", config.transducer.encoder)
     }
+
+    @Test
+    fun `transducer honors beam with the measured four active paths`() {
+        assertEquals(
+            "modified_beam_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.TRANSDUCER, DecodingMode.BEAM),
+        )
+    }
+
+    @Test
+    fun `transducer greedy keeps one best path`() {
+        assertEquals(
+            "greedy_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.TRANSDUCER, DecodingMode.GREEDY),
+        )
+    }
+
+    @Test
+    fun `tone ctc refuses beam and stays greedy`() {
+        assertEquals(
+            "greedy_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.TONE_CTC, DecodingMode.BEAM),
+        )
+    }
 }

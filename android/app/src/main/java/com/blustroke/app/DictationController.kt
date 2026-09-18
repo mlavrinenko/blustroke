@@ -134,6 +134,14 @@ class DictationController(
         private set
 
     /**
+     * The global decoding choice, mirrored from [ModelPrefs] so Settings
+     * renders it and a change can restart a live session. Only a transducer
+     * model can honor beam; the section refuses it for the rest.
+     */
+    var decoding by mutableStateOf(DecodingMode.GREEDY)
+        private set
+
+    /**
      * What the live session started with, so a device edit that leaves that
      * alone (a rename, another device's edit) skips the recognizer reload.
      */
@@ -144,6 +152,9 @@ class DictationController(
 
     /** The `twopass` extra: one probe run re-recognizes with this entry. */
     private var secondPassProbe: String? = null
+
+    /** The `decoding` extra: one probe run decodes this way instead of the pref. */
+    private var decodingProbe: DecodingMode? = null
 
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
@@ -199,6 +210,7 @@ class DictationController(
         }
         // Read before `autorun` starts the probe, so it sees the override.
         intent.getStringExtra("twopass")?.let { secondPassProbe = it }
+        intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
         if (intent.getBooleanExtra("autorun", false)) {
             startWav()
         }
@@ -236,6 +248,7 @@ class DictationController(
         val derived = derivedLanguages()
         active = resolveDictationModel(derived, prefs.activeId(), entries)
         secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
+        decoding = prefs.decoding()
         val base = modelDir()
         modelThread =
             Thread {
@@ -381,6 +394,20 @@ class DictationController(
         appendLog(if (entry == null) "second pass off" else "second pass: ${entry.name}")
     }
 
+    /**
+     * Persists [mode] as the global decoding choice and restarts a live session
+     * so the service rebuilds its recognizer, as a model switch does. The
+     * Settings control refuses beam for a family that cannot run it; the
+     * recognizer stays greedy for such an entry anyway.
+     */
+    fun chooseDecoding(mode: DecodingMode) {
+        if (prefs.decoding() == mode) return
+        prefs.setDecoding(mode)
+        decoding = mode
+        appendLog("decoding: ${mode.token}")
+        restartSession(carryTranscript = true)
+    }
+
     /** Deletes a non-default entry; an active one falls back to the default. */
     fun delete(entry: ModelEntry) {
         if (entry.isDefault) return
@@ -451,16 +478,19 @@ class DictationController(
      * Rebuilds a live session in place so the service reloads the recognizer
      * and the host layout. One [DictationService.ACTION_RESTART] intent, so the
      * stop and the start cannot race; an idle service is left for the next
-     * start, which reads the device itself.
+     * start, which reads the device itself. [carryTranscript] continues the
+     * on-screen text across a recognizer-only rebuild, as a decoding change
+     * needs; the default starts a fresh transcript, as a model switch does.
      */
-    private fun restartSession() {
+    private fun restartSession(carryTranscript: Boolean = false) {
         val phase = dictation.phase
         if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
             return
         }
         activity.startForegroundService(
             Intent(activity, DictationService::class.java)
-                .setAction(DictationService.ACTION_RESTART),
+                .setAction(DictationService.ACTION_RESTART)
+                .putExtra(DictationService.EXTRA_CARRY, carryTranscript),
         )
     }
 
@@ -1030,9 +1060,10 @@ class DictationController(
         val (pcm, rate) = WavAudio.read(file)
         val samples = WavAudio.resample(pcm, rate, SherpaSession.SAMPLE_RATE)
         appendLog("WAV ${file.name}: ${"%.2f".format(pcm.size.toDouble() / rate)}s @ ${rate}Hz")
-        appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB)")
+        val decoding = decodingProbe ?: prefs.decoding()
+        appendLog("model ${entry.id} (${entry.mode.label}, ${entry.sizeMb} MB), decoding ${decoding.token}")
         val dir = ModelSelection.modelDir(base, entry.id)
-        val session = SherpaSession.build(dir, entry) { appendLog(it) }
+        val session = SherpaSession.build(dir, entry, decoding) { appendLog(it) }
         val secondEntry =
             catalog
                 .firstOrNull { it.id == (secondPassProbe ?: prefs.secondPassId()) }

@@ -58,6 +58,19 @@ enum class ModelFamily(
                 WHISPER, MOONSHINE, SENSE_VOICE -> false
             }
 
+    /**
+     * True when the family's decoder can run `modified_beam_search`. Only a
+     * transducer has the per-token joiner that path needs; T-one's CTC decoder
+     * is greedy-only in sherpa-onnx, so a beam choice can never be honored
+     * there and the Settings control refuses it.
+     */
+    val canBeam: Boolean
+        get() =
+            when (this) {
+                TRANSDUCER -> true
+                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE -> false
+            }
+
     companion object {
         /** Parses the catalog token; throws on an unknown family. */
         fun parse(token: String): ModelFamily =

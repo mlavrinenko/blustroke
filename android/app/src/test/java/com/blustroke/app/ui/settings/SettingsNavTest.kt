@@ -56,6 +56,7 @@ class SettingsNavTest {
                 SettingsSection.PAIRING,
                 SettingsSection.APPEARANCE,
                 SettingsSection.LANGUAGE,
+                SettingsSection.DECODING,
                 SettingsSection.KEYS,
                 SettingsSection.COMMANDS,
                 SettingsSection.LOGS,

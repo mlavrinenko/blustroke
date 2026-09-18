@@ -64,10 +64,14 @@ class DictationService : Service() {
          * Rebuilds a live session in place: the worker and the recognizer are
          * replaced so a device switch reloads the model and the host layout,
          * while the dongle link is kept unless [EXTRA_FRESH_LINK] asks for a
-         * reconnect. One intent, so no stop/start race.
+         * reconnect. [EXTRA_CARRY] continues the on-screen transcript across a
+         * recognizer-only rebuild (a decoding change) without touching the
+         * link, where a device or model switch starts a fresh one. One intent,
+         * so no stop/start race.
          */
         const val ACTION_RESTART = "com.blustroke.app.action.RESTART"
         const val EXTRA_FRESH_LINK = "fresh_link"
+        const val EXTRA_CARRY = "carry_transcript"
 
         /** Sends one registry chord through the live link, instead of typing. */
         const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
@@ -229,14 +233,40 @@ class DictationService : Service() {
         startId: Int,
     ): Int {
         when (intent?.action) {
-            ACTION_STOP -> stopListening()
-            ACTION_RESTART -> restartListening(intent.getBooleanExtra(EXTRA_FRESH_LINK, false))
-            ACTION_CLEAR -> clearSession()
-            ACTION_UNDO -> undoPhrase()
-            ACTION_FORGET -> forgetBond()
-            ACTION_SEND_KEY -> sendChord(intent)
-            ACTION_SEND_COMMAND -> sendCommand(intent)
-            else -> startListening()
+            ACTION_STOP -> {
+                stopListening()
+            }
+
+            ACTION_RESTART -> {
+                restartListening(
+                    intent.getBooleanExtra(EXTRA_FRESH_LINK, false),
+                    intent.getBooleanExtra(EXTRA_CARRY, false),
+                )
+            }
+
+            ACTION_CLEAR -> {
+                clearSession()
+            }
+
+            ACTION_UNDO -> {
+                undoPhrase()
+            }
+
+            ACTION_FORGET -> {
+                forgetBond()
+            }
+
+            ACTION_SEND_KEY -> {
+                sendChord(intent)
+            }
+
+            ACTION_SEND_COMMAND -> {
+                sendCommand(intent)
+            }
+
+            else -> {
+                startListening()
+            }
         }
         return START_NOT_STICKY
     }
@@ -343,9 +373,13 @@ class DictationService : Service() {
      * A link-only restart ([freshLink]) carries the on-screen transcript into
      * the rebuilt recognizer and drops the segment queues, so the user sees the
      * same session and the host is not retyped. A device or model switch
-     * starts a fresh transcript.
+     * starts a fresh transcript; [carryTranscript] asks for the carry without
+     * the link reconnect, which is what a decoding change needs.
      */
-    private fun restartListening(freshLink: Boolean) {
+    private fun restartListening(
+        freshLink: Boolean,
+        carryTranscript: Boolean = false,
+    ) {
         if (!listening) {
             if (freshLink) {
                 link?.close()
@@ -356,7 +390,7 @@ class DictationService : Service() {
         }
         // A link-only reconnect continues the transcript on screen; a device
         // or model switch starts fresh. Capture it while the display is live.
-        val carry = RestartCarry.of(freshLink, DictationBus.state.text)
+        val carry = RestartCarry.of(freshLink || carryTranscript, DictationBus.state.text)
         listening = false
         runCatching { record?.stop() }
         val reader = worker
@@ -520,14 +554,17 @@ class DictationService : Service() {
             val modelPrefs = ModelPrefs(this)
             val derived = deviceLanguages(device, layoutCatalog)
             val active = resolveDictationModel(derived, modelPrefs.activeId(), catalog)
+            val decoding = modelPrefs.decoding()
             val dir = ModelSelection.modelDir(base, active.id)
-            logInfo("model ${active.id} (${active.mode.label}), layouts ${ids.joinToString(">")}")
+            logInfo(
+                "model ${active.id} (${active.mode.label}), decoding ${decoding.token}, layouts ${ids.joinToString(">")}",
+            )
             val missing = ModelStore.absent(dir, active.files)
             if (missing.isNotEmpty()) {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session = SherpaSession.build(dir, active) { logInfo(it) }
+            val session = SherpaSession.build(dir, active, decoding) { logInfo(it) }
             // A link-only restart carried the on-screen transcript; seed it as
             // committed so the rebuilt recognizer continues the same session
             // and the next utterance opens a new segment after it.

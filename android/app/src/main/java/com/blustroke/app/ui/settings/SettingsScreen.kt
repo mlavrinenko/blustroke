@@ -97,6 +97,12 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection.DECODING -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                DecodingSection(controller)
+            }
+        }
+
         SettingsSection.KEYS -> {
             SectionScaffold(section, { nav = nav.back() }) {
                 KeysSection(controller.keyRegistry)

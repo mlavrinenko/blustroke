@@ -17,6 +17,7 @@ enum class SettingsSection(
     PAIRING(R.string.settings_pairing_title, R.string.settings_pairing_summary),
     APPEARANCE(R.string.settings_appearance_title, R.string.settings_appearance_summary),
     LANGUAGE(R.string.settings_language_title, R.string.settings_language_summary),
+    DECODING(R.string.settings_decoding_title, R.string.settings_decoding_summary),
     KEYS(R.string.settings_keys_title, R.string.settings_keys_summary),
     COMMANDS(R.string.settings_commands_title, R.string.settings_commands_summary),
     LOGS(R.string.settings_logs_title, R.string.settings_logs_summary),

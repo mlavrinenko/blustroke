@@ -35,8 +35,9 @@ data class Recognition(
  *
  * Wraps the model config the probe measured, the recognizer, its stream and the
  * committed/partial text, so the foreground service and the WAV probe share one
- * copy. Building the recognizer takes about three seconds and must stay off the
- * main thread.
+ * copy. The recognizer decodes as [DecodingMode] chooses — greedy by default,
+ * `modified_beam_search` for a transducer when the user asked for it. Building
+ * the recognizer takes about three seconds and must stay off the main thread.
  */
 class SherpaSession private constructor(
     private val recognizer: OnlineRecognizer,
@@ -69,11 +70,14 @@ class SherpaSession private constructor(
         /**
          * Builds the recognizer from one catalog [entry]; blocks for a few
          * seconds. The on-device file names come from the catalog, the single
-         * tracked source, rather than being repeated here.
+         * tracked source, rather than being repeated here. [decoding] is the
+         * user's global choice; [decodingConfig] decides whether this entry can
+         * honor it.
          */
         fun build(
             modelDir: File,
             entry: ModelEntry,
+            decoding: DecodingMode = DecodingMode.GREEDY,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
             val byRole = entry.files.associateBy { it.role }
@@ -84,6 +88,7 @@ class SherpaSession private constructor(
                 require(onDevice.isFile) { "missing model file: ${file.name}" }
                 return onDevice.absolutePath
             }
+            val (method, activePaths) = decodingConfig(entry.family, decoding)
             val config =
                 OnlineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
@@ -93,13 +98,37 @@ class SherpaSession private constructor(
                             rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
                         ),
                     enableEndpoint = true,
-                    decodingMethod = "greedy_search",
+                    decodingMethod = method,
+                    maxActivePaths = activePaths,
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OnlineRecognizer(config = config)
-            onLog("recognizer ready in ${SystemClock.elapsedRealtime() - start}ms")
+            onLog("recognizer ready in ${SystemClock.elapsedRealtime() - start}ms ($method)")
             return SherpaSession(recognizer, onLog)
         }
+
+        /**
+         * The hypotheses `modified_beam_search` keeps: the sherpa default and
+         * the value the measured A/B used.
+         */
+        const val BEAM_PATHS: Int = 4
+
+        /**
+         * The sherpa decoding method and active-path count for [family] under
+         * [decoding]. Only a [ModelFamily.canBeam] family honors beam, so a
+         * persisted beam choice cannot break a later CTC model; a non-beam
+         * choice is always `greedy_search`. Pure, so a JVM test pins both
+         * without the native recognizer.
+         */
+        internal fun decodingConfig(
+            family: ModelFamily,
+            decoding: DecodingMode,
+        ): Pair<String, Int> =
+            if (decoding == DecodingMode.BEAM && family.canBeam) {
+                "modified_beam_search" to BEAM_PATHS
+            } else {
+                "greedy_search" to BEAM_PATHS
+            }
 
         /**
          * The sherpa model config for one [family], resolving each role

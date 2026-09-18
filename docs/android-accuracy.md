@@ -35,6 +35,37 @@ T-one reference recovered its `давай я жду` tail and the bilingual clip
 closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 (T-one) of wall time over the same clip without the pad.
 
+## Decoding: greedy vs beam
+
+Settings -> **Decoding** is a global choice, default **Greedy (fast)**.
+**Beam (more accurate)** sets `modified_beam_search` with `maxActivePaths = 4`
+on a streaming transducer; it is refused for T-one CTC, which says so in the
+card. A live session rebuilds on a change and keeps the on-screen transcript.
+The WAV probe takes a one-run override, keeping the second pass out of the
+measurement with `twopass none`:
+
+```
+adb shell am start -n com.blustroke.app/.MainActivity \
+  --ez autorun true --es decoding beam --es twopass none
+```
+
+On the Honor (BMH-AN10) with the shipped int8 English zipformer and its 7.52 s
+synthetic sample, two runs each:
+
+| Mode | Wall | RTF | Peak RSS |
+| --- | --- | --- | --- |
+| Greedy | 0.81 s | 0.107–0.108 | 276–281 MB |
+| Beam | 0.86 s | 0.114 | 277–282 MB |
+
+Both modes transcribed the sample identically: "The quick brown fox jumps over
+the lazy dog blush stroke measures speech recognition on the phone and types it
+on the computer". Beam cost ~1.06x wall time here, not the ~1.3x upstream
+reports, and peak RSS stayed flat because the resident model dominates and the
+beam allocates a few paths rather than a second copy. Issue #845's beam-only
+words did not reproduce, and with no measured accuracy win the default stays
+greedy; beam is the opt-in lever for accented speech, where the A/B procedure
+above (push a clip over `sample.wav`) applies the same way.
+
 ## Second pass (2-pass mode)
 
 The 2-pass mode re-recognizes each finalized segment with an offline model on a

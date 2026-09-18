@@ -65,6 +65,12 @@
     <string name="settings_appearance_summary">Тема, светлая/тёмная и свои цвета</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_language_summary">Язык интерфейса приложения</string>
+    <string name="settings_decoding_title">Декодирование</string>
+    <string name="settings_decoding_summary">Как распознаватель выбирает между скоростью и точностью</string>
+    <string name="decoding_note">Beam-поиск сравнивает несколько гипотез, прежде чем выбрать одну: немного точнее и немного медленнее. Поддерживают только трансдьюсерные модели.</string>
+    <string name="decoding_greedy">Greedy (быстро)</string>
+    <string name="decoding_beam">Beam (точнее)</string>
+    <string name="decoding_unavailable">%1$s — не трансдьюсерная модель, поэтому декодирование всегда жадное.</string>
     <string name="settings_keys_title">Клавиши</string>
     <string name="settings_keys_summary">Клавиши, которые могут нажимать панель и команды</string>
     <string name="settings_commands_title">Команды</string>

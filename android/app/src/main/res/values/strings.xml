@@ -70,6 +70,12 @@
     <string name="settings_appearance_summary">Theme, light/dark and the custom colours</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_summary">The language of the app interface</string>
+    <string name="settings_decoding_title">Decoding</string>
+    <string name="settings_decoding_summary">How the recognizer trades speed for accuracy</string>
+    <string name="decoding_note">Beam search weighs several hypotheses before it picks one: a little more accurate, a little slower. Only transducer models support it.</string>
+    <string name="decoding_greedy">Greedy (fast)</string>
+    <string name="decoding_beam">Beam (more accurate)</string>
+    <string name="decoding_unavailable">%1$s is not a transducer model, so it always decodes greedily.</string>
     <string name="settings_keys_title">Keys</string>
     <string name="settings_keys_summary">The keys the keybar and the commands can press</string>
     <string name="settings_commands_title">Commands</string>
