@@ -169,10 +169,10 @@ fun DevicesSection(controller: DictationController) {
                 adding = false
                 editing = null
             },
-            onSave = { name, layoutIds, switchChord ->
+            onSave = { name, layoutIds, os, switchChord ->
                 editing
-                    ?.let { devices.update(it.id, name, layoutIds, switchChord) }
-                    ?: devices.add(name, layoutIds, switchChord)
+                    ?.let { devices.update(it.id, name, layoutIds, os, switchChord) }
+                    ?: devices.add(name, layoutIds, os, switchChord)
             },
         )
     }

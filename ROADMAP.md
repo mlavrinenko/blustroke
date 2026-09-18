@@ -232,8 +232,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    `moonshine-base-en-v2` and `sensevoice-zh-en-int8` ship offline, joined by
    `whisper-small-multi-int8`, `whisper-base-multi-int8` and the focused
    `whisper-base-en-int8`; the multilingual ones take the device's first
-   language as Whisper's hint. Devices landed: a device is a name, an ordered
-   host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
+   language as Whisper's hint. Devices landed: a device is a name, its host
+   OS, an ordered host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
    them) — the global pick wins when it covers what a device types, the
    best-covering entry otherwise, the catalog default when nothing covers it.
    Activating a model asks which device uses it; with none it creates a

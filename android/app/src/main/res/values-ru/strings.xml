@@ -338,6 +338,8 @@
     <string name="devices_new_title">Новое устройство</string>
     <string name="devices_edit_title">Изменить устройство</string>
     <string name="devices_name">Название</string>
+    <string name="devices_host_os">Операционная система хоста</string>
+    <string name="devices_host_os_note">ОС этого компьютера: диктовка использует подходящую таблицу раскладки, если она есть. Linux — проверенный вариант по умолчанию.</string>
     <string name="devices_host_layouts">Раскладки клавиатуры хоста</string>
     <string name="devices_host_layouts_note">В порядке перебора на хосте: первая — раскладка, в которой хост обычно находится. Диктовка удерживает активную, пока может напечатать следующее слово, и переключается горячей клавишей ниже, поэтому этот порядок должен совпадать с порядком раскладок на хосте.</string>
     <string name="devices_switch_hotkey">Горячая клавиша переключения раскладки</string>

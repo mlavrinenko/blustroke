@@ -27,10 +27,11 @@ class DeviceController(
     fun add(
         name: String,
         layoutIds: List<String>,
+        os: HostOs,
         switchChord: SwitchChord?,
     ): DeviceError? {
         book.validate(name)?.let { return it }
-        book = book.add(name, layoutIds, switchChord)
+        book = book.add(name, layoutIds, os, switchChord)
         save()
         return null
     }
@@ -40,10 +41,11 @@ class DeviceController(
         id: String,
         name: String,
         layoutIds: List<String>,
+        os: HostOs,
         switchChord: SwitchChord?,
     ): DeviceError? {
         book.validate(name, exceptId = id)?.let { return it }
-        val next = book.update(id, name, layoutIds, switchChord)
+        val next = book.update(id, name, layoutIds, os, switchChord)
         if (next == book) return null
         book = next
         save()
@@ -88,10 +90,10 @@ class DeviceController(
         if (error != null) return error
         book =
             if (device.id.isEmpty()) {
-                val added = book.add(device.name, device.layoutIds, device.switchChord)
+                val added = book.add(device.name, device.layoutIds, device.os, device.switchChord)
                 added.copy(activeId = added.devices.last().id)
             } else {
-                book.update(device.id, device.name, device.layoutIds, device.switchChord).activate(device.id)
+                book.update(device.id, device.name, device.layoutIds, device.os, device.switchChord).activate(device.id)
             }
         save()
         return null

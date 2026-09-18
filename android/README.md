@@ -86,11 +86,12 @@ alone.
   dimmed pick asking again. With no device a focused model creates and activates
   one, a multilingual one prefills the editor, and the second pass is a global
   switch refused, with its reason, when it cannot cover dictation.
-- Settings -> Devices is one compact row per computer: a name, the host-layout
-  cycle and the languages it derives (us gives English, ru Russian, …), a tap
-  to edit, a trailing Use control (a check badge when active) and copy/delete
-  behind an overflow; the sheet holds name, layouts and the switch hotkey,
-  guidance behind (i) icons. The active device is remembered across restarts,
+- Settings -> Devices is one compact row per computer: a name, the host OS
+  when it is not Linux, the host-layout cycle and the languages it derives
+  (us gives English, ru Russian, …), a tap to edit, a trailing Use control
+  (a check badge when active) and copy/delete behind an overflow; the sheet
+  holds name, the host OS, layouts and the switch hotkey behind (i) icons.
+  The host OS picks the per-OS table when one ships; Linux is verified. The active device is remembered across restarts,
   drives the typing plan, and switching it — or reordering the cycle or
   changing the hotkey — restarts a live session; a rename or another device's
   edit does not interrupt dictation. Devices are pure user content: a fresh

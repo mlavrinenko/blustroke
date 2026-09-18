@@ -6,4 +6,4 @@
 # the app's own encoding — records separated by U+001E, fields by U+001F — so
 # `decodeDevices` reads it unchanged. Keep every device synthetic.
 active_device=device-3
-devices=device-1Deskusdevice-2Laptoprudevice-3Bilingualru>us8:2c
+devices=device-1Deskus,linuxdevice-2Laptopru,linuxdevice-3Bilingualru>us8:2c,macos

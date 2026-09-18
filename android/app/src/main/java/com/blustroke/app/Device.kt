@@ -4,12 +4,34 @@ import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 
 /**
+ * The operating system of the computer a device names. It is the key the
+ * typing plan resolves a per-OS layout table by; Linux is the table every
+ * build ships and the default for a device stored before the field existed.
+ * The labels are proper nouns, so they are not translated.
+ */
+enum class HostOs(
+    val id: String,
+    val label: String,
+) {
+    LINUX("linux", "Linux"),
+    WINDOWS("windows", "Windows"),
+    MACOS("macos", "macOS"),
+    ;
+
+    companion object {
+        /** The OS [id] names, or null when it is not one this build knows. */
+        fun fromId(id: String?): HostOs? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
  * One remote computer's typing setup: the host keyboard layouts the dongle
- * types through ([layoutIds], in the order the host cycles them) and the
- * [switchChord] that cycles them. A device is deliberately nothing but machine
- * information — no languages, no model references. The languages follow from
- * the layouts ([deviceLanguages]) and the model is a global choice that the
- * Models screen binds to a device at activation time.
+ * types through ([layoutIds], in the order the host cycles them), the
+ * [switchChord] that cycles them and the [os] that picks the per-OS layout
+ * table. A device is deliberately nothing but machine information — no
+ * languages, no model references. The languages follow from the layouts
+ * ([deviceLanguages]) and the model is a global choice that the Models
+ * screen binds to a device at activation time.
  *
  * A device is pure data: the rules live in [DeviceBook] and the Android store
  * in [DevicePrefs], so the interesting half is exercised by JVM tests.
@@ -19,17 +41,19 @@ data class Device(
     val name: String,
     val layoutIds: List<String>,
     val switchChord: SwitchChord? = null,
+    val os: HostOs = HostOs.LINUX,
 )
 
 /**
  * A stable key for "the live session must be rebuilt when this changes": the
- * ordered layout ids plus the switch chord, so a reorder, an added layout or a
- * new chord restarts dictation instead of leaving the old table in force.
+ * host OS, the ordered layout ids and the switch chord, so a reorder, an
+ * added layout, a new chord or a different OS restarts dictation instead of
+ * leaving the old table in force.
  */
 fun Device.layoutSignature(): String {
     val layouts = layoutIds.joinToString(">")
     val chord = switchChord?.let { "${it.mods.bits.toString(16)}:${it.scancode.toString(16)}" }.orEmpty()
-    return "$layouts|$chord"
+    return "${os.id}|$layouts|$chord"
 }
 
 /** A refused device edit, with the plain-language reason the screen shows. */
@@ -72,9 +96,10 @@ data class DeviceBook(
     fun add(
         name: String,
         layoutIds: List<String>,
+        os: HostOs,
         switchChord: SwitchChord? = null,
     ): DeviceBook {
-        val device = Device(nextId(), name.trim(), layoutIds.distinct(), switchChord)
+        val device = Device(nextId(), name.trim(), layoutIds.distinct(), switchChord, os)
         return copy(devices = devices + device, activeId = activeId ?: device.id)
     }
 
@@ -83,13 +108,19 @@ data class DeviceBook(
         id: String,
         name: String,
         layoutIds: List<String>,
+        os: HostOs,
         switchChord: SwitchChord? = null,
     ): DeviceBook =
         copy(
             devices =
                 devices.map { device ->
                     if (device.id == id) {
-                        device.copy(name = name.trim(), layoutIds = layoutIds.distinct(), switchChord = switchChord)
+                        device.copy(
+                            name = name.trim(),
+                            layoutIds = layoutIds.distinct(),
+                            switchChord = switchChord,
+                            os = os,
+                        )
                     } else {
                         device
                     }
@@ -139,15 +170,16 @@ data class DeviceBook(
 }
 
 /**
- * The starting values a new device's editor opens with: [name] and
- * [layoutIds], defaulting to the US layout and no name. The Models activation
- * flow passes a prefill (a layout per language the model covers, a name from
- * the model), so creating the first device is one save.
+ * The starting values a new device's editor opens with: [name], [layoutIds]
+ * and [os], defaulting to the US layout on Linux and no name. The Models
+ * activation flow passes a prefill (a layout per language the model covers, a
+ * name from the model), so creating the first device is one save.
  */
 fun deviceDraft(
     name: String = "",
     layoutIds: List<String> = listOf(LayoutCatalog.DEFAULT_ID),
-): Device = Device(id = "", name = name, layoutIds = layoutIds, switchChord = null)
+    os: HostOs = HostOs.LINUX,
+): Device = Device(id = "", name = name, layoutIds = layoutIds, switchChord = null, os = os)
 
 /**
  * The stored book, or an empty one. The app never invents a device, so a fresh
@@ -300,18 +332,19 @@ fun missingLanguages(
 }
 
 /**
- * The compact one-line summary of a device: its layout cycle and the
- * languages those layouts derive, as the Devices screen and the model picker
- * both show it.
+ * The compact one-line summary of a device: the host OS when it is not the
+ * Linux default, the layout cycle and the languages those layouts derive, as
+ * the Devices screen and the model picker both show it.
  */
 fun deviceSummary(
     device: Device,
     layouts: LayoutCatalog,
     languages: LanguageCatalog,
 ): String {
+    val host = device.os.takeIf { it != HostOs.LINUX }?.label
     val cycle = device.layoutIds.joinToString(" → ") { layouts.name(it) }
     val derived = languages.label(deviceLanguages(device, layouts))
-    return listOf(cycle, derived).filter { it.isNotEmpty() }.joinToString(" · ")
+    return listOfNotNull(host, cycle, derived).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 /**
@@ -342,21 +375,25 @@ private const val RECORD_SEPARATOR = '\u001e'
 private const val FIELD_SEPARATOR = '\u001f'
 private const val LAYOUT_SEPARATOR = '>'
 private const val CHORD_SEPARATOR = ':'
+private const val TYPING_SEPARATOR = ','
 
 /**
- * Encodes the devices, one record per line: `id, name, layouts, chord`. The
- * layouts are one ordered, host-cycle-ordered list; the chord is
- * `mods:scancode` in hex or empty when unset.
+ * Encodes the devices, one record per line: `id, name, layouts, chord,os`.
+ * The layouts are one ordered, host-cycle-ordered list; the typing field is
+ * the chord, `mods:scancode` in hex, a comma and the OS id, either part empty
+ * when unset.
  */
 fun encodeDevices(devices: List<Device>): String =
     devices.joinToString(RECORD_SEPARATOR.toString()) { device ->
+        val chord =
+            device.switchChord
+                ?.let { "${it.mods.bits.toString(16)}${CHORD_SEPARATOR}${it.scancode.toString(16)}" }
+                .orEmpty()
         listOf(
             device.id,
             device.name,
             device.layoutIds.joinToString(LAYOUT_SEPARATOR.toString()),
-            device.switchChord
-                ?.let { "${it.mods.bits.toString(16)}${CHORD_SEPARATOR}${it.scancode.toString(16)}" }
-                .orEmpty(),
+            "$chord$TYPING_SEPARATOR${device.os.id}",
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
@@ -364,10 +401,12 @@ fun encodeDevices(devices: List<Device>): String =
  * Decodes stored devices, dropping every malformed or duplicate record so a
  * damaged store degrades to fewer devices instead of poisoning the app.
  *
- * A four-field record is the current shape. A five-to-seven-field record is a
- * profile from before the rename: its language list, model pin and second-pass
- * ref are gone, and the ordered layout list and switch chord are kept, so an
- * upgrade loses nothing the device still carries.
+ * A four-field record is the current shape. Its typing field carries the
+ * chord and the OS id joined by a comma; a record from before the OS existed
+ * has no comma and reads as Linux. A five-to-seven-field record is a profile
+ * from before the rename: its language list, model pin and second-pass ref are
+ * gone, and the ordered layout list and switch chord are kept, so an upgrade
+ * loses nothing the device still carries.
  */
 fun decodeDevices(stored: String?): List<Device> {
     if (stored.isNullOrEmpty()) return emptyList()
@@ -381,19 +420,22 @@ fun decodeDevices(stored: String?): List<Device> {
         val layoutIds = fields[2].split(LAYOUT_SEPARATOR).map { it.trim() }.filter { it.isNotEmpty() }
         if (id.isEmpty() || name.isEmpty() || layoutIds.isEmpty()) continue
         if (devices.any { it.id == id }) continue
-        val chord = fields.getOrNull(chordField(fields.size))?.let { decodeSwitchChord(it) }
-        devices.add(Device(id, name, layoutIds, chord))
+        val typing = fields.getOrNull(typingField(fields.size)).orEmpty()
+        val parts = typing.split(TYPING_SEPARATOR, limit = 2)
+        val chord = decodeSwitchChord(parts[0])
+        val os = HostOs.fromId(parts.getOrNull(1)) ?: HostOs.LINUX
+        devices.add(Device(id, name, layoutIds, chord, os))
     }
     return devices
 }
 
-/** The current record carries the chord at index 3; a legacy one at index 5. */
+/** The current record carries the typing field at index 3; a legacy one at 5. */
 private const val MIN_FIELD_COUNT = 4
 private const val MAX_FIELD_COUNT = 7
 private const val CURRENT_FIELD_COUNT = 4
 private const val LEGACY_CHORD_FIELD = 5
 
-private fun chordField(size: Int): Int = if (size == CURRENT_FIELD_COUNT) 3 else LEGACY_CHORD_FIELD
+private fun typingField(size: Int): Int = if (size == CURRENT_FIELD_COUNT) 3 else LEGACY_CHORD_FIELD
 
 /** `mods:scancode` in hex to a [SwitchChord], or null when it is not one. */
 private fun decodeSwitchChord(field: String): SwitchChord? {

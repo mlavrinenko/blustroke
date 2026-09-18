@@ -338,6 +338,8 @@
     <string name="devices_new_title">新设备</string>
     <string name="devices_edit_title">编辑设备</string>
     <string name="devices_name">名称</string>
+    <string name="devices_host_os">主机操作系统</string>
+    <string name="devices_host_os_note">这台电脑运行的系统：有对应系统的键盘表时，听写会使用它。Linux 是已验证的默认选项。</string>
     <string name="devices_host_layouts">主机键盘布局</string>
     <string name="devices_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换，所以这个顺序必须与主机自身的布局顺序一致。</string>
     <string name="devices_switch_hotkey">布局切换热键</string>

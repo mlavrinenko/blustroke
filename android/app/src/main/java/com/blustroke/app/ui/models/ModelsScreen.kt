@@ -173,8 +173,8 @@ fun ModelsScreen(controller: DictationController) {
             seed = activationSeed(entry, layouts, languages),
             layouts = layouts,
             onDismiss = { editorFor = null },
-            onSave = { name, layoutIds, switchChord ->
-                controller.activateOn(entry, Device("", name, layoutIds, switchChord))
+            onSave = { name, layoutIds, os, switchChord ->
+                controller.activateOn(entry, Device("", name, layoutIds, switchChord, os))
             },
         )
     }

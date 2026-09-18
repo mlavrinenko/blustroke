@@ -59,6 +59,7 @@ class DeviceBookTest {
                 "Bilingual",
                 listOf("ru", "us"),
                 SwitchChord(Mods.GUI, 0x2c),
+                HostOs.MACOS,
             ),
         )
 
@@ -82,6 +83,28 @@ class DeviceBookTest {
     }
 
     @Test
+    fun `encode and decode keep the host OS`() {
+        val mac = Device("device-1", "MacBook", listOf("de"), os = HostOs.MACOS)
+        assertEquals(mac, decodeDevices(encodeDevices(listOf(mac))).single())
+    }
+
+    @Test
+    fun `decode defaults the host OS for a record without one`() {
+        val stored = "device-1\u001fDesk\u001fus\u001f8:2c"
+        val decoded = decodeDevices(stored).single()
+        assertEquals(HostOs.LINUX, decoded.os)
+        assertEquals(SwitchChord(Mods.GUI, 0x2c), decoded.switchChord)
+    }
+
+    @Test
+    fun `decode drops an unknown host OS to Linux but keeps the chord`() {
+        val stored = "device-1\u001fDesk\u001fus\u001f8:2c,plan9"
+        val decoded = decodeDevices(stored).single()
+        assertEquals(HostOs.LINUX, decoded.os)
+        assertEquals(SwitchChord(Mods.GUI, 0x2c), decoded.switchChord)
+    }
+
+    @Test
     fun `encode and decode keep the ordered layouts and the switch chord`() {
         val mixed =
             Device(
@@ -100,6 +123,7 @@ class DeviceBookTest {
         val stored = "profile-1\u001fDesk\u001fus>ru\u001fen\u001fzipformer-en\u001f8:2c\u001fmoonshine"
         val decoded = decodeDevices(stored).single()
         assertEquals(Device("profile-1", "Desk", listOf("us", "ru"), SwitchChord(Mods.GUI, 0x2c)), decoded)
+        assertEquals(HostOs.LINUX, decoded.os)
     }
 
     @Test
@@ -138,7 +162,7 @@ class DeviceBookTest {
     }
 
     @Test
-    fun `layout signature moves with the order and the chord`() {
+    fun `layout signature moves with the order, the chord and the OS`() {
         val base = Device("device-1", "Desk", listOf("ru", "us"))
         assertEquals(base.layoutSignature(), base.copy(name = "Other").layoutSignature())
         assertTrue(base.copy(layoutIds = listOf("us", "ru")).layoutSignature() != base.layoutSignature())
@@ -146,6 +170,7 @@ class DeviceBookTest {
             base.copy(switchChord = SwitchChord(Mods.GUI, 0x2c)).layoutSignature() !=
                 base.layoutSignature(),
         )
+        assertTrue(base.copy(os = HostOs.MACOS).layoutSignature() != base.layoutSignature())
     }
 
     @Test
@@ -159,11 +184,12 @@ class DeviceBookTest {
 
     @Test
     fun `add makes the first device active and keeps a later active`() {
-        val fresh = DeviceBook(emptyList(), null).add("One", listOf("us"), null)
+        val fresh = DeviceBook(emptyList(), null).add("One", listOf("us"), HostOs.LINUX)
         assertEquals("device-1", fresh.active?.id)
-        val added = fresh.add("Two", listOf("ru"), null)
+        val added = fresh.add("Two", listOf("ru"), HostOs.MACOS)
         assertEquals("device-1", added.active?.id)
         assertEquals(listOf("One", "Two"), added.devices.map { it.name })
+        assertEquals(HostOs.MACOS, added.devices[1].os)
     }
 
     @Test
@@ -173,10 +199,12 @@ class DeviceBookTest {
                 "device-2",
                 "  Laptop  ",
                 listOf("us"),
+                HostOs.WINDOWS,
                 SwitchChord(Mods.GUI, 0x2c),
             )
         assertEquals("Laptop", book.devices[1].name)
         assertEquals(listOf("us"), book.devices[1].layoutIds)
+        assertEquals(HostOs.WINDOWS, book.devices[1].os)
         assertEquals(SwitchChord(Mods.GUI, 0x2c), book.devices[1].switchChord)
         assertEquals("Desk", book.devices[0].name)
     }
@@ -232,6 +260,7 @@ class DeviceBookTest {
         assertEquals("", draft.name)
         assertEquals(listOf("us"), draft.layoutIds)
         assertNull(draft.switchChord)
+        assertEquals(HostOs.LINUX, draft.os)
     }
 
     @Test

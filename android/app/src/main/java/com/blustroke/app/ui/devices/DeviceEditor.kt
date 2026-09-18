@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.Device
 import com.blustroke.app.DeviceError
+import com.blustroke.app.HostOs
 import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.R
 import com.blustroke.app.ui.InfoHint
@@ -41,10 +42,10 @@ import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.isChordKey
 
 /**
- * The device add/edit sheet: name, the ordered host-layout cycle and the chord
- * that cycles it, and nothing else. Field guidance lives behind its (i), so
- * the sheet stays compact; [onSave] returns a refusal or null, and a saved
- * edit closes the sheet.
+ * The device add/edit sheet: name, the host OS, the ordered host-layout cycle
+ * and the chord that cycles it, and nothing else. Field guidance lives behind
+ * its (i), so the sheet stays compact; [onSave] returns a refusal or null, and
+ * a saved edit closes the sheet.
  *
  * The Models screen opens the same sheet with a prefill seed when a model
  * needs a device, so the activation flow and the Devices section cannot drift.
@@ -59,11 +60,13 @@ fun DeviceEditorSheet(
     onSave: (
         name: String,
         layoutIds: List<String>,
+        os: HostOs,
         switchChord: SwitchChord?,
     ) -> DeviceError?,
 ) {
     val colors = LocalBlustrokeColors.current
     var name by remember(initial) { mutableStateOf(initial?.name ?: seed.name) }
+    var os by remember(initial) { mutableStateOf(initial?.os ?: seed.os) }
     var chosenLayouts by remember(initial) { mutableStateOf(initial?.layoutIds ?: seed.layoutIds) }
     var chordMods by remember(initial) { mutableStateOf(initial?.switchChord?.mods?.bits ?: 0) }
     var chordKey by remember(initial) {
@@ -120,6 +123,24 @@ fun DeviceEditorSheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            FieldLabel(
+                label = stringResource(R.string.devices_host_os),
+                hint = stringResource(R.string.devices_host_os_note),
+            )
+            ChipRow {
+                for (choice in HostOs.entries) {
+                    FilterChip(
+                        selected = os == choice,
+                        onClick = {
+                            os = choice
+                            refusal = null
+                        },
+                        label = { Text(choice.label) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
 
             FieldLabel(
                 label = stringResource(R.string.devices_host_layouts),
@@ -203,7 +224,7 @@ fun DeviceEditorSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        val error = onSave(name, chosenLayouts, switchChordFrom(chordMods, chordKey))
+                        val error = onSave(name, chosenLayouts, os, switchChordFrom(chordMods, chordKey))
                         if (error == null) onDismiss() else refusal = error
                     },
                     enabled = chosenLayouts.size <= 1 || switchChordFrom(chordMods, chordKey) != null,

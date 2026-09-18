@@ -357,6 +357,8 @@
     <string name="devices_new_title">New device</string>
     <string name="devices_edit_title">Edit device</string>
     <string name="devices_name">Name</string>
+    <string name="devices_host_os">Host operating system</string>
+    <string name="devices_host_os_note">The OS this computer runs: dictation uses the matching keyboard table where one exists. Linux is the verified default.</string>
     <string name="devices_host_layouts">Host keyboard layouts</string>
     <string name="devices_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>
     <string name="devices_switch_hotkey">Layout switch hotkey</string>

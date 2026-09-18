@@ -119,4 +119,12 @@ class DeviceMatchTest {
         assertTrue(deviceLanguages(device, catalog).isEmpty())
         assertEquals(DeviceFit.FULL, deviceMatches(english, listOf(device), catalog).single().fit)
     }
+
+    @Test
+    fun `the summary names the host OS only when it is not Linux`() {
+        val mac = deviceSummary(Device("device-1", "MacBook", listOf("ru"), os = HostOs.MACOS), layouts, languageCatalog)
+        assertTrue(mac.startsWith("macOS · "))
+        val pc = deviceSummary(Device("device-1", "Desk", listOf("ru")), layouts, languageCatalog)
+        assertTrue(!pc.startsWith("Linux"))
+    }
 }
