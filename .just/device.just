@@ -72,6 +72,19 @@ find needle:
 tap-text needle:
     python3 scripts/device-ui.py tap-text '{{ needle }}'
 
+# Hold the first node matching NEEDLE for DURATION ms.
+long-press-text needle duration='800':
+    python3 scripts/device-ui.py long-press-text '{{ needle }}' {{ duration }}
+
+# Poll the hierarchy until a node matching NEEDLE appears, up to TIMEOUT
+# seconds, then print its tap point.
+wait-text needle timeout='15':
+    python3 scripts/device-ui.py wait-text '{{ needle }}' {{ timeout }}
+
+# Tap the text field matching NEEDLE, then type CONTENT into it.
+fill needle content:
+    python3 scripts/device-ui.py fill '{{ needle }}' '{{ content }}'
+
 # Seed android/fixtures/devices.txt into the app's store. Builds and checks
 # the installed APK first, so a stale codec cannot read the fixture; see
 # scripts/android-device-fixtures.sh.

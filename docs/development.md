@@ -115,9 +115,10 @@ and the dongle free, since a connected phone stops it advertising.
 `click X Y` taps, `long-press X Y` holds past Compose's timeout, and `text`,
 `key`, `swipe` and `screenshot NAME` cover the rest. `ui` dumps the hierarchy
 and prints the tap point of every labelled node — clickable ones marked `tap` —
-so a click is copy-paste from its output; `find TEXT` filters it and
-`tap-text TEXT` taps the first match. `just device fixtures` seeds the tracked
-device book.
+so a click is copy-paste from its output; `find TEXT` filters it, `tap-text`
+and `long-press-text` act on a node, `wait-text` polls until one appears, and
+`fill TEXT CONTENT` taps the editable match and types into it. `just device
+fixtures` seeds the tracked device book.
 
 ## Layout data
 

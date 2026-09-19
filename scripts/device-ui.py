@@ -2,9 +2,10 @@
 """Read and act on the attached phone's UI hierarchy.
 
 `just device ui` prints every labelled node on screen, `find NEEDLE` filters
-that list, and `tap-text NEEDLE` taps the centre of the first node whose text
-or content description contains NEEDLE. Coordinates print as the tap point, so
-`just device click X Y` can take them straight from `ui`.
+that list, and the action verbs drive the first ranked match: `tap-text` taps
+it, `long-press-text` holds it, `wait-text` polls until it appears, and `fill`
+taps an editable match and types into it. Coordinates print as the tap point,
+so `just device click X Y` can take them straight from `ui`.
 
 A Compose node can carry its label with no bounds of its own (the bottom-bar
 destinations do); the tap point then comes from the nearest ancestor with a
@@ -17,12 +18,20 @@ only the standard library and the `adb` on the dev shell's PATH.
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REMOTE = "/sdcard/ui.xml"
 LOCAL = Path("var/screens/ui.xml")
 BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+LONG_PRESS_MS = 800
+WAIT_POLL_S = 0.5
+WAIT_TIMEOUT_S = 15
+USAGE = (
+    "usage: device-ui.py dump | find NEEDLE... | tap-text NEEDLE"
+    " | long-press-text NEEDLE [MS] | wait-text NEEDLE [SECONDS] | fill NEEDLE TEXT"
+)
 
 
 def adb(*args):
@@ -102,7 +111,7 @@ def matches(nodes, needle):
 
     A needle can name both a heading and an icon beside it ("Speech models"
     matches the uppercase title too); ranking the exact, clickable match first
-    makes `tap-text` hit the control the finger should.
+    makes the action verbs hit the control the finger should.
     """
     lowered = needle.lower()
 
@@ -119,28 +128,91 @@ def matches(nodes, needle):
     return sorted(hits, key=rank)
 
 
+def point_of(node, needle):
+    if node["point"] is None:
+        sys.exit(f"{needle!r} has no anchored bounds; use `just device click X Y`")
+    return node["point"]
+
+
+def resolve(nodes, needle):
+    hits = matches(nodes, needle)
+    if not hits:
+        sys.exit(f"no node matching {needle!r}; run `just device ui`")
+    show([hits[0]])
+    return hits[0]
+
+
+def tap(point):
+    adb("shell", "input", "tap", str(point[0]), str(point[1]))
+
+
+def press(point, duration):
+    adb(
+        "shell", "input", "swipe",
+        str(point[0]), str(point[1]), str(point[0]), str(point[1]), str(duration),
+    )
+    print(f"pressed {point[0]} {point[1]} for {duration} ms")
+
+
+def wait_for(needle, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        hits = matches(labelled_nodes(dump()), needle)
+        if hits:
+            return hits[0]
+        if time.monotonic() >= deadline:
+            sys.exit(f"no node matching {needle!r} within {timeout:g}s; run `just device ui`")
+        time.sleep(WAIT_POLL_S)
+
+
 def main():
-    if len(sys.argv) < 2:
-        sys.exit("usage: device-ui.py dump | find NEEDLE... | tap-text NEEDLE")
-    command = sys.argv[1]
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(USAGE)
+    command, rest = args[0], args[1:]
+
     if command == "dump":
         show(labelled_nodes(dump()))
-        return
-    needles = sys.argv[2:]
-    if not needles or command not in ("find", "tap-text"):
-        sys.exit("usage: device-ui.py dump | find NEEDLE... | tap-text NEEDLE")
-    nodes = labelled_nodes(dump())
-    for needle in needles:
-        hits = matches(nodes, needle)
-        if not hits:
-            sys.exit(f"no node matching {needle!r}; run `just device ui`")
-        show(hits)
-        if command == "tap-text":
-            point = hits[0]["point"]
-            if point is None:
-                sys.exit(f"{needle!r} has no anchored bounds; use `just device click X Y`")
-            adb("shell", "input", "tap", str(point[0]), str(point[1]))
-            print(f"tapped {needle!r} at {point[0]} {point[1]}")
+    elif command == "find":
+        if not rest:
+            sys.exit(USAGE)
+        nodes = labelled_nodes(dump())
+        for needle in rest:
+            hits = matches(nodes, needle)
+            if not hits:
+                sys.exit(f"no node matching {needle!r}; run `just device ui`")
+            show(hits)
+    elif command in ("tap-text", "long-press-text", "wait-text"):
+        if not rest:
+            sys.exit(USAGE)
+        needle = rest[0]
+        if command == "wait-text":
+            node = wait_for(needle, float(rest[1]) if len(rest) > 1 else WAIT_TIMEOUT_S)
+            show([node])
+        else:
+            node = resolve(labelled_nodes(dump()), needle)
+            point = point_of(node, needle)
+            if command == "tap-text":
+                tap(point)
+                print(f"tapped {needle!r} at {point[0]} {point[1]}")
+            else:
+                press(point, int(rest[1]) if len(rest) > 1 else LONG_PRESS_MS)
+    elif command == "fill":
+        if len(rest) < 2:
+            sys.exit(USAGE)
+        needle, content = rest[0], rest[1]
+        nodes = labelled_nodes(dump())
+        fields = [node for node in matches(nodes, needle) if "EditText" in node["kind"]]
+        if not fields:
+            sys.exit(f"no editable node matching {needle!r}; run `just device ui`")
+        node = fields[0]
+        show([node])
+        point = point_of(node, needle)
+        tap(point)
+        adb("shell", "input", "text", content)
+        print(f"typed into {needle!r} at {point[0]} {point[1]}")
+    else:
+        sys.exit(USAGE)
 
 
 if __name__ == "__main__":

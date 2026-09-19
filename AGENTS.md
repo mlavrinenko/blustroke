@@ -15,9 +15,10 @@ detail in the code or in `docs/`.
   `bash -eo pipefail`; just runs each line in a fresh shell, so a script, not a
   recipe shebang, is where one shell must span lines.
 - Drive the attached phone through `just device`, not hand-rolled adb:
-  `click X Y`, `long-press`, `swipe`, `text`, `key`, `screenshot`, and
-  `ui`/`find`/`tap-text`. `just device ui` prints the tap point of every
-  labelled node, so a click is copy-paste from its output.
+  `click X Y`, `long-press`, `swipe`, `text`, `key`, `screenshot`, and the
+  label verbs `ui`/`find`/`tap-text`/`long-press-text`/`wait-text`/`fill`.
+  `just device ui` prints the tap point of every labelled node, so a click is
+  copy-paste from its output.
 - Every arm of `just check` is `just mmz <subgate>`, memoized on its declared
   inputs. A new arm needs its rule in [.mmz/config.yaml](.mmz/config.yaml) — an
   unmatched command is a hard error, never a silent skip. Never wrap an arm in

@@ -183,7 +183,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: db7d987b7f1218a896eff148f470957b90f4a1994ed16ca2d6b00428b4838c31
+      AGENTS.md: eeb06ce77b0a09ce48b1eb23f654eaa0926d8a611900757df28ac563d8127bac
       ROADMAP.md: 2031f603edd1aea15ecc54dba10ca455961bb815f380cb752a5d286c20683001
       docs/android-accuracy.md: 25ea99cbeadfe36df76fa86a8e1005cdfa8919f21cc36d05e8a957cee5a93eeb
       docs/android-two-pass.md: 7c10ce26ad0889bad75e57c94199b0085e5c1a92fcd9a7019a5de794e29ec051
@@ -194,7 +194,7 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: 350c25c6add2a005693ca08d99b178dfc29f551a69657bdb17bdaf6c39a8ef52
-      docs/development.md: 9c6f1266e7f6b23b7cf43e39e9b7406ce3adbf02b43d6ca47815074967cf81ac
+      docs/development.md: 21d4b86695de43cce2e23de00b6325b96822a6b7bada7ab066fd6ab645721916
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
@@ -202,7 +202,7 @@ groups:
       .just/android.just: 8b846a5d18137695d42c7cf3b1d0fbbcad1020cd7b116809ba1596c50a6c9986
       .just/checks.just: 6e30a2ce81e8405ef7694dfddac04acbfc8ac2d15d35648e66be30a0b34a79db
       .just/dev.just: d6c9b56cde00e708b5725d348b48e88890633d9f0b57ec70371129838d0f814a
-      .just/device.just: 179d4ff069196f3e7ad38490508810ef35af25957672bc8f54fac0fb6717f729
+      .just/device.just: f7949a83083a6d1f94453ad5f6cd1bd83cafd907ba9af3092a327239ad424166
       .just/dongle.just: 58c7ed060c8943fa254c745fa3ac2d15e8cac1bb2e0b61d4c21ef7c6ee9efedd
       .just/firmware.just: fd19b29670f1e255a4bd51dba5a48b6b9313bd5c5b655ff2d2ef29da9eff29a7
       .just/models.just: 23d5422a781f69cafa1f02094046df6373dd9be7e4940e162e485e4fde3e16c8
@@ -222,7 +222,7 @@ groups:
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: 6fc3fb31c9119f905ce7b7e8a0df15b898b3a4548bd248c0989197deba5ea655
-      scripts/device-ui.py: af84c135f1130ce0adf5f9a466715f7c7ce0d15be4b694165436095b0824f29a
+      scripts/device-ui.py: b09328d3c90f7fc2c699bb0a09f007e73a55d1e4ad8e8e71d2ba6c46743e7ee9
       scripts/dongle-bond.sh: eb899394537deadb97d2f83be52915efdd952c125ad6b322aaaf48442ec1494b
       scripts/dongle-chord-check.sh: b6634c3800d37efd653577e375f7b2bfa05410acfeed4c645deed8af001ed2a4
       scripts/dongle-forget.sh: fe09e889c5f58b7061af690cb495b1dabc5f5883f26bb3542e66cc9ec1537b98
@@ -243,9 +243,9 @@ groups:
       scripts/say.sh: 7d6aac32cdab63d25dd2c6ceabd8fd0219d9950698404be5d5fbb7c8ca2edd14
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: db7d987b7f1218a896eff148f470957b90f4a1994ed16ca2d6b00428b4838c31
+      AGENTS.md: eeb06ce77b0a09ce48b1eb23f654eaa0926d8a611900757df28ac563d8127bac
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
-      docs/development.md: 9c6f1266e7f6b23b7cf43e39e9b7406ce3adbf02b43d6ca47815074967cf81ac
+      docs/development.md: 21d4b86695de43cce2e23de00b6325b96822a6b7bada7ab066fd6ab645721916
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:
@@ -263,7 +263,7 @@ groups:
       firmware/src/main.rs: b340e8290586335107ba293d6fe62a3537ea38e9a6b8ad01d0660905041e899a
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: db7d987b7f1218a896eff148f470957b90f4a1994ed16ca2d6b00428b4838c31
+      AGENTS.md: eeb06ce77b0a09ce48b1eb23f654eaa0926d8a611900757df28ac563d8127bac
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
       docs/firmware.md: 7868f3f72f8e6ff56089b888376a66bd2689a7781308d78777215a4d4460fe3c
   gate-scripts:
@@ -283,7 +283,7 @@ groups:
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: 6fc3fb31c9119f905ce7b7e8a0df15b898b3a4548bd248c0989197deba5ea655
-      scripts/device-ui.py: af84c135f1130ce0adf5f9a466715f7c7ce0d15be4b694165436095b0824f29a
+      scripts/device-ui.py: b09328d3c90f7fc2c699bb0a09f007e73a55d1e4ad8e8e71d2ba6c46743e7ee9
       scripts/dongle-bond.sh: eb899394537deadb97d2f83be52915efdd952c125ad6b322aaaf48442ec1494b
       scripts/dongle-chord-check.sh: b6634c3800d37efd653577e375f7b2bfa05410acfeed4c645deed8af001ed2a4
       scripts/dongle-forget.sh: fe09e889c5f58b7061af690cb495b1dabc5f5883f26bb3542e66cc9ec1537b98
@@ -304,7 +304,7 @@ groups:
       scripts/say.sh: 7d6aac32cdab63d25dd2c6ceabd8fd0219d9950698404be5d5fbb7c8ca2edd14
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: db7d987b7f1218a896eff148f470957b90f4a1994ed16ca2d6b00428b4838c31
+      AGENTS.md: eeb06ce77b0a09ce48b1eb23f654eaa0926d8a611900757df28ac563d8127bac
   layout-corpus:
     source:
       flake.lock: 439caa6b8b8cb28b12e59c8aabfcda109a6deeb945a653a6ca64e3f4db62eba8
