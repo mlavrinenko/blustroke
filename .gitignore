@@ -9,6 +9,9 @@
 /.cargo/config.toml
 /.opencode/
 
+# Python bytecode from any tooling under scripts/ that imports a sibling.
+__pycache__/
+
 # mindtape evaluation cache
 /.mindtape/cache/
 
