@@ -29,9 +29,11 @@ mod device '.just/device.just'
 mod dongle '.just/dongle.just'
 mod fw '.just/firmware.just'
 
-# List available recipes
+# List every recipe, `.just/` modules included — the one-command orientation.
+# just renders a multi-line comment's LAST line as the description, so a
+# fragment here is normal; the recipe's own comment is the real doc.
 default:
-    @just --list
+    @just --list --list-submodules
 
 # --- gate set ----------------------------------------------------------------
 

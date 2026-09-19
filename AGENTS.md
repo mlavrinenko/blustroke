@@ -13,6 +13,8 @@ detail in the code or in `docs/`.
   project-wide verbs, the domain recipes live in `.just/` and answer as
   subcommands (`just android build`, `just dongle scan`, `just fw flash`,
   `just device click`), and any body over five lines lives in `scripts/`.
+  Bare `just` lists every recipe, module recipes included — run it when you
+  need a verb you have not used; `just --list <module>` drills into one.
   `set shell` gives every recipe line `bash -eo pipefail`; just runs each line
   in a fresh shell, so a script, not a recipe shebang, is where one shell must
   span lines.
