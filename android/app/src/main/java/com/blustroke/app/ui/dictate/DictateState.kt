@@ -166,15 +166,15 @@ fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.
 
 /**
  * Whether the Listen control paints the starting progress wash. Only the
- * recognizer load wears it; the model build reports no percentage, so the wash
- * is an indeterminate sweep rather than a real measure of progress.
+ * startup load wears it, filled against the duration learned from prior
+ * starts.
  */
 fun startingProgressVisible(verb: ListenVerb): Boolean = verb == ListenVerb.STARTING
 
 /**
- * The Starting wash's measured fill, `0..1`, or null when there is none to
- * show: the verb must be Starting and the RAM estimate must be available. A
- * null fill falls back to the indeterminate sweep.
+ * The Starting wash's fill, `0..1`, or null when there is none to show: the
+ * verb must be Starting and a fraction must be published. A null fill falls
+ * back to the indeterminate sweep.
  */
 fun startingFill(
     verb: ListenVerb,

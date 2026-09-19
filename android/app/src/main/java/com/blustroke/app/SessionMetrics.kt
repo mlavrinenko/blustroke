@@ -82,6 +82,3 @@ private fun rssFieldMb(field: String): Double = runCatching { statusFieldMb(File
 
 /** This process's peak resident set (`VmHWM`) in MB, or 0 when unreadable. */
 fun peakRssMb(): Double = rssFieldMb("VmHWM:")
-
-/** This process's resident set now (`VmRSS`) in MB, or 0 when unreadable. */
-fun currentRssMb(): Double = rssFieldMb("VmRSS:")

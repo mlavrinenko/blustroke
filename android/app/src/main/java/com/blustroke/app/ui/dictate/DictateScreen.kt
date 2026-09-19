@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -241,6 +242,9 @@ private const val STARTING_WASH_ALPHA = 0.22f
 /** How long one Starting wash sweep takes before it restarts. */
 private const val STARTING_WASH_PERIOD_MS = 1100
 
+/** The service samples the startup fill at this pace; the wash chases each step. */
+private const val STARTING_FILL_STEP_MS = 250
+
 /**
  * The controls row: the status chip takes the room the icon buttons used to
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
@@ -366,7 +370,18 @@ private fun StartingWash(
     color: Color,
     fraction: Float?,
 ) {
-    val fill = fraction ?: rememberStartingSweep()
+    // The service samples the fill four times a second; chasing each step keeps
+    // the wash moving instead of stepping.
+    val fill =
+        if (fraction != null) {
+            animateFloatAsState(
+                targetValue = fraction,
+                animationSpec = tween(durationMillis = STARTING_FILL_STEP_MS, easing = LinearEasing),
+                label = "listen-starting-fill",
+            ).value
+        } else {
+            rememberStartingSweep()
+        }
     Box(
         modifier =
             modifier

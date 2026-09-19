@@ -224,10 +224,10 @@ starts the service from launch once the model is ready, and **Start WAV** keeps
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
-the status chip, a fixed-width Listen button whose Starting verb fills from the
-measured RAM climb against the catalog's peak RSS (`StartupProgress`), one
-overflow menu holding Copy, Save, Clear and Undo, the follow/jump transcript,
-the metrics sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
+the status chip, a fixed-width Listen button whose Starting verb fills against
+the learned start duration (`StartupTiming`), one overflow menu holding Copy,
+Save, Clear and Undo, the follow/jump transcript, the metrics sheet and the
+keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
 row with sticky Shift and Ctrl (tap for the next key, double-tap to keep on),
 Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
 `i` button whose tooltip, on hold, opens an edit mode (reorder, add, remove;
