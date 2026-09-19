@@ -252,6 +252,7 @@
     <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
     <string name="undo_phrase">Delete last phrase</string>
     <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
+    <string name="unload_model">Unload model from memory</string>
 
     <!-- Keycap toolbar. -->
     <string name="keybar_caps_on">CAPS ON</string>

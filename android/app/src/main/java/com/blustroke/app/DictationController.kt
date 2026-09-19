@@ -596,6 +596,17 @@ class DictationController(
     }
 
     /**
+     * Drops the recognizers held warm, freeing the model's RAM. The service
+     * owns the hold, so this is an intent like the other dictation actions; a
+     * live session is refused there rather than here.
+     */
+    fun unloadModel() {
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_UNLOAD),
+        )
+    }
+
+    /**
      * Drops the current link and connects again. While the service is dictating
      * it is restarted, so its link is rebuilt; otherwise the screen's own link
      * is closed and re-scanned. Failures stay in the link state, never thrown.

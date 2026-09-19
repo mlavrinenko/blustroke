@@ -89,6 +89,9 @@ class DictationService : Service() {
         /** Deletes the current phrase on the host, leaving earlier segments alone. */
         const val ACTION_UNDO = "com.blustroke.app.action.UNDO"
 
+        /** Releases the recognizers held warm, freeing their RAM, without listening. */
+        const val ACTION_UNLOAD = "com.blustroke.app.action.UNLOAD"
+
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
@@ -139,6 +142,12 @@ class DictationService : Service() {
 
     /** The device's offline re-recognizer, or null when the mode is off. */
     private var secondPass: SecondPass? = null
+
+    /** The key [sherpa] was built or taken under; the warm hold's identity. */
+    private var streamingKey: WarmModels.StreamingKey? = null
+
+    /** The key [secondPass] was built or taken under. */
+    private var secondPassKey: WarmModels.SecondPassKey? = null
 
     /** The ordered host layouts the session plans strokes across; one per session. */
     @Volatile
@@ -246,6 +255,10 @@ class DictationService : Service() {
 
             ACTION_SEND_COMMAND -> {
                 sendCommand(intent)
+            }
+
+            ACTION_UNLOAD -> {
+                unloadWarmModels()
             }
 
             else -> {
@@ -524,6 +537,7 @@ class DictationService : Service() {
     // --- worker -----------------------------------------------------------
 
     private fun runSession(seed: String) {
+        var crashed = false
         try {
             val base = getExternalFilesDir(null) ?: filesDir
             // The device comes first: the layout field must be current before
@@ -563,12 +577,27 @@ class DictationService : Service() {
             // whole Starting phase, not just the recognizer build.
             val poller = startStartupProgress(expectedMs)
             connectLink()
+            // A warm session is taken out of the hold and reset to an empty
+            // stream; a cold one is built. Only a build feeds the learned
+            // duration, whose number must keep predicting the expensive path.
+            val key = WarmModels.StreamingKey(active.id, decoding, hotwords)
+            streamingKey = key
+            val warm = WarmModels.takeStreaming(key)
+            warm?.reset()
+            val built = warm == null
             val session: SherpaSession
             try {
                 session =
-                    SherpaSession.build(dir, active, decoding, hotwords, hotwordVocab(active, hotwords)) {
-                        logInfo(it)
-                    }
+                    warm
+                        ?: SherpaSession.build(
+                            dir,
+                            active,
+                            decoding,
+                            hotwords,
+                            hotwordVocab(active, hotwords),
+                            ::logSession,
+                        )
+                logInfo(if (built) "recognizer built from disk" else "recognizer reused from memory")
                 // A link-only restart carried the on-screen transcript; seed it
                 // as committed so the rebuilt recognizer continues the same
                 // session and the next utterance opens a new segment after it.
@@ -585,7 +614,9 @@ class DictationService : Service() {
             DictationBus.update {
                 it.copy(phase = DictationBus.Phase.LISTENING, startingProgress = null)
             }
-            startupTiming.record(active.id, secondPassPlan?.first?.id, SystemClock.elapsedRealtime() - startedAtMs)
+            if (built) {
+                startupTiming.record(active.id, secondPassPlan?.first?.id, SystemClock.elapsedRealtime() - startedAtMs)
+            }
             notifyText(getString(R.string.notification_listening))
 
             val audio =
@@ -656,11 +687,12 @@ class DictationService : Service() {
                 }
             }
         } catch (t: Throwable) {
+            crashed = true
             Log.e(TAG, "session failed", t)
             LogBus.log(LogLevel.ERROR, "session failed: ${t.message ?: t.javaClass.simpleName}")
             fail(t.message ?: "dictation failed")
         } finally {
-            releaseSession()
+            endSession(keep = !crashed)
         }
     }
 
@@ -688,15 +720,42 @@ class DictationService : Service() {
         return file
     }
 
-    private fun releaseSession() {
-        secondPass?.close()
+    /**
+     * Ends the worker's session. A normal end hands the recognizer and the
+     * second pass to [WarmModels], so the next Listen with the same models
+     * skips the load; a crashed one releases them, because a native failure
+     * must never be warmed for reuse. Either way the microphone goes, and the
+     * bus republishes whether anything is still held.
+     */
+    private fun endSession(keep: Boolean) {
+        val session = sherpa
+        sherpa = null
+        val pass = secondPass
         secondPass = null
+        if (keep) {
+            streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
+            secondPassKey?.let { key ->
+                pass?.let {
+                    // Drop the segment buffer and any in-flight result: the
+                    // next session's audio must not join this one's.
+                    it.invalidate()
+                    WarmModels.holdSecondPass(key, it)
+                }
+            }
+        } else {
+            session?.release()
+            pass?.close()
+        }
+        streamingKey = null
+        secondPassKey = null
         val audio = record
         record = null
         runCatching { audio?.stop() }
         runCatching { audio?.release() }
-        sherpa?.release()
-        sherpa = null
+        if (keep && (session != null || pass != null)) {
+            logInfo("model kept in memory for the next Listen")
+        }
+        DictationBus.update { it.copy(modelHeld = WarmModels.held()) }
     }
 
     private fun connectLink() {
@@ -876,16 +935,44 @@ class DictationService : Service() {
     }
 
     /**
-     * Builds the planned offline recognizer. Any failure disables the mode for
-     * this session and is logged; dictation itself must not depend on it.
+     * Builds the planned offline recognizer, or takes the warm one when its key
+     * still matches. Any failure disables the mode for this session and is
+     * logged; dictation itself must not depend on it.
      */
     private fun buildSecondPass(
         plan: Pair<ModelEntry, File>?,
         languages: List<Language>,
     ) {
+        secondPassKey = null
         val (entry, dir) = plan ?: return
-        secondPass = SecondPass.build(dir, entry, languages.firstOrNull(), SystemClock::elapsedRealtime, ::logInfo, ::logWarn)
+        val hint = languages.firstOrNull()
+        val key = WarmModels.SecondPassKey(entry.id, hint?.tag)
+        secondPassKey = key
+        secondPass =
+            WarmModels.takeSecondPass(key)
+                ?: SecondPass.build(dir, entry, hint, SystemClock::elapsedRealtime, ::logSession, ::warnSession)
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
+    }
+
+    /**
+     * Releases the warmed recognizers, freeing their RAM. Refused while a
+     * session is live: a release racing the audio thread would free memory the
+     * recognizer is still using. The native frees run on their own thread,
+     * because a several-hundred-MB model must not block the main thread.
+     */
+    private fun unloadWarmModels() {
+        if (listening) {
+            logWarn("unload ignored: a session is live")
+            return
+        }
+        Thread {
+            if (WarmModels.clear()) {
+                Log.i(TAG, "model unloaded from memory")
+                LogBus.log(LogLevel.INFO, "model unloaded from memory")
+                DictationBus.update { it.copy(modelHeld = false) }
+            }
+        }.start()
+        stopSelf()
     }
 
     /**
@@ -1165,4 +1252,22 @@ class DictationService : Service() {
         Log.e(TAG, message)
         LogBus.log(LogLevel.ERROR, message)
     }
+}
+
+/**
+ * The recognizer callbacks, as file-level functions: a warm recognizer outlives
+ * the service instance that built it, so a captured `this` would pin a
+ * destroyed service inside the hold.
+ */
+private fun logSession(message: String) {
+    Log.i(DictationService.TAG, message)
+    LogBus.log(LogLevel.INFO, message)
+}
+
+private fun warnSession(
+    message: String,
+    t: Throwable?,
+) {
+    if (t != null) Log.w(DictationService.TAG, message, t) else Log.w(DictationService.TAG, message)
+    LogBus.log(LogLevel.WARN, message)
 }

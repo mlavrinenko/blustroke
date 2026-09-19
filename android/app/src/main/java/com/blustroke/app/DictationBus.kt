@@ -49,6 +49,11 @@ object DictationBus {
          * starts; only meaningful in [Phase.STARTING].
          */
         val startingProgress: Float? = null,
+        /**
+         * Whether a built recognizer is held warm for the next Listen. The
+         * unload control needs this and no live session.
+         */
+        val modelHeld: Boolean = false,
     )
 
     private val main = Handler(Looper.getMainLooper())

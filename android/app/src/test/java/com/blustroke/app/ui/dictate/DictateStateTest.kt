@@ -70,6 +70,15 @@ class DictateStateTest {
     }
 
     @Test
+    fun `unload is enabled only for a held model with no live session`() {
+        assertTrue(unloadEnabled(DictationBus.Phase.IDLE, modelHeld = true))
+        assertTrue(unloadEnabled(DictationBus.Phase.ERROR, modelHeld = true))
+        assertFalse(unloadEnabled(DictationBus.Phase.IDLE, modelHeld = false))
+        assertFalse(unloadEnabled(DictationBus.Phase.STARTING, modelHeld = true))
+        assertFalse(unloadEnabled(DictationBus.Phase.LISTENING, modelHeld = true))
+    }
+
+    @Test
     fun `the pair flow reads as no link while it runs`() {
         assertEquals(ChipNoun.NO_LINK, chipState(LinkState.NeedsPairing(PairingStatus.FOREIGN, 4), modelReady = true).noun)
         assertEquals(ChipNoun.NO_LINK, chipState(LinkState.AwaitingWindow, modelReady = true).noun)

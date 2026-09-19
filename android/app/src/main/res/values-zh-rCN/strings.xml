@@ -237,6 +237,7 @@
     <string name="clear_transcript_note">已在此清除。电脑上已输入的文本会保留。</string>
     <string name="undo_phrase">删除上一句</string>
     <string name="undo_phrase_note">已删除上一句。电脑上较早的文本会保留。</string>
+    <string name="unload_model">从内存中卸载模型</string>
 
     <string name="keybar_caps_on">大写锁定</string>
     <string name="keybar_editing_keys">正在编辑按键</string>

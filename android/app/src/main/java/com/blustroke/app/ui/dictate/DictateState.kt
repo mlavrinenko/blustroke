@@ -184,6 +184,16 @@ fun startingFill(
 /** Listen stays disabled until the active model verifies. */
 fun listenEnabled(modelReady: Boolean): Boolean = modelReady
 
+/**
+ * Unloading a warm model needs one to be held and no session using it; a
+ * release racing the audio thread would free memory the recognizer still
+ * reads.
+ */
+fun unloadEnabled(
+    phase: DictationBus.Phase,
+    modelHeld: Boolean,
+): Boolean = modelHeld && !audioLive(phase)
+
 /** The transcript follows the bottom while the user is within this buffer. */
 const val FOLLOW_BUFFER_PX: Int = 150
 

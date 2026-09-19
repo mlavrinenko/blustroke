@@ -111,6 +111,7 @@ fun DictateScreen(
     val chip = chipState(state.link, modelReady)
     val verb = listenVerb(state.phase)
     val live = audioLive(state.phase)
+    val unloadable = unloadEnabled(state.phase, state.modelHeld)
     val missing = missingLanguages(controller.devices.active, controller.active, controller.layouts)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -150,6 +151,7 @@ fun DictateScreen(
             modelReady = modelReady,
             starting = state.startingProgress,
             transcriptNotEmpty = state.text.isNotEmpty(),
+            unloadable = unloadable,
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
             onClear = { clearTranscript(context, controller) },
@@ -160,6 +162,7 @@ fun DictateScreen(
             },
             onCopy = { copyTranscript(context, clipboard, controller) },
             onSave = { saveLauncher.launch(transcriptFileName(System.currentTimeMillis())) },
+            onUnload = { controller.unloadModel() },
         )
 
         if (missing.isNotEmpty()) {
@@ -258,12 +261,14 @@ private fun ControlsRow(
     modelReady: Boolean,
     starting: Float?,
     transcriptNotEmpty: Boolean,
+    unloadable: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
     onClear: () -> Unit,
     onUndo: () -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
+    onUnload: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     var menu by remember { mutableStateOf(false) }
@@ -313,6 +318,14 @@ private fun ControlsRow(
                     onClick = {
                         menu = false
                         onUndo()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.unload_model)) },
+                    enabled = unloadable,
+                    onClick = {
+                        menu = false
+                        onUnload()
                     },
                 )
             }

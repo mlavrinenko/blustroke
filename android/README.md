@@ -193,9 +193,11 @@ split at a word boundary (logged), never truncated. With the second pass
 on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
-**Stop listening** releases the mic, recognizer and every dongle key. The
-overflow menu carries **Copy transcript**, **Save transcript**, **Clear
-transcript** and **Delete last phrase**. Clear empties the transcript and
+**Stop listening** releases the mic and every dongle key, keeping the built
+recognizer and second pass warm (`WarmModels`): Listen again on the same model
+skips the load, another model releases the old pair first, and the overflow's
+**Unload model from memory** frees it by hand. The menu also carries **Copy**,
+**Save**, **Clear transcript** and **Delete last phrase**. Clear empties the transcript and
 starts a fresh session without stopping dictation: it resets the recognizer
 and sends `ReleaseAll` + `Reset` over the live link, so the dongle's shadow
 clears and no key stays held while host text is untouched — `Reset` clears
@@ -221,12 +223,10 @@ active entry verifies, so a fresh install with network needs no adb
 `--ez download true` drives the active entry's flow screen-less for testing, and
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
-`just android-push-models` remains the development path. `--ez autolisten true`
-starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
 the status chip, a fixed-width Listen button whose Starting verb fills against
 the learned start duration (`StartupTiming`), one overflow menu holding Copy,
-Save, Clear and Undo, the follow/jump transcript, the metrics sheet and the
+Save, Clear, Undo and Unload, the follow/jump transcript, the metrics sheet and the
 keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
 row with sticky Shift and Ctrl (tap for the next key, double-tap to keep on),
 Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
