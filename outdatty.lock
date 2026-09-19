@@ -183,7 +183,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 20b2a2b356183d71bddb59c13a6eace287c342e9420fe993124156e8f00c236c
     dependents:
-      AGENTS.md: efbf1e5a39dd97c3603f85f91bb2d4161154ff160df13bec4c4dd7d65c9b8d74
+      AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       ROADMAP.md: 9cda8bb01f401c9fbae7e65ef223c9566737d6e51f16a4d2099988636c8660c5
       docs/android-accuracy.md: 22021e874c29997d87d3023e26d8fb07de73601cce1fee54c059d048f625a485
       docs/android-two-pass.md: 3db9c7bd057de30e82773e8420cad296bd072c8a09d6feee9ce263deeaa69d2d
@@ -240,7 +240,7 @@ groups:
       scripts/say.sh: bfb95b6d7541cade2519354924cc2e9196f503b4cf2cce5ca5291d222b3128fe
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: efbf1e5a39dd97c3603f85f91bb2d4161154ff160df13bec4c4dd7d65c9b8d74
+      AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       CONTRIBUTING.md: 59625ead28ce199d25fde348ff52dcd2e43c84fb35ae75f4677e2160091e9cd3
       docs/development.md: 9e8f74ade6d5d57ae8c5cd7284789d8dfd94443341c06c85febe402f7e78a272
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
@@ -260,7 +260,7 @@ groups:
       firmware/src/main.rs: b340e8290586335107ba293d6fe62a3537ea38e9a6b8ad01d0660905041e899a
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: efbf1e5a39dd97c3603f85f91bb2d4161154ff160df13bec4c4dd7d65c9b8d74
+      AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       CONTRIBUTING.md: 59625ead28ce199d25fde348ff52dcd2e43c84fb35ae75f4677e2160091e9cd3
       docs/firmware.md: 36cf1567f8f12f876aa21951068c1f93bbdb3d9f117660f7b5d2d38fd8056ca1
   gate-scripts:
@@ -301,7 +301,7 @@ groups:
       scripts/say.sh: bfb95b6d7541cade2519354924cc2e9196f503b4cf2cce5ca5291d222b3128fe
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: efbf1e5a39dd97c3603f85f91bb2d4161154ff160df13bec4c4dd7d65c9b8d74
+      AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
   layout-corpus:
     source:
       flake.lock: 439caa6b8b8cb28b12e59c8aabfcda109a6deeb945a653a6ca64e3f4db62eba8
