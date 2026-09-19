@@ -21,7 +21,7 @@ class ModelsStateTest {
         default: Boolean = false,
     ) = ModelEntry(
         id = id,
-        name = "Streaming English zipformer int8",
+        name = "Zipformer int8",
         sizeMb = 73,
         mode = ModelMode.STREAMING,
         family = ModelFamily.TRANSDUCER,

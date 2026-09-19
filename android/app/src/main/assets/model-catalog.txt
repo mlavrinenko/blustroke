@@ -5,7 +5,10 @@
 # recipe and the app cannot drift.
 #
 # A model is a `[model <id>]` section. Keys below the header:
-#   name      display name shown in the picker
+#   name      display name shown in the picker. A streaming entry names the
+#             architecture and its precision only ("Zipformer int8"), never
+#             the mode or the languages: the list groups it as live and the
+#             row's second line carries its coverage
 #   size      approximate download size in MB, summed over the files
 #   mode      `streaming` (the live recognizer) or `2pass` (an offline model a
 #             profile's Second pass setting re-recognizes finalized segments
@@ -40,7 +43,7 @@
 # Blank lines and `#` comments are skipped. A malformed line is an error.
 
 [model zipformer-en-int8]
-name Streaming English zipformer int8
+name Zipformer int8
 size 73
 mode streaming
 languages en
@@ -58,7 +61,7 @@ file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551
 # the download and the resident set (measured on the Honor: RTF ~0.14,
 # peak RSS ~548 MB, init ~3.7 s on the synthetic sample).
 [model zipformer-en-fp32]
-name English zipformer fp32 encoder
+name Zipformer fp32
 size 265
 mode streaming
 languages en
@@ -75,7 +78,7 @@ file tokens tokens.txt 49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551
 # letters, so it cannot emit English at all. Measured on the Honor over the
 # model's own 6.36 s reference clip: RTF ~0.18, peak RSS ~628 MB, init ~3 s.
 [model t-one-ru]
-name Streaming Russian T-one
+name T-one
 size 144
 mode streaming
 family tone-ctc
@@ -91,7 +94,7 @@ file tokens tokens.txt 27f7b3ba2096c572375fba1a6b29af1f80d86e08a3299406129081126
 # on the Honor over the model's own 5.1 s code-switched clip: RTF ~0.46,
 # peak RSS ~442 MB, init ~2 s.
 [model zipformer-zh-en-int8]
-name Streaming Chinese-English bilingual zipformer int8
+name Bilingual zipformer int8
 size 199
 mode streaming
 languages zh en

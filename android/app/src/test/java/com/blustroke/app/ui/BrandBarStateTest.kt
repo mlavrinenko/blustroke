@@ -10,13 +10,13 @@ import org.junit.Test
 class BrandBarStateTest {
     @Test
     fun `both models join on one line and split in the tooltip`() {
-        val ui = brandBarState("Streaming English zipformer int8", "2-pass Moonshine base English int8")
+        val ui = brandBarState("Zipformer int8", "Moonshine base English int8")
         assertEquals(
-            "Streaming English zipformer int8 & 2-pass Moonshine base English int8",
+            "Zipformer int8 & Moonshine base English int8",
             ui.line,
         )
         assertEquals(
-            "Streaming English zipformer int8\n2-pass Moonshine base English int8",
+            "Zipformer int8\nMoonshine base English int8",
             ui.tooltip,
         )
         assertTrue(ui.secondPassBadge)
@@ -24,9 +24,9 @@ class BrandBarStateTest {
 
     @Test
     fun `a lone live model leaves the badge off`() {
-        val ui = brandBarState("Streaming English zipformer int8", null)
-        assertEquals("Streaming English zipformer int8", ui.line)
-        assertEquals("Streaming English zipformer int8", ui.tooltip)
+        val ui = brandBarState("Zipformer int8", null)
+        assertEquals("Zipformer int8", ui.line)
+        assertEquals("Zipformer int8", ui.tooltip)
         assertFalse(ui.secondPassBadge)
     }
 
