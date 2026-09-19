@@ -164,6 +164,13 @@ fun listenVerb(phase: DictationBus.Phase): ListenVerb =
 /** Whether the mic and recognizer are live (or coming up). */
 fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING
 
+/**
+ * Whether the Listen control paints the starting progress wash. Only the
+ * recognizer load wears it; the model build reports no percentage, so the wash
+ * is an indeterminate sweep rather than a real measure of progress.
+ */
+fun startingProgressVisible(verb: ListenVerb): Boolean = verb == ListenVerb.STARTING
+
 /** Listen stays disabled until the active model verifies. */
 fun listenEnabled(modelReady: Boolean): Boolean = modelReady
 

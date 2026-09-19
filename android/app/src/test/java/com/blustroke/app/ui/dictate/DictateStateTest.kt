@@ -115,6 +115,14 @@ class DictateStateTest {
     }
 
     @Test
+    fun `the starting wash fills only the starting verb`() {
+        assertTrue(startingProgressVisible(ListenVerb.STARTING))
+        assertFalse(startingProgressVisible(ListenVerb.LISTEN))
+        assertFalse(startingProgressVisible(ListenVerb.LISTENING))
+        assertFalse(startingProgressVisible(ListenVerb.PAUSED))
+    }
+
+    @Test
     fun `audio is live only while starting or listening`() {
         assertTrue(audioLive(DictationBus.Phase.STARTING))
         assertTrue(audioLive(DictationBus.Phase.LISTENING))

@@ -58,6 +58,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -233,6 +234,12 @@ private fun ModelMismatchWarning(
 /** The row's fixed Listen width, so the verb never resizes the control. */
 private val LISTEN_WIDTH = 128.dp
 
+/** How strongly the Starting wash tints its button; low enough to keep the word crisp. */
+private const val STARTING_WASH_ALPHA = 0.22f
+
+/** How long one Starting wash sweep takes before it restarts. */
+private const val STARTING_WASH_PERIOD_MS = 1100
+
 /**
  * The controls row: the status chip takes the room the icon buttons used to
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
@@ -260,18 +267,7 @@ private fun ControlsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusChip(chip, live, onChip, Modifier.weight(1f))
-        Button(
-            onClick = onListen,
-            enabled = listenEnabled(modelReady),
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ),
-            modifier = Modifier.width(LISTEN_WIDTH),
-        ) {
-            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold, maxLines = 1)
-        }
+        ListenButton(verb, listenEnabled(modelReady), onListen)
         Box {
             IconButton(onClick = { menu = true }) {
                 Icon(
@@ -316,6 +312,76 @@ private fun ControlsRow(
             }
         }
     }
+}
+
+/**
+ * The Listen control. While the recognizer loads, its verb wears a translucent
+ * wash that sweeps the button like a progress bar. The load is one opaque
+ * native call with no percentage to report, so the motion is deliberately
+ * indeterminate: it says "working", never a false completion. The wash is the
+ * label's own colour, so it tints the container but leaves the word untouched.
+ */
+@Composable
+private fun ListenButton(
+    verb: ListenVerb,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    Box(modifier = Modifier.width(LISTEN_WIDTH)) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        if (startingProgressVisible(verb)) {
+            StartingWash(
+                modifier = Modifier.matchParentSize(),
+                color = colors.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/**
+ * The indeterminate Starting wash: a fill that grows left to right and
+ * restarts, clipped to the button's own shape and drawn over the label in the
+ * label's colour, so the word stays crisp while the container charges.
+ */
+@Composable
+private fun StartingWash(
+    modifier: Modifier = Modifier,
+    color: Color,
+) {
+    val transition = rememberInfiniteTransition(label = "listen-starting")
+    val fraction by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = STARTING_WASH_PERIOD_MS, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+        label = "listen-starting-fill",
+    )
+    Box(
+        modifier =
+            modifier
+                .clip(ButtonDefaults.shape)
+                .drawBehind {
+                    drawRect(
+                        color = color.copy(alpha = STARTING_WASH_ALPHA),
+                        size = Size(size.width * fraction, size.height),
+                    )
+                },
+    )
 }
 
 /** Clears the transcript and the dongle shadow, and says where host text lives. */

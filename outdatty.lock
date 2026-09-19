@@ -57,8 +57,8 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/ThemePrefs.kt: f3ce09c2f4e8f2de33cc68e80e621ad5073601fc0a7179218289262d48777be7
       android/app/src/main/java/com/blustroke/app/ui/UiText.kt: 5c5d189bba9154b8a2059ba43b71b15a77bfec07164f51ee42f59e734e23a068
       android/app/src/main/java/com/blustroke/app/ui/devices/DeviceEditor.kt: 45f1902c2ada73d98b2c36414d7f93e993bcc63540e9cd43ad6eafb6ea587b8a
-      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt: ee99c65fefa8a60d7ad733dbfe0bd25deb5cb8d8afe63f31d2f76ea3a1b27ac1
-      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateState.kt: e1876cda3ca777ca3c5c40acd685d04bfd1c6e873c4adf3ea39a933f4da3f321
+      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt: 84a3617e087579e6be2bcf75b76e8fb41cff1a18189a8b2de25dc1efbea8d836
+      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateState.kt: aabcbd825dd93bc2e52635e35bebbd73848faeb7400da7726e5a45656091f199
       android/app/src/main/java/com/blustroke/app/ui/keys/KeyRegistry.kt: dc0293b20279dc6d9aa82e4952bf41adf255480d8def93fe2755d861354bfa5e
       android/app/src/main/java/com/blustroke/app/ui/keys/KeyRegistryController.kt: 744ae984901d6b19eb3674da9c7ee0f384e2f1d934c0c71077fccb4aa8b7f798
       android/app/src/main/java/com/blustroke/app/ui/keys/KeyRegistryPrefs.kt: 53cf59cf5b192fc1897335b2fb7a9b9e6c55c7e0b5bd177ea5ddceb0dff79460
@@ -143,7 +143,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ui/ColorContrastTest.kt: a5746d583ae8cc8ac97a5c4534f9b95c26a27b42a7dd5c9631dc1ff838f6adb9
       android/app/src/test/java/com/blustroke/app/ui/DesignTokensTest.kt: 0e8316f43cfd3c09c1198dc446190bb1be385b257077c74df53221981caf823c
       android/app/src/test/java/com/blustroke/app/ui/LocalizationTest.kt: fe48f5602f611f71d37c6e7c2a7e02b0dc95ab271107322ee2cce9bab05dec94
-      android/app/src/test/java/com/blustroke/app/ui/dictate/DictateStateTest.kt: 422c3853ec9912569b3cf90acb41193726a5263ab8e71f8992b42b721e9dd442
+      android/app/src/test/java/com/blustroke/app/ui/dictate/DictateStateTest.kt: 627fffa9d4e7bcbf97d027fa0efc7c27df613b776ca136fbb3f927852c8ac2fd
       android/app/src/test/java/com/blustroke/app/ui/keys/KeyRegistryTest.kt: e29febdb29d55ec5caa5397f31d7ef279a78ec6484446bb11081dcb0f5c1cde5
       android/app/src/test/java/com/blustroke/app/ui/keys/KeybarStateTest.kt: 6e71286814774c667ce0f10ef5c83344f2c2776767b44f0e0a65d7fe0175350f
       android/app/src/test/java/com/blustroke/app/ui/models/ModelsStateTest.kt: b72bdda06d1807721bb18c5f78a9460c938550613b1bc3a34ed0b9aec606841d
