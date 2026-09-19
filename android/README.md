@@ -196,7 +196,7 @@ not crossed into the next utterance, and a command's segment is not re-run.
 **Stop listening** releases the mic and every dongle key, keeping the built
 recognizer and second pass warm (`WarmModels`): Listen again on the same model
 skips the load, another model releases the old pair first, and the overflow's
-**Unload model from memory** frees it by hand. The menu also carries **Copy**,
+**Unload model** frees it by hand. The menu also carries **Copy**,
 **Save**, **Clear transcript** and **Delete last phrase**. Clear empties the transcript and
 starts a fresh session without stopping dictation: it resets the recognizer
 and sends `ReleaseAll` + `Reset` over the live link, so the dongle's shadow

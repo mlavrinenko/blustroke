@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 7b946636c966d10d18f10bd4010f633b34de0a91758a9bfe4ad789a20014731c
+      android/README.md: d2466152b595b2de9fbbbab4e8a51b5d0486735a5630913ec653d7337e5743f1
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
@@ -115,10 +115,10 @@ groups:
       android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
-      android/app/src/main/res/values-ru/strings.xml: 2b933ab09d830e09eb0863891e715ddeb5dc5406c451dbfc637d111df9c2fe31
-      android/app/src/main/res/values-zh-rCN/strings.xml: babab33099d91728a25291f57e737b73066bc32788155b5ec373a9da3d07576e
+      android/app/src/main/res/values-ru/strings.xml: 3863058560d43989476c0d659f740e2eb371c7d119ca628abcf4335bc88a7f08
+      android/app/src/main/res/values-zh-rCN/strings.xml: 9d6dd37c24a27be44c6711f6bf98f4eb14444fd9c97d086c3399413d8a3ee70a
       android/app/src/main/res/values/colors.xml: 191f7e4273fc9130d7548200e302b3940d75baf2c510fbfa699a16c5d473445a
-      android/app/src/main/res/values/strings.xml: 1b744167fb079e7216cb121ef8a73b328576836cd8c035d67cdae990bcbd428e
+      android/app/src/main/res/values/strings.xml: 2c52200fefd01d6222160b5baec6645993e74e1412b7654f05a46df59b104dd8
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/app/src/main/res/xml/locales_config.xml: 0a5feb404050b7ca55a1bfbebfa2cdcaf238f9925b35a387e8613e077fd496a2
       android/app/src/test/java/com/blustroke/app/CaseNormalizerTest.kt: b27caee1b4cec05f7d9e10a5290130320d1c9852ea27a2a1e0ca081250fa53c0
