@@ -660,7 +660,9 @@ android-install: android-build
     adb shell rm -f /data/local/tmp/blustroke.apk
 
 # Render the app headless: build the debug APK, boot a project-local x86_64
-# AVD, walk the three destinations and write var/screens/<destination>.png.
+# AVD, walk the three destinations into var/screens/<destination>.png, then
+# capture the brand bar's model line: model-tip.png, and model-tip-x2.png after
+# seeding a two-pass pair (ellipsized line, x2 badge, both names in the tip).
 # Needs /dev/kvm; the first run creates the AVD under the gitignored var/,
 # cold-boots and saves a snapshot, and later runs load it in seconds. Set
 # BLUSTROKE_SCREENS_COLD=1 to force the cold boot (and rebuild the snapshot).

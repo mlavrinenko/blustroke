@@ -2,8 +2,12 @@
 #
 # `just android-screens`: boot a headless x86_64 AVD, install the debug APK,
 # walk the three bottom-bar destinations and capture one PNG each into
-# var/screens/. Review evidence, not a gate: it needs /dev/kvm and the first
-# run pays for the AVD and its boot snapshot.
+# var/screens/. It then proves the brand bar's model line: a tap on the
+# default entry's line captures the tooltip (model-tip.png), and after seeding
+# a long live-plus-2-pass pair through run-as it captures the same tap with
+# the line ellipsized and the x2 badge showing (model-tip-x2.png). Review
+# evidence, not a gate: it needs /dev/kvm and the first run pays for the AVD
+# and its boot snapshot.
 #
 # All emulator state stays inside the checkout's gitignored var/: the AVD, its
 # `screens` snapshot and boot stamp under var/android, the PNGs and the
@@ -42,6 +46,11 @@ overlay_y=1215
 # the icon glyph, midway through it vertically (1080x2400 pixel_6 profile).
 probe_x_offset=48
 probe_y=2200
+# The model line sets its size to 12 sp but inherits Material's bodyLarge
+# 24 sp lineHeight, so one line box is 24 * 2.625 = 63 px on the pinned
+# pixel_6 profile. Two lines are 126 px; a taller node than this means the
+# line wrapped.
+model_line_max_px=90
 
 [ -f "$apk" ] || {
     echo "android-screens: $apk is missing; run \`just android-build\` first" >&2
@@ -268,6 +277,131 @@ wait_for_focus() {
     return 1
 }
 
+# The first hierarchy node whose text is exactly $1, as "centre-x centre-y
+# width height" on one line; empty when none carries it. Exact, not contains:
+# the Dictate screen's model-missing warning embeds the model name, and a
+# contains match would pick that paragraph up instead of the header line.
+find_node() {
+    [ -n "$1" ] || return 0
+    python3 - "$tmpdir/window.xml" "$1" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except (ET.ParseError, OSError):
+    sys.exit(0)
+want = sys.argv[2]
+bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+for node in root.iter("node"):
+    if node.get("text", "") != want:
+        continue
+    match = bounds.match(node.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = (int(part) for part in match.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1)
+        break
+PY
+}
+
+# Whether the app's tooltip is on screen. It is a Compose Popup in its own
+# window, so `dumpsys window` sees it even though a uiautomator dump does not.
+tooltip_window() {
+    local windows
+    windows=$(adb_ shell dumpsys window windows 2>/dev/null) || return 1
+    grep -A 4 "Pop-Up Window" <<<"$windows" | grep -q "package=$pkg"
+}
+
+# The catalog's display name for entry $1, or the default entry for the
+# literal `default`. The header renders what the app parses, so the script
+# reads the same asset rather than restating names that would drift.
+catalog_name() {
+    python3 - android/app/src/main/assets/model-catalog.txt "$1" <<'PY'
+import re
+import sys
+
+blocks = re.split(r"^\[model ", open(sys.argv[1], encoding="utf-8").read(), flags=re.M)[1:]
+entries = {}
+for block in blocks:
+    ident, _, body = block.partition("]")
+    entries[ident.strip()] = dict(line.split(" ", 1) for line in body.splitlines() if " " in line)
+want = sys.argv[2]
+if want == "default":
+    print(next(fields["name"] for fields in entries.values() if fields.get("default") == "true"))
+else:
+    print(entries[want]["name"])
+PY
+}
+
+# Overwrite the two model choices as the Models screen would, so the header
+# shows a long two-pass pair without downloading a 135 MB model. `run-as`
+# needs the debuggable build; force-stop first so the live process cannot
+# overwrite the file, and keep the pairing flag so the overlay does not return.
+seed_model_choices() {
+    local active=$1 second=$2
+    adb_ shell am force-stop "$pkg"
+    adb_ shell run-as "$pkg" mkdir -p shared_prefs
+    adb_ shell run-as "$pkg" tee shared_prefs/blustroke.xml >/dev/null <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="pairing_shown" value="true" />
+    <string name="active_model">$active</string>
+    <string name="second_pass_model">$second</string>
+</map>
+XML
+    adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
+    wait_for_focus || {
+        echo "android-screens: $pkg never took focus after seeding; see $out/emulator.log" >&2
+        exit 1
+    }
+    sleep 0.5
+}
+
+# Tap the brand bar's model line and capture the tooltip it opens. $1 is the
+# shot name, $2 the line's exact text, and $3 an extra text the same dump must
+# hold (the x2 badge). The line must be present and one line high, the tap must
+# open the tooltip's window, and the window must dismiss itself; the PNG is
+# what a reviewer reads.
+capture_model_tooltip() {
+    local name=$1 line=$2 extra=${3:-} found x y w h
+    dump_hierarchy || {
+        echo "android-screens: cannot dump the hierarchy before $name" >&2
+        exit 1
+    }
+    found=$(find_node "$line")
+    [ -n "$found" ] || {
+        echo "android-screens: the model line \"$line\" is not on screen" >&2
+        exit 1
+    }
+    read -r x y w h <<<"$found"
+    [ "$h" -le "$model_line_max_px" ] || {
+        echo "android-screens: the model line is ${h}px high; it wrapped" >&2
+        exit 1
+    }
+    if [ -n "$extra" ]; then
+        [ -n "$(find_node "$extra")" ] || {
+            echo "android-screens: \"$extra\" is not on screen before $name" >&2
+            exit 1
+        }
+    fi
+    adb_ shell input tap "$x" "$y" >/dev/null
+    sleep 0.3
+    tooltip_window || {
+        echo "android-screens: the tap did not open the tooltip for $name" >&2
+        exit 1
+    }
+    shot "$name"
+    # A plain tooltip dismisses itself after 1.5 s; waiting it out proves the
+    # window is not stuck open.
+    sleep 1.3
+    tooltip_window && {
+        echo "android-screens: the tooltip for $name did not dismiss" >&2
+        exit 1
+    }
+    return 0
+}
+
 # The AVD is created once and reused; deleting var/android rebuilds it. pixel_6
 # pins a 1080x2400 screen, so a screenshot is comparable across runs.
 if ! "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx "$avd"; then
@@ -413,6 +547,27 @@ for destination in Dictate Models Settings; do
     }
     shot "$(printf '%s' "$destination" | tr '[:upper:]' '[:lower:]')"
 done
+
+# The brand bar's model line on a fresh install: the default entry alone, one
+# line high, full in the tooltip.
+default_name=$(catalog_name default)
+[ -n "$default_name" ] || {
+    echo "android-screens: the catalog has no default model name" >&2
+    exit 1
+}
+capture_model_tooltip model-tip "$default_name"
+
+# A pair the line cannot fit — the bilingual live model plus a 2-pass model,
+# neither on disk — so the capture proves the ellipsis, the x2 badge and both
+# full names in the tooltip without a download.
+seed_model_choices zipformer-zh-en-int8 moonshine-base-en-v2
+active_name=$(catalog_name zipformer-zh-en-int8)
+second_name=$(catalog_name moonshine-base-en-v2)
+[ -n "$active_name" ] && [ -n "$second_name" ] || {
+    echo "android-screens: the catalog is missing the seeded models" >&2
+    exit 1
+}
+capture_model_tooltip model-tip-x2 "$active_name & $second_name" x2
 
 # Build the snapshot on the way out of a cold run, so the next run is warm.
 # Stamping only after a completed save keeps a half-written snapshot from

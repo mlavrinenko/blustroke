@@ -249,10 +249,10 @@ language host checks, `just android-device-fixtures` seeds the tracked
 
 `just android-screens` renders the app with no phone: it builds the debug APK,
 boots a project-local x86_64 AVD headless (`var/android/`, gitignored),
-installs, dismisses the first-run pairing overlay, walks Dictate, Models and
-Settings and writes `var/screens/<destination>.png`. It needs `/dev/kvm`, shuts
-the emulator down on exit, and the fresh AVD's Models screen shows the download
-state; the SwiftShader render is layout evidence, not colour truth.
+installs, dismisses the pairing overlay and walks Dictate, Models and Settings
+into `var/screens/<destination>.png`, then taps the model line: fresh
+`model-tip.png`, seeded two-pass `model-tip-x2.png`. Needs `/dev/kvm`, kills
+the emulator on exit; the render is layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 

@@ -54,7 +54,7 @@ just android-models         # the default catalog entry, fetched by pinned hash
 just android-samples        # the WAV probe fixtures, synthesized by scripts/say.sh
 just android-build          # assemble the debug APK
 just android-install        # build and push it over adb (wakes the phone first)
-just android-screens        # headless x86_64 AVD: PNGs of the three destinations
+just android-screens        # headless x86_64 AVD: PNGs of the destinations and the model tip
 ```
 
 `just android-model <id>` fetches any other catalog entry (`all` for every one),
