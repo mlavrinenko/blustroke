@@ -113,6 +113,13 @@ class DictationService : Service() {
     /** Every device's hotword list; the active device's biases its session. */
     private val hotwordPrefs by lazy { HotwordPrefs(this) }
 
+    /** The learned per-model startup durations the Listen fill runs against. */
+    private val startupTiming by lazy { StartupTiming(this) }
+
+    /** When the current start entered Starting; the fill's origin. */
+    @Volatile
+    private var startedAtMs: Long = 0L
+
     @Volatile
     private var link: DongleLink? = null
 
@@ -272,6 +279,7 @@ class DictationService : Service() {
         }
         listening = true
         commandState = CommandState()
+        startedAtMs = SystemClock.elapsedRealtime()
         startForegroundCompat(getString(R.string.notification_starting))
         DictationBus.update {
             it.copy(
@@ -279,7 +287,7 @@ class DictationService : Service() {
                 text = carry.transcript,
                 message = "",
                 metrics = DictationBus.Metrics(),
-                startingProgress = null,
+                startingProgress = STARTUP_FILL_FLOOR,
             )
         }
         val thread = HandlerThread("blustroke-sender").also { it.start() }
@@ -528,7 +536,6 @@ class DictationService : Service() {
             layouts = choices.map { it.layout }
             switchChord = device?.switchChord
             dongleIndex = choices.indexOfFirst { it.id == LayoutCatalog.DEFAULT_ID }
-            connectLink()
             val catalog = ModelCatalog.load(assets, LanguageCatalog.load(assets))
             ModelSelection.migrateLegacy(base, catalog)
             val modelPrefs = ModelPrefs(this)
@@ -547,10 +554,15 @@ class DictationService : Service() {
                 return
             }
             // The second pass is best-effort and resolves before the build, so
-            // its measured peak can widen the startup estimate's target.
+            // the learned duration is keyed by both models.
             val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
-            val peakMb = maxOf(active.memoryMb.toDouble(), secondPassPlan?.first?.memoryMb?.toDouble() ?: 0.0)
-            val poller = startStartupProgress(StartupProgress(peakMb, currentRssMb()))
+            val expectedMs =
+                startupTiming.expectedMs(active.id, secondPassPlan?.first?.id)
+                    ?: defaultStartupMs(active.sizeMb, secondPassPlan?.first?.sizeMb ?: 0)
+            // The fill starts before the link, so the wait it covers is the
+            // whole Starting phase, not just the recognizer build.
+            val poller = startStartupProgress(expectedMs)
+            connectLink()
             val session: SherpaSession
             try {
                 session =
@@ -573,6 +585,7 @@ class DictationService : Service() {
             DictationBus.update {
                 it.copy(phase = DictationBus.Phase.LISTENING, startingProgress = null)
             }
+            startupTiming.record(active.id, secondPassPlan?.first?.id, SystemClock.elapsedRealtime() - startedAtMs)
             notifyText(getString(R.string.notification_listening))
 
             val audio =
@@ -837,7 +850,7 @@ class DictationService : Service() {
     /**
      * The second-pass model this session should build and its directory, or
      * null when none is chosen, eligible or installed. Resolved before the
-     * streaming build so the startup estimate can include the offline peak;
+     * streaming build so the learned duration is keyed by both models;
      * dictation itself must not depend on the second pass.
      */
     private fun planSecondPass(
@@ -876,16 +889,20 @@ class DictationService : Service() {
     }
 
     /**
-     * Starts the thread that republishes [progress] until the load ends, which
-     * the caller signals by interrupting it. Each sample is a real `/proc`
-     * read, not a ticker; a stop mid-load ends it at the next tick.
+     * Starts the thread that republishes the learned-duration fill every
+     * [STARTUP_PROGRESS_INTERVAL_MS] until the load ends; the caller signals
+     * that by interrupting it. The origin is [startedAtMs], so the fraction
+     * covers the whole Starting phase, link included. A stop mid-load ends it
+     * at the next tick.
      */
-    private fun startStartupProgress(progress: StartupProgress): Thread {
+    private fun startStartupProgress(expectedMs: Long): Thread {
+        val origin = startedAtMs
         val thread =
             Thread({
                 while (listening && !Thread.currentThread().isInterrupted) {
+                    val elapsed = SystemClock.elapsedRealtime() - origin
                     DictationBus.update {
-                        it.copy(startingProgress = progress.observe(currentRssMb()))
+                        it.copy(startingProgress = startupFill(elapsed, expectedMs))
                     }
                     try {
                         Thread.sleep(STARTUP_PROGRESS_INTERVAL_MS)

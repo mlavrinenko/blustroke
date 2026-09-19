@@ -8,7 +8,7 @@ import android.content.Context
  *
  * One entry per (streaming, second-pass) pair in the app's default
  * `SharedPreferences`, like the other preference stores. A fresh install has
- * none and fills against [DEFAULT_MS]; every successful start blends its
+ * none and fills against [defaultStartupMs]; every successful start blends its
  * observed duration in, so the estimate converges on the device's real load
  * without a probe run.
  */
@@ -38,14 +38,22 @@ class StartupTiming(
         secondPassId: String?,
     ): String = "$KEY_PREFIX$streamingId|${secondPassId ?: NO_SECOND_PASS}"
 
-    companion object {
-        /** The first start's fill duration: the target's measured model init. */
-        const val DEFAULT_MS: Long = 3_000L
-
-        private const val KEY_PREFIX = "startup_ms_"
-        private const val NO_SECOND_PASS = ""
+    private companion object {
+        const val KEY_PREFIX = "startup_ms_"
+        const val NO_SECOND_PASS = ""
     }
 }
+
+/** The fixed startup cost (link, catalog, mic) the default always adds. */
+const val STARTUP_BASE_MS: Long = 2_000L
+
+/**
+ * The default's per-MB rate, deliberately pessimistic: the shipped 73 MB
+ * zipformer measured ~3.0 s (~41 ms/MB) on the target, and an unlearned pair
+ * should err long so the bar lags a fast load rather than stalling at its
+ * ceiling through a slow one.
+ */
+const val STARTUP_MS_PER_MB: Long = 60L
 
 /** The shortest observation the estimate will store; a fluke start is ignored. */
 const val STARTUP_MIN_MS: Long = 200L
@@ -78,3 +86,12 @@ fun startupFill(
     elapsedMs: Long,
     expectedMs: Long,
 ): Float = (elapsedMs.toFloat() / expectedMs.coerceAtLeast(1L)).coerceIn(STARTUP_FILL_FLOOR, STARTUP_FILL_CEILING)
+
+/**
+ * The first-run estimate for a model pair: [sizesMb] loaded at
+ * [STARTUP_MS_PER_MB] plus [STARTUP_BASE_MS] of fixed startup. The rate sits
+ * above the target's measured init, so an unlearned pair errs long; the first
+ * successful start replaces it with the observed duration.
+ */
+fun defaultStartupMs(vararg sizesMb: Int): Long =
+    (STARTUP_BASE_MS + sizesMb.sumOf { it.toLong() } * STARTUP_MS_PER_MB).coerceAtMost(STARTUP_MAX_MS)
