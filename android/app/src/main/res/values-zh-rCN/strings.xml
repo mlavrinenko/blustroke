@@ -313,7 +313,7 @@
     <string name="devices_chord_usage">usage 0x%1$s</string>
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
-    <string name="models_info_use">同一时间只有一个模型处于活动状态。启用模型时应用会询问用于哪台设备；设备决定主机键盘布局。</string>
+    <string name="models_info_use">同一时间只有一个模型处于活动状态。启用模型时应用会询问用于哪台设备；设备决定主机键盘布局。长按模型单选按钮会直接使用第一个最匹配的设备。</string>
     <string name="models_device_mismatch">%1$s 无法识别 %2$s。点按以选择其他模型。</string>
     <string name="models_missing_coverage">无法识别 %1$s</string>
     <string name="models_use_with">将“%1$s”用于哪台设备？</string>

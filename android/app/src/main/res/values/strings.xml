@@ -332,7 +332,7 @@
     <string name="devices_chord_usage">usage 0x%1$s</string>
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
-    <string name="models_info_use">One model is active at a time. Activating a model asks which device should use it; the device supplies the host keyboard layouts.</string>
+    <string name="models_info_use">One model is active at a time. Activating a model asks which device should use it; the device supplies the host keyboard layouts. Long-press a model\'s radio to use its first, best-fitting device at once.</string>
     <string name="models_device_mismatch">%1$s does not recognize %2$s. Tap to choose another model.</string>
     <string name="models_missing_coverage">does not recognize %1$s</string>
     <string name="models_use_with">Use “%1$s” with which device?</string>

@@ -115,10 +115,10 @@ groups:
       android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
-      android/app/src/main/res/values-ru/strings.xml: 152583442c2f48ef1af41e6b5f0bc57b2b43328cfc6799761e08c5fbba79d604
-      android/app/src/main/res/values-zh-rCN/strings.xml: e23ebe816f8ed0d44418920dcc5c9914d4474c3c66c4bb5a3ca1f887c9124fd0
+      android/app/src/main/res/values-ru/strings.xml: 5e5979aa0f8610257c07848dda6d6ee023d4b5a54a2a6f1e9478db28f60a6349
+      android/app/src/main/res/values-zh-rCN/strings.xml: 56d392e3d2fbf03f95942fe5dfc1fb7bad404564e7efb265a7d72bd84c96df26
       android/app/src/main/res/values/colors.xml: 191f7e4273fc9130d7548200e302b3940d75baf2c510fbfa699a16c5d473445a
-      android/app/src/main/res/values/strings.xml: 1c780a421ee1ad7f090182f5ef188f24f23bf462906fd45c166a73c184e8e824
+      android/app/src/main/res/values/strings.xml: 077fb886a3b242137cacf3ba301ee130bfdee5af205df0d52c0c1cf57b1c8c25
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/app/src/main/res/xml/locales_config.xml: 0a5feb404050b7ca55a1bfbebfa2cdcaf238f9925b35a387e8613e077fd496a2
       android/app/src/test/java/com/blustroke/app/CaseNormalizerTest.kt: b27caee1b4cec05f7d9e10a5290130320d1c9852ea27a2a1e0ca081250fa53c0

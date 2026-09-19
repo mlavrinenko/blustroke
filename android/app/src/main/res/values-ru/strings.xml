@@ -313,7 +313,7 @@
     <string name="devices_chord_usage">usage 0x%1$s</string>
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
-    <string name="models_info_use">Активна только одна модель. При активации приложение спросит, какое устройство её использует; устройство задаёт раскладки клавиатуры хоста.</string>
+    <string name="models_info_use">Активна только одна модель. При активации приложение спросит, какое устройство её использует; устройство задаёт раскладки клавиатуры хоста. Долгое нажатие на переключатель модели сразу выбирает первое, наиболее подходящее устройство.</string>
     <string name="models_device_mismatch">%1$s не распознаёт %2$s. Нажмите, чтобы выбрать другую модель.</string>
     <string name="models_missing_coverage">не распознаёт %1$s</string>
     <string name="models_use_with">Использовать «%1$s» с каким устройством?</string>
