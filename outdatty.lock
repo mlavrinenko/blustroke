@@ -183,7 +183,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 8f6e069dcd84575ee685bf5e393fc66d9f12cd37c776ff3a85e0ea914548bb05
     dependents:
-      AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
+      AGENTS.md: a48f70abeb6bc1962068c19397198d25ff4ef746379fabedf83a4b750f5614e7
       ROADMAP.md: 2031f603edd1aea15ecc54dba10ca455961bb815f380cb752a5d286c20683001
       docs/android-accuracy.md: 25ea99cbeadfe36df76fa86a8e1005cdfa8919f21cc36d05e8a957cee5a93eeb
       docs/android-two-pass.md: 7c10ce26ad0889bad75e57c94199b0085e5c1a92fcd9a7019a5de794e29ec051
@@ -201,9 +201,9 @@ groups:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .mmz/config.yaml: 6a9c93053c80c6cb7c7e3d098cddcc89639897630a8913d7cfb98c512777a5c9
       Justfile: e3e7a71bb7b7995106cac3eda7d8c5ed4488c22ccd3e83b271e477e7baa49ff3
-      flake.nix: 67f83d27e48f0caeaeddbb1bdcd6518851e14f40c981cda52467a62847760c5f
+      flake.nix: 8364e68fafc3798cf219f0475a6d55efd1b8c36a526de95cf796bcaadaa5ca90
     dependents:
-      AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
+      AGENTS.md: a48f70abeb6bc1962068c19397198d25ff4ef746379fabedf83a4b750f5614e7
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
       docs/development.md: e564b011e8273b61475563561cde61ac331c5c2d714cd6a07544ed7a0d05c925
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
@@ -223,7 +223,7 @@ groups:
       firmware/src/main.rs: b340e8290586335107ba293d6fe62a3537ea38e9a6b8ad01d0660905041e899a
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
-      AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
+      AGENTS.md: a48f70abeb6bc1962068c19397198d25ff4ef746379fabedf83a4b750f5614e7
       CONTRIBUTING.md: ef6447fe5440d6fb59699ced4e6dcb8342353b3f7cd41f421535e8c330226230
       docs/firmware.md: 7868f3f72f8e6ff56089b888376a66bd2689a7781308d78777215a4d4460fe3c
   gate-scripts:
@@ -239,7 +239,7 @@ groups:
       scripts/say.sh: 7d6aac32cdab63d25dd2c6ceabd8fd0219d9950698404be5d5fbb7c8ca2edd14
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: d1674284317cfec834a9f410284ddb7722e817f542566a53d6326c90fd778fdf
+      AGENTS.md: a48f70abeb6bc1962068c19397198d25ff4ef746379fabedf83a4b750f5614e7
   layout-corpus:
     source:
       flake.lock: 439caa6b8b8cb28b12e59c8aabfcda109a6deeb945a653a6ca64e3f4db62eba8

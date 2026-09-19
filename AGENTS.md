@@ -17,8 +17,9 @@ detail in the code or in `docs/`.
   unmatched command is a hard error, never a silent skip. Never wrap an arm in
   `chronic`: a hit is quiet, a miss must stream.
 - [outdatty.yaml](outdatty.yaml) couples sources to dependents. When `just check`
-  reports drift, update the dependents and run `just outdatty-update`. Add a
-  group for any new coupled file.
+  reports drift, update the dependents, run `just outdatty-update`, and commit
+  the refreshed `outdatty.lock` with the change. Add a group for any new coupled
+  file.
 - `just check-file-size` (linecop): Rust 500 lines, Markdown 200, with a recorded
   300-line override for the living docs in [.linecop.yaml](.linecop.yaml). Split
   a module along its seams; never shave.
@@ -52,6 +53,9 @@ detail in the code or in `docs/`.
   unreachable cache — a partial mirror turns a minutes-long substitute into
   hours of source builds. Retry the configured cache and report the delay
   rather than working around it.
+- Review UI screenshots with the dev shell's Pillow — `python3` plus
+  `PIL.Image` to open, crop and zoom the PNGs `just android-screens` and
+  `adb exec-out screencap` write under `var/screens/` — not a host viewer.
 - Filter noisy command output with `chronic` or `grep`.
 
 ## Workspaces

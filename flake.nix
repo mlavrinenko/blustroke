@@ -177,10 +177,15 @@
             # libxkbcommon for the keysym-to-Unicode table; python3 runs the
             # generator. The sentencepiece module drives
             # `just android-hotwords-vocab`, which re-exports the committed
-            # bpe.vocab assets from the models' pinned bpe.model. Pinned here,
+            # bpe.vocab assets from the models' pinned bpe.model. Pillow opens,
+            # crops and zooms the review PNGs (`just android-screens`, adb
+            # screencap), so pixel checks need no host image tool. Pinned here,
             # both generated assets are reproducible and offline.
             libxkbcommon
-            (python3.withPackages (ps: [ ps.sentencepiece ]))
+            (python3.withPackages (ps: [
+              ps.pillow
+              ps.sentencepiece
+            ]))
             # The Kotlin linters. ktlint and detekt carry their own headless
             # JRE (one shared closure), so the Rust shell keeps no Android SDK
             # while `just check`'s Kotlin lint arm stays buildable in CI.
