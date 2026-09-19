@@ -230,6 +230,9 @@
 
     <string name="copy_transcript">Копировать текст</string>
     <string name="transcript_copied">Текст скопирован</string>
+    <string name="save_transcript">Сохранить текст</string>
+    <string name="transcript_saved">Текст сохранён</string>
+    <string name="transcript_save_failed">Не удалось сохранить текст</string>
     <string name="clear_transcript">Очистить текст</string>
     <string name="clear_transcript_note">Очищено здесь. Текст, уже напечатанный на ПК, сохранён.</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>

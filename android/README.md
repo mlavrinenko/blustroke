@@ -194,16 +194,16 @@ on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
 **Stop listening** releases the mic, recognizer and every dongle key. The
-overflow menu carries **Copy transcript**, **Clear transcript** and **Delete
-last phrase**. Clear empties the transcript and starts a fresh session without
-stopping dictation: it resets the recognizer and sends `ReleaseAll` + `Reset`
-over the live link, so the dongle's shadow clears and no key stays held while
-host text is untouched — `Reset` clears only the dongle's shadow. Delete last
-phrase instead deletes the current phrase: the dongle backspaces what it typed
-for the segment, the recognizer discards it and the transcript drops it, while
-earlier text is kept; a failed delete is logged and leaves the phrase intact.
-The brand row over every destination names the active device after an `@` with
-the model pair on a smaller line under it, visible wherever the user is.
+overflow menu carries **Copy transcript**, **Save transcript**, **Clear
+transcript** and **Delete last phrase**. Clear empties the transcript and
+starts a fresh session without stopping dictation: it resets the recognizer
+and sends `ReleaseAll` + `Reset` over the live link, so the dongle's shadow
+clears and no key stays held while host text is untouched — `Reset` clears
+only the dongle's shadow. Delete last phrase removes the current phrase: the
+dongle backspaces the segment it typed, the recognizer discards it and the
+transcript drops it, while earlier text is kept; a failed delete is logged
+and leaves the phrase intact. Every destination's brand row names the active
+device after an `@`, the model pair on a smaller line below it.
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot.
@@ -223,7 +223,7 @@ active entry verifies, so a fresh install with network needs no adb
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
 the status chip, a fixed-width Listen button, one overflow menu holding Copy,
-Clear and Delete-last-phrase, the follow/jump transcript, the metrics
+Save, Clear and Delete-last-phrase, the follow/jump transcript, the metrics
 sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
 and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
 Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose

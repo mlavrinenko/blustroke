@@ -11,6 +11,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
@@ -181,6 +183,19 @@ class DictateStateTest {
         assertTrue(copyNeedsToast(32))
         assertFalse(copyNeedsToast(33))
         assertFalse(copyNeedsToast(36))
+    }
+
+    @Test
+    fun `the save name stamps the minute so saves never overwrite`() {
+        val zone = ZoneId.of("UTC")
+        assertEquals(
+            "blustroke-transcript-20260101-0000.txt",
+            transcriptFileName(Instant.parse("2026-01-01T00:00:00Z").toEpochMilli(), zone),
+        )
+        assertEquals(
+            "blustroke-transcript-20260919-1430.txt",
+            transcriptFileName(Instant.parse("2026-09-19T14:30:59Z").toEpochMilli(), zone),
+        )
     }
 
     @Test

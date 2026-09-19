@@ -7,11 +7,14 @@ import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.R
 import com.blustroke.app.chordSupported
 import com.blustroke.app.ui.UiText
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 // The pure Dictate-screen state model: link/model health to the chip's noun,
-// session phase to the Listen verb, the follow-bottom decision and the copy
-// confirmation rule. No Compose and no Android types, so the JVM tests pin the
-// precedence the screen renders without Robolectric.
+// session phase to the Listen verb, the follow-bottom decision, the copy
+// confirmation rule and the save name. No Compose and no Android types, so the
+// JVM tests pin the precedence the screen renders without Robolectric.
 
 /** The chip is a link/health noun only, never the action verb. */
 enum class ChipNoun { LINKED, SEARCHING, NO_DONGLE, NO_LINK, OLD_FIRMWARE, NO_MODEL }
@@ -231,6 +234,22 @@ const val COPY_SYSTEM_CONFIRMATION_API: Int = 33
 
 /** Whether the app must show its own "copied" toast for this SDK level. */
 fun copyNeedsToast(sdkInt: Int): Boolean = sdkInt < COPY_SYSTEM_CONFIRMATION_API
+
+/** The minute stamp in a suggested save name; fixed width, so names sort chronologically. */
+private val SAVE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
+
+/**
+ * The name suggested to the document picker for a saved transcript. Stamped to
+ * the minute so saving twice never silently overwrites the earlier file; the
+ * user can still rename it in the picker.
+ */
+fun transcriptFileName(
+    epochMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val stamp = SAVE_STAMP.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
+    return "blustroke-transcript-$stamp.txt"
+}
 
 /** The sheet's link row: the prototype's lower-case word, not the status line. */
 fun linkWord(link: LinkState): Int =

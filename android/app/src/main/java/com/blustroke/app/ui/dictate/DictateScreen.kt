@@ -2,8 +2,11 @@
 
 package com.blustroke.app.ui.dictate
 
+import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -90,7 +93,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Dictate: one controls row (status chip, Listen, Clear, Copy) over a
+ * Dictate: one controls row (status chip, Listen, one overflow menu) over a
  * full-height transcript that sticks to the bottom while the user is there,
  * plus the model-readiness gate and the firmware warning. Tapping the chip
  * opens the live metrics sheet. The keycap toolbar is a separate task.
@@ -109,6 +112,10 @@ fun DictateScreen(
     val missing = missingLanguages(controller.devices.active, controller.active, controller.layouts)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val saveLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            uri?.let { saveTranscript(context, it, controller) }
+        }
     var showSheet by remember { mutableStateOf(false) }
     val registry = controller.keyRegistry.registry
     val commands = controller.commands.store.commands
@@ -149,6 +156,7 @@ fun DictateScreen(
                 }
             },
             onCopy = { copyTranscript(context, clipboard, controller) },
+            onSave = { saveLauncher.launch(transcriptFileName(System.currentTimeMillis())) },
         )
 
         if (missing.isNotEmpty()) {
@@ -227,8 +235,8 @@ private val LISTEN_WIDTH = 128.dp
 
 /**
  * The controls row: the status chip takes the room the icon buttons used to
- * hold, Listen keeps a fixed width whatever its verb, and copy, clear and undo
- * live in one overflow menu instead of three invisible gestures.
+ * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
+ * undo live in one overflow menu instead of three invisible gestures.
  */
 @Composable
 private fun ControlsRow(
@@ -242,6 +250,7 @@ private fun ControlsRow(
     onClear: () -> Unit,
     onUndo: () -> Unit,
     onCopy: () -> Unit,
+    onSave: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     var menu by remember { mutableStateOf(false) }
@@ -278,6 +287,14 @@ private fun ControlsRow(
                     onClick = {
                         menu = false
                         onCopy()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.save_transcript)) },
+                    enabled = transcriptNotEmpty,
+                    onClick = {
+                        menu = false
+                        onSave()
                     },
                 )
                 DropdownMenuItem(
@@ -325,6 +342,32 @@ private fun copyTranscript(
     if (copyNeedsToast(Build.VERSION.SDK_INT)) {
         Toast.makeText(context, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
     }
+}
+
+/**
+ * Writes the transcript to the document the user picked. The picker granted a
+ * write-only URI, so no storage permission is involved; either outcome is
+ * logged and toasted, since the picker's own UI says nothing about the write.
+ */
+private fun saveTranscript(
+    context: android.content.Context,
+    uri: Uri,
+    controller: DictationController,
+) {
+    val text = controller.dictation.text
+    val saved =
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.use {
+                it.write(text.toByteArray(Charsets.UTF_8))
+            } ?: error("no output stream for $uri")
+        }.isSuccess
+    controller.appendLog(if (saved) "transcript saved" else "transcript save failed")
+    Toast
+        .makeText(
+            context,
+            if (saved) R.string.transcript_saved else R.string.transcript_save_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
 }
 
 /** The status chip: a pressable noun with a dot that pulses while audio lives. */
