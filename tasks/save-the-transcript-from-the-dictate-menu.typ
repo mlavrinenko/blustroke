@@ -4,7 +4,11 @@
   title: "Save the transcript from the Dictate menu",
   priority: 5,
   tags: ("android", "ui"),
-  status: wip(2026, 9, 19),
+  status: done(
+    2026,
+    9,
+    19,
+  )[Save under Copy through the system picker, minute-stamped UTF-8 write, strings in three locales, README updated; android-test, lint, compile and just check green.],
 )
 
 == AS-IS
