@@ -479,9 +479,9 @@ private fun PulseRing(color: Color) {
 /**
  * The full-height transcript. It follows the bottom only while the user is
  * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
- * shows the jump pill, whose count is the words added since. A Clear resets
- * the follow and the count through [onTranscriptText], so the pill cannot
- * linger over an empty transcript.
+ * shows the jump pill, which reports the words added since unless none were.
+ * A Clear resets the follow and the count through [onTranscriptText], so the
+ * pill cannot linger over an empty transcript.
  */
 @Composable
 private fun Transcript(
@@ -519,7 +519,7 @@ private fun Transcript(
                     .verticalScroll(scroll)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        if (!follow.following && follow.unseen > 0) {
+        if (jumpPillVisible(follow)) {
             JumpPill(
                 count = follow.unseen,
                 modifier =
@@ -533,7 +533,10 @@ private fun Transcript(
     }
 }
 
-/** The pill that resumes the follow and reports how much arrived unseen. */
+/**
+ * The pill that resumes the follow and, when words arrived while reading,
+ * reports how many were unseen. A zero count shows the label alone.
+ */
 @Composable
 private fun JumpPill(
     count: Int,
@@ -552,7 +555,14 @@ private fun JumpPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.jump_to_latest), color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.jump_to_latest_count, count), color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (count > 0) {
+            Text(
+                stringResource(R.string.jump_to_latest_count, count),
+                color = colors.onPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 

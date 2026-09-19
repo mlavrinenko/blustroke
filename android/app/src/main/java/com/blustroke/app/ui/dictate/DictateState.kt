@@ -211,6 +211,14 @@ fun onTranscriptScroll(
     }
 
 /**
+ * Whether the jump pill belongs on screen. It is about the position only: any
+ * scroll away from the bottom shows it, whether or not words arrived, so the
+ * way back to the live edge is always one tap away. The unseen count stays the
+ * count of words that arrived while reading, and is not what gates visibility.
+ */
+fun jumpPillVisible(state: TranscriptFollow): Boolean = !state.following
+
+/**
  * Applies a new transcript snapshot. A clear (non-empty to empty) re-follows,
  * drops the unseen count and forgets the old text, so the jump pill cannot
  * linger with a stale count after the Clear control. Otherwise it adds the

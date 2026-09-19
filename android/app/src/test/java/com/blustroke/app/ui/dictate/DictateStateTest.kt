@@ -156,6 +156,14 @@ class DictateStateTest {
     }
 
     @Test
+    fun `the jump pill follows the position, not the unseen count`() {
+        assertFalse(jumpPillVisible(TranscriptFollow()))
+        assertFalse(jumpPillVisible(TranscriptFollow(following = true, unseen = 4)))
+        assertTrue(jumpPillVisible(TranscriptFollow(following = false)))
+        assertTrue(jumpPillVisible(TranscriptFollow(following = false, unseen = 3)))
+    }
+
+    @Test
     fun `reading grows the unseen count while following never does`() {
         val reading = TranscriptFollow(following = false, previous = "hello")
         val first = onTranscriptText(reading, "hello world")
