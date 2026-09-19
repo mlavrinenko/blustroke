@@ -60,7 +60,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/ThemePrefs.kt: f3ce09c2f4e8f2de33cc68e80e621ad5073601fc0a7179218289262d48777be7
       android/app/src/main/java/com/blustroke/app/ui/UiText.kt: 5c5d189bba9154b8a2059ba43b71b15a77bfec07164f51ee42f59e734e23a068
       android/app/src/main/java/com/blustroke/app/ui/devices/DeviceEditor.kt: 45f1902c2ada73d98b2c36414d7f93e993bcc63540e9cd43ad6eafb6ea587b8a
-      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt: 3202307ae9abf7e0476b4450139a82a921dd927efd6fa9ad803cf9307bc6817c
+      android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt: 7caeed5a5af141a7e49a49863c8476c55ae2457d2d1a18219e6c89c410cb1f76
       android/app/src/main/java/com/blustroke/app/ui/dictate/DictateState.kt: e10a9df357e7c00ba3e7c0066011075e944f1d67a6ef05ab6e7bb0bafb106fc5
       android/app/src/main/java/com/blustroke/app/ui/keys/KeyRegistry.kt: dc0293b20279dc6d9aa82e4952bf41adf255480d8def93fe2755d861354bfa5e
       android/app/src/main/java/com/blustroke/app/ui/keys/KeyRegistryController.kt: 744ae984901d6b19eb3674da9c7ee0f384e2f1d934c0c71077fccb4aa8b7f798

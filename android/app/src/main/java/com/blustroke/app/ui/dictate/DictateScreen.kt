@@ -142,6 +142,13 @@ fun DictateScreen(
                             .clickable { keybar = keybar.stopEditing() },
                 )
             }
+            // The gate rides the transcript's bottom edge instead of the
+            // column below, so the controls row never moves when the message
+            // appears or hides.
+            ModelGate(
+                controller,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            )
         }
 
         ControlsRow(
@@ -174,7 +181,6 @@ fun DictateScreen(
             )
         }
 
-        ModelGate(controller)
         FirmwareWarning(state.link)
         KeycapToolbar(
             state = keybar,
@@ -758,7 +764,10 @@ private fun MetricRow(
 
 /** The missing-model message and its download/retry action. */
 @Composable
-private fun ModelGate(controller: DictationController) {
+private fun ModelGate(
+    controller: DictationController,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalBlustrokeColors.current
     when {
         controller.downloading != null -> {
@@ -766,7 +775,7 @@ private fun ModelGate(controller: DictationController) {
                 controller.downloadMessage,
                 color = colors.info,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
 
@@ -775,7 +784,7 @@ private fun ModelGate(controller: DictationController) {
                 stringResource(R.string.model_checking),
                 color = colors.onSurfaceVariant,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
 
@@ -785,7 +794,7 @@ private fun ModelGate(controller: DictationController) {
 
         else -> {
             val entry = controller.active
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Text(
                     text =
                         stringResource(
