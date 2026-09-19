@@ -52,4 +52,92 @@ class LayoutCatalogTest {
         }
         assertFailsWith<IllegalArgumentException> { LayoutCatalog.parse("0061\t04\t00\n") }
     }
+
+    /** A base registry with a German `@` on AltGr-Q and a synthetic macOS map. */
+    private val perOsBase =
+        "us\tEnglish (US)\n" +
+            "language=en\n" +
+            "0061\t04\t00\n" +
+            "de\tGerman\n" +
+            "language=de\n" +
+            "0061\t1e\t00\n" +
+            "0040\t14\t40\n"
+
+    private val macosMap =
+        "de\tGerman\n" +
+            "language=de\n" +
+            "0040\t0f\t40\n"
+
+    private val macosCatalog =
+        LayoutCatalog.parse(perOsBase, overlayTexts = mapOf(HostOs.MACOS to macosMap))
+
+    @Test
+    fun `a device OS with a map resolves the layout through it`() {
+        assertEquals(
+            listOf(Stroke.Key(0x14, Mods.RALT)),
+            macosCatalog
+                .resolve("de", HostOs.LINUX)
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+        assertEquals(
+            listOf(Stroke.Key(0x0f, Mods.RALT)),
+            macosCatalog
+                .resolve("de", HostOs.MACOS)
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+        assertEquals(
+            listOf(Stroke.Key(0x14, Mods.RALT)),
+            macosCatalog
+                .resolve("de")
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+    }
+
+    @Test
+    fun `an OS without a map falls back to the base`() {
+        assertEquals(
+            listOf(Stroke.Key(0x14, Mods.RALT)),
+            macosCatalog
+                .resolve("de", HostOs.WINDOWS)
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+        assertEquals("us", macosCatalog.resolve("ru", HostOs.MACOS).id)
+    }
+
+    @Test
+    fun `a map for an unknown id or an empty map changes nothing`() {
+        val stray = LayoutCatalog.parse(perOsBase, overlayTexts = mapOf(HostOs.MACOS to "gone\tGone\n0040\t0f\t40\n"))
+        assertEquals("us", stray.resolve("gone", HostOs.MACOS).id)
+        assertEquals(
+            listOf(Stroke.Key(0x14, Mods.RALT)),
+            stray
+                .resolve("de", HostOs.MACOS)
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+        val empty = LayoutCatalog.parse(perOsBase, overlayTexts = mapOf(HostOs.MACOS to "# no map yet\n"))
+        assertEquals(
+            listOf(Stroke.Key(0x14, Mods.RALT)),
+            empty
+                .resolve("de", HostOs.MACOS)
+                .layout
+                .strokesFor('@'.code)
+                .asList(),
+        )
+    }
+
+    @Test
+    fun `overlay entries do not appear in the picker`() {
+        assertEquals(listOf("us", "de"), macosCatalog.all.map { it.id })
+        assertEquals(listOf("us", "de"), macosCatalog.builtIn.map { it.id })
+    }
 }

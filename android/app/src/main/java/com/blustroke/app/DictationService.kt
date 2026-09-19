@@ -518,7 +518,7 @@ class DictationService : Service() {
             // No device: US English, the layout a bare dongle is built for.
             val layoutCatalog = LayoutCatalog.load(LayoutPrefs(this).load())
             val ids = device?.layoutIds?.takeIf { it.isNotEmpty() } ?: listOf(LayoutCatalog.DEFAULT_ID)
-            val choices = ids.map { layoutCatalog.resolve(it) }
+            val choices = ids.map { layoutCatalog.resolve(it, device?.os) }
             layouts = choices.map { it.layout }
             switchChord = device?.switchChord
             dongleIndex = choices.indexOfFirst { it.id == LayoutCatalog.DEFAULT_ID }

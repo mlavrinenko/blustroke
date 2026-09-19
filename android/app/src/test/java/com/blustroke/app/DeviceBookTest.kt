@@ -277,6 +277,16 @@ class DeviceBookTest {
     }
 
     @Test
+    fun `device languages follow the map the device OS resolves`() {
+        // Synthetic: the mac map names French so the resolved section is visible.
+        val macDe = "de\tGerman\nlanguage=fr\n"
+        val withMap = LayoutCatalog.parse(LAYOUTS, overlayTexts = mapOf(HostOs.MACOS to macDe))
+        val device = Device("device-1", "MacBook", listOf("de"), os = HostOs.MACOS)
+        assertEquals(listOf(Language.parse("fr")), deviceLanguages(device, withMap))
+        assertEquals(listOf(de), deviceLanguages(device, catalog))
+    }
+
+    @Test
     fun `a user layout and an unknown id contribute no language`() {
         val user = StoredLayout("layout-1", "Custom", Mods.NONE, emptyList())
         val withUser = LayoutCatalog.parse(LAYOUTS, listOf(user))

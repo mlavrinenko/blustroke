@@ -201,7 +201,7 @@ fun deviceLanguages(
     device
         ?.layoutIds
         .orEmpty()
-        .mapNotNull { layouts.resolve(it).language }
+        .mapNotNull { layouts.resolve(it, device?.os).language }
         .distinct()
 
 /** True when [entry] recognizes every language in [languages]. */
