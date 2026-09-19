@@ -56,11 +56,11 @@ class LanguageCatalog private constructor(
     /** The display name for [language], falling back to its tag. */
     fun name(language: Language): String = names[language.tag] ?: language.tag
 
-    /** The compact label for a model's coverage, e.g. `Chinese + English`. */
-    fun label(coverage: LanguageCoverage): String = coverage.languages.joinToString(" + ") { name(it) }
+    /** The compact label for a model's coverage, e.g. `Chinese, English`. */
+    fun label(coverage: LanguageCoverage): String = coverage.languages.joinToString(", ") { name(it) }
 
-    /** The compact label for an ordered preference list, e.g. `English + Russian`. */
-    fun label(languages: List<Language>): String = languages.joinToString(" + ") { name(it) }
+    /** The compact label for an ordered preference list, e.g. `English, Russian`. */
+    fun label(languages: List<Language>): String = languages.joinToString(", ") { name(it) }
 
     /** Returns [language] when the registry names it; throws otherwise. */
     fun require(language: Language): Language {

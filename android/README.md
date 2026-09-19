@@ -78,14 +78,14 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The Models screen is one row per entry — name, languages, a Download /
-  Retry / Activate control or a transfer percentage — that unfolds size, mode,
-  RTF, RAM, the coverage note, a confirmed Delete and, offline, the second-pass
-  switch; the header's (i) holds guidance. Activating asks which device uses
-  it: full-coverage first, the rest dimmed with their missed languages, a
-  dimmed pick asking again. With no device a focused model creates and activates
-  one, a multilingual one prefills the editor, and the second pass is a global
-  switch refused, with its reason, when it cannot cover dictation.
+- The Models screen lists the live entries first, then a 2-pass sub-header
+  above the offline ones. Each row leads with a radio — the active live
+  model, or the picked second pass — then name, languages and a Download /
+  Retry / percentage control; it unfolds size, RTF, RAM, the coverage note,
+  a confirmed Delete and the full name. Picking a live model asks which
+  device uses it, full coverage first, and creates one when there is none;
+  the second pass is global, off when its radio is cleared, and refused
+  with its reason when it cannot cover dictation.
 - Settings -> Devices is one compact row per computer: a name, the host OS
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control

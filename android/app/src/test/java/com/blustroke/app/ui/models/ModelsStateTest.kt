@@ -74,7 +74,7 @@ class ModelsStateTest {
             modelRow(e, installed = false, active = false, download = null, error = "x").actions,
         )
         assertEquals(
-            listOf(ModelAction.ACTIVATE, ModelAction.DELETE),
+            listOf(ModelAction.DELETE),
             modelRow(e, installed = true, active = false, download = null, error = null).actions,
         )
         assertEquals(
@@ -122,9 +122,18 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `mode names resolve to resources`() {
-        assertEquals(R.string.model_mode_streaming, modeLabel(ModelMode.STREAMING))
-        assertEquals(R.string.model_mode_two_pass, modeLabel(ModelMode.TWO_PASS))
+    fun `the catalog splits into streaming then 2-pass, order kept`() {
+        val first = entry(id = "live-a")
+        val pass =
+            entry(id = "pass-b").copy(
+                mode = ModelMode.TWO_PASS,
+                family = ModelFamily.WHISPER,
+            )
+        val second = entry(id = "live-c")
+        val (streaming, offline) = modelGroups(listOf(first, pass, second))
+
+        assertEquals(listOf("live-a", "live-c"), streaming.map { it.id })
+        assertEquals(listOf("pass-b"), offline.map { it.id })
     }
 
     @Test
@@ -140,16 +149,25 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `a second-pass entry can be deleted but never activated`() {
+    fun `only a verified install is selectable`() {
+        val e = entry()
+        assertTrue(modelRow(e, installed = true, active = false, download = null, error = null).selectable)
+        assertFalse(modelRow(e, installed = false, active = false, download = null, error = null).selectable)
+        assertFalse(modelRow(e, installed = false, active = false, download = download(e), error = null).selectable)
+        assertFalse(modelRow(e, installed = true, active = false, download = null, error = "x").selectable)
+    }
+
+    @Test
+    fun `a second-pass entry is selectable once installed`() {
         val pass =
             entry(id = "moonshine-base-en-v2").copy(
                 mode = ModelMode.TWO_PASS,
                 family = ModelFamily.MOONSHINE,
             )
-        val row = modelRow(pass, installed = true, active = false, download = null, error = null)
 
-        assertEquals(ModelRowState.READY, row.state)
-        assertFalse(row.actions.contains(ModelAction.ACTIVATE))
+        assertFalse(modelRow(pass, installed = false, active = false, download = null, error = null).selectable)
+        val row = modelRow(pass, installed = true, active = false, download = null, error = null)
+        assertTrue(row.selectable)
         assertTrue(row.actions.contains(ModelAction.DELETE))
     }
 }

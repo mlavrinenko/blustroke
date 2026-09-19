@@ -217,7 +217,6 @@
     <string name="model_download">Download active model</string>
     <string name="model_download_named">Downloading %1$s…</string>
     <string name="model_download_short">Download</string>
-    <string name="model_activate">Activate</string>
     <string name="model_delete">Delete</string>
     <string name="model_retry">Retry download</string>
     <string name="model_downloading">Starting download…</string>
@@ -229,7 +228,7 @@
     <string name="model_state_verifying">verifying</string>
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · %2$s · RTF %3$.2f · ~%4$d\u00A0MB\u00A0RAM</string>
+    <string name="models_meta">%1$d\u00A0MB · RTF %2$.2f · ~%3$d\u00A0MB\u00A0RAM</string>
     <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
@@ -321,7 +320,6 @@
     <string name="command_error_bad_post_word">The post-word needs a word and no tabs or line breaks.</string>
 
     <!-- Models -> activation and second pass. -->
-    <string name="model_mode_streaming">streaming</string>
     <string name="model_mode_two_pass">2-pass</string>
     <string name="languages_note_single">%1$s only.</string>
     <string name="languages_note_mixed">Freely mixes %1$s in one utterance.</string>
@@ -344,10 +342,8 @@
     <string name="models_warn_confirm">Use anyway</string>
     <string name="models_in_use_on">in use on %1$s</string>
     <string name="models_second_pass">Second pass</string>
-    <string name="models_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default.</string>
+    <string name="models_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default; tap the picked radio again to turn it off.</string>
     <string name="models_second_pass_download">Download this model before turning the second pass on.</string>
-    <string name="models_second_pass_state_on">second pass on</string>
-    <string name="models_second_pass_state_off">second pass off</string>
     <string name="models_second_pass_missing">Does not recognize: %1$s.</string>
 
     <!-- Settings -> Devices. -->

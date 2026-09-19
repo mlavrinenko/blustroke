@@ -204,7 +204,6 @@
     <string name="model_download">下载当前模型</string>
     <string name="model_download_named">正在下载 %1$s…</string>
     <string name="model_download_short">下载</string>
-    <string name="model_activate">启用</string>
     <string name="model_delete">删除</string>
     <string name="model_retry">重试下载</string>
     <string name="model_downloading">正在开始下载…</string>
@@ -216,7 +215,7 @@
     <string name="model_state_verifying">校验中</string>
     <string name="model_active_badge">当前</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · %2$s · RTF %3$.2f · ~%4$d\u00A0MB\u00A0内存</string>
+    <string name="models_meta">%1$d\u00A0MB · RTF %2$.2f · ~%3$d\u00A0MB\u00A0内存</string>
     <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>
@@ -302,7 +301,6 @@
     <string name="command_error_bad_post_word">后置词需要包含文字，且不能有制表符或换行。</string>
 
     <!-- Models -> activation and second pass. -->
-    <string name="model_mode_streaming">流式</string>
     <string name="model_mode_two_pass">两遍</string>
     <string name="languages_note_single">仅 %1$s。</string>
     <string name="languages_note_mixed">可在同一句中自由混用 %1$s。</string>
@@ -325,10 +323,8 @@
     <string name="models_warn_confirm">仍要使用</string>
     <string name="models_in_use_on">正用于 %1$s</string>
     <string name="models_second_pass">第二遍识别</string>
-    <string name="models_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭。</string>
+    <string name="models_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭；再次点按所选的单选按钮即可关闭。</string>
     <string name="models_second_pass_download">请先下载该模型，再开启第二遍识别。</string>
-    <string name="models_second_pass_state_on">第二遍识别开</string>
-    <string name="models_second_pass_state_off">第二遍识别关</string>
     <string name="models_second_pass_missing">无法识别：%1$s。</string>
 
     <!-- Settings -> Devices. -->

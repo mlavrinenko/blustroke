@@ -100,7 +100,7 @@ class DeviceMatchTest {
         assertEquals(listOf("us"), seed.layoutIds)
 
         val mixedSeed = activationSeed(mixed, layouts, languageCatalog)
-        assertEquals("Chinese + English", mixedSeed.name)
+        assertEquals("Chinese, English", mixedSeed.name)
         assertEquals(listOf("us"), mixedSeed.layoutIds)
     }
 

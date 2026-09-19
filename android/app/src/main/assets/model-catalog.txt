@@ -126,7 +126,7 @@ file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da8
 # fixed the draft's "blush stroke" to "Blustroke" and added the sentence break.
 # The accented A/B on the Honor stays the maintainer's step.
 [model moonshine-base-en-v2]
-name 2-pass Moonshine base English int8
+name Moonshine base English int8
 size 135
 mode 2pass
 family moonshine
@@ -148,7 +148,7 @@ file tokens tokens.txt 2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f
 # ~624 MB, init ~1.7 s; there it split "Blustroke" differently, so Moonshine
 # is the English pick and this the bilingual one.
 [model sensevoice-zh-en-int8]
-name 2-pass SenseVoice multilingual int8
+name SenseVoice multilingual int8
 size 228
 mode 2pass
 family sense-voice
@@ -177,7 +177,7 @@ file tokens tokens.txt f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31
 # it fixed the draft's "линивую" to "ленивую", split the sentence and rendered
 # "Blustroke" as "Блюстровок".
 [model whisper-small-multi-int8]
-name 2-pass Whisper small multilingual int8
+name Whisper small multilingual int8
 size 358
 mode 2pass
 family whisper
@@ -197,7 +197,7 @@ file tokens small-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f2302
 # draft's "линивую" to "ленивую" and the sentence break, but rendered
 # "Blustroke" as "Блюстрог".
 [model whisper-base-multi-int8]
-name 2-pass Whisper base multilingual int8
+name Whisper base multilingual int8
 size 153
 mode 2pass
 family whisper
@@ -219,7 +219,7 @@ file tokens base-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f23024
 # resident: offline RTF ~0.27, peak RSS ~631 MB, init ~1.0 s; it fixed the
 # draft's "blush stroke" to "Blustroke" and added the sentence break.
 [model whisper-base-en-int8]
-name 2-pass Whisper base.en int8
+name Whisper base.en int8
 size 153
 mode 2pass
 family whisper

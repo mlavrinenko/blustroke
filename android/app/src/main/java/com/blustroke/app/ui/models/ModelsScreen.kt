@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -38,10 +39,12 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.devices.DeviceEditorSheet
 
 /**
- * Models: dense catalog rows expand on tap for size, mode, RTF, RAM, delete
- * and the second-pass switch. Activating asks which device should use the
- * model; a single-language model with no device creates the matching one on
- * the spot, a multilingual model opens the device editor prefilled.
+ * Models: the streaming catalog rows first, then the 2-pass entries under
+ * their own sub-header. Each row leads with a radio — the live pick or the
+ * second-pass pick — and expands on tap for the full name, size, RTF, RAM
+ * and delete. Picking a live model asks which device should use it; a
+ * single-language model with no device creates the matching one on the
+ * spot, a multilingual model opens the device editor prefilled.
  */
 @Composable
 fun ModelsScreen(controller: DictationController) {
@@ -95,7 +98,8 @@ fun ModelsScreen(controller: DictationController) {
             return@Column
         }
 
-        for (entry in controller.catalog) {
+        val (streaming, offline) = modelGroups(controller.catalog)
+        val renderEntry: @Composable (ModelEntry) -> Unit = { entry ->
             val download = controller.downloadState?.takeIf { it.entryId == entry.id }
             val error = controller.downloadFailure?.takeIf { it.entryId == entry.id }?.message
             val row =
@@ -146,6 +150,20 @@ fun ModelsScreen(controller: DictationController) {
                 onProblem = { problem = it },
                 onDelete = { pendingDelete = entry },
             )
+        }
+        Column(modifier = Modifier.selectableGroup()) {
+            for (entry in streaming) renderEntry(entry)
+        }
+        if (offline.isNotEmpty()) {
+            SectionHeader(
+                text = stringResource(R.string.model_mode_two_pass),
+                hint =
+                    stringResource(R.string.models_second_pass) to
+                        stringResource(R.string.models_second_pass_note),
+            )
+        }
+        Column(modifier = Modifier.selectableGroup()) {
+            for (entry in offline) renderEntry(entry)
         }
     }
 
@@ -201,5 +219,29 @@ fun ModelsScreen(controller: DictationController) {
                 pendingDelete = null
             },
         )
+    }
+}
+
+/** A quiet uppercase label that opens a group of catalog rows, with an
+ * optional (i) hint beside it. */
+@Composable
+private fun SectionHeader(
+    text: String,
+    hint: Pair<String, String>? = null,
+) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 14.dp, bottom = 6.dp),
+    ) {
+        Text(
+            text = text.uppercase(),
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp,
+            modifier = Modifier.weight(1f),
+        )
+        hint?.let { (title, body) -> InfoHint(title = title, body = body) }
     }
 }

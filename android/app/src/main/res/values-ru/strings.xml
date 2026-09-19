@@ -204,7 +204,6 @@
     <string name="model_download">Скачать активную модель</string>
     <string name="model_download_named">Скачивание %1$s…</string>
     <string name="model_download_short">Скачать</string>
-    <string name="model_activate">Активировать</string>
     <string name="model_delete">Удалить</string>
     <string name="model_retry">Повторить загрузку</string>
     <string name="model_downloading">Начало загрузки…</string>
@@ -216,7 +215,7 @@
     <string name="model_state_verifying">проверка</string>
     <string name="model_active_badge">активна</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0МБ · %2$s · RTF %3$.2f · ~%4$d\u00A0МБ\u00A0ОЗУ</string>
+    <string name="models_meta">%1$d\u00A0МБ · RTF %2$.2f · ~%3$d\u00A0МБ\u00A0ОЗУ</string>
     <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>
@@ -302,7 +301,6 @@
     <string name="command_error_bad_post_word">Слово после должно содержать слово и не содержать табуляций или переносов строк.</string>
 
     <!-- Models -> activation and second pass. -->
-    <string name="model_mode_streaming">потоковый</string>
     <string name="model_mode_two_pass">2 прохода</string>
     <string name="languages_note_single">Только %1$s.</string>
     <string name="languages_note_mixed">Свободно смешивает %1$s в одной фразе.</string>
@@ -325,10 +323,8 @@
     <string name="models_warn_confirm">Всё равно использовать</string>
     <string name="models_in_use_on">используется на %1$s</string>
     <string name="models_second_pass">Второй проход</string>
-    <string name="models_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен.</string>
+    <string name="models_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен; нажмите выбранную радиокнопку ещё раз, чтобы выключить.</string>
     <string name="models_second_pass_download">Скачайте модель, прежде чем включать второй проход.</string>
-    <string name="models_second_pass_state_on">второй проход вкл</string>
-    <string name="models_second_pass_state_off">второй проход выкл</string>
     <string name="models_second_pass_missing">Не распознаёт: %1$s.</string>
 
     <!-- Settings -> Devices. -->

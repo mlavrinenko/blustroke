@@ -137,8 +137,9 @@ would come back).
    358 MB, MIT), `just android-model whisper-base-multi-int8` (same coverage,
    153 MB, MIT) and/or `just android-model whisper-base-en-int8` (focused
    English, 153 MB, MIT), `just android-install`, `just android-push-models`.
-2. On the Models screen, unfold an offline entry and turn its **Second pass**
-   switch on (only entries covering the languages in use can be turned on).
+2. On the Models screen, tap the radio of an offline entry under the
+   **2-pass** header (only entries covering the languages in use can be
+   turned on; tapping the picked radio again turns the pass off).
    A live session restarts; `BlustrokeService` logs `2pass <id> enabled` and
    `second pass <id> ready in …ms`. A multilingual Whisper entry also gets the
    active device's first language as its `language` hint; a focused entry

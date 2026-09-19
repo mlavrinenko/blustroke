@@ -15,7 +15,7 @@ import com.blustroke.app.ui.UiText
 enum class ModelRowState { NOT_DOWNLOADED, DOWNLOADING, VERIFYING, READY, ERROR }
 
 /** The action a row offers; the screen maps each to a control. */
-enum class ModelAction { DOWNLOAD, RETRY, ACTIVATE, DELETE }
+enum class ModelAction { DOWNLOAD, RETRY, DELETE }
 
 /** One row's complete render state: what to show and what to offer. */
 data class ModelRowUi(
@@ -24,6 +24,8 @@ data class ModelRowUi(
     val progressPercent: Int?,
     val bytes: String?,
     val actions: List<ModelAction>,
+    /** True when the leading radio may be picked: a verified install. */
+    val selectable: Boolean,
 )
 
 /**
@@ -57,8 +59,7 @@ fun modelRow(
             when (state) {
                 ModelRowState.NOT_DOWNLOADED -> add(ModelAction.DOWNLOAD)
                 ModelRowState.ERROR -> add(ModelAction.RETRY)
-                ModelRowState.READY -> if (entry.isStreaming && !active) add(ModelAction.ACTIVATE)
-                ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> Unit
+                ModelRowState.READY, ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> Unit
             }
             if (deletable(entry, state)) add(ModelAction.DELETE)
         }
@@ -68,6 +69,7 @@ fun modelRow(
         progressPercent = percent,
         bytes = bytes,
         actions = actions,
+        selectable = state == ModelRowState.READY,
     )
 }
 
@@ -96,12 +98,11 @@ private fun deletable(
             ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> false
         }
 
-/** The localized name of a model mode, for the row's measurement line. */
-fun modeLabel(mode: ModelMode): Int =
-    when (mode) {
-        ModelMode.STREAMING -> R.string.model_mode_streaming
-        ModelMode.TWO_PASS -> R.string.model_mode_two_pass
-    }
+/**
+ * The catalog split into the groups the screen draws: the live streaming
+ * entries first, then the offline 2-pass entries, each keeping catalog order.
+ */
+fun modelGroups(catalog: List<ModelEntry>): Pair<List<ModelEntry>, List<ModelEntry>> = catalog.partition { it.mode == ModelMode.STREAMING }
 
 /** The note under the list, given whether any entry verifies clean. */
 fun modelsNote(anyReady: Boolean): Int = if (anyReady) R.string.models_note_ready else R.string.models_note_none

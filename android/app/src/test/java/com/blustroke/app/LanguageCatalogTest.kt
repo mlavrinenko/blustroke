@@ -41,7 +41,7 @@ class LanguageCatalogTest {
     @Test
     fun `label joins the covered languages`() {
         assertEquals("Russian", names.label(coverage("ru")))
-        assertEquals("Chinese + English", names.label(coverage("zh", "en")))
+        assertEquals("Chinese, English", names.label(coverage("zh", "en")))
     }
 
     @Test
