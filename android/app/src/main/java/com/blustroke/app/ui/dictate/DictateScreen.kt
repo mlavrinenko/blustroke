@@ -147,6 +147,7 @@ fun DictateScreen(
             verb = verb,
             live = live,
             modelReady = modelReady,
+            starting = state.startingProgress,
             transcriptNotEmpty = state.text.isNotEmpty(),
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
@@ -251,6 +252,7 @@ private fun ControlsRow(
     verb: ListenVerb,
     live: Boolean,
     modelReady: Boolean,
+    starting: Float?,
     transcriptNotEmpty: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
@@ -267,7 +269,7 @@ private fun ControlsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusChip(chip, live, onChip, Modifier.weight(1f))
-        ListenButton(verb, listenEnabled(modelReady), onListen)
+        ListenButton(verb, listenEnabled(modelReady), starting, onListen)
         Box {
             IconButton(onClick = { menu = true }) {
                 Icon(
@@ -315,16 +317,18 @@ private fun ControlsRow(
 }
 
 /**
- * The Listen control. While the recognizer loads, its verb wears a translucent
- * wash that sweeps the button like a progress bar. The load is one opaque
- * native call with no percentage to report, so the motion is deliberately
- * indeterminate: it says "working", never a false completion. The wash is the
- * label's own colour, so it tints the container but leaves the word untouched.
+ * The Listen control. While the recognizer loads, its verb wears a wash that
+ * fills the button like a progress bar, driven by the process's measured RAM
+ * climb against the catalog's peak. When no estimate is available the wash
+ * sweeps instead; either way it says "working" and never claims a completion
+ * the phase flip has not announced. The wash is the label's own colour, so it
+ * tints the container but leaves the word untouched.
  */
 @Composable
 private fun ListenButton(
     verb: ListenVerb,
     enabled: Boolean,
+    starting: Float?,
     onClick: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -345,23 +349,42 @@ private fun ListenButton(
             StartingWash(
                 modifier = Modifier.matchParentSize(),
                 color = colors.onPrimaryContainer,
+                fraction = startingFill(verb, starting),
             )
         }
     }
 }
 
 /**
- * The indeterminate Starting wash: a fill that grows left to right and
- * restarts, clipped to the button's own shape and drawn over the label in the
- * label's colour, so the word stays crisp while the container charges.
+ * The Starting wash: the measured fill, or an indeterminate sweep when there
+ * is no estimate. Clipped to the button's own shape and drawn over the label
+ * in the label's colour, so the word stays crisp while the container charges.
  */
 @Composable
 private fun StartingWash(
     modifier: Modifier = Modifier,
     color: Color,
+    fraction: Float?,
 ) {
+    val fill = fraction ?: rememberStartingSweep()
+    Box(
+        modifier =
+            modifier
+                .clip(ButtonDefaults.shape)
+                .drawBehind {
+                    drawRect(
+                        color = color.copy(alpha = STARTING_WASH_ALPHA),
+                        size = Size(size.width * fill, size.height),
+                    )
+                },
+    )
+}
+
+/** The fallback for a missing estimate: one sweep per period, repeatedly. */
+@Composable
+private fun rememberStartingSweep(): Float {
     val transition = rememberInfiniteTransition(label = "listen-starting")
-    val fraction by transition.animateFloat(
+    val sweep by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec =
@@ -371,17 +394,7 @@ private fun StartingWash(
             ),
         label = "listen-starting-fill",
     )
-    Box(
-        modifier =
-            modifier
-                .clip(ButtonDefaults.shape)
-                .drawBehind {
-                    drawRect(
-                        color = color.copy(alpha = STARTING_WASH_ALPHA),
-                        size = Size(size.width * fraction, size.height),
-                    )
-                },
-    )
+    return sweep
 }
 
 /** Clears the transcript and the dongle shadow, and says where host text lives. */

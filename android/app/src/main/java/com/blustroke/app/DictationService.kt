@@ -95,6 +95,9 @@ class DictationService : Service() {
 
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
+
+        /** How often the startup estimator republishes; four samples a second. */
+        private const val STARTUP_PROGRESS_INTERVAL_MS = 250L
     }
 
     private var worker: Thread? = null
@@ -276,6 +279,7 @@ class DictationService : Service() {
                 text = carry.transcript,
                 message = "",
                 metrics = DictationBus.Metrics(),
+                startingProgress = null,
             )
         }
         val thread = HandlerThread("blustroke-sender").also { it.start() }
@@ -298,6 +302,7 @@ class DictationService : Service() {
                         link = LinkState.Idle,
                         message = "",
                         metrics = DictationBus.Metrics(),
+                        startingProgress = null,
                     )
                 } else {
                     it
@@ -331,6 +336,7 @@ class DictationService : Service() {
                 link = LinkState.Idle,
                 message = "",
                 metrics = DictationBus.Metrics(),
+                startingProgress = null,
             )
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -540,21 +546,33 @@ class DictationService : Service() {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            val session =
-                SherpaSession.build(dir, active, decoding, hotwords, hotwordVocab(active, hotwords)) {
-                    logInfo(it)
+            // The second pass is best-effort and resolves before the build, so
+            // its measured peak can widen the startup estimate's target.
+            val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
+            val peakMb = maxOf(active.memoryMb.toDouble(), secondPassPlan?.first?.memoryMb?.toDouble() ?: 0.0)
+            val poller = startStartupProgress(StartupProgress(peakMb, currentRssMb()))
+            val session: SherpaSession
+            try {
+                session =
+                    SherpaSession.build(dir, active, decoding, hotwords, hotwordVocab(active, hotwords)) {
+                        logInfo(it)
+                    }
+                // A link-only restart carried the on-screen transcript; seed it
+                // as committed so the rebuilt recognizer continues the same
+                // session and the next utterance opens a new segment after it.
+                if (seed.isNotEmpty()) {
+                    session.seed(seed)
                 }
-            // A link-only restart carried the on-screen transcript; seed it as
-            // committed so the rebuilt recognizer continues the same session
-            // and the next utterance opens a new segment after it.
-            if (seed.isNotEmpty()) {
-                session.seed(seed)
+                sherpa = session
+                // A missing or unloadable second-pass model disables the mode
+                // for this session instead of failing dictation.
+                buildSecondPass(secondPassPlan, derived)
+            } finally {
+                poller.interrupt()
             }
-            sherpa = session
-            // The second pass is best-effort: a missing or unloadable model
-            // disables the mode for this session instead of failing dictation.
-            buildSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
-            DictationBus.update { it.copy(phase = DictationBus.Phase.LISTENING) }
+            DictationBus.update {
+                it.copy(phase = DictationBus.Phase.LISTENING, startingProgress = null)
+            }
             notifyText(getString(R.string.notification_listening))
 
             val audio =
@@ -817,31 +835,67 @@ class DictationService : Service() {
     }
 
     /**
-     * Builds the globally chosen offline recognizer when its catalog entry is
-     * installed and covers the languages the device dictates. Any failure disables the mode for this session and is logged:
+     * The second-pass model this session should build and its directory, or
+     * null when none is chosen, eligible or installed. Resolved before the
+     * streaming build so the startup estimate can include the offline peak;
      * dictation itself must not depend on the second pass.
      */
-    private fun buildSecondPass(
+    private fun planSecondPass(
         base: File,
         languages: List<Language>,
         secondPassId: String?,
         catalog: List<ModelEntry>,
-    ) {
+    ): Pair<ModelEntry, File>? {
         val entry = resolveSecondPassModel(languages, secondPassId, catalog)
         if (entry == null) {
             secondPassId?.let { named ->
                 logWarn("2pass: model $named is not a 2-pass catalog entry; continuing without")
             }
-            return
+            return null
         }
         val dir = ModelSelection.modelDir(base, entry.id)
         val missing = ModelStore.absent(dir, entry.files)
         if (missing.isNotEmpty()) {
             logWarn("2pass: ${entry.id} is missing ${missing.joinToString()}; continuing without")
-            return
+            return null
         }
+        return entry to dir
+    }
+
+    /**
+     * Builds the planned offline recognizer. Any failure disables the mode for
+     * this session and is logged; dictation itself must not depend on it.
+     */
+    private fun buildSecondPass(
+        plan: Pair<ModelEntry, File>?,
+        languages: List<Language>,
+    ) {
+        val (entry, dir) = plan ?: return
         secondPass = SecondPass.build(dir, entry, languages.firstOrNull(), SystemClock::elapsedRealtime, ::logInfo, ::logWarn)
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
+    }
+
+    /**
+     * Starts the thread that republishes [progress] until the load ends, which
+     * the caller signals by interrupting it. Each sample is a real `/proc`
+     * read, not a ticker; a stop mid-load ends it at the next tick.
+     */
+    private fun startStartupProgress(progress: StartupProgress): Thread {
+        val thread =
+            Thread({
+                while (listening && !Thread.currentThread().isInterrupted) {
+                    DictationBus.update {
+                        it.copy(startingProgress = progress.observe(currentRssMb()))
+                    }
+                    try {
+                        Thread.sleep(STARTUP_PROGRESS_INTERVAL_MS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+                }
+            }, "blustroke-starting")
+        thread.start()
+        return thread
     }
 
     /**
@@ -1068,7 +1122,7 @@ class DictationService : Service() {
         logError(message)
         listening = false
         DictationBus.update {
-            it.copy(phase = DictationBus.Phase.ERROR, message = message)
+            it.copy(phase = DictationBus.Phase.ERROR, message = message, startingProgress = null)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

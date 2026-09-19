@@ -171,6 +171,16 @@ fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.
  */
 fun startingProgressVisible(verb: ListenVerb): Boolean = verb == ListenVerb.STARTING
 
+/**
+ * The Starting wash's measured fill, `0..1`, or null when there is none to
+ * show: the verb must be Starting and the RAM estimate must be available. A
+ * null fill falls back to the indeterminate sweep.
+ */
+fun startingFill(
+    verb: ListenVerb,
+    progress: Float?,
+): Float? = if (startingProgressVisible(verb)) progress?.coerceIn(0f, 1f) else null
+
 /** Listen stays disabled until the active model verifies. */
 fun listenEnabled(modelReady: Boolean): Boolean = modelReady
 

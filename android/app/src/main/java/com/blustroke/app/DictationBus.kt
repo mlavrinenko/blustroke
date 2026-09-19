@@ -44,6 +44,11 @@ object DictationBus {
         val link: LinkState = LinkState.Idle,
         val message: String = "",
         val metrics: Metrics = Metrics(),
+        /**
+         * The recognizer build's estimated completion, `0..1`, or null while
+         * no estimate is available; only meaningful in [Phase.STARTING].
+         */
+        val startingProgress: Float? = null,
     )
 
     private val main = Handler(Looper.getMainLooper())

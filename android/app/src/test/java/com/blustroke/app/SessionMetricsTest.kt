@@ -34,6 +34,20 @@ class SessionMetricsTest {
     }
 
     @Test
+    fun `status fields parse to megabytes`() {
+        val status =
+            """
+            Name:   blustroke
+            VmHWM:   327680 kB
+            VmRSS:   204800 kB
+            Threads: 12
+            """.trimIndent()
+        assertEquals(320.0, statusFieldMb(status, "VmHWM:"), 1e-9)
+        assertEquals(200.0, statusFieldMb(status, "VmRSS:"), 1e-9)
+        assertEquals(0.0, statusFieldMb(status, "VmSwap:"), 1e-9)
+    }
+
+    @Test
     fun `an empty accumulator reports zeros`() {
         val snapshot = SessionMetrics(16_000).snapshot(nowNanos = 1_000_000_000L)
         assertEquals(0.0, snapshot.rtf, 1e-9)

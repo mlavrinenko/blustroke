@@ -123,6 +123,15 @@ class DictateStateTest {
     }
 
     @Test
+    fun `the starting fill is the measured fraction, or null to sweep`() {
+        assertEquals(0.25f, startingFill(ListenVerb.STARTING, 0.25f))
+        assertEquals(1f, startingFill(ListenVerb.STARTING, 1.4f))
+        assertNull(startingFill(ListenVerb.STARTING, null))
+        assertNull(startingFill(ListenVerb.LISTEN, 0.5f))
+        assertNull(startingFill(ListenVerb.LISTENING, 0.5f))
+    }
+
+    @Test
     fun `audio is live only while starting or listening`() {
         assertTrue(audioLive(DictationBus.Phase.STARTING))
         assertTrue(audioLive(DictationBus.Phase.LISTENING))

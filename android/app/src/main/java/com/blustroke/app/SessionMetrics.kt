@@ -62,13 +62,26 @@ class SessionMetrics(
     }
 }
 
-/** This process's peak resident set (`VmHWM`) in MB, or 0 when unreadable. */
-fun peakRssMb(): Double =
-    runCatching {
-        File("/proc/self/status")
-            .readLines()
-            .firstOrNull { it.startsWith("VmHWM:") }
+/** One `Vm*:` field of a `/proc/self/status` body in MB, or 0 when absent. */
+internal fun statusFieldMb(
+    status: String,
+    field: String,
+): Double {
+    val kb =
+        status
+            .lineSequence()
+            .firstOrNull { it.startsWith(field) }
             ?.split(Regex("\\s+"))
             ?.getOrNull(1)
             ?.toLongOrNull() ?: 0L
-    }.getOrDefault(0L) / 1024.0
+    return kb / 1024.0
+}
+
+/** One `Vm*:` field of this process's status in MB, or 0 when unreadable. */
+private fun rssFieldMb(field: String): Double = runCatching { statusFieldMb(File("/proc/self/status").readText(), field) }.getOrDefault(0.0)
+
+/** This process's peak resident set (`VmHWM`) in MB, or 0 when unreadable. */
+fun peakRssMb(): Double = rssFieldMb("VmHWM:")
+
+/** This process's resident set now (`VmRSS`) in MB, or 0 when unreadable. */
+fun currentRssMb(): Double = rssFieldMb("VmRSS:")

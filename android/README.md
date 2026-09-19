@@ -221,24 +221,24 @@ active entry verifies, so a fresh install with network needs no adb
 `--ez download true` drives the active entry's flow screen-less for testing, and
 `just android-push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
+`just android-push-models` remains the development path. `--ez autolisten true`
+starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
-the status chip, a fixed-width Listen button, one overflow menu holding Copy,
-Save, Clear and Delete-last-phrase, the follow/jump transcript, the metrics
-sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps row whose Shift
-and Ctrl are sticky (one tap for the next key, double tap to keep on), whose
-Caps sends the host toggle `0x39` behind a best-effort CAPS ON badge, and whose
-`i` button opens a tooltip and, on hold, an edit mode (reorder, add, remove;
-the set persists). The add list offers every key registry entry, so a custom
-key added under Settings -> Keys joins the bar and sends its chord with its
-fixed modifiers folded into the sticky bits; the send path admits a usage only
-when the registry names it, and the dongle must be reflashed (`just flash`)
-before it accepts an off-default usage. The add list also offers each
-configured text command as a labelled, secondary-tinted keycap; tapping it
-plays the command's steps with no trigger text and without touching the
-dictation shadow, and the persisted order keeps it as an `@command-N`
-reference that is dropped at load when the command was deleted. A chord or
-command goes through the service's live link while listening, else the
-screen's own; a send or decode failure is a logged line.
+the status chip, a fixed-width Listen button whose Starting verb fills from the
+measured RAM climb against the catalog's peak RSS (`StartupProgress`), one
+overflow menu holding Copy, Save, Clear and Undo, the follow/jump transcript,
+the metrics sheet and the keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
+row with sticky Shift and Ctrl (tap for the next key, double-tap to keep on),
+Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
+`i` button whose tooltip, on hold, opens an edit mode (reorder, add, remove;
+the set persists). The add list offers every registry entry, so a custom
+Settings -> Keys key joins the bar, its fixed modifiers folded into the sticky
+bits; an off-default usage needs a reflash (`just flash`), and the registry
+still gates the send. Each configured text command is also a labelled,
+secondary-tinted keycap: tapping it plays the command's steps with no trigger
+text and without touching the dictation shadow, kept in the persisted order as
+an `@command-N` reference dropped at load when the command was deleted. Sends
+go through the service's live link while listening, else the screen's own.
 
 ## Device checks (maintainer)
 
