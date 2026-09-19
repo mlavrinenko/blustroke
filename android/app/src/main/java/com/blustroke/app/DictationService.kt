@@ -107,6 +107,13 @@ class DictationService : Service() {
     private var senderThread: HandlerThread? = null
     private var sender: Handler? = null
 
+    /**
+     * Bumped on every session start and stop. A dongle connect that outlives
+     * its session is stamped with the epoch it began under, so its result can
+     * never publish a link state for the session that replaced it.
+     */
+    private val sessionEpoch = AtomicInteger(0)
+
     /** The registry the send path checks; read fresh so an edit is never stale. */
     private val registryPrefs by lazy { KeyRegistryPrefs(this) }
 
@@ -306,10 +313,14 @@ class DictationService : Service() {
         val thread = HandlerThread("blustroke-sender").also { it.start() }
         senderThread = thread
         sender = Handler(thread.looper)
-        worker = Thread { runSession(carry.transcript) }.also { it.start() }
+        val epoch = sessionEpoch.incrementAndGet()
+        worker = Thread { runSession(carry.transcript, epoch) }.also { it.start() }
     }
 
     private fun stopListening() {
+        // Any connect attempt still in flight belongs to the session this stop
+        // is ending; the bump keeps it from publishing after the stop.
+        sessionEpoch.incrementAndGet()
         if (!listening) {
             // A stop that arrives after the worker already died must still
             // clear a listening-shaped state, or the screen stays on Listen
@@ -536,7 +547,10 @@ class DictationService : Service() {
 
     // --- worker -----------------------------------------------------------
 
-    private fun runSession(seed: String) {
+    private fun runSession(
+        seed: String,
+        epoch: Int,
+    ) {
         var crashed = false
         try {
             val base = getExternalFilesDir(null) ?: filesDir
@@ -567,16 +581,20 @@ class DictationService : Service() {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
+            // The dongle hunt and the recognizer build are independent: the
+            // scan runs on its own thread so the mic and the transcript never
+            // wait it out, and a link that answers later types the segment
+            // that is current then.
+            startLink(epoch)
             // The second pass is best-effort and resolves before the build, so
             // the learned duration is keyed by both models.
             val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
             val expectedMs =
                 startupTiming.expectedMs(active.id, secondPassPlan?.first?.id)
                     ?: defaultStartupMs(active.sizeMb, secondPassPlan?.first?.sizeMb ?: 0)
-            // The fill starts before the link, so the wait it covers is the
-            // whole Starting phase, not just the recognizer build.
+            // The fill covers the model work alone: the link hunts in
+            // parallel on its own thread and no longer sits on this path.
             val poller = startStartupProgress(expectedMs)
-            connectLink()
             // A warm session is taken out of the hold and reset to an empty
             // stream; a cold one is built. Only a build feeds the learned
             // duration, whose number must keep predicting the expensive path.
@@ -758,7 +776,20 @@ class DictationService : Service() {
         DictationBus.update { it.copy(modelHeld = WarmModels.held()) }
     }
 
-    private fun connectLink() {
+    /**
+     * Hunts the dongle on its own thread, stamped with the session's [epoch].
+     * The recognizer build and the microphone must never wait out a scan:
+     * without a dongle dictation still recognizes, and with one the link's
+     * Linked state makes the sender catch up on the current segment.
+     */
+    private fun startLink(epoch: Int) {
+        if (epoch != sessionEpoch.get()) {
+            return
+        }
+        Thread({ connectLink(epoch) }, "blustroke-link").start()
+    }
+
+    private fun connectLink(epoch: Int) {
         val existing = link
         if (existing != null && existing.isLinked()) {
             // A restart keeps the dongle link: only the recognizer and the
@@ -769,14 +800,29 @@ class DictationService : Service() {
         val current =
             DongleLink(
                 this,
-                { state -> onLinkState(state) },
+                { state -> onLinkState(epoch, state) },
                 { message -> logInfo(message) },
             )
         link = current
         current.connect()
+        if (epoch != sessionEpoch.get()) {
+            // A stop or restart landed while the scan ran; this link belongs
+            // to a session that is gone, and must not stay open.
+            current.close()
+            if (link === current) {
+                link = null
+            }
+        }
     }
 
-    private fun onLinkState(state: LinkState) {
+    private fun onLinkState(
+        epoch: Int,
+        state: LinkState,
+    ) {
+        // A link from a stopped or replaced session must not publish.
+        if (epoch != sessionEpoch.get() || !listening) {
+            return
+        }
         DictationBus.update { it.copy(link = state) }
         if (state is LinkState.Linked) {
             // A late or restored link should catch up with the current segment.
@@ -1225,6 +1271,11 @@ class DictationService : Service() {
     private fun fail(message: String) {
         logError(message)
         listening = false
+        // The link belongs to the failed session: release the radio with it,
+        // and stamp out a scan that is still in flight.
+        sessionEpoch.incrementAndGet()
+        link?.close()
+        link = null
         DictationBus.update {
             it.copy(phase = DictationBus.Phase.ERROR, message = message, startingProgress = null)
         }
