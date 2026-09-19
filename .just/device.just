@@ -32,8 +32,9 @@ stop:
 click x y:
     adb shell input tap {{ x }} {{ y }}
 
-# Press and hold at X Y for DURATION ms, 800 by default so it is past
-# Compose's 500 ms long-press timeout.
+# 800 ms is past Compose's 500 ms long-press timeout.
+
+# Press and hold at X Y for DURATION ms.
 long-press x y duration='800':
     adb shell input swipe {{ x }} {{ y }} {{ x }} {{ y }} {{ duration }}
 
@@ -41,8 +42,10 @@ long-press x y duration='800':
 swipe x1 y1 x2 y2 duration='300':
     adb shell input swipe {{ x1 }} {{ y1 }} {{ x2 }} {{ y2 }} {{ duration }}
 
-# Type CONTENT into the focused field. `input text` has no space key: spell a
-# space `%s`, e.g. `just device text 'hello%sworld'`.
+# `input text` has no space key: spell a space `%s`, e.g.
+# `just device text 'hello%sworld'`.
+
+# Type CONTENT into the focused field.
 text content:
     adb shell input text '{{ content }}'
 
@@ -59,8 +62,10 @@ screenshot name='screen':
     mkdir -p {{ screens }}
     adb exec-out screencap -p > {{ screens }}/{{ name }}.png
 
-# Dump the UI hierarchy and print every labelled node — its tap point, whether
-# it is clickable, its label and its widget class.
+# Each printed node shows its tap point, whether it is clickable, its label
+# and its widget class.
+
+# Dump the UI hierarchy and print every labelled node.
 ui:
     python3 scripts/device-ui.py dump
 
@@ -76,8 +81,9 @@ tap-text needle:
 long-press-text needle duration='800':
     python3 scripts/device-ui.py long-press-text '{{ needle }}' {{ duration }}
 
-# Poll the hierarchy until a node matching NEEDLE appears, up to TIMEOUT
-# seconds, then print its tap point.
+# Print its tap point once the node appears.
+
+# Poll the hierarchy until a node matching NEEDLE appears, up to TIMEOUT seconds.
 wait-text needle timeout='15':
     python3 scripts/device-ui.py wait-text '{{ needle }}' {{ timeout }}
 
@@ -85,8 +91,9 @@ wait-text needle timeout='15':
 fill needle content:
     python3 scripts/device-ui.py fill '{{ needle }}' '{{ content }}'
 
-# Seed android/fixtures/devices.txt into the app's store. Builds and checks
-# the installed APK first, so a stale codec cannot read the fixture; see
-# scripts/android-device-fixtures.sh.
+# The APK is built and checked first, so a stale codec cannot read the
+# fixture; see scripts/android-device-fixtures.sh.
+
+# Seed android/fixtures/devices.txt into the app's store.
 fixtures:
     scripts/android-device-fixtures.sh

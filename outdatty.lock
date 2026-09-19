@@ -194,17 +194,17 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: cee4e1417ff5be480d53d4df0eb4508afcead99ff0c2cf5b84d229b069f25af1
-      docs/development.md: 78ce13670f161a8e6d4c84eafbcb8aec7ec8247e91f3569bf3f6a0e47dad0dff
+      docs/development.md: 9e8f74ade6d5d57ae8c5cd7284789d8dfd94443341c06c85febe402f7e78a272
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
-      .just/android.just: 3e84993ba6c34643d74a98039fb93b3f147f765ed6953a1a07bf3c8702e6db18
-      .just/device.just: f7949a83083a6d1f94453ad5f6cd1bd83cafd907ba9af3092a327239ad424166
-      .just/dongle.just: bc6ee90b7cd7dbc75557a5ad3ff187f8d9bd763b4188224f9a34638f68615317
-      .just/firmware.just: af5de2de53544e6b38a69939630ec7751a6cb37711da335bcb498ccbc3e9d5a1
+      .just/android.just: 81f82c304064e0099f5a3c06e9893c56120c722190697b4197146019a8e89571
+      .just/device.just: 56b60d3cc3688688b6e7badac13d887218b35960b643eccc3efcc47ea348a0a1
+      .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
+      .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: a22c0f0259459bbdbe29cce9ee3e101aa9f45f79aea76bae3e265d5bb22627aa
-      Justfile: 175ca72542573f08a92401e1464a39d13f3c80d7f04d9ef9e9e42a3ee6eff0ca
+      Justfile: adca03ee34459fdf4a0f71045b22534872adaf45cacb5cba96276b6327fe8ad9
       flake.nix: b39fffd3c3163713b3e78445e4ddc754cfb59907a9224d834d3409268d1fef11
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 91447ddf7b5393187158acdc5e7e1e7c4fc5cf82733511ef04bc24146639e06f
@@ -242,7 +242,7 @@ groups:
     dependents:
       AGENTS.md: efbf1e5a39dd97c3603f85f91bb2d4161154ff160df13bec4c4dd7d65c9b8d74
       CONTRIBUTING.md: 59625ead28ce199d25fde348ff52dcd2e43c84fb35ae75f4677e2160091e9cd3
-      docs/development.md: 78ce13670f161a8e6d4c84eafbcb8aec7ec8247e91f3569bf3f6a0e47dad0dff
+      docs/development.md: 9e8f74ade6d5d57ae8c5cd7284789d8dfd94443341c06c85febe402f7e78a272
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:

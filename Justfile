@@ -23,26 +23,35 @@ set ignore-comments := true
 # Keep `just check`, `just test` and the rest of the root names stable: docs,
 # CI, the pre-commit hook and mmz's rule identities (`just <recipe>` in
 # .mmz/config.yaml) all name them.
+#
+# Every recipe carries a one-line doc comment directly above it: `just --list`
+# prints the LAST line of the block, so a blank line closes the block. Keep the
+# doc one complete sentence saying what the recipe does; further commentary,
+# mechanics or rationale goes above it, separated by that blank line.
 
+# Build, lint and install the Android app, and fetch the pinned STT payloads it runs on.
 mod android '.just/android.just'
+# Drive the attached phone over adb.
 mod device '.just/device.just'
+# Type through the dongle and diagnose its Bluetooth link.
 mod dongle '.just/dongle.just'
+# Build, flash and diagnose the nRF52840 firmware workspace.
 mod fw '.just/firmware.just'
 
 # List every recipe, `.just/` modules included — the one-command orientation.
-# just renders a multi-line comment's LAST line as the description, so a
-# fragment here is normal; the recipe's own comment is the real doc.
 default:
     @just --list --list-submodules
 
 # --- gate set ----------------------------------------------------------------
 
-# Run fixes, then all checks
+# Run fixes, then all checks.
 fix-check: eject clippy-fix fmt (android::fmt) check
 
 # Run all checks in parallel (fmt + clippy + tests + unused deps + Kotlin lint
 # + Kotlin compile + file size + drift + copy-paste + privacy + secrets, each
 # also for the separate firmware workspace).
+
+# Run all checks in parallel.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
        (mmz "android lint") (mmz "android compile") (mmz "check-file-size") \
@@ -60,6 +69,8 @@ check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
 #
 # `[no-exit-message]`: on a miss mmz prints its own reason, and just's
 # `error: Recipe 'mmz' failed` line above the real output only buries it.
+
+# Run a just recipe through mmz's memoization.
 [no-exit-message]
 mmz *ARGS:
     mmz just {{ ARGS }}
@@ -67,6 +78,8 @@ mmz *ARGS:
 # Show each memoized rule's freshness — i.e. which arms of `just check` would
 # actually re-run, and whether the pre-commit hook's `mmz --is-fresh --tag
 # gate` would pass right now. Reads mmz's records; runs no gate.
+
+# Show each memoized rule's freshness.
 status:
     mmz --status
 
@@ -78,13 +91,16 @@ outdatty-check:
 outdatty-update:
     outdatty update
 
-# Regenerate the app's layout asset from pinned xkb data. Adding a layout is a
-# row in scripts/layouts.tsv, never a Kotlin or Rust table.
+# Adding a layout is a row in scripts/layouts.tsv, never a Kotlin or Rust table.
+
+# Regenerate the app's layout asset from pinned xkb data.
 layouts:
     python3 scripts/generate-layouts.py
 
 # Fail when the committed asset no longer matches the generator's output, so a
 # hand-edit or a stale asset cannot ride a cached pass.
+
+# Fail on a stale generated layout asset.
 layouts-check:
     python3 scripts/generate-layouts.py --check
 
@@ -98,6 +114,8 @@ layouts-check:
 #
 # Deliberately no doctest pass: the tree carries none. A crate that grows one
 # adds its `cargo test --doc` pass then, so nothing stops being tested unseen.
+
+# Run the workspace test suite through nextest.
 [positional-arguments]
 test *ARGS:
     cargo nextest run --workspace --status-level fail "$@"
@@ -106,7 +124,10 @@ test *ARGS:
 clippy:
     cargo clippy --workspace --all-targets -q -- -D warnings
 
-# Auto-fix clippy warnings (allow-dirty/-staged: fix-check runs pre-commit, tree is dirty).
+# The `--allow-dirty`/`--allow-staged` flags are needed because `fix-check`
+# runs this pre-commit, with a dirty tree.
+
+# Auto-fix clippy warnings.
 clippy-fix:
     cargo clippy --fix --workspace --all-targets --allow-dirty --allow-staged -- -D warnings
     cd firmware && cargo clippy --fix --allow-dirty --allow-staged -- -D warnings
@@ -116,7 +137,7 @@ fmt:
     cargo fmt --all
     cd firmware && cargo fmt --all
 
-# Format check (CI-friendly).
+# Check that the code is formatted.
 fmt-check:
     cargo fmt --all -- --check
 
@@ -131,6 +152,8 @@ machete:
 # while ejectest only handles root-workspace `./src/**/*.rs` paths. Capture its
 # output ignoring the status and filter to those paths; `check-file-size`
 # (plain linecop at 100%) remains the arm that fails on real violations.
+
+# Eject inline tests from Rust files nearing the linecop limit.
 eject PCT='90':
     paths="$(linecop --baseline {{ PCT }} --format paths || true)"
     printf '%s\n' "$paths" | awk '/^\.\/src\/.*\.rs$/' | ejectest apply src --files-from - --lenient
@@ -146,6 +169,8 @@ check-file-size:
 #
 # `--exit-code 1` is spelled with its value: bare `--exit-code` would swallow
 # the following path argument as its optional code.
+
+# Fail on duplicated Rust blocks across the workspace.
 check-dry:
     jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
 
@@ -153,6 +178,8 @@ check-dry:
 # live Bluetooth address, ADB/USB serial, or Nordic device id. The scan and its
 # allowlist of obvious synthetic values live in scripts/privacy-check.sh; the
 # policy it enforces is in AGENTS.md.
+
+# Fail on a tracked recording or live device identifier.
 privacy-check:
     scripts/privacy-check.sh
 
@@ -161,6 +188,8 @@ privacy-check:
 # than only once it reaches history. Gitleaks is local (regex + entropy, no
 # network, no telemetry); the mirroring that keeps it off build output lives in
 # scripts/secrets-check.sh. An arm of `just check`.
+
+# Scan the working tree for secrets with gitleaks.
 secrets-check:
     scripts/secrets-check.sh
 
@@ -170,6 +199,8 @@ secrets-check:
 # clone's first `nix develop` wires the hook and edits to the tracked file
 # take effect live (no copy to refresh). Bypass a single commit with
 # `git commit --no-verify`.
+
+# Point git at the tracked pre-commit hook.
 install-hooks:
     git config core.hooksPath .githooks
     rm -f .git/hooks/pre-commit
@@ -178,11 +209,12 @@ install-hooks:
 
 # --- developer aids ----------------------------------------------------------
 
-# Fetch a pinned artifact to DEST unless its sha256 already matches. A SHA of
-# `unpinned` downloads once and prints the hash to record: for a vendor that
-# blocks this host (Nordic answers Cloudflare 1009), so the wiring is in place
-# and the first fetch from an allowed network pins it. Shared by the Android
-# asset recipes and by `references`.
+# A SHA of `unpinned` downloads once and prints the hash to record: for a
+# vendor that blocks this host (Nordic answers Cloudflare 1009), so the wiring
+# is in place and the first fetch from an allowed network pins it. Shared by
+# the Android asset recipes and by `references`.
+
+# Fetch a pinned artifact to DEST unless its sha256 already matches.
 fetch URL DEST SHA:
     scripts/fetch.sh "{{ URL }}" "{{ DEST }}" "{{ SHA }}"
 
@@ -197,22 +229,26 @@ build *args:
 # no shebang, so each of its lines runs in a fresh shell.
 cover_ignore := 'src/main\.rs|/registry/src/'
 
-# Run coverage with cargo-llvm-cov. llvm-cov, unlike tarpaulin, merges the
-# profraw of child processes, so subprocess-based CLI e2e tests actually
-# attribute to the code they exercise.
+# llvm-cov, unlike tarpaulin, merges the profraw of child processes, so
+# subprocess-based CLI e2e tests actually attribute to the code they exercise.
+
+# Run coverage with cargo-llvm-cov.
 cover:
     scripts/cover.sh "{{ cover_ignore }}"
 
-# Gate complex, undertested functions via the CRAP metric. Needs lcov from
-# `just cover` first, and REFUSES a stale one rather than scoring it; see
-# scripts/lcov-stale-reason.sh for why that refusal, not a dependency, is the
-# right shape.
+# Needs lcov from `just cover` first, and REFUSES a stale one rather than
+# scoring it; see scripts/lcov-stale-reason.sh for why that refusal, not a
+# dependency, is the right shape.
+
+# Gate complex, undertested functions via the CRAP metric.
 crap:
     scripts/crap.sh
 
 # Is target/coverage/lcov.info usable against the tree in front of it? Empty
 # output means yes; any other line names why not. Always exits 0: the reason,
 # not the status, is the channel.
+
+# Report why target/coverage/lcov.info is stale, or nothing when usable.
 _lcov-stale-reason:
     scripts/lcov-stale-reason.sh
 
@@ -221,21 +257,27 @@ _lcov-stale-reason:
 # format — the old `cargo test` scrape printed `0 tests` under nextest.
 # Ignored tests are excluded, like nextest's own summary; a suite that fails
 # to build still takes the recipe down under the global pipefail shell.
+
+# Count tests across the workspace without running them.
 count-tests:
     cargo nextest list --workspace --message-format json \
         | jq -r '[.["rust-suites"][].testcases[] | select(.ignored == false)] | "\(length) tests"'
 
-# Show top 20 files by line count. `awk NR<=20` and not `head -20`: head exits
-# after its 20th line, which SIGPIPEs sort once the listing outgrows the pipe
-# buffer, and pipefail would report that 141 as a recipe failure.
+# `awk NR<=20` and not `head -20`: head exits after its 20th line, which
+# SIGPIPEs sort once the listing outgrows the pipe buffer, and pipefail would
+# report that 141 as a recipe failure.
+
+# Show top 20 files by line count.
 file-sizes:
     find . -type f \( -name '*.rs' -o -name '*.md' \) ! -path './target/*' -exec wc -l {} + | sort -rn | awk 'NR <= 20'
 
-# Audit the whole git history for committed secrets. Deliberately NOT an arm of
-# `just check`: a secret removed from the tree still lives in history, so a
-# failing scan would block every commit until that history is rewritten. Run it
-# once before publishing, and again after any history rewrite. `--redact` keeps
-# findings off the terminal. Not memoized — history is not a file scope.
+# Deliberately NOT an arm of `just check`: a secret removed from the tree
+# still lives in history, so a failing scan would block every commit until
+# that history is rewritten. Run it once before publishing, and again after
+# any history rewrite. `--redact` keeps findings off the terminal. Not
+# memoized — history is not a file scope.
+
+# Audit the whole git history for committed secrets.
 secrets-history:
     gitleaks git . --log-opts=--all --no-banner --redact
 
@@ -249,14 +291,17 @@ secrets-history:
 # per duplicate version in the lock: 693 lines on this repo to say `advisories
 # ok, bans ok, licenses ok`. The graph is what you want while chasing one
 # finding — re-run without the flag then.
+
+# Audit advisories, licenses and bans over both workspaces.
 deny:
     cargo deny check --hide-inclusion-graph advisories licenses bans
     cd firmware && cargo deny check --hide-inclusion-graph advisories licenses bans
 
-# List dependencies with newer versions available. Needs network, and is a dev
-# aid rather than a gate: an upstream release is not a reason for CI to go red.
-# Unrelated to `just outdatty-check`, which is about doc drift inside this repo,
-# not dependency versions.
+# Needs network, and is a dev aid rather than a gate: an upstream release is
+# not a reason for CI to go red. Unrelated to `just outdatty-check`, which is
+# about doc drift inside this repo, not dependency versions.
+
+# List dependencies with newer versions available.
 outdated:
     cargo outdated --workspace
 
@@ -266,6 +311,8 @@ outdated:
 # claims that depend on it live, and the pins. Needs network, so it is not a
 # `just check` arm. A hash mismatch means upstream changed: review the diff
 # before bumping the pin.
+
+# Fetch the cited reference documents into var/reference/.
 references:
     scripts/fetch-references.sh
 
@@ -280,11 +327,15 @@ release VERSION:
 #
 # Parallelism defaults to 3 and is overridden from the environment
 # (`CARGO_MUTANTS_JOBS=8 just mutants-diff`).
+
+# Mutation-test only the lines this branch's diff touches.
 [positional-arguments]
 mutants-diff *ARGS:
     scripts/mutants-diff.sh "$@"
 
 # Full-file mutation sweep — a dev aid, never a gate. Extra args pass through
 # to cargo-mutants. File set and excludes come from .cargo/mutants.toml.
+
+# Run a full-file mutation sweep.
 mutants *ARGS:
     cargo mutants {{ ARGS }}

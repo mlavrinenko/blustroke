@@ -24,8 +24,11 @@ both Rust and Android work.
 
 The recipes are organised as a facade: the root `Justfile` keeps the public
 names and delegates to `.just/` by domain, and any body longer than a few
-lines lives in `scripts/`. The grouped view is there when it helps, e.g.
-`just android build` or `just device ui`.
+lines lives in `scripts/`. Every recipe carries a one-line description
+directly above it — `just --list` prints the comment block's last line — so
+bare `just` reads as an index; further commentary sits above that line, behind
+a blank one. The grouped view is there when it helps, e.g. `just android
+build` or `just device ui`.
 
 ## Build, test and gate
 

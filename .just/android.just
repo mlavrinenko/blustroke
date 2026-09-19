@@ -19,27 +19,34 @@ detekt_sources := "android/app/src/main/java/com/blustroke/app,android/app/src/t
 
 # --- build, lint and install -------------------------------------------------
 
-# Assemble the debug APK. The wrapper fetches Gradle on first run, then AGP
-# 9.4.0 builds against the SDK's build-tools 36.
+# The wrapper fetches Gradle on first run, then AGP 9.4.0 builds against the
+# SDK's build-tools 36.
+
+# Assemble the debug APK.
 build:
     scripts/gradle.sh assembleDebug
 
-# Run the Kotlin proto codec's and app's JVM tests. `:proto` is a plain
-# `kotlin("jvm")` module — no Android plugin, no SDK, no device — and its test
-# resources point at `proto/testdata/vectors.txt`, the same golden vectors the
-# Rust `proto` suite reads, so the two codecs cannot drift. `:app`'s unit
-# tests cover the pure BLE chunking and session logic; the test task compiles
-# the app module but needs no device or emulator.
+# `:proto` is a plain `kotlin("jvm")` module — no Android plugin, no SDK, no
+# device — and its test resources point at `proto/testdata/vectors.txt`, the
+# same golden vectors the Rust `proto` suite reads, so the two codecs cannot
+# drift. `:app`'s unit tests cover the pure BLE chunking and session logic; the
+# test task compiles the app module but needs no device or emulator.
+
+# Run the Kotlin proto codec's and app's JVM tests.
 test:
     scripts/gradle.sh :proto:test :app:testDebugUnitTest
 
-# Compile every Kotlin source set. The modules set `allWarningsAsErrors`, so a
-# warning fails here. This is a `just check` arm.
+# The modules set `allWarningsAsErrors`, so a warning fails here. This is a
+# `just check` arm.
+
+# Compile every Kotlin source set.
 compile:
     scripts/gradle.sh :proto:compileTestKotlin :app:compileDebugUnitTestKotlin :moonshine:compileDebugKotlin
 
-# Check the Kotlin tree with ktlint and detekt. Both linters carry their own
-# JRE and run from the default shell, like every other `just check` arm.
+# Both linters carry their own JRE and run from the default shell, like every
+# other `just check` arm.
+
+# Check the Kotlin tree with ktlint and detekt.
 lint:
     ktlint {{ kotlin_sources }}
     detekt --build-upon-default-config --config detekt.yml --parallel --jvm-target 17 --input {{ detekt_sources }}
@@ -48,48 +55,56 @@ lint:
 fmt:
     ktlint -F {{ kotlin_sources }}
 
-# The Android gate for app work: the lint plus the compile. The check job runs
-# both arms; this is one command to run them by hand.
+# The check job runs both arms; this is one command to run them by hand.
+
+# Run the Android gate for app work: the lint plus the compile.
 check: lint compile
 
-# Wake the phone, buzz it twice and post a heads-up so a human is at hand to
-# approve the install that follows. The install recipes call this first, and
-# it is safe to run by hand.
+# The install recipes call this first, and it is safe to run by hand.
+
+# Wake the phone, buzz it twice and post a heads-up so a human approves the install.
 alert:
     scripts/android-alert.sh
 
-# Install the debug APK on the device `adb devices` reports. Push then
-# `pm install` rather than `adb install`: the Honor (BMH-AN10) asks for an
-# on-device confirmation, and the streaming form waited without returning.
+# Push then `pm install` rather than `adb install`: the Honor (BMH-AN10) asks
+# for an on-device confirmation, and the streaming form waited without
+# returning.
+
+# Install the debug APK on the device `adb devices` reports.
 install: build
     scripts/android-alert.sh
     adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
     adb shell pm install -r /data/local/tmp/blustroke.apk
     adb shell rm -f /data/local/tmp/blustroke.apk
 
-# Install the Moonshine probe APK. `build` assembles both application modules,
-# so the APK is already there; push then `pm install` for the same
-# on-device-confirmation reason `install` does.
+# `build` assembles both application modules, so the APK is already there;
+# push then `pm install` for the same on-device-confirmation reason `install`
+# does.
+
+# Install the Moonshine probe APK.
 install-moonshine: build
     scripts/android-alert.sh
     adb push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
     adb shell pm install -r /data/local/tmp/blustroke-moonshine.apk
     adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
 
-# Render the app headless: build the debug APK, boot a project-local x86_64
-# AVD, walk the three destinations into var/screens/<destination>.png, then
-# capture the brand bar's model line: model-tip.png, and model-tip-x2.png after
-# seeding a two-pass pair (ellipsized line, x2 badge, both names in the tip).
-# Needs /dev/kvm; the first run creates the AVD under the gitignored var/,
-# cold-boots and saves a snapshot, and later runs load it in seconds. Set
-# BLUSTROKE_SCREENS_COLD=1 to force the cold boot (and rebuild the snapshot).
-# Outside `just check` — the PNGs are review evidence, not a gate.
+# Build the debug APK, boot a project-local x86_64 AVD, walk the three
+# destinations into var/screens/<destination>.png, then capture the brand bar's
+# model line: model-tip.png, and model-tip-x2.png after seeding a two-pass pair
+# (ellipsized line, x2 badge, both names in the tip). Needs /dev/kvm; the first
+# run creates the AVD under the gitignored var/, cold-boots and saves a
+# snapshot, and later runs load it in seconds. Set BLUSTROKE_SCREENS_COLD=1 to
+# force the cold boot (and rebuild the snapshot). Outside `just check` — the
+# PNGs are review evidence, not a gate.
+
+# Render the app headless into review screenshots under var/screens/.
 screens: build
     scripts/android-screens.sh
 
-# Follow the app's logcat tags (link, service, probe). Ctrl-C to stop. Use this
-# when the app says "no dongle": the scan lines show whether the phone's radio
-# sees anything at all, before blaming the dongle.
+# Ctrl-C to stop. Use this when the app says "no dongle": the scan lines show
+# whether the phone's radio sees anything at all, before blaming the dongle.
+
+# Follow the app's logcat tags (link, service, probe).
 logs:
     adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
 
@@ -123,50 +138,56 @@ sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 model_catalog := "android/app/src/main/assets/model-catalog.txt"
 models_root := "android/models/sherpa"
 
-# Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
 # The .so files land in the gitignored app jniLibs; the Kotlin API sources are
 # vendored under android/app/src/main/java/com/k2fsa/sherpa/onnx/ and compiled
 # by AGP 9.4's built-in Kotlin (no separate AAR build — its Gradle module pins
 # an older AGP and the Kotlin Gradle plugin we deliberately do not carry).
+
+# Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
 sherpa:
     scripts/android-sherpa.sh "{{ sherpa_android_url }}" "{{ sherpa_android_sha256 }}" "{{ sherpa_tag }}" "{{ sherpa_repo }}"
 
-# Print the selected catalog models as `id role name sha256 url` lines.
 # MODEL is a model id, `all`, or the default `default` (the entry the app falls
 # back to). A helper for the model recipes, not a user-facing command.
+
+# Print the selected catalog models as `id role name sha256 url` lines.
 catalog-files MODEL='default':
     scripts/android-catalog-files.sh "{{ MODEL }}" "{{ model_catalog }}"
 
-# Regenerate the committed hotword vocab assets from the bpe.model each catalog
-# entry pins. The engine's encoder reads the vocab text, not the binary model,
-# so the export is committed under assets/hotwords/; this recipe fetches the
-# pinned models (network, like `references`) and re-exports with sherpa's own
-# script, so a new model or a sentencepiece bump lands as a reviewable diff.
-# Not a check arm: the assets are committed and the export needs network.
+# The engine's encoder reads the vocab text, not the binary model, so the
+# export is committed under assets/hotwords/; this recipe fetches the pinned
+# models (network, like `references`) and re-exports with sherpa's own script,
+# so a new model or a sentencepiece bump lands as a reviewable diff. Not a
+# check arm: the assets are committed and the export needs network.
+
+# Regenerate committed hotword vocab assets from each catalog entry's bpe.model.
 hotwords-vocab: sherpa
     scripts/android-hotwords-vocab.sh "{{ model_catalog }}"
 
-# Fetch the pinned streaming zipformer int8 default into the gitignored
-# android/models/; the device-push recipes take the WAV fixtures from
-# `samples`. Nothing is bundled in the APK. Fetch a non-default entry with
-# `just android model <id>`; MODEL=all fetches every entry (the fp32 encoder
-# is ~262 MB on its own).
+# The android/models/ tree is gitignored; the device-push recipes take the WAV
+# fixtures from `samples`. Nothing is bundled in the APK. Fetch a non-default
+# entry with `just android model <id>`; MODEL=all fetches every entry (the fp32
+# encoder is ~262 MB on its own).
+
+# Fetch the pinned default streaming zipformer int8 model into android/models/.
 models:
     scripts/android-models.sh "{{ models_root }}" default
 
-# Fetch one named catalog entry (or `all`) into the gitignored android/models/.
 # Separate from `models` so the default install stays small.
+
+# Fetch one named catalog entry (or `all`) into the gitignored android/models/.
 model MODEL:
     scripts/android-models.sh "{{ models_root }}" "{{ MODEL }}"
 
-# Generate the 16 kHz mono WAV probe fixtures, one per wave-1 language, with
-# the scripts/say.sh TTS generator. $TTS_URL points at an OpenAI-compatible
+# One fixture per wave-1 language. $TTS_URL points at an OpenAI-compatible
 # /v1/audio/speech endpoint (default http://localhost:8086); $TTS_MODEL and
 # $TTS_VOICE override the model and voice, and the script picks a per-language
 # voice for the default model. Existing fixtures are kept, so a re-run is
 # offline once they are on disk. This is the one recipe here that needs a
 # server, so it is a dependency of `just android probe`, not of the model
 # fetches.
+
+# Generate the 16 kHz mono WAV probe fixtures with the scripts/say.sh TTS generator.
 samples:
     nix shell nixpkgs#sox nixpkgs#jq nixpkgs#curl -c scripts/say.sh all
 
@@ -178,25 +199,30 @@ samples:
 moonshine_base := "https://download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21"
 moonshine_dir := "android/models/moonshine-tiny-streaming-en"
 
+# Fetch the pinned Moonshine tiny streaming English model.
 moonshine-models:
     scripts/android-moonshine-models.sh "{{ moonshine_base }}" "{{ moonshine_dir }}"
 
-# Push every fetched catalog model, one directory per id, and the generated
-# WAV fixtures to the app's external files dir. The app loads models from
-# getExternalFilesDir(null)/models/<id> and picks `sample-<tag>.wav` for the
-# active profile's language, so every fixture is pushed under its own name.
+# The app loads models from getExternalFilesDir(null)/models/<id> and picks
+# `sample-<tag>.wav` for the active profile's language, so every fixture is
+# pushed under its own name.
+
+# Push every fetched catalog model and WAV fixture to the app's external files dir.
 push-models: models
     scripts/android-push-models.sh "{{ models_root }}"
 
-# Push the Moonshine model and sample WAV to the moonshine app's external files
-# dir. Same contract as `push-models`, different applicationId; the Moonshine
-# probe app knows only the English `sample.wav`.
+# Same contract as `push-models`, different applicationId; the Moonshine probe
+# app knows only the English `sample.wav`.
+
+# Push the Moonshine model and sample WAV to the moonshine app's external files dir.
 push-moonshine-models: moonshine-models models
     scripts/android-push-moonshine-models.sh "{{ moonshine_dir }}"
 
-# One-shot: fetch assets, synthesize the WAV fixtures, build and install the
-# APK, push the models and fixtures. Needs a TTS server (see `samples`).
+# Fetch assets, synthesize the WAV fixtures, build and install the APK, push
+# the models and fixtures. Needs a TTS server (see `samples`).
+
+# Fetch, build, install and push everything the app needs, in one command.
 probe: sherpa samples models install push-models
 
-# One-shot for the Moonshine probe: fetch model, install, push assets.
+# Fetch the model, install and push assets for the Moonshine probe in one command.
 moonshine-probe: samples moonshine-models install-moonshine push-moonshine-models
