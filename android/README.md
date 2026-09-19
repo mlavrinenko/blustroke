@@ -16,7 +16,7 @@ because both engines bundle a `libonnxruntime.so`.
   `proto` crate's frame codec, layout tables and diff engine, so the phone can
   build wire frames and plan non-US strokes. It carries no Android plugin and no
   SDK dependency;
-  `just android-test` runs its JVM tests, which read `../proto/testdata/vectors.txt`,
+  `just android test` runs its JVM tests, which read `../proto/testdata/vectors.txt`,
   the same golden corpus as the Rust suite.
 
 ## Fetch the assets
@@ -25,22 +25,22 @@ Every payload is pinned by URL and sha256; nothing large is committed. The
 recipes are idempotent — a file whose recorded hash already matches is left
 alone.
 
-- `just android-sherpa` downloads the pinned v1.13.8 Android tarball
+- `just android sherpa` downloads the pinned v1.13.8 Android tarball
   (sha256 `2ff63469…b4f44`), extracts the arm64-v8a `.so` files into the
   gitignored `app/src/main/jniLibs/arm64-v8a/`, and vendors the kotlin-api at
   tag `v1.13.8` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
   Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
   `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
-- `just android-models` reads the tracked catalog (`app/src/main/assets/model-
+- `just android models` reads the tracked catalog (`app/src/main/assets/model-
   catalog.txt`) and downloads the **default** entry — the 2023-06-26
   chunk-16-left-64 int8 zipformer (encoder + joiner int8, decoder float32) and
   `tokens.txt` — into `models/sherpa/<id>/`, then generates the WAV probe
   fixtures (below). The catalog is the single source for model ids, file names,
   URLs and sha256 pins, so the recipe and the in-app download cannot drift; its
-  header documents every key, and `just android-model <id>` fetches any other
+  header documents every key, and `just android model <id>` fetches any other
   entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB, or a 2-pass offline
   model).
-- `just android-samples` synthesizes the WAV probe fixtures through
+- `just android samples` synthesizes the WAV probe fixtures through
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
   PCM: `sample.wav` (en), `sample-ru.wav`, `sample-de.wav`, `sample-fr.wav`,
@@ -50,9 +50,9 @@ alone.
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
   the texts, names and per-language voice picks for the default model. Copy
   `.env.example` to `.env` (gitignored; `.envrc` and `scripts/say.sh` both load
-  it). The fixtures are synthetic and uncommitted; `android-probe` calls this
-  recipe, the model fetches stay offline beside it, and an existing fixture is
-  kept.
+  it). The fixtures are synthetic and uncommitted; `just android probe` calls
+  this recipe, the model fetches stay offline beside it, and an existing
+  fixture is kept.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
   a tag-to-display-name mapping lives, so adding a language is a data change.
   `ModelCatalog.load` fails when a model names a tag it does not list, and the
@@ -73,7 +73,7 @@ alone.
   `layouts-check` arm regenerates and fails when the committed asset drifts. The
   shared golden vectors then pin the generated `us` section against the Rust
   table the firmware compiles in.
-- `just android-push-models` copies every fetched `models/sherpa/<id>/` and every
+- `just android push-models` copies every fetched `models/sherpa/<id>/` and every
   generated fixture to the app's external files dir
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
@@ -110,16 +110,16 @@ alone.
   never silently mistyped. Settings -> Keyboard layouts builds a user layout as
   a character-to-key table on a drawn keyboard; built-ins stay read-only and a
   device still resolves when the layout it names is gone.
-- `just android-probe` runs all of the above plus `android-install`.
+- `just android probe` runs all of the above plus `just android install`.
 
-- `just android-moonshine-models` downloads the Moonshine tiny streaming English
+- `just android moonshine-models` downloads the Moonshine tiny streaming English
   set (nine quantized `.ort` files, ~74 MiB) from
   `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21` into the
   gitignored `models/moonshine-tiny-streaming-en/`.
-- `just android-push-moonshine-models` copies that set and `sample.wav` to the
-  moonshine app's external files dir; `android-install-moonshine` pushes and
-  installs its APK (`just android-build` builds both modules), and
-  `android-moonshine-probe` chains the three.
+- `just android push-moonshine-models` copies that set and `sample.wav` to the
+  moonshine app's external files dir; `just android install-moonshine` pushes
+  and installs its APK (`just android build` builds both modules), and
+  `just android moonshine-probe` chains the three.
 
 ## Run
 
@@ -154,7 +154,7 @@ as a `Text` snapshot, then runs the same matching and plan a live partial would;
 `sendchord` presses once, so rerun it while the assistant is still generating.
 
 `RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
-parenthetical is its reciprocal. Install recipes run `just android-alert`
+parenthetical is its reciprocal. Install recipes run `just android alert`
 first: it wakes the phone, buzzes twice and posts a heads-up so you are at the
 device for the install prompt.
 
@@ -170,7 +170,7 @@ while it is open, "linked" only after the dongle reports bonded and serves
 a probe write. Every wait has a deadline — no sleeps, no bond retries; a
 stale one-sided record points at system Bluetooth settings.
 `FrameTransport`/`LinkSession` carry the chunking and session logic, covered by
-`:app`'s tests (`just android-test`); API 29-30 needs `ACCESS_FINE_LOCATION`
+`:app`'s tests (`just android test`); API 29-30 needs `ACCESS_FINE_LOCATION`
 and the location toggle, API 31+ `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`.
 
 After discovery the app reads the read-only version characteristic
@@ -221,7 +221,7 @@ error and never a partial file. The Listen toggle stays disabled until the
 active entry verifies, so a fresh install with network needs no adb
 (`INTERNET` is the only added permission).
 `--ez download true` drives the active entry's flow screen-less for testing, and
-`just android-push-models` remains the development path. `--ez autolisten true`
+`just android push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
 the status chip, a fixed-width Listen button whose Starting verb fills against
@@ -233,7 +233,7 @@ Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
 `i` button whose tooltip, on hold, opens an edit mode (reorder, add, remove;
 the set persists). The add list offers every registry entry, so a custom
 Settings -> Keys key joins the bar, its fixed modifiers folded into the sticky
-bits; an off-default usage needs a reflash (`just flash`), and the registry
+bits; an off-default usage needs a reflash (`just fw flash`), and the registry
 still gates the send. Each configured text command is also a labelled,
 secondary-tinted keycap: tapping it plays the command's steps with no trigger
 text and without touching the dictation shadow, kept in the persisted order as
@@ -244,10 +244,10 @@ go through the service's live link while listening, else the screen's own.
 
 The accuracy and multilingual device procedures are in
 [docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
-language host checks, `just android-device-fixtures` seeds the tracked
+language host checks, `just device fixtures` seeds the tracked
 `fixtures/devices.txt` (US, Russian, bilingual) onto a current debug build.
 
-`just android-screens` renders the app with no phone: it builds the debug APK,
+`just android screens` renders the app with no phone: it builds the debug APK,
 boots a project-local x86_64 AVD headless (`var/android/`, gitignored),
 installs, dismisses the pairing overlay and walks Dictate, Models and Settings
 into `var/screens/<destination>.png`, then taps the model line: fresh

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-hotwords-vocab` — regenerate the committed hotword vocab
+# `just android hotwords-vocab` — regenerate the committed hotword vocab
 # assets from the bpe.model each catalog entry pins. The engine's encoder
 # reads the vocab text, not the binary model, so the export is committed under
 # assets/hotwords/; this script fetches the pinned models (network, like

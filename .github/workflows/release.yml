@@ -73,7 +73,7 @@ jobs:
           purge-primary-key: never
 
       - name: Build release firmware
-        run: nix develop --command just firmware-release
+        run: nix develop --command just fw release
 
       - name: Name the image for the release
         run: cp firmware/target/thumbv7em-none-eabi/release/firmware blustroke-firmware.elf

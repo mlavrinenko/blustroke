@@ -79,11 +79,11 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      # The check job's `android-compile` arm only compiles. The JVM tests are
+      # The check job's `just android compile` arm only compiles. The JVM tests are
       # the app's device-free verification, so they get their own job rather
       # than making the check job run Gradle twice.
       - name: JVM tests
-        run: nix develop --command just android-test
+        run: nix develop --command just android test
 
   coverage:
     name: Coverage

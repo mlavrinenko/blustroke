@@ -15,258 +15,274 @@ set shell := ["bash", "-eo", "pipefail", "-c"]
 # one to its own throwaway shell. Shebang recipe bodies are untouched.
 set ignore-comments := true
 
-# This file is the facade. The recipes live in `.just/` by domain, each one
-# running from the repo root (`set working-directory := '..'`), and every shell
-# body longer than five lines lives in `scripts/`. The wrappers below keep the
-# public names exact: docs, CI, the pre-commit hook and mmz's rule identities
-# (`just <recipe>` in .mmz/config.yaml) all name them, so a rename would be a
-# breaking change for no gain. `just <module> <recipe>` reaches the module
-# directly, e.g. `just device click 540 2210` or `just android build`.
+# This file is the project-wide CLI: the gate set and its memoization, the
+# formatters, the coverage and release aids, and `fetch`. Domain recipes live
+# in `.just/` by module and are reached as subcommands — `just android build`,
+# `just dongle scan`, `just fw flash`, `just device click` — so each recipe has
+# exactly one name. Any shell body longer than five lines lives in `scripts/`.
+# Keep `just check`, `just test` and the rest of the root names stable: docs,
+# CI, the pre-commit hook and mmz's rule identities (`just <recipe>` in
+# .mmz/config.yaml) all name them.
 
 mod android '.just/android.just'
-mod checks '.just/checks.just'
-mod dev '.just/dev.just'
 mod device '.just/device.just'
 mod dongle '.just/dongle.just'
 mod fw '.just/firmware.just'
-mod models '.just/models.just'
 
 # List available recipes
 default:
     @just --list
 
-# --- dongle ------------------------------------------------------------------
-
-# Type via paired device
-type something="hi from blustroke" pause="3": (dongle::type something pause)
-
-# Type a sequence of snapshots in one session
-[positional-arguments]
-revise +snapshots: (dongle::revise snapshots)
-
-# Pair a fresh dongle (hold SW1 when asked)
-pair mac="": (dongle::pair mac)
-
-# Type snapshots, then cut the BLE link mid-typing
-[positional-arguments]
-cut +snapshots: (dongle::cut snapshots)
-
-# Scan from this host for the dongle advertising
-dongle-scan: (dongle::scan)
-
-# Remove this host's bond to the dongle
-dongle-forget: (dongle::forget)
-
-# Show the dongle's USB and Bluetooth state
-dongle-state: (dongle::state)
-
-# Bond this host to the dongle (hold SW1 when asked)
-dongle-bond: (dongle::bond)
-
-# Prove chord modifiers reach the host
-dongle-chord-check: (dongle::chord-check)
-
-# --- gates -------------------------------------------------------------------
+# --- gate set ----------------------------------------------------------------
 
 # Run fixes, then all checks
-fix-check: (checks::eject) (checks::clippy-fix) (checks::fmt) (android::fmt) (checks::check)
+fix-check: eject clippy-fix fmt (android::fmt) check
 
-# Run every gate in parallel via mmz
-check: (checks::check)
+# Run all checks in parallel (fmt + clippy + tests + unused deps + Kotlin lint
+# + Kotlin compile + file size + drift + copy-paste + privacy + secrets, each
+# also for the separate firmware workspace).
+[parallel]
+check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
+       (mmz "android lint") (mmz "android compile") (mmz "check-file-size") \
+       (mmz "check-dry") (mmz "privacy-check") (mmz "secrets-check") \
+       (mmz "outdatty-check") (mmz "layouts-check") (mmz "fw fmt") \
+       (mmz "fw clippy") (mmz "fw machete")
 
-# Wrap a recipe in mmz for the gate cache
+# Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
+# double hop makes mmz the cache identity (rule name `just <recipe>` in
+# .mmz/config.yaml), uniform across every sub-gate of `just check`. `just test
+# <filter>` (a developer query, no `mmz`) bypasses this recipe and stays plain
+# `cargo nextest` with ARGS — and the `just test` rule is `match: exact`, so
+# even a stray `just mmz test <filter>` cannot record the full-suite identity
+# off a filtered subset.
+#
+# `[no-exit-message]`: on a miss mmz prints its own reason, and just's
+# `error: Recipe 'mmz' failed` line above the real output only buries it.
 [no-exit-message]
-mmz *ARGS: (checks::mmz ARGS)
+mmz *ARGS:
+    mmz just {{ ARGS }}
 
-# Show which gate arms would re-run
-status: (checks::status)
+# Show each memoized rule's freshness — i.e. which arms of `just check` would
+# actually re-run, and whether the pre-commit hook's `mmz --is-fresh --tag
+# gate` would pass right now. Reads mmz's records; runs no gate.
+status:
+    mmz --status
 
-# Fail if a source changed without its dependents
-outdatty-check: (checks::outdatty-check)
+# Fail if a source changed without its dependents being re-confirmed.
+outdatty-check:
+    outdatty check
 
-# Re-record the outdatty dependency hashes
-outdatty-update: (checks::outdatty-update)
+# Re-confirm dependency groups: record current hashes into outdatty.lock.
+outdatty-update:
+    outdatty update
 
-# Regenerate the app's layout asset from xkb data
-layouts: (checks::layouts)
+# Regenerate the app's layout asset from pinned xkb data. Adding a layout is a
+# row in scripts/layouts.tsv, never a Kotlin or Rust table.
+layouts:
+    python3 scripts/generate-layouts.py
 
-# Fail when the layout asset is stale
-layouts-check: (checks::layouts-check)
+# Fail when the committed asset no longer matches the generator's output, so a
+# hand-edit or a stale asset cannot ride a cached pass.
+layouts-check:
+    python3 scripts/generate-layouts.py --check
 
-# Run tests only (nextest)
+# Run tests only. nextest is the gate: one process per test, so a panic or a
+# hang is isolated, and `status-level = "fail"` makes a green run print its
+# summary while a failure still prints in full. The flag below is redundant
+# beside `.config/nextest.toml` and kept deliberately: `cargo llvm-cov nextest`
+# (just cover) ACCEPTS and IGNORES `--status-level`, so the profile file is the
+# only place both runners read it, and the flag keeps this bare command
+# self-describing.
+#
+# Deliberately no doctest pass: the tree carries none. A crate that grows one
+# adds its `cargo test --doc` pass then, so nothing stops being tested unseen.
 [positional-arguments]
-test *ARGS: (checks::test ARGS)
+test *ARGS:
+    cargo nextest run --workspace --status-level fail "$@"
 
-# Run clippy only
-clippy: (checks::clippy)
+# Run clippy only.
+clippy:
+    cargo clippy --workspace --all-targets -q -- -D warnings
 
-# Auto-fix clippy warnings
-clippy-fix: (checks::clippy-fix)
+# Auto-fix clippy warnings (allow-dirty/-staged: fix-check runs pre-commit, tree is dirty).
+clippy-fix:
+    cargo clippy --fix --workspace --all-targets --allow-dirty --allow-staged -- -D warnings
+    cd firmware && cargo clippy --fix --allow-dirty --allow-staged -- -D warnings
 
-# Format Rust code
-fmt: (checks::fmt)
+# Format code.
+fmt:
+    cargo fmt --all
+    cd firmware && cargo fmt --all
 
-# Check Rust formatting
-fmt-check: (checks::fmt-check)
+# Format check (CI-friendly).
+fmt-check:
+    cargo fmt --all -- --check
 
-# Check for unused dependencies
-machete: (checks::machete)
+# Check for unused dependencies.
+machete:
+    cargo machete
 
-# Eject inline tests nearing the linecop limit
-eject PCT='90': (checks::eject PCT)
+# Eject inline tests from Rust files nearing the linecop limit, so they stay
+# under it without losing the inline-test workflow. Runs as part of `fix-check`.
+# linecop exits 1 whenever the baseline finds anything — the normal case — and
+# `--baseline` lists every tracked file at the baseline (Markdown included),
+# while ejectest only handles root-workspace `./src/**/*.rs` paths. Capture its
+# output ignoring the status and filter to those paths; `check-file-size`
+# (plain linecop at 100%) remains the arm that fails on real violations.
+eject PCT='90':
+    paths="$(linecop --baseline {{ PCT }} --format paths || true)"
+    printf '%s\n' "$paths" | awk '/^\.\/src\/.*\.rs$/' | ejectest apply src --files-from - --lenient
 
-# Fail on oversized files
-check-file-size: (checks::check-file-size)
+# Check for oversized files (fails if any exceed limits).
+check-file-size:
+    linecop
 
-# Fail on duplicated Rust blocks
-check-dry: (checks::check-dry)
+# Copy-paste gate: fail on any duplicated Rust block across the workspace.
+# jscpd (the Rust port, packaged via qahq in flake.nix) fails on any duplicated
+# block of >=70 tokens, naming both spans. Fix a finding by extracting a shared
+# helper — never by shuffling tokens until the detector loses the scent.
+#
+# `--exit-code 1` is spelled with its value: bare `--exit-code` would swallow
+# the following path argument as its optional code.
+check-dry:
+    jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
 
-# Fail on tracked device identifiers or audio
-privacy-check: (checks::privacy-check)
+# Privacy gate: fail on a tracked recording or a tracked text file carrying a
+# live Bluetooth address, ADB/USB serial, or Nordic device id. The scan and its
+# allowlist of obvious synthetic values live in scripts/privacy-check.sh; the
+# policy it enforces is in AGENTS.md.
+privacy-check:
+    scripts/privacy-check.sh
 
-# Scan the worktree for secrets with gitleaks
-secrets-check: (checks::secrets-check)
+# Secret gate: gitleaks with its default ruleset over the working tree (tracked
+# plus untracked-but-not-ignored), so a key is caught as it is written rather
+# than only once it reaches history. Gitleaks is local (regex + entropy, no
+# network, no telemetry); the mirroring that keeps it off build output lives in
+# scripts/secrets-check.sh. An arm of `just check`.
+secrets-check:
+    scripts/secrets-check.sh
 
-# Point git at the tracked pre-commit hook
-install-hooks: (checks::install-hooks)
-
-# --- firmware ----------------------------------------------------------------
-
-# Build the dongle firmware (debug)
-firmware *ARGS: (fw::build ARGS)
-
-# Build the release dongle image
-firmware-release *ARGS: (fw::release ARGS)
-
-# Flash an ELF over the Open Bootloader
-flash ELF='firmware/target/thumbv7em-none-eabi/release/firmware': (fw::flash ELF)
-
-# Check the firmware workspace's formatting
-firmware-fmt: (fw::fmt)
-
-# Lint the firmware workspace
-firmware-clippy: (fw::clippy)
-
-# Check the firmware's unused dependencies
-firmware-machete: (fw::machete)
-
-# --- Android app -------------------------------------------------------------
-
-# Assemble the debug APK
-android-build: (android::build)
-
-# Run the Kotlin JVM tests
-android-test: (android::test)
-
-# Compile every Kotlin source set
-android-compile: (android::compile)
-
-# Run the Kotlin lint and compile
-android-check: (android::check)
-
-# Lint the Kotlin tree with ktlint and detekt
-lint-kotlin: (android::lint)
-
-# Fix what the Kotlin linters report
-fmt-kotlin: (android::fmt)
-
-# Buzz the phone before an install
-android-alert: (android::alert)
-
-# Build and install the debug APK
-android-install: (android::install)
-
-# Install the Moonshine probe APK
-android-install-moonshine: (android::install-moonshine)
-
-# Render the app headless into var/screens
-android-screens: (android::screens)
-
-# Show the devices adb sees
-android-devices: (android::devices)
-
-# Follow the app's logcat tags
-android-logs: (android::logs)
-
-# Seed the tracked device fixture onto the phone
-android-device-fixtures: (device::fixtures)
-
-# --- Android STT probe assets ------------------------------------------------
-
-# Fetch a pinned artifact unless its hash matches
-fetch URL DEST SHA: (models::fetch URL DEST SHA)
-
-# Print catalog models as `id role name sha256 url`
-android-catalog-files MODEL='default': (models::catalog-files MODEL)
-
-# Vendor the sherpa-onnx libraries and Kotlin API
-android-sherpa: (models::sherpa)
-
-# Regenerate the committed hotword vocab assets
-android-hotwords-vocab: (models::hotwords-vocab)
-
-# Generate the WAV probe fixtures with TTS
-android-samples: (models::samples)
-
-# Fetch the default catalog entry
-android-models: (models::models)
-
-# Fetch one catalog entry (or `all`)
-android-model MODEL: (models::model MODEL)
-
-# Fetch the Moonshine model set
-android-moonshine-models: (models::moonshine-models)
-
-# Push models and fixtures to the app
-android-push-models: (models::push-models)
-
-# Push the Moonshine model to the probe app
-android-push-moonshine-models: (models::push-moonshine-models)
-
-# One-shot: assets, fixtures, APK and pushes
-android-probe: (models::sherpa) (models::samples) (models::models) (android::install) (models::push-models)
-
-# One-shot for the Moonshine probe
-android-moonshine-probe: (models::samples) (models::moonshine-models) (android::install-moonshine) (models::push-moonshine-models)
+# Point git at the tracked pre-commit hook (`.githooks/pre-commit` asserts
+# `mmz --is-fresh --tag gate` against the worktree, running nothing of its
+# own). The dev shell runs this recipe from shellHook on entry, so a fresh
+# clone's first `nix develop` wires the hook and edits to the tracked file
+# take effect live (no copy to refresh). Bypass a single commit with
+# `git commit --no-verify`.
+install-hooks:
+    git config core.hooksPath .githooks
+    rm -f .git/hooks/pre-commit
+    chmod +x .githooks/pre-commit
+    echo "installed .githooks"
 
 # --- developer aids ----------------------------------------------------------
 
-# Build the project
-build *args: (dev::build args)
+# Fetch a pinned artifact to DEST unless its sha256 already matches. A SHA of
+# `unpinned` downloads once and prints the hash to record: for a vendor that
+# blocks this host (Nordic answers Cloudflare 1009), so the wiring is in place
+# and the first fetch from an allowed network pins it. Shared by the Android
+# asset recipes and by `references`.
+fetch URL DEST SHA:
+    scripts/fetch.sh "{{ URL }}" "{{ DEST }}" "{{ SHA }}"
 
-# Run coverage with cargo-llvm-cov
-cover: (dev::cover)
+# Build the project.
+build *args:
+    cargo build --workspace -q {{ args }}
 
-# Gate complex, undertested functions
-crap: (dev::crap)
+# Paths kept out of the coverage report, shared by both report passes below.
+# main.rs is excluded — keep it thin; `just crap` excludes it too. The
+# /registry/src/ ignore keeps local and CI reporting the same set when
+# CARGO_HOME is relocated. A file-scope variable, not a shell one: `cover` has
+# no shebang, so each of its lines runs in a fresh shell.
+cover_ignore := 'src/main\.rs|/registry/src/'
 
-# Name why the lcov report is unusable, if it is
-_lcov-stale-reason: (dev::lcov-stale-reason)
+# Run coverage with cargo-llvm-cov. llvm-cov, unlike tarpaulin, merges the
+# profraw of child processes, so subprocess-based CLI e2e tests actually
+# attribute to the code they exercise.
+cover:
+    scripts/cover.sh "{{ cover_ignore }}"
 
-# Count workspace tests
-count-tests: (dev::count-tests)
+# Gate complex, undertested functions via the CRAP metric. Needs lcov from
+# `just cover` first, and REFUSES a stale one rather than scoring it; see
+# scripts/lcov-stale-reason.sh for why that refusal, not a dependency, is the
+# right shape.
+crap:
+    scripts/crap.sh
 
-# Show the 20 largest Rust and Markdown files
-file-sizes: (dev::file-sizes)
+# Is target/coverage/lcov.info usable against the tree in front of it? Empty
+# output means yes; any other line names why not. Always exits 0: the reason,
+# not the status, is the channel.
+_lcov-stale-reason:
+    scripts/lcov-stale-reason.sh
 
-# Audit the whole history for secrets (before publishing)
-secrets-history: (dev::secrets-history)
+# Count tests across the workspace. `cargo nextest list` reads the suite
+# without running it, so the count no longer depends on the runner's output
+# format — the old `cargo test` scrape printed `0 tests` under nextest.
+# Ignored tests are excluded, like nextest's own summary; a suite that fails
+# to build still takes the recipe down under the global pipefail shell.
+count-tests:
+    cargo nextest list --workspace --message-format json \
+        | jq -r '[.["rust-suites"][].testcases[] | select(.ignored == false)] | "\(length) tests"'
 
-# Audit advisories, licences and bans
-deny: (dev::deny)
+# Show top 20 files by line count. `awk NR<=20` and not `head -20`: head exits
+# after its 20th line, which SIGPIPEs sort once the listing outgrows the pipe
+# buffer, and pipefail would report that 141 as a recipe failure.
+file-sizes:
+    find . -type f \( -name '*.rs' -o -name '*.md' \) ! -path './target/*' -exec wc -l {} + | sort -rn | awk 'NR <= 20'
 
-# List dependencies with newer versions
-outdated: (dev::outdated)
+# Audit the whole git history for committed secrets. Deliberately NOT an arm of
+# `just check`: a secret removed from the tree still lives in history, so a
+# failing scan would block every commit until that history is rewritten. Run it
+# once before publishing, and again after any history rewrite. `--redact` keeps
+# findings off the terminal. Not memoized — history is not a file scope.
+secrets-history:
+    gitleaks git . --log-opts=--all --no-banner --redact
 
-# Fetch the cited official documents
-references: (dev::references)
+# Dependency audit: advisories, license policy, and dependency bans, over both
+# workspaces. Kept out of `just check` on purpose — it fetches the advisory
+# database, so it needs network and has no business blocking an offline commit.
+# CI runs it in its own job.
+#
+# `--hide-inclusion-graph` because the default prints the full inclusion tree
+# for every crate it has anything to say about, and a `bans` warning prints one
+# per duplicate version in the lock: 693 lines on this repo to say `advisories
+# ok, bans ok, licenses ok`. The graph is what you want while chasing one
+# finding — re-run without the flag then.
+deny:
+    cargo deny check --hide-inclusion-graph advisories licenses bans
+    cd firmware && cargo deny check --hide-inclusion-graph advisories licenses bans
 
-# Tag a release and push
-release VERSION: (dev::release VERSION)
+# List dependencies with newer versions available. Needs network, and is a dev
+# aid rather than a gate: an upstream release is not a reason for CI to go red.
+# Unrelated to `just outdatty-check`, which is about doc drift inside this repo,
+# not dependency versions.
+outdated:
+    cargo outdated --workspace
 
-# Mutate only this branch's diff
+# Fetch the official documents this repo cites into the gitignored
+# `var/reference/`, pinned by URL and sha256 like the model payloads. The
+# tracked `docs/references.md` is the index: what each file answers, where the
+# claims that depend on it live, and the pins. Needs network, so it is not a
+# `just check` arm. A hash mismatch means upstream changed: review the diff
+# before bumping the pin.
+references:
+    scripts/fetch-references.sh
+
+# Tag a release and push (usage: just release 0.1.0).
+release VERSION:
+    scripts/release.sh "{{ VERSION }}"
+
+# Pre-PR mutation check — the daily driver. Sweeps only mutants touched by
+# this branch's diff against main, so it needs no state file and covers new
+# files for free (every line of a new file is "touched"). A surviving MISSED
+# mutant is a real assertion gap: a line covered but not pinned.
+#
+# Parallelism defaults to 3 and is overridden from the environment
+# (`CARGO_MUTANTS_JOBS=8 just mutants-diff`).
 [positional-arguments]
-mutants-diff *ARGS: (dev::mutants-diff ARGS)
+mutants-diff *ARGS:
+    scripts/mutants-diff.sh "$@"
 
-# Sweep every mutant in the file set
-mutants *ARGS: (dev::mutants ARGS)
+# Full-file mutation sweep — a dev aid, never a gate. Extra args pass through
+# to cargo-mutants. File set and excludes come from .cargo/mutants.toml.
+mutants *ARGS:
+    cargo mutants {{ ARGS }}

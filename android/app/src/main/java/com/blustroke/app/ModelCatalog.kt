@@ -23,7 +23,7 @@ data class ModelFile(
  * characters and needs no vocab, so [asset] is null there; every bpe-style
  * unit needs the file and the [modelSha256]/[modelUrl] pins of the `bpe.model`
  * it was exported from. The app never fetches that model,
- * `just android-hotwords-vocab` does, so the committed asset stays
+ * `just android hotwords-vocab` does, so the committed asset stays
  * reproducible from the catalog alone. A model without this metadata cannot be
  * biased, which is every CTC model and every 2-pass family.
  */

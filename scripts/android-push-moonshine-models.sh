@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# `just android-push-moonshine-models` — push the Moonshine model and sample
+# `just android push-moonshine-models` — push the Moonshine model and sample
 # WAV to the moonshine app's external files dir. Same contract as
-# `android-push-models`, different applicationId; the Moonshine probe app
+# `just android push-models`, different applicationId; the Moonshine probe app
 # knows only the English `sample.wav`.
 set -euo pipefail
 

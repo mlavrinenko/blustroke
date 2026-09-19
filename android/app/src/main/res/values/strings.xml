@@ -212,7 +212,7 @@
     <string name="firmware_word_old">v0 (old — download image)</string>
 
     <!-- Models screen. -->
-    <string name="model_missing">Model “%1$s” files missing (%2$s). Expected in %3$s. Download over Wi-Fi, or push with “just android-push-models”.</string>
+    <string name="model_missing">Model “%1$s” files missing (%2$s). Expected in %3$s. Download over Wi-Fi, or push with “just android push-models”.</string>
     <string name="model_checking">Checking model files…</string>
     <string name="model_download">Download active model</string>
     <string name="model_download_named">Downloading %1$s…</string>

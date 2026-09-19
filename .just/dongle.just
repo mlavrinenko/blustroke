@@ -14,7 +14,7 @@ type something="hi from blustroke" pause="3":
 
 # Type a sequence of snapshots in one session, one Reset then each text in
 # order. Use for the append/replace/delete desk test, e.g.
-# `just revise "hi" "hi again" "hel"`. The `type` recipe takes one text, so
+# `just dongle revise "hi" "hi again" "hel"`. The `type` recipe takes one text, so
 # this is a separate recipe rather than a retarget of it. `$@` (via
 # positional-arguments) forwards each text as one argv entry: interpolating
 # the variadic directly would split a text containing spaces.
@@ -31,7 +31,7 @@ pair mac="":
 
 # Type snapshots, then cut the BLE link mid-typing to exercise the firmware's
 # release-all. Focus the editor during the pause; the cut happens `CUT_DELAY`
-# seconds after the link comes up, so `CUT_PAUSE=3 CUT_DELAY=1 just cut "…"`.
+# seconds after the link comes up, so `CUT_PAUSE=3 CUT_DELAY=1 just dongle cut "…"`.
 # A long snapshot gives the cut more typing to land in, e.g. a couple of
 # sentences. The CLI's error on the dropped link is expected; check the editor
 # for a repeating character or a stuck modifier afterwards.
@@ -68,7 +68,7 @@ bond:
 
 # Prove the host receives chord modifiers end to end: grab the dongle's
 # keyboard node, send right-Alt+Q and Gui+Space through the CLI, and fail
-# unless the kernel events arrive. Needs `just dongle-bond` and a free dongle
+# unless the kernel events arrive. Needs `just dongle bond` and a free dongle
 # (a connected phone stops it advertising).
 chord-check:
     scripts/dongle-chord-check.sh

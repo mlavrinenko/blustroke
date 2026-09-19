@@ -41,7 +41,7 @@ no longer the newest pass skips itself before decoding.
 The catalog marks an offline model `mode 2pass`; `family` selects the sherpa
 config (`moonshine` is encoder + merged decoder, `sense-voice` one model file,
 `whisper` encoder + decoder). Four entries are shipped, fetched like any other
-(`just android-model <id>`, then `just android-push-models`):
+(`just android model <id>`, then `just android push-models`):
 
 - `moonshine-base-en-v2` — Moonshine base English int8, 135 MB, MIT code and
   weights. Moonshine's variable-length encoder avoids Whisper's 30 s zero-pad

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just dongle-forget` — remove this host's bond to the dongle. A stale host
+# `just dongle forget` — remove this host's bond to the dongle. A stale host
 # bond can hide the dongle from discovery and can compete with the phone for
 # the link, so clear it before debugging a "missing" dongle.
 set -euo pipefail

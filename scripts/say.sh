@@ -15,7 +15,7 @@
 # on port 8086); any server with that shape works. Set $TTS_URL to point at
 # yours and override $TTS_MODEL / $TTS_VOICE to match what it has loaded:
 #
-#     TTS_URL=http://localhost:8086 just android-samples
+#     TTS_URL=http://localhost:8086 just android samples
 #
 # The comment block below the function `voice_for` records the model and the
 # per-language voice picks. `GET $TTS_URL/v1/audio/voices?model=$TTS_MODEL`
@@ -43,7 +43,7 @@ if [ -n "${2:-}" ]; then
 fi
 
 # A machine-local .env (gitignored) can carry these; an already-exported
-# variable wins over the file, so a one-off `TTS_URL=... just android-samples`
+# variable wins over the file, so a one-off `TTS_URL=... just android samples`
 # still overrides it.
 if [ -f "$repo/.env" ]; then
     while IFS='=' read -r key value; do

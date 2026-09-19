@@ -25,7 +25,7 @@ keyboard; the phone does the speech-to-text and streams text to it.
   keys, so Super+Space works and a table can reach `AltGr`.
 - The Kotlin side of that contract is `android/proto`, a plain `kotlin("jvm")`
   module mirroring the Rust frame codec, layout tables and diff engine. Both
-  suites read the one `proto/testdata/vectors.txt` corpus (`just android-test`
+  suites read the one `proto/testdata/vectors.txt` corpus (`just android test`
   for Kotlin), so the two codecs cannot drift silently.
 - `char -> [Stroke]` is a trait; `Stroke = Key(scancode, mods) | SwitchLayout(key)`;
   the app's tables are generated from xkb into `layouts.txt` (us, ru, de, fr,
@@ -127,7 +127,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    The streaming probe now runs the pinned zipformer transducer from a WAV or
    the mic and logs audio seconds, wall clock, RTF, partial-update latency and
    peak RSS per run under `BlustrokeProbe`; the assets come from `just
-   android-sherpa` / `android-models` into gitignored paths, with the model
+   android sherpa` / `just android models` into gitignored paths, with the model
    pushed to the device rather than bundled. Measured on the Honor (BMH-AN10,
    Android 10, arm64-v8a) with the 2023-06-26 chunk-16-left-64 int8 model over
    the 7.12 s sample, fed as fast as the engine consumes it: RTF 0.089–0.093
@@ -143,7 +143,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    one module per engine sidesteps the duplicate-native-library clash without
    `pickFirsts`. The tiny streaming English set (nine quantized `.ort` files,
    ~74 MiB, `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21`)
-   is fetched by `just android-moonshine-models` and pushed to the device. Over
+   is fetched by `just android moonshine-models` and pushed to the device. Over
    the same 7.12 s sample, fed as fast as it consumes it: RTF 0.435–0.451
    (≈2.2× realtime), mean partial-update latency ~190 ms over 14 updates, peak
    RSS 377–443 MB (`VmHWM`), transcriber init ~0.17 s. The mic path paced at
@@ -170,7 +170,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
    mirror is already in `android/proto`, tested against the Rust golden vectors
-   by `just android-test`; the BLE central and service still land here.
+   by `just android test`; the BLE central and service still land here.
    The BLE central has landed: `android/app`'s `DongleLink` scans for the
    dongle's service, connects with autoConnect off, discovers the RX
    characteristic and writes frames in 20-byte ATT chunks behind a blocking
@@ -294,6 +294,6 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 - The radio start once died silently on a shipped image and the cause was never
    isolated. Two host-side effects explain the same symptom and must be ruled
    out first: a connected phone stops the dongle advertising, and a stale host
-   bond hides it from discovery (`just dongle-forget`). The boot blip, the
+   bond hides it from discovery (`just dongle forget`). The boot blip, the
    bounded seed wait (red after 12 s) and the `stage-blink` ladder remain for a
    genuine firmware stall, and five power cycles each came up after the fix.

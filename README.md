@@ -50,7 +50,7 @@ cargo install nrfdfu --version 0.2.1 --locked
 sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
 ```
 
-`just android-install` builds the app and pushes it over adb, or sideload the
+`just android install` builds the app and pushes it over adb, or sideload the
 APK; [docs/development.md](docs/development.md) covers building from source.
 
 Pair once: hold SW1 until the LED marks the window, then connect from the app.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just dongle-bond` — bond this host to the dongle. The dongle keeps one bond
+# `just dongle bond` — bond this host to the dongle. The dongle keeps one bond
 # and is only bondable while SW1 is held, so this discovers the address (or
 # takes $DONGLE_ADDR, e.g. from the gitignored .env), waits for you to hold
 # the button, then pairs. Pairing evicts the phone's bond: re-pair the phone

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-push-models` — push every fetched catalog model, one directory
+# `just android push-models` — push every fetched catalog model, one directory
 # per id, and the generated WAV fixtures to the app's external files dir. The
 # app loads models from getExternalFilesDir(null)/models/<id> and picks
 # `sample-<tag>.wav` for the active profile's language, so every fixture is

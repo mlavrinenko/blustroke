@@ -173,38 +173,37 @@ commands:
     inputs: [manifests, gates-meta]
 
   # ktlint and detekt over the Kotlin tree. The rule is named for the lint
-  # recipe only: `just fmt-kotlin` rewrites files and must never be recorded as
-  # the gate, so it is not memoized at all.
-  - name: just lint-kotlin
+  # recipe only: `just android fmt` rewrites files and must never be recorded
+  # as the gate, so it is not memoized at all.
+  - name: just android lint
     match: exact
     tags: [gate]
     inputs: [android, kotlin-style, gates-meta]
 
   # The Kotlin compile with `allWarningsAsErrors`. It needs the Android SDK,
   # which the default shell carries; a check re-run on unchanged inputs skips
-  # the Gradle call like any other arm. `android-test` (the JVM tests) is
+  # the Gradle call like any other arm. `just android test` (the JVM tests) is
   # deliberately not an arm: it is the Android CI job's, and two jobs running
   # the same tests would only duplicate the Gradle download.
-  - name: just android-compile
+  - name: just android compile
     match: exact
     tags: [gate]
     inputs: [android, gates-meta]
 
   # The firmware workspace is built outside the root workspace, so its three
-  # gates are their own recipes and rules. `match: exact` keeps each rule's
-  # identity tied to the bare recipe (same reasoning as `just test` below),
-  # and the names deliberately share no whole-token prefix with the root arms.
-  - name: just firmware-fmt
+  # gates are their own subcommands and rules. `match: exact` keeps each rule's
+  # identity tied to the bare `just fw <gate>` invocation.
+  - name: just fw fmt
     match: exact
     tags: [gate]
     inputs: [firmware, rust-fmt, gates-meta]
 
-  - name: just firmware-clippy
+  - name: just fw clippy
     match: exact
     tags: [gate]
     inputs: [firmware, rust-clippy, gates-meta]
 
-  - name: just firmware-machete
+  - name: just fw machete
     match: exact
     tags: [gate]
     inputs: [firmware, gates-meta]
@@ -217,7 +216,7 @@ commands:
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
   # jscpd scans `src/` and `tests/` for duplicated Rust blocks (>=70 tokens).
-  # The `-k 70` threshold is recipe-defined (.just/checks.just), so an edit
+  # The `-k 70` threshold is recipe-defined (the root Justfile), so an edit
   # there re-runs this via gates-meta.
   - name: just check-dry
     tags: [gate]

@@ -8,7 +8,7 @@ import kotlin.test.fail
 /**
  * Guards the extraction: user-facing text must live in the resource files.
  *
- * Three checks run on the JVM, so they are part of `just android-test`:
+ * Three checks run on the JVM, so they are part of `just android test`:
  * - every locale carries exactly the default locale's keys, so a new string
  *   cannot ship without its translations;
  * - every translation keeps the default string's format placeholders, so a

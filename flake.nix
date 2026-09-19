@@ -67,7 +67,7 @@
         # The emulator's own SDK, a second compose on purpose: the app's SDK
         # above stays compile-only (build-tools 36 + platform 36), while this
         # one carries the headless emulator and exactly one x86_64 system image
-        # for `just android-screens`. The guest is API 35 — one release behind
+        # for `just android screens`. The guest is API 35 — one release behind
         # the app's 36 target, so the loop renders on a platform real phones
         # still run and no second image is pulled just to match compileSdk.
         # `abiVersions` selects only the system-image ABI; the emulator runs an
@@ -127,7 +127,7 @@
         };
 
         # `nix build .#nrfdfu` for an isolated build; the dev shell has it on
-        # PATH for `just flash`.
+        # PATH for `just fw flash`.
         packages.nrfdfu = nrfdfu;
 
         # Expose the Android SDK as a root, so `nix-collect-garbage` cannot
@@ -176,9 +176,9 @@
             # `just layouts` reads xkeyboard-config through xkbcli and loads
             # libxkbcommon for the keysym-to-Unicode table; python3 runs the
             # generator. The sentencepiece module drives
-            # `just android-hotwords-vocab`, which re-exports the committed
+            # `just android hotwords-vocab`, which re-exports the committed
             # bpe.vocab assets from the models' pinned bpe.model. Pillow opens,
-            # crops and zooms the review PNGs (`just android-screens`, adb
+            # crops and zooms the review PNGs (`just android screens`, adb
             # screencap), so pixel checks need no host image tool. Pinned here,
             # both generated assets are reproducible and offline.
             libxkbcommon
@@ -189,7 +189,7 @@
             # The Kotlin linters. ktlint and detekt carry their own headless
             # JRE (one shared closure), so the Rust shell keeps no Android SDK
             # while `just check`'s Kotlin lint arm stays buildable in CI.
-            # Formatting is `just fmt-kotlin`.
+            # Formatting is `just android fmt`.
             ktlint
             detekt
             nixd
@@ -201,8 +201,8 @@
             dbus
             pkg-config
           ]) ++ [
-            # The Android app toolchain, in the default shell so `just
-            # android-*` and adb run bare. JDK and Gradle come from the same
+            # The Android app toolchain, in the default shell so `just android`
+            # subcommands and adb run bare. JDK and Gradle come from the same
             # `androidPkgs` import, and the SDK is the composed minimal one.
             androidPkgs.jdk17
             androidPkgs.gradle_9
@@ -239,7 +239,7 @@
             androidRepo=$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")
             export GRADLE_USER_HOME="$androidRepo/android/.gradle"
             export ANDROID_USER_HOME="$androidRepo/android/.android"
-            # Where `just android-screens` finds the emulator binary and its
+            # Where `just android screens` finds the emulator binary and its
             # system image. ANDROID_HOME stays on the app SDK so Gradle keeps
             # compiling against platform 36; the script points the SDK tools
             # it calls at this root instead, and keeps the AVD and the

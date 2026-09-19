@@ -13,7 +13,7 @@ set working-directory := '..'
 build *ARGS:
     cd firmware && cargo build {{ ARGS }}
 
-# Build the image `just flash` writes. The unoptimized debug image nearly
+# Build the image `just fw flash` writes. The unoptimized debug image nearly
 # fills the app region, so the shipped image is the release one.
 release *ARGS:
     cd firmware && cargo build --release {{ ARGS }}

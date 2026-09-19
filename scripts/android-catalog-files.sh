@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-catalog-files MODEL` — print the selected catalog models as
+# `just android catalog-files MODEL` — print the selected catalog models as
 # `id role name sha256 url` lines. MODEL is a model id, `all`, or the default
 # `default` (the entry the app falls back to). A helper for the model
 # recipes, not a user-facing command.

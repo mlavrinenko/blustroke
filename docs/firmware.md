@@ -43,7 +43,7 @@ the pins and their rationale: ROADMAP.md.
 4. Two green blips (40 ms on / 60 ms off) fire once the security RNG is seeded
    and advertising is about to start. If the seed is still failing 12 s in, the
    red channel pulses (three 300 ms pulses per retry) while the probe retries.
-5. `just firmware-release --features stage-blink` replaces the blip with the
+5. `just fw release --features stage-blink` replaces the blip with the
    diagnostic ladder: green 1-3 after embassy init / MPSL init / the SDC build,
    green 4-5 around the bond-store read, red 1 entering the GATT loop, red 2
    after the seed; 150 ms pulses with a 1.2 s gap between groups. A production
@@ -98,18 +98,18 @@ An app-only image keeps the stored bond; a chip erase clears it.
 
 ## Flashing and diagnosing
 
-- `just flash` builds the release image and writes it through the Open
+- `just fw flash` builds the release image and writes it through the Open
   Bootloader; put the dongle in DFU first (hold RESET, replug). `just
-  firmware-release` builds without flashing, and `just flash ELF=<path>` flashes
+  fw release` builds without flashing, and `just fw flash ELF=<path>` flashes
   another image, such as the `stage-blink` build.
-- `just dongle-state` shows the USB presence and this host's Bluetooth view;
-  `just dongle-scan` says whether the dongle advertises; `just dongle-forget`
+- `just dongle state` shows the USB presence and this host's Bluetooth view;
+  `just dongle scan` says whether the dongle advertises; `just dongle forget`
   removes this host's stale bond.
-- `just dongle-bond` pairs this host: it finds the address (or takes
+- `just dongle bond` pairs this host: it finds the address (or takes
   `$DONGLE_ADDR`, e.g. from the gitignored `.env`), waits for you to hold SW1,
   pairs and fails unless `Bonded: yes`. The dongle keeps one bond, so this
   evicts the phone's and the phone must re-pair afterwards.
-- `just dongle-chord-check` proves a chord arrives on the host: it grabs the
+- `just dongle chord-check` proves a chord arrives on the host: it grabs the
   dongle's keyboard node with `evtest`, sends right-Alt+Q and Gui+Space through
   the host CLI, and fails unless the kernel events show up. Run it after a flash
   that touches the modifier or HID path.

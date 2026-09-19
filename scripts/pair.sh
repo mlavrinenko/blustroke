@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just pair [MAC]` — pair a fresh dongle. Bonding is only possible while SW1
+# `just dongle pair [MAC]` — pair a fresh dongle. Bonding is only possible while SW1
 # is held, so this connects first, waits for the button, then asks BlueZ to
 # pair. btleplug has no Linux pairing API, so the CLI cannot do this itself.
 set -euo pipefail

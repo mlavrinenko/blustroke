@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-sherpa` — fetch and vendor the sherpa-onnx Android native
+# `just android sherpa` — fetch and vendor the sherpa-onnx Android native
 # libraries and Kotlin API. The `.so` files land in the gitignored app
 # jniLibs; the Kotlin API sources are vendored under
 # android/app/src/main/java/com/k2fsa/sherpa/onnx/ and compiled by AGP 9.4's

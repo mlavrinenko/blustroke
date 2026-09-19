@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-models` / `just android-model MODEL` — fetch the catalog
+# `just android models` / `just android model MODEL` — fetch the catalog
 # entries into the gitignored android/models/. SELECTOR is a model id, `all`,
 # or the default `default`; every file goes through the pinned fetch.
 set -euo pipefail

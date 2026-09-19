@@ -39,13 +39,13 @@ just deny            # cargo-deny: advisories, licenses, bans (needs network)
 ```
 
 `firmware/` is its own cargo workspace for `thumbv7em-none-eabi`, so root
-`cargo --workspace` does not build it: use `just firmware` or
-`just firmware-release`, never root cargo against the manifest. The Android
+`cargo --workspace` does not build it: use `just fw build` or
+`just fw release`, never root cargo against the manifest. The Android
 project's JDK, Gradle and SDK live in the same default shell, so the
 `just android-*` recipes run bare. After editing a file that outdatty couples,
 run
 `just outdatty-update` before `just check`. Flashing and diagnosing the dongle
-is [firmware.md](firmware.md): the `just flash` recipe is the maintainer path,
+is [firmware.md](firmware.md): the `just fw flash` recipe is the maintainer path,
 while a released image is verified against its published sha256 and flashed
 with `nrfdfu` on a machine with no clone or Nix.
 
@@ -54,25 +54,25 @@ with `nrfdfu` on a machine with no clone or Nix.
 The app builds against pinned assets that are never committed; fetch them once:
 
 ```bash
-just android-sherpa         # sherpa-onnx .so files and the vendored Kotlin API
-just android-models         # the default catalog entry, fetched by pinned hash
-just android-samples        # the WAV probe fixtures, synthesized by scripts/say.sh
-just android-build          # assemble the debug APK
-just android-install        # build and push it over adb (wakes the phone first)
-just android-screens        # headless x86_64 AVD: PNGs of the destinations and the model tip
+just android sherpa         # sherpa-onnx .so files and the vendored Kotlin API
+just android models         # the default catalog entry, fetched by pinned hash
+just android samples        # the WAV probe fixtures, synthesized by scripts/say.sh
+just android build          # assemble the debug APK
+just android install        # build and push it over adb (wakes the phone first)
+just android screens        # headless x86_64 AVD: PNGs of the destinations and the model tip
 ```
 
-`just android-model <id>` fetches any other catalog entry (`all` for every one),
-`just android-push-models` copies the fetched models to the app's external files
-dir, and `just android-test` runs the Kotlin codec and app JVM tests. The catalog
-is one tracked list the recipes and the in-app download share. `android-samples`
-synthesizes one clean clip per wave-1 language through an OpenAI-compatible TTS
+`just android model <id>` fetches any other catalog entry (`all` for every one),
+`just android push-models` copies the fetched models to the app's external files
+dir, and `just android test` runs the Kotlin codec and app JVM tests. The catalog
+is one tracked list the recipes and the in-app download share. `just android
+samples` synthesizes one clean clip per wave-1 language through an OpenAI-compatible TTS
 endpoint (`$TTS_URL`, default `http://localhost:8086`; `$TTS_MODEL`/`$TTS_VOICE`
 override the model and voice) and keeps files that already exist, so the
 fixtures are generated, never committed. Copy `.env.example` to `.env`
 (gitignored, loaded by `.envrc`) to set the endpoint per machine; an exported
 variable wins over the file. The probes
-(`android-probe`, `android-moonshine-*`) and the asset details are in
+(`just android probe`, `just android moonshine-*`) and the asset details are in
 [android/README.md](../android/README.md).
 
 ## Host CLI
@@ -103,9 +103,9 @@ under any host layout), a named key (`enter`, `space`, `tab`, `esc`,
 or a raw HID usage in hex. Focus a text field to check what it types, or watch
 the kernel events (`evtest`, or `xev` under X11) to see the exact usage.
 
-The repeatable version of that check is `just dongle-chord-check`: it grabs the
+The repeatable version of that check is `just dongle chord-check`: it grabs the
 dongle's keyboard node, sends right-Alt+Q and Gui+Space, and fails unless the
-events arrive. It needs this host bonded to the dongle — `just dongle-bond`
+events arrive. It needs this host bonded to the dongle — `just dongle bond`
 does that (hold SW1; it evicts the phone's bond, so re-pair the phone after) —
 and the dongle free, since a connected phone stops it advertising.
 

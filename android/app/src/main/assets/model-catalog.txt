@@ -31,7 +31,7 @@
 #             a bpe-style unit carries the vocab asset under assets/hotwords/
 #             and the bpe.model pins it was exported from. The engine's encoder
 #             reads the vocab text, never the binary model, and
-#             `just android-hotwords-vocab` regenerates the asset from those
+#             `just android hotwords-vocab` regenerates the asset from those
 #             pins. Omitted on models that cannot be biased: every CTC and
 #             every 2-pass family.
 #   file <role> <name> <sha256> <url>

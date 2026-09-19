@@ -1,4 +1,4 @@
-# Synthetic devices for `just android-device-fixtures`. The recipe validates
+# Synthetic devices for `just device fixtures`. The recipe validates
 # this file through DeviceBookTest, then writes both keys into the app's
 # `shared_prefs/blustroke.xml` on an attached debug build.
 #

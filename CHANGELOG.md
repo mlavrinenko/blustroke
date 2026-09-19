@@ -250,6 +250,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dev recipes are namespaced by module: `just android build`, `just android
+  test`, `just dongle scan`, `just fw release`, `just device fixtures`. The
+  old `android-*`, `dongle-*` and `firmware*` names are gone.
 - Pairing is owned by the dongle but started by the app: `PROTOCOL_VERSION`
   `4` adds a one-byte pairing state (`…b7e4`, read+notify), the app's only
   bond source, and a control characteristic (`…b7e5`) taking

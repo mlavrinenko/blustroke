@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-device-fixtures` — seed the tracked device fixture
+# `just device fixtures` — seed the tracked device fixture
 # (android/fixtures/devices.txt) onto an attached debug device, so a device
 # check starts from a known book — Russian typing, two layouts, several
 # languages — instead of manual tapping. The fixture is validated through
@@ -27,7 +27,7 @@ fi
 
 installed=$(adb shell pm path "$pkg" 2>/dev/null | sed 's/^package://' | tr -d '\r')
 if [ -z "$installed" ]; then
-    echo "android-device-fixtures: $pkg is not installed; run \`just android-install\`" >&2
+    echo "android-device-fixtures: $pkg is not installed; run \`just android install\`" >&2
     exit 1
 fi
 if ! adb shell run-as "$pkg" true >/dev/null 2>&1; then
@@ -40,7 +40,7 @@ fi
 # one just built and stop rather than seed a store the app cannot read.
 installed_mtime=$(adb shell stat -c %Y "$installed" | tr -d '\r')
 if [ "$installed_mtime" -lt "$(stat -c %Y "$apk")" ]; then
-    echo "android-device-fixtures: the installed $pkg predates $apk; run \`just android-install\` so the device codec matches the fixture" >&2
+    echo "android-device-fixtures: the installed $pkg predates $apk; run \`just android install\` so the device codec matches the fixture" >&2
     exit 1
 fi
 

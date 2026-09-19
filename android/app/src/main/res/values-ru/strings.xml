@@ -199,7 +199,7 @@
     <string name="firmware_word_chords">v%1$d (аккорды поддерживаются)</string>
     <string name="firmware_word_old">v0 (старая — скачайте образ)</string>
 
-    <string name="model_missing">Файлы модели «%1$s» отсутствуют (%2$s). Ожидаются в %3$s. Скачайте по Wi-Fi или загрузите командой «just android-push-models».</string>
+    <string name="model_missing">Файлы модели «%1$s» отсутствуют (%2$s). Ожидаются в %3$s. Скачайте по Wi-Fi или загрузите командой «just android push-models».</string>
     <string name="model_checking">Проверка файлов модели…</string>
     <string name="model_download">Скачать активную модель</string>
     <string name="model_download_named">Скачивание %1$s…</string>

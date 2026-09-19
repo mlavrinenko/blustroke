@@ -9,11 +9,13 @@ detail in the code or in `docs/`.
 
 ## Working rules
 
-- Use the [Justfile](Justfile) for repeatable operations: its root is a facade
-  of public wrappers, the recipes live in `.just/` by domain, and any body
-  over five lines lives in `scripts/`. `set shell` gives every recipe line
-  `bash -eo pipefail`; just runs each line in a fresh shell, so a script, not a
-  recipe shebang, is where one shell must span lines.
+- Use the [Justfile](Justfile) for repeatable operations: the root holds the
+  project-wide verbs, the domain recipes live in `.just/` and answer as
+  subcommands (`just android build`, `just dongle scan`, `just fw flash`,
+  `just device click`), and any body over five lines lives in `scripts/`.
+  `set shell` gives every recipe line `bash -eo pipefail`; just runs each line
+  in a fresh shell, so a script, not a recipe shebang, is where one shell must
+  span lines.
 - Drive the attached phone through `just device`, not hand-rolled adb:
   `click X Y`, `long-press`, `swipe`, `text`, `key`, `screenshot`, and the
   label verbs `ui`/`find`/`tap-text`/`long-press-text`/`wait-text`/`fill`.
@@ -32,13 +34,13 @@ detail in the code or in `docs/`.
   a module along its seams; never shave.
 - `just check-dry` (jscpd): duplicated Rust of 70 tokens or more. Extract a
   shared helper.
-- Kotlin follows the same "one linter" rule: `just lint-kotlin` (ktlint and
+- Kotlin follows the same "one linter" rule: `just android lint` (ktlint and
   detekt, from the default shell, so CI runs it) is a `just check` arm and
-  `just fmt-kotlin` fixes what ktlint reports; `.editorconfig` and `detekt.yml`
-  carry the deliberate exceptions. `just android-compile` is the second Kotlin
+  `just android fmt` fixes what ktlint reports; `.editorconfig` and `detekt.yml`
+  carry the deliberate exceptions. `just android compile` is the second Kotlin
   arm — the Gradle compile with `allWarningsAsErrors`, from the default shell,
   which carries the SDK — so a warning fails `just check` and every
-  `just android-*` build; `just android-check` runs both by hand.
+  `just android build`; `just android check` runs both by hand.
 - Protocol and platform claims cite the pinned official documents fetched by
   `just references` into `var/reference/`, indexed by
   [docs/references.md](docs/references.md) — not memory.
@@ -61,7 +63,7 @@ detail in the code or in `docs/`.
   hours of source builds. Retry the configured cache and report the delay
   rather than working around it.
 - Review UI screenshots with the dev shell's Pillow — `python3` plus
-  `PIL.Image` to open, crop and zoom the PNGs `just android-screens` and
+  `PIL.Image` to open, crop and zoom the PNGs `just android screens` and
   `adb exec-out screencap` write under `var/screens/` — not a host viewer.
 - Filter noisy command output with `chronic` or `grep`.
 
@@ -71,16 +73,16 @@ detail in the code or in `docs/`.
   diff engine and the golden vectors the app also reads. `www/` is a placeholder.
 - `firmware/` is a separate `no_std` workspace for `thumbv7em-none-eabi`; root
   `cargo --workspace` deliberately does not build it. Build, flash and diagnose
-  only through `just firmware` / `just firmware-release` / `just flash`, never
+  only through `just fw build` / `just fw release` / `just fw flash`, never
   root cargo against the manifest: cargo resolves `.cargo/config.toml` from the
   working directory, so the cross build loses its linker script. The board map,
   memory layout, bond store, boot indicators and the security model live in
   [docs/firmware.md](docs/firmware.md) and in the code.
 - `android/` is a separate Gradle project, not a workspace member. `:proto`
   mirrors the Rust codec against the same `proto/testdata/vectors.txt`, so the
-  two cannot drift; `just android-test` runs the JVM tests. `just check` lints
+  two cannot drift; `just android test` runs the JVM tests. `just check` lints
   and compiles the Kotlin (the compile is one of its arms);
-  `just android-check` runs both by hand, and modules compile with warnings as
+  `just android check` runs both by hand, and modules compile with warnings as
   errors. Its mmz scope also keeps an Android edit busting outdatty. App
   details: [android/README.md](android/README.md).
 

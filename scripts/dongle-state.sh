@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just dongle-state` — print the dongle's USB presence and this host's
+# `just dongle state` — print the dongle's USB presence and this host's
 # Bluetooth view of it.
 set -euo pipefail
 

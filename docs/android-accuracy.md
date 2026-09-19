@@ -6,9 +6,9 @@ non-native, accented English; the fp32 encoder (`zipformer-en-fp32`) is the
 higher-accuracy option. A generated TTS clip is not an accent, so the accented
 comparison is a maintainer step and the audio never leaves the device:
 
-1. Fetch and install both models: `just android-models`,
-   `just android-model zipformer-en-fp32`, `just android-install`,
-   `just android-push-models` (or download fp32 from the in-app picker).
+1. Fetch and install both models: `just android models`,
+   `just android model zipformer-en-fp32`, `just android install`,
+   `just android push-models` (or download fp32 from the in-app picker).
 2. Push one accented clip over the existing WAV path, never into the repo:
    `adb push /tmp/accented.wav /sdcard/Android/data/com.blustroke.app/files/sample.wav`
    (16 kHz mono PCM; it overwrites `sample.wav`; the probe resamples linearly).
@@ -19,7 +19,7 @@ comparison is a maintainer step and the audio never leaves the device:
    the Honor's synthetic sample measured int8 RTF 0.09 / 253 MB peak RSS and
    fp32 RTF 0.14 / 548 MB.
 5. Remove the clip from the device when done and re-push the generated sample
-   with `just android-push-models`.
+   with `just android push-models`.
 
 The same swap-and-run path measured the multilingual entries: generate the
 language clip, push it under its own name
@@ -76,7 +76,7 @@ modeling unit and, for a bpe-style unit, a `bpe.vocab` committed under
 `assets/hotwords/` and exported from the model's own `bpe.model` (the engine
 reads the vocab text, not the binary model); a `cjkchar` model needs no vocab
 and carries the unit alone. Adding a model with hotwords is one catalog line
-plus `just android-hotwords-vocab`, which re-exports every asset from the
+plus `just android hotwords-vocab`, which re-exports every asset from the
 pinned models. Phrases are uppercased before encoding because that BPE is
 trained on uppercase text; the transcript is sentence-cased as usual, so a
 mid-sentence phrase prints lowercase.
@@ -131,12 +131,12 @@ segment that fired a text command is never re-recognized (its spoken trigger
 would come back).
 
 1. Fetch the offline models, then install and push as usual:
-   `just android-model moonshine-base-en-v2` (English, 135 MB, MIT),
-   `just android-model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
-   `just android-model whisper-small-multi-int8` (English + Russian + Chinese,
-   358 MB, MIT), `just android-model whisper-base-multi-int8` (same coverage,
-   153 MB, MIT) and/or `just android-model whisper-base-en-int8` (focused
-   English, 153 MB, MIT), `just android-install`, `just android-push-models`.
+   `just android model moonshine-base-en-v2` (English, 135 MB, MIT),
+   `just android model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
+   `just android model whisper-small-multi-int8` (English + Russian + Chinese,
+   358 MB, MIT), `just android model whisper-base-multi-int8` (same coverage,
+   153 MB, MIT) and/or `just android model whisper-base-en-int8` (focused
+   English, 153 MB, MIT), `just android install`, `just android push-models`.
 2. On the Models screen, tap the radio of an offline entry under the
    **2-pass** header (only entries covering the languages in use can be
    turned on; tapping the picked radio again turns the pass off).
@@ -166,4 +166,4 @@ would come back).
    every segment to 30 s, so its decode floor is fixed and it can hallucinate
    on silence or very short audio; prefer Moonshine when that matters.
 5. Remove the clip from the device when done and re-push the generated sample
-   with `just android-push-models`.
+   with `just android push-models`.

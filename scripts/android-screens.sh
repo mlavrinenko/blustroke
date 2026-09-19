@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# `just android-screens`: boot a headless x86_64 AVD, install the debug APK,
+# `just android screens`: boot a headless x86_64 AVD, install the debug APK,
 # walk the three bottom-bar destinations and capture one PNG each into
 # var/screens/. It then proves the brand bar's model line: a tap on the
 # default entry's line captures the tooltip (model-tip.png), and after seeding
@@ -27,7 +27,7 @@ set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 
-: "${ANDROID_EMULATOR_HOME:?run through \`just android-screens\` in the dev shell}"
+: "${ANDROID_EMULATOR_HOME:?run through \`just android screens\` in the dev shell}"
 
 apk=android/app/build/outputs/apk/debug/app-debug.apk
 pkg=com.blustroke.app
@@ -53,7 +53,7 @@ probe_y=2200
 model_line_max_px=90
 
 [ -f "$apk" ] || {
-    echo "android-screens: $apk is missing; run \`just android-build\` first" >&2
+    echo "android-screens: $apk is missing; run \`just android build\` first" >&2
     exit 1
 }
 if adb devices | grep -q "^$serial[[:space:]]"; then

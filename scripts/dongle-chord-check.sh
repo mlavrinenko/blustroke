@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# `just dongle-chord-check` — prove the host receives chord modifiers end to
+# `just dongle chord-check` — prove the host receives chord modifiers end to
 # end: grab the dongle's keyboard node, send right-Alt+Q and Gui+Space through
-# the CLI, and fail unless the kernel events arrive. Needs `just dongle-bond`
+# the CLI, and fail unless the kernel events arrive. Needs `just dongle bond`
 # and a free dongle (a connected phone stops it advertising).
 set -euo pipefail
 

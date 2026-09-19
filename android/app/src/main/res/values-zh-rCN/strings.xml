@@ -199,7 +199,7 @@
     <string name="firmware_word_chords">v%1$d（支持组合键）</string>
     <string name="firmware_word_old">v0（旧版——请下载镜像）</string>
 
-    <string name="model_missing">模型“%1$s”的文件缺失（%2$s）。应在 %3$s。请通过 Wi-Fi 下载，或使用“just android-push-models”推送。</string>
+    <string name="model_missing">模型“%1$s”的文件缺失（%2$s）。应在 %3$s。请通过 Wi-Fi 下载，或使用“just android push-models”推送。</string>
     <string name="model_checking">正在检查模型文件…</string>
     <string name="model_download">下载当前模型</string>
     <string name="model_download_named">正在下载 %1$s…</string>
