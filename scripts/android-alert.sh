@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#
+# Wake the phone, buzz it twice and post a heads-up so a human is at hand to
+# approve the install that follows. Android 10 exposes no adb command that
+# plays a sound (the shell notification channel has none), so the signal is
+# tactile and visual. The install recipes call this first, and it is safe to
+# run by hand.
+set -uo pipefail
+
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell cmd vibrator vibrate 400 || true
+sleep 1
+adb shell cmd vibrator vibrate 400 || true
+adb shell cmd notification post -t blustroke install "Approve the app install on the phone" || true

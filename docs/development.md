@@ -22,6 +22,11 @@ the default shell's PATH for inspecting an attached device (`adb logcat`, `am
 force-stop`), and so do the JDK, Gradle and the Android SDK — one shell for
 both Rust and Android work.
 
+The recipes are organised as a facade: the root `Justfile` keeps the public
+names and delegates to `.just/` by domain, and any body longer than a few
+lines lives in `scripts/`. The grouped view is there when it helps, e.g.
+`just android build` or `just device ui`.
+
 ## Build, test and gate
 
 ```bash
@@ -103,6 +108,16 @@ dongle's keyboard node, sends right-Alt+Q and Gui+Space, and fails unless the
 events arrive. It needs this host bonded to the dongle — `just dongle-bond`
 does that (hold SW1; it evicts the phone's bond, so re-pair the phone after) —
 and the dongle free, since a connected phone stops it advertising.
+
+## The device on the desk
+
+`just device` drives the attached phone without opening the app first:
+`click X Y` taps, `long-press X Y` holds past Compose's timeout, and `text`,
+`key`, `swipe` and `screenshot NAME` cover the rest. `ui` dumps the hierarchy
+and prints the tap point of every labelled node — clickable ones marked `tap` —
+so a click is copy-paste from its output; `find TEXT` filters it and
+`tap-text TEXT` taps the first match. `just device fixtures` seeds the tracked
+device book.
 
 ## Layout data
 

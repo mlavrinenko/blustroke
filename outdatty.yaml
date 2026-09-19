@@ -21,6 +21,7 @@ require_tracked:
   - "AGENTS.md"
   - "Cargo.toml"
   - "Justfile"
+  - ".just/**"
   - "flake.nix"
   - ".gitleaks.toml"
   - ".gitleaksignore"
@@ -51,13 +52,16 @@ groups:
       - CHANGELOG.md
 
   # The dev tooling and conventions documented for contributors track the
-  # files that define them: the dev shell, the recipes, the gate memoization
-  # rules that decide when a recipe re-runs, and the nextest profile that
-  # decides how much a run prints.
+  # files that define them: the dev shell, the root facade and its modules,
+  # the scripts behind their recipes, the gate memoization rules that decide
+  # when a recipe re-runs, and the nextest profile that decides how much a run
+  # prints.
   - name: dev-docs
     source:
       - flake.nix
       - Justfile
+      - .just/**
+      - scripts/**
       - .mmz/config.yaml
       - .config/nextest.toml
     dependents:
@@ -107,8 +111,8 @@ groups:
   # The Android app project: the Gradle build contract (manifests, wrapper,
   # module files) and the Kotlin sources. AGENTS.md documents the recipes and
   # the shell, and ROADMAP.md pins the toolchain, so all three move together.
-  # The shell and recipes themselves live in flake.nix/Justfile, already
-  # coupled by dev-docs above.
+  # The shell and recipes themselves live in flake.nix, Justfile and
+  # .just/, already coupled by dev-docs above.
   - name: android-build
     source:
       - android/**

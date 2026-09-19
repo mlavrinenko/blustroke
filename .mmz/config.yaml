@@ -127,9 +127,10 @@ scopes:
     - "scripts/layout-chords.tsv"
     - "android/proto/src/main/resources/layouts.txt"
 
-  # Shared by every rule: the recipe bodies (Justfile), the dev shell they all
-  # run in (flake.nix/flake.lock), this manifest, which defines what "fresh"
-  # even means, and `.config/nextest.toml`, the one output level both the test
+  # Shared by every rule: the recipe bodies (the root facade, its `.just/`
+  # files and the `scripts/` they call), the dev shell they all run in
+  # (flake.nix/flake.lock), this manifest, which defines what "fresh" even
+  # means, and `.config/nextest.toml`, the one output level both the test
   # gate and the coverage run read. Every formatter, linter and cargo tool
   # comes from that shell, so a toolchain or tool-set bump must re-run every
   # gate, machete included — and all of them are outdatty `dev-docs` SOURCES,
@@ -137,6 +138,8 @@ scopes:
   # to any. All content-hashed, so an untouched file contributes no churn.
   gates-meta:
     - "Justfile"
+    - ".just/**"
+    - "scripts/**"
     - "flake.nix"
     - "flake.lock"
     - ".mmz/config.yaml"
@@ -214,7 +217,8 @@ commands:
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
   # jscpd scans `src/` and `tests/` for duplicated Rust blocks (>=70 tokens).
-  # The `-k 70` threshold is Justfile-defined, so a Justfile edit re-runs this.
+  # The `-k 70` threshold is recipe-defined (.just/checks.just), so an edit
+  # there re-runs this via gates-meta.
   - name: just check-dry
     tags: [gate]
     inputs: [rust, gates-meta]
@@ -222,7 +226,8 @@ commands:
   # `just privacy-check` greps every tracked text file for device identifiers
   # and fails on any tracked audio container. Unlike the file-set arms above it
   # reads the whole worktree, so `worktree` (`**`) is its only scope — that
-  # already covers Justfile and this manifest, making `gates-meta` redundant.
+  # already covers the facade, its modules and this manifest, making
+  # `gates-meta` redundant.
   - name: just privacy-check
     tags: [gate]
     inputs: [worktree]

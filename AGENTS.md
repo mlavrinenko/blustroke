@@ -9,9 +9,15 @@ detail in the code or in `docs/`.
 
 ## Working rules
 
-- Use the [Justfile](Justfile) for repeatable operations. `set shell` already
-  gives every recipe line `bash -eo pipefail`; just runs each line in a fresh
-  shell, so a shebang is only for bodies that need one shell across lines.
+- Use the [Justfile](Justfile) for repeatable operations: its root is a facade
+  of public wrappers, the recipes live in `.just/` by domain, and any body
+  over five lines lives in `scripts/`. `set shell` gives every recipe line
+  `bash -eo pipefail`; just runs each line in a fresh shell, so a script, not a
+  recipe shebang, is where one shell must span lines.
+- Drive the attached phone through `just device`, not hand-rolled adb:
+  `click X Y`, `long-press`, `swipe`, `text`, `key`, `screenshot`, and
+  `ui`/`find`/`tap-text`. `just device ui` prints the tap point of every
+  labelled node, so a click is copy-paste from its output.
 - Every arm of `just check` is `just mmz <subgate>`, memoized on its declared
   inputs. A new arm needs its rule in [.mmz/config.yaml](.mmz/config.yaml) — an
   unmatched command is a hard error, never a silent skip. Never wrap an arm in
