@@ -55,6 +55,17 @@ class DeviceMatchTest {
     }
 
     @Test
+    fun `the quick pick takes the first full fit, else the first of the rest`() {
+        val partial = Device("device-1", "Bilingual", listOf("ru", "us"))
+        val full = Device("device-2", "Desk", listOf("us"))
+        assertEquals("Desk", firstDeviceMatch(english, listOf(partial, full), layouts)?.device?.name)
+        val onlyPartial = firstDeviceMatch(english, listOf(partial), layouts)
+        assertEquals("Bilingual", onlyPartial?.device?.name)
+        assertEquals(DeviceFit.PARTIAL, onlyPartial?.fit)
+        assertNull(firstDeviceMatch(english, emptyList(), layouts))
+    }
+
+    @Test
     fun `a device naming no language is a full fit`() {
         val devices = listOf(Device("device-1", "Custom PC", listOf("homebrew")))
         val matches = deviceMatches(english, devices, layouts)

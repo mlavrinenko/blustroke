@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.Device
 import com.blustroke.app.DeviceFit
 import com.blustroke.app.DeviceMatch
+import com.blustroke.app.Language
 import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.ModelEntry
@@ -103,36 +104,59 @@ fun DevicePickerSheet(
     }
 
     warn?.let { match ->
-        AlertDialog(
-            onDismissRequest = { warn = null },
-            title = { Text(stringResource(R.string.models_warn_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.models_warn_body,
-                        entry.name,
-                        match.missing.joinToString(", ") { languages.name(it) },
-                    ),
-                )
+        UseAnywayDialog(
+            entry = entry,
+            missing = match.missing,
+            languages = languages,
+            onConfirm = {
+                warn = null
+                onPick(match.device)
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        warn = null
-                        onPick(match.device)
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.models_warn_confirm), color = colors.warning)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { warn = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { warn = null },
         )
     }
+}
+
+/**
+ * Confirms activating [entry] on a device that does not recognize [missing].
+ * The picker raises it from a dimmed row, and the model radio's long-press
+ * raises it when the device it auto-picked is not a full fit.
+ */
+@Composable
+fun UseAnywayDialog(
+    entry: ModelEntry,
+    missing: List<Language>,
+    languages: LanguageCatalog,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.models_warn_title)) },
+        text = {
+            Text(
+                stringResource(
+                    R.string.models_warn_body,
+                    entry.name,
+                    missing.joinToString(", ") { languages.name(it) },
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.models_warn_confirm), color = colors.warning)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /** One device row: name, its layout cycle, and what it misses this model. */

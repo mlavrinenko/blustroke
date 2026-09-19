@@ -2,6 +2,7 @@ package com.blustroke.app.ui.models
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -109,6 +109,7 @@ fun ModelRow(
     onToggle: () -> Unit,
     onDownload: () -> Unit,
     onActivate: () -> Unit,
+    onActivateFirst: () -> Unit,
     onSecondPass: (Boolean) -> Unit,
     onProblem: (String) -> Unit,
     onDelete: () -> Unit,
@@ -162,6 +163,7 @@ fun ModelRow(
                     onSelect = {
                         if (entry.mode == ModelMode.TWO_PASS) onSecondPass(!secondPassChecked) else onActivate()
                     },
+                    onLongSelect = onActivateFirst.takeIf { entry.mode == ModelMode.STREAMING },
                     onProblem = onProblem,
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -323,7 +325,8 @@ private fun TrailingControl(
  * The row's leading radio. It is checked while the entry holds the pick, and
  * a tap hands the choice to [onSelect]; a refusal ([problem]) is not inert:
  * the radio is dimmed but still announces why, so the user learns instead of
- * tapping nothing.
+ * tapping nothing. A long-press runs [onLongSelect] when one is set — the
+ * streaming rows use it to activate on the first device without the picker.
  */
 @Composable
 private fun SelectionRadio(
@@ -331,6 +334,7 @@ private fun SelectionRadio(
     ready: Boolean,
     problem: String?,
     onSelect: () -> Unit,
+    onLongSelect: (() -> Unit)? = null,
     onProblem: (String) -> Unit,
 ) {
     val blocked = problem != null
@@ -338,10 +342,11 @@ private fun SelectionRadio(
         modifier =
             Modifier
                 .size(48.dp)
-                .selectable(
-                    selected = selected,
+                .combinedClickable(
                     enabled = blocked || ready,
                     role = Role.RadioButton,
+                    onLongClickLabel = onLongSelect?.let { stringResource(R.string.models_quick_pick) },
+                    onLongClick = onLongSelect,
                     onClick = { if (blocked) problem?.let(onProblem) else onSelect() },
                 ),
         contentAlignment = Alignment.Center,

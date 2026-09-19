@@ -326,6 +326,7 @@
     <string name="languages_note_mixed">Freely mixes %1$s in one utterance.</string>
     <string name="languages_note_separate">%1$s, one language per utterance.</string>
     <string name="models_pick_device">Use with this device</string>
+    <string name="models_quick_pick">Use the first device</string>
     <string name="models_expand">Show details</string>
     <string name="models_collapse">Hide details</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>

@@ -307,6 +307,7 @@
     <string name="languages_note_mixed">可在同一句中自由混用 %1$s。</string>
     <string name="languages_note_separate">%1$s，每句一种语言。</string>
     <string name="models_pick_device">用于此设备</string>
+    <string name="models_quick_pick">使用第一个设备</string>
     <string name="models_expand">显示详情</string>
     <string name="models_collapse">隐藏详情</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>

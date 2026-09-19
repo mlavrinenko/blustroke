@@ -83,9 +83,9 @@ alone.
   model, or the picked second pass — then name, languages and a Download /
   Retry / percentage control; it unfolds size, RTF, RAM, the coverage note,
   a confirmed Delete and the full name. Picking a live model asks which
-  device uses it, full coverage first, and creates one when there is none;
-  the second pass is global, off when its radio is cleared, and refused
-  with its reason when it cannot cover dictation.
+  device uses it, full coverage first, or a long-press takes the first at
+  once; with none it creates one. The second pass is global, off when its
+  radio is cleared, and refused with its reason when it cannot cover dictation.
 - Settings -> Devices is one compact row per computer: a name, the host OS
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control

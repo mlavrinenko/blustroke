@@ -245,6 +245,18 @@ fun deviceMatches(
         }.sortedBy { it.fit.ordinal }
 
 /**
+ * The device a long-press on a model's radio activates on without opening the
+ * picker: the first match, i.e. a full-fitting device when the book has one.
+ * Null only when there is no device to pick, which sends the caller back to
+ * the tap flow.
+ */
+fun firstDeviceMatch(
+    entry: ModelEntry,
+    devices: List<Device>,
+    layouts: LayoutCatalog,
+): DeviceMatch? = deviceMatches(entry, devices, layouts).firstOrNull()
+
+/**
  * The languages dictation uses: the device's derived list, or the active
  * model's coverage when no layout names one (a fresh install, a custom-only
  * device), so a second pass is checked against what is actually recognized.

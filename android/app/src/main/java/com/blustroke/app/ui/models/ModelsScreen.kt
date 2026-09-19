@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.Device
+import com.blustroke.app.DeviceFit
+import com.blustroke.app.DeviceMatch
 import com.blustroke.app.DictationController
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.R
@@ -32,6 +34,7 @@ import com.blustroke.app.autoDeviceLayout
 import com.blustroke.app.deviceDraft
 import com.blustroke.app.deviceLanguages
 import com.blustroke.app.deviceMatches
+import com.blustroke.app.firstDeviceMatch
 import com.blustroke.app.languagesInUse
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.InfoHint
@@ -44,7 +47,9 @@ import com.blustroke.app.ui.devices.DeviceEditorSheet
  * second-pass pick — and expands on tap for the full name, size, RTF, RAM
  * and delete. Picking a live model asks which device should use it; a
  * single-language model with no device creates the matching one on the
- * spot, a multilingual model opens the device editor prefilled.
+ * spot, a multilingual model opens the device editor prefilled. A long-press
+ * on a live radio skips the picker for its first row — the best fit — and
+ * warns there when that device misses a language.
  */
 @Composable
 fun ModelsScreen(controller: DictationController) {
@@ -58,6 +63,7 @@ fun ModelsScreen(controller: DictationController) {
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     var pendingDelete by remember { mutableStateOf<ModelEntry?>(null) }
     var picking by remember { mutableStateOf<ModelEntry?>(null) }
+    var firstPick by remember { mutableStateOf<Pair<ModelEntry, DeviceMatch>?>(null) }
     var editorFor by remember { mutableStateOf<ModelEntry?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
 
@@ -111,6 +117,29 @@ fun ModelsScreen(controller: DictationController) {
                     error = error,
                 )
             val isExpanded = entry.id in expanded
+            // The tap flow: the picker when devices exist, otherwise the
+            // single-language prefill or the editor. A long-press reuses it
+            // when there is no device to quick-pick.
+            val activate: () -> Unit = {
+                when {
+                    controller.devices.book.devices
+                        .isNotEmpty() -> {
+                        picking = entry
+                    }
+
+                    else -> {
+                        val auto = autoDeviceLayout(entry, layouts)
+                        val refusal =
+                            auto?.let {
+                                controller.activateOn(
+                                    entry,
+                                    deviceDraft(name = languages.label(entry.languages), layoutIds = listOf(auto)),
+                                )
+                            }
+                        if (auto == null || refusal != null) editorFor = entry
+                    }
+                }
+            }
             ModelRow(
                 entry = entry,
                 row = row,
@@ -126,24 +155,13 @@ fun ModelsScreen(controller: DictationController) {
                     expanded = if (isExpanded) expanded - entry.id else expanded + entry.id
                 },
                 onDownload = { controller.startDownload(entry) },
-                onActivate = {
+                onActivate = activate,
+                onActivateFirst = {
+                    val match = firstDeviceMatch(entry, controller.devices.book.devices, layouts)
                     when {
-                        controller.devices.book.devices
-                            .isNotEmpty() -> {
-                            picking = entry
-                        }
-
-                        else -> {
-                            val auto = autoDeviceLayout(entry, layouts)
-                            val refusal =
-                                auto?.let {
-                                    controller.activateOn(
-                                        entry,
-                                        deviceDraft(name = languages.label(entry.languages), layoutIds = listOf(auto)),
-                                    )
-                                }
-                            if (auto == null || refusal != null) editorFor = entry
-                        }
+                        match == null -> activate()
+                        match.fit == DeviceFit.FULL -> controller.activateOn(entry, match.device)
+                        else -> firstPick = entry to match
                     }
                 },
                 onSecondPass = { on -> controller.chooseSecondPass(if (on) entry else null) },
@@ -182,6 +200,19 @@ fun ModelsScreen(controller: DictationController) {
                 editorFor = entry
             },
             onDismiss = { picking = null },
+        )
+    }
+
+    firstPick?.let { (entry, match) ->
+        UseAnywayDialog(
+            entry = entry,
+            missing = match.missing,
+            languages = languages,
+            onConfirm = {
+                controller.activateOn(entry, match.device)
+                firstPick = null
+            },
+            onDismiss = { firstPick = null },
         )
     }
 

@@ -307,6 +307,7 @@
     <string name="languages_note_mixed">Свободно смешивает %1$s в одной фразе.</string>
     <string name="languages_note_separate">%1$s, один язык на фразу.</string>
     <string name="models_pick_device">Использовать с этим устройством</string>
+    <string name="models_quick_pick">Использовать первое устройство</string>
     <string name="models_expand">Показать подробности</string>
     <string name="models_collapse">Скрыть подробности</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>
