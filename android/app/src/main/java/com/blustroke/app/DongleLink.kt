@@ -147,6 +147,14 @@ class DongleLink(
     /** Guards the one version read per connection; the read is best-effort. */
     private val versionRead = AtomicBoolean(false)
 
+    /**
+     * Set only when the pairing handshake for the current connection finished:
+     * service discovery alone must not let the sender write, or a frame races
+     * the encryption and every later write is refused by the stack.
+     */
+    @Volatile
+    private var ready = false
+
     @Volatile
     var state: LinkState = LinkState.Idle
         private set
@@ -164,8 +172,13 @@ class DongleLink(
     private var lastStatus: PairingStatus? = null
     private var stateWait: CountDownLatch? = null
 
-    /** Whether the RX characteristic was discovered and can be written. */
-    fun isLinked(): Boolean = gatt != null && rx != null
+    /**
+     * Whether the link is discovered, handshaken and writable. A connection
+     * that only found its characteristics is not ready: the dongle takes a
+     * frame only from a peer it bonded and encrypted, and `finishLinked` is
+     * what proves it.
+     */
+    fun isLinked(): Boolean = gatt != null && rx != null && ready
 
     /** The protocol version read on this connection; 0 until it is known. */
     val protocolVersion: Int
@@ -210,6 +223,7 @@ class DongleLink(
             // still dictate if this phone already holds its bond; a probe
             // write is the only way to know.
             return if (proveBond()) {
+                ready = true
                 publish(LinkState.Linked(version))
                 true
             } else {
@@ -394,6 +408,7 @@ class DongleLink(
             closeGatt()
             return fail(UiText(R.string.pairing_error_write), settingsHint(), settingsAction())
         }
+        ready = true
         publish(LinkState.Linked(version))
         return true
     }
@@ -582,6 +597,7 @@ class DongleLink(
                             control = null
                             stateCharacteristic = null
                         }
+                        ready = false
                         version = 0
                         connectedOk = false
                         linkDown = true
@@ -974,6 +990,7 @@ class DongleLink(
         rx = null
         control = null
         stateCharacteristic = null
+        ready = false
         version = 0
         versionRead.set(false)
         synchronized(stateLock) { lastStatus = null }
@@ -992,6 +1009,7 @@ class DongleLink(
     ): Boolean {
         val cancelledNow = cancelled
         val shown = if (cancelledNow) UiText(R.string.pairing_error_cancelled) else error
+        ready = false
         val advice = if (cancelledNow) null else hint
         val offered = if (cancelledNow) null else action
         val text = appContext.getString(shown.id, *shown.args.toTypedArray())
