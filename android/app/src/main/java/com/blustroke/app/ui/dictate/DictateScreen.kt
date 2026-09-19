@@ -69,6 +69,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -557,6 +559,10 @@ private fun StatusDot(
             color = colors.surface,
             fontSize = 8.sp,
             fontWeight = FontWeight.Black,
+            // The dot box centres the glyph's line box, not its ink; Android's
+            // font padding reserves descent space that drops a small glyph like
+            // the check below the circle. Drop it so the ink sits on centre.
+            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
             modifier = Modifier.offset(y = if (state.shape == ChipShape.TRIANGLE) 2.dp else 0.dp),
         )
     }
