@@ -2,12 +2,13 @@
 #
 # `just android screens`: boot a headless x86_64 AVD, install the debug APK,
 # walk the three bottom-bar destinations and capture one PNG each into
-# var/screens/. It then proves the brand bar's model line: a tap on the
-# default entry's line captures the tooltip (model-tip.png), and after seeding
-# a long live-plus-2-pass pair through run-as it captures the same tap with
-# the line ellipsized and the x2 badge showing (model-tip-x2.png). Review
-# evidence, not a gate: it needs /dev/kvm and the first run pays for the AVD
-# and its boot snapshot.
+# var/screens/. With diarization seeded on it also captures the Dictate
+# overflow with its export items and the Settings diarization section. It then
+# proves the brand bar's model line: a tap on the default entry's line captures
+# the tooltip (model-tip.png), and after seeding a long live-plus-2-pass pair
+# through run-as it captures the same tap with the line ellipsized and the x2
+# badge showing (model-tip-x2.png). Review evidence, not a gate: it needs
+# /dev/kvm and the first run pays for the AVD and its boot snapshot.
 #
 # All emulator state stays inside the checkout's gitignored var/: the AVD, its
 # `screens` snapshot and boot stamp under var/android, the PNGs and the
@@ -277,10 +278,11 @@ wait_for_focus() {
     return 1
 }
 
-# The first hierarchy node whose text is exactly $1, as "centre-x centre-y
-# width height" on one line; empty when none carries it. Exact, not contains:
-# the Dictate screen's model-missing warning embeds the model name, and a
-# contains match would pick that paragraph up instead of the header line.
+# The first hierarchy node whose text or content description is exactly $1, as
+# "centre-x centre-y width height" on one line; empty when none carries it.
+# Exact, not contains: the Dictate screen's model-missing warning embeds the
+# model name, and a contains match would pick that paragraph up instead of the
+# header line. The description arm finds the unlabelled overflow icon.
 find_node() {
     [ -n "$1" ] || return 0
     python3 - "$tmpdir/window.xml" "$1" <<'PY'
@@ -295,7 +297,7 @@ except (ET.ParseError, OSError):
 want = sys.argv[2]
 bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 for node in root.iter("node"):
-    if node.get("text", "") != want:
+    if want not in (node.get("text", ""), node.get("content-desc", "")):
         continue
     match = bounds.match(node.get("bounds", ""))
     if match:
@@ -355,6 +357,29 @@ XML
     adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
     wait_for_focus || {
         echo "android-screens: $pkg never took focus after seeding; see $out/emulator.log" >&2
+        exit 1
+    }
+    sleep 0.5
+}
+
+# Turn diarization on as the Settings switch would, so the Dictate menu and the
+# Settings section render in their enabled state. The models are not
+# downloaded: the menu items exist regardless and stay disabled until labels
+# arrive, which a fresh headless transcript never produces.
+seed_diarization() {
+    adb_ shell am force-stop "$pkg"
+    adb_ shell run-as "$pkg" mkdir -p shared_prefs
+    adb_ shell run-as "$pkg" tee shared_prefs/blustroke.xml >/dev/null <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="pairing_shown" value="true" />
+    <boolean name="diarization_enabled" value="true" />
+    <string name="diarization_format">json</string>
+</map>
+XML
+    adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
+    wait_for_focus || {
+        echo "android-screens: $pkg never took focus after seeding diarization; see $out/emulator.log" >&2
         exit 1
     }
     sleep 0.5
@@ -542,6 +567,10 @@ done
     exit 1
 }
 
+# From here the shots carry diarization on, so the Dictate overflow and the
+# Settings section are reviewed in the state the feature adds.
+seed_diarization
+
 for destination in Dictate Models Settings; do
     select_destination "$destination" || {
         echo "android-screens: the \"$destination\" destination never became selected" >&2
@@ -549,6 +578,51 @@ for destination in Dictate Models Settings; do
     }
     shot "$(printf '%s' "$destination" | tr '[:upper:]' '[:lower:]')"
 done
+
+# The Dictate overflow with diarization on: Copy and Save diarization sit
+# beside the transcript's own items. They are disabled here, because a fresh
+# headless transcript has no speaker labels yet.
+select_destination Dictate || {
+    echo "android-screens: the Dictate destination never became selected" >&2
+    exit 1
+}
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the Dictate menu" >&2
+    exit 1
+}
+found=$(find_node "More")
+[ -n "$found" ] || {
+    echo "android-screens: the Dictate overflow is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.3
+shot dictate-diarization-menu
+adb_ shell input keyevent KEYCODE_BACK >/dev/null
+sleep 0.3
+
+# The Settings section in its enabled state: the switch on, the bundle's
+# download row and the cap and colour controls.
+select_destination Settings || {
+    echo "android-screens: the Settings destination never became selected" >&2
+    exit 1
+}
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the diarization section" >&2
+    exit 1
+}
+found=$(find_node "Diarization")
+[ -n "$found" ] || {
+    echo "android-screens: the Diarization settings row is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.5
+shot settings-diarization
+adb_ shell input keyevent KEYCODE_BACK >/dev/null
+sleep 0.3
 
 # The brand bar's model line on a fresh install: the default entry alone, one
 # line high, full in the tooltip.

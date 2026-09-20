@@ -250,6 +250,11 @@
     <string name="save_transcript">Сохранить текст</string>
     <string name="transcript_saved">Текст сохранён</string>
     <string name="transcript_save_failed">Не удалось сохранить текст</string>
+    <string name="copy_diarization">Копировать диаризацию</string>
+    <string name="save_diarization">Сохранить диаризацию</string>
+    <string name="diarization_copied">Диаризация скопирована</string>
+    <string name="diarization_saved">Диаризация сохранена</string>
+    <string name="diarization_save_failed">Не удалось сохранить диаризацию</string>
     <string name="clear_transcript">Очистить текст</string>
     <string name="clear_transcript_note">Очищено здесь. Текст, уже напечатанный на ПК, сохранён.</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>

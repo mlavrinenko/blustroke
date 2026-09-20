@@ -74,6 +74,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.DiarizationExport
 import com.blustroke.app.DictationBus
 import com.blustroke.app.DictationController
 import com.blustroke.app.Language
@@ -81,9 +82,11 @@ import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LinkState
 import com.blustroke.app.ModelPhase
 import com.blustroke.app.R
+import com.blustroke.app.RecognizedWord
 import com.blustroke.app.chordSupported
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.SpeakerPalette
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.keys.KeybarState
 import com.blustroke.app.ui.keys.KeycapPrefs
@@ -117,9 +120,21 @@ fun DictateScreen(
     val missing = missingLanguages(controller.devices.active, controller.active, controller.layouts)
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val diarization = controller.diarizationEnabled
+    val speakerColors =
+        remember(diarization, controller.diarizationColors, colors) {
+            if (diarization) SpeakerPalette.resolve(colors, controller.diarizationColors) else emptyList()
+        }
+    val speakerLabels = hasSpeakerLabels(state.words)
     val saveLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
             uri?.let { saveTranscript(context, it, controller) }
+        }
+    val saveDiarizationLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument(DiarizationExport.formatOf(controller.diarizationFormat).mimeType),
+        ) { uri ->
+            uri?.let { saveDiarization(context, it, controller) }
         }
     var showSheet by remember { mutableStateOf(false) }
     val registry = controller.keyRegistry.registry
@@ -133,6 +148,8 @@ fun DictateScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Transcript(
                 text = state.text,
+                words = state.words,
+                palette = speakerColors,
                 modifier = Modifier.fillMaxSize(),
             )
             if (keybar.editing) {
@@ -161,6 +178,8 @@ fun DictateScreen(
             starting = state.startingProgress,
             transcriptNotEmpty = state.text.isNotEmpty(),
             unloadable = unloadable,
+            diarization = diarization,
+            diarizationLabels = speakerLabels,
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
             onClear = { clearTranscript(context, controller) },
@@ -171,6 +190,12 @@ fun DictateScreen(
             },
             onCopy = { copyTranscript(context, clipboard, controller) },
             onSave = { saveLauncher.launch(transcriptFileName(System.currentTimeMillis())) },
+            onCopyDiarization = { copyDiarization(context, clipboard, controller) },
+            onSaveDiarization = {
+                saveDiarizationLauncher.launch(
+                    diarizationFileName(System.currentTimeMillis(), controller.diarizationFormat),
+                )
+            },
             onUnload = { controller.unloadModel() },
         )
 
@@ -259,7 +284,9 @@ private const val STARTING_FILL_STEP_MS = 250
 /**
  * The controls row: the status chip takes the room the icon buttons used to
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
- * undo live in one overflow menu instead of three invisible gestures.
+ * undo live in one overflow menu instead of three invisible gestures. With
+ * diarization on, the menu carries its export beside the plain transcript's,
+ * enabled once a word has a speaker.
  */
 @Composable
 private fun ControlsRow(
@@ -270,12 +297,16 @@ private fun ControlsRow(
     starting: Float?,
     transcriptNotEmpty: Boolean,
     unloadable: Boolean,
+    diarization: Boolean,
+    diarizationLabels: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
     onClear: () -> Unit,
     onUndo: () -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
+    onCopyDiarization: () -> Unit,
+    onSaveDiarization: () -> Unit,
     onUnload: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -312,6 +343,24 @@ private fun ControlsRow(
                         onSave()
                     },
                 )
+                if (diarization) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.copy_diarization)) },
+                        enabled = diarizationLabels,
+                        onClick = {
+                            menu = false
+                            onCopyDiarization()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.save_diarization)) },
+                        enabled = diarizationLabels,
+                        onClick = {
+                            menu = false
+                            onSaveDiarization()
+                        },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.clear_transcript)) },
                     enabled = transcriptNotEmpty,
@@ -485,6 +534,52 @@ private fun saveTranscript(
         ).show()
 }
 
+/** Copies the diarized transcript in the chosen format; confirms where the platform does not. */
+private fun copyDiarization(
+    context: android.content.Context,
+    clipboard: androidx.compose.ui.platform.ClipboardManager,
+    controller: DictationController,
+) {
+    val state = controller.dictation
+    val turns = DiarizationExport.turns(state.words, state.text)
+    if (turns.isEmpty()) {
+        return
+    }
+    clipboard.setText(AnnotatedString(DiarizationExport.serialize(controller.diarizationFormat, turns)))
+    controller.appendLog("diarization copied to clipboard")
+    if (copyNeedsToast(Build.VERSION.SDK_INT)) {
+        Toast.makeText(context, R.string.diarization_copied, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * Writes the diarized transcript in the chosen format to the document the user
+ * picked, exactly like [saveTranscript]; the picker granted a write-only URI,
+ * so no storage permission is involved.
+ */
+private fun saveDiarization(
+    context: android.content.Context,
+    uri: Uri,
+    controller: DictationController,
+) {
+    val state = controller.dictation
+    val turns = DiarizationExport.turns(state.words, state.text)
+    val body = DiarizationExport.serialize(controller.diarizationFormat, turns)
+    val saved =
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.use {
+                it.write(body.toByteArray(Charsets.UTF_8))
+            } ?: error("no output stream for $uri")
+        }.isSuccess
+    controller.appendLog(if (saved) "diarization saved" else "diarization save failed")
+    Toast
+        .makeText(
+            context,
+            if (saved) R.string.diarization_saved else R.string.diarization_save_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+}
+
 /** The status chip: a pressable noun with a dot that pulses while audio lives. */
 @Composable
 private fun StatusChip(
@@ -600,11 +695,15 @@ private fun PulseRing(color: Color) {
  * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
  * shows the jump pill, which reports the words added since unless none were.
  * A Clear resets the follow and the count through [onTranscriptText], so the
- * pill cannot linger over an empty transcript.
+ * pill cannot linger over an empty transcript. With a speaker palette the
+ * text is rebuilt from the word timeline so every labelled word takes its
+ * speaker's colour; an empty palette keeps it one plain string.
  */
 @Composable
 private fun Transcript(
     text: String,
+    words: List<RecognizedWord>,
+    palette: List<Color>,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -612,6 +711,7 @@ private fun Transcript(
     val bufferPx = with(LocalDensity.current) { FOLLOW_BUFFER_PX.dp.roundToPx() }
     val scope = rememberCoroutineScope()
     var follow by rememberSaveable { mutableStateOf(TranscriptFollow()) }
+    val annotated = remember(text, words, palette) { colorizedTranscript(text, words, palette) }
 
     LaunchedEffect(scroll, bufferPx) {
         snapshotFlow { scroll.maxValue - scroll.value }
@@ -629,7 +729,7 @@ private fun Transcript(
 
     Box(modifier = modifier) {
         Text(
-            text = text.ifEmpty { "…" },
+            text = if (text.isEmpty()) AnnotatedString("…") else annotated,
             color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
             fontSize = 24.sp,
             modifier =

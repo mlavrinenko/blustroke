@@ -1282,8 +1282,11 @@ class DictationController(
             var passAudioSec = 0.0
             var passWallMs = 0L
             // The in-progress segment's words at the last feed, so the tail
-            // after the loop can be labelled even without an endpoint.
+            // after the loop can be labelled even without an endpoint. The
+            // base is where that segment starts on the session clock, which
+            // the diarizer's segment-relative runs are moved onto.
             var tailWords: List<RecognizedWord> = emptyList()
+            var tailBase = 0f
             var i = 0
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
@@ -1295,6 +1298,7 @@ class DictationController(
                 audioSamples += n
                 i += n
                 tailWords = recognition.segmentWords
+                tailBase = recognition.segmentBaseSeconds
                 if (recognition.endpoint) {
                     val audio = drainSegments(segment)
                     if (offline != null) {
@@ -1305,7 +1309,7 @@ class DictationController(
                             appendSegment(revised, pass.text)
                         }
                     }
-                    diarizer?.let { logDiarization(it, audio, tailWords) }
+                    diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
                     tailWords = emptyList()
                 }
             }
@@ -1324,7 +1328,7 @@ class DictationController(
                         appendSegment(revised, pass.text)
                     }
                 }
-                diarizer?.let { logDiarization(it, audio, tailWords) }
+                diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
             }
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
@@ -1337,7 +1341,14 @@ class DictationController(
                 } else {
                     "differs"
                 }
-            appendLog("timeline: %d word(s), reconstruct %s".format(words.size, timeline))
+            appendLog(
+                "timeline: %d word(s), %.2fs..%.2fs, reconstruct %s".format(
+                    words.size,
+                    words.firstOrNull()?.startSeconds ?: 0f,
+                    words.lastOrNull()?.endSeconds ?: 0f,
+                    timeline,
+                ),
+            )
             appendLog(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
                     .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, display),
@@ -1386,13 +1397,16 @@ class DictationController(
 
     /**
      * Runs the probe's diarizer over one segment and logs its runs, their
-     * session speakers, the word labels and the peak RSS. A segment with no
-     * words (the tail) logs the runs alone.
+     * session speakers, the word labels and the peak RSS. [base] is where the
+     * segment starts on the session clock, so the diarizer's segment-relative
+     * runs are moved onto the words' timeline before they are matched. A
+     * segment with no words (the tail) logs the runs alone.
      */
     private fun logDiarization(
         diarizer: Diarization,
         audio: List<FloatArray>,
         words: List<RecognizedWord>,
+        base: Float,
     ) {
         if (audio.isEmpty()) return
         val samples = FloatArray(audio.sumOf { it.size })
@@ -1424,7 +1438,7 @@ class DictationController(
             ),
         )
         if (words.isNotEmpty()) {
-            val labelled = labelWords(words, runs)
+            val labelled = labelWords(words, runs.map { it.shifted(base) })
             appendLog(
                 "diarization labels: " +
                     labelled.joinToString(" ") { "${it.text}:${it.speaker ?: "-"}" },

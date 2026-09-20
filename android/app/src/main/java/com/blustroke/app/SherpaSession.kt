@@ -28,7 +28,9 @@ import kotlin.math.min
  * same order; [segmentWords] is the slice of it that belongs to [segment], so
  * a consumer that trims the segment (a command trigger, say) can trim the
  * timeline with it. [segmentIndex] names the segment a diarization pass was
- * submitted for, so its labels can be refused when the words have moved on.
+ * submitted for, so its labels can be refused when the words have moved on,
+ * and [segmentBaseSeconds] is where that segment starts on the session clock,
+ * so a segment-relative run or offline result can be moved onto the timeline.
  */
 data class Recognition(
     val display: String,
@@ -37,6 +39,7 @@ data class Recognition(
     val words: List<RecognizedWord> = emptyList(),
     val segmentWords: List<RecognizedWord> = emptyList(),
     val segmentIndex: Long = 0L,
+    val segmentBaseSeconds: Float = 0f,
 )
 
 /**
@@ -233,6 +236,15 @@ class SherpaSession private constructor(
     private var segmentSamples: Long = 0
 
     /**
+     * Audio fed since [reset] or [seed], and the session time that audio
+     * began at. A segment's absolute start is the origin plus every sample fed
+     * before the segment; [seed] moves the origin to the carried transcript's
+     * end so a restart continues one clock.
+     */
+    private var fedSamples: Long = 0
+    private var clockOrigin: Float = 0f
+
+    /**
      * The raw text of the segment the last endpoint folded into [committed],
      * before [CaseNormalizer] and any command stripping ran. A second pass
      * replaces exactly this tail, so the prefix keeps its meaning.
@@ -244,6 +256,7 @@ class SherpaSession private constructor(
     fun feed(chunk: FloatArray): Recognition {
         stream.acceptWaveform(chunk, SAMPLE_RATE)
         segmentSamples += chunk.size
+        fedSamples += chunk.size
         var result: OnlineRecognizerResult? = null
         var text = partial
         while (recognizer.isReady(stream)) {
@@ -262,7 +275,7 @@ class SherpaSession private constructor(
             val raw = partial.trim()
             committed = joined(committed, raw).trim()
             lastEndpointPartial = raw
-            val closing = ledger.commit()
+            val closing = ledger.commit(segmentBase())
             recognizer.reset(stream)
             partial = ""
             segmentSamples = 0
@@ -273,6 +286,7 @@ class SherpaSession private constructor(
                 words = ledger.display(),
                 segmentWords = closing,
                 segmentIndex = ledger.lastIndex,
+                segmentBaseSeconds = ledger.lastBaseSeconds,
             )
         }
         return Recognition(
@@ -282,6 +296,7 @@ class SherpaSession private constructor(
             words = ledger.display(),
             segmentWords = ledger.current(),
             segmentIndex = ledger.lastIndex,
+            segmentBaseSeconds = segmentBase(),
         )
     }
 
@@ -301,13 +316,26 @@ class SherpaSession private constructor(
         runs: List<SpeakerRun>,
     ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null
 
-    /** The words of one result, times relative to the current segment's start. */
-    private fun wordsOf(result: OnlineRecognizerResult): List<RecognizedWord> =
-        WordTimeline.fromTokens(
-            result.tokens.toList(),
-            result.timestamps,
-            segmentSamples.toFloat() / SAMPLE_RATE,
-        )
+    /**
+     * Where the in-progress segment starts on the session clock: the origin
+     * plus every sample fed before this segment's first one.
+     */
+    private fun segmentBase(): Float = clockOrigin + (fedSamples - segmentSamples).toFloat() / SAMPLE_RATE
+
+    /**
+     * The words of one result, moved from the current segment's clock onto the
+     * session clock, so the whole ledger shares one timeline.
+     */
+    private fun wordsOf(result: OnlineRecognizerResult): List<RecognizedWord> {
+        val base = segmentBase()
+        val words =
+            WordTimeline.fromTokens(
+                result.tokens.toList(),
+                result.timestamps,
+                segmentSamples.toFloat() / SAMPLE_RATE,
+            )
+        return words.map { it.shifted(base) }
+    }
 
     /**
      * Replaces the last finalized segment's raw text with [revised] and returns
@@ -392,6 +420,8 @@ class SherpaSession private constructor(
         lastEndpointPartial = ""
         ledger.reset()
         segmentSamples = 0
+        fedSamples = 0
+        clockOrigin = 0f
     }
 
     /**
@@ -399,7 +429,8 @@ class SherpaSession private constructor(
      * next utterance appends after the last finalized boundary instead of
      * retyping the deleted words. Called by the Undo control after the host has
      * backspaced the segment. The native stream is reset; its next result
-     * becomes the new partial.
+     * becomes the new partial, and the session clock keeps running over the
+     * dropped audio so later words stay in real order.
      */
     @Synchronized
     fun discardSegment() {
@@ -429,6 +460,8 @@ class SherpaSession private constructor(
         lastEndpointPartial = ""
         ledger.seed(words)
         segmentSamples = 0
+        fedSamples = 0
+        clockOrigin = words.maxOfOrNull { it.endSeconds } ?: 0f
     }
 
     /** Flushes the stream and returns the final text. */
@@ -437,6 +470,7 @@ class SherpaSession private constructor(
         val pad = flushSilence()
         stream.acceptWaveform(pad, SAMPLE_RATE)
         segmentSamples += pad.size
+        fedSamples += pad.size
         stream.inputFinished()
         while (recognizer.isReady(stream)) {
             recognizer.decode(stream)

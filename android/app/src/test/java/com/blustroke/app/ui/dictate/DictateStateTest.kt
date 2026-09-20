@@ -1,10 +1,13 @@
 package com.blustroke.app.ui.dictate
 
+import androidx.compose.ui.graphics.Color
+import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
 import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
+import com.blustroke.app.RecognizedWord
 import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -244,5 +247,62 @@ class DictateStateTest {
         assertEquals(UiText(R.string.firmware_word_chords, 1), firmwareWord(LinkState.Linked(1)))
         assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Linked(0)))
         assertEquals(UiText(R.string.firmware_word_old), firmwareWord(LinkState.Idle))
+    }
+
+    @Test
+    fun `colouring paints labelled words and leaves the rest plain`() {
+        val words =
+            listOf(
+                RecognizedWord("HELLO", 0f, 1f, speaker = 1),
+                RecognizedWord("THERE", 1f, 2f, speaker = 1),
+                RecognizedWord("BYE", 2.5f, 3f, speaker = 2),
+                RecognizedWord("SOON", 3f, 3.5f, speaker = null),
+            )
+
+        val annotated = colorizedTranscript("Hello there bye soon", words, listOf(Color.Red, Color.Green))
+
+        assertEquals("Hello there bye soon", annotated.text)
+        assertEquals(
+            listOf(
+                Triple(0, 5, Color.Red),
+                Triple(6, 11, Color.Red),
+                Triple(12, 15, Color.Green),
+            ),
+            annotated.spanStyles.map { Triple(it.start, it.end, it.item.color) },
+        )
+    }
+
+    @Test
+    fun `colouring cycles the palette and needs words`() {
+        val words = listOf(RecognizedWord("ONE", 0f, 1f, speaker = 3))
+
+        assertEquals(
+            listOf(Color.Red),
+            colorizedTranscript("One", words, listOf(Color.Red, Color.Green)).spanStyles.map { it.item.color },
+        )
+        assertTrue(colorizedTranscript("One", words, emptyList()).spanStyles.isEmpty())
+        assertTrue(colorizedTranscript("", emptyList(), listOf(Color.Red)).spanStyles.isEmpty())
+    }
+
+    @Test
+    fun `speaker labels gate the diarization export`() {
+        assertFalse(hasSpeakerLabels(listOf(RecognizedWord("ONE", 0f, 1f))))
+        assertTrue(hasSpeakerLabels(listOf(RecognizedWord("ONE", 0f, 1f, speaker = 2))))
+        assertFalse(hasSpeakerLabels(emptyList()))
+    }
+
+    @Test
+    fun `the diarization name follows the chosen format`() {
+        val zone = ZoneId.of("UTC")
+        val at = Instant.parse("2026-09-19T14:30:59Z").toEpochMilli()
+
+        assertEquals(
+            "blustroke-diarization-20260919-1430.txt",
+            diarizationFileName(at, DiarizationFormat.TEXT, zone),
+        )
+        assertEquals(
+            "blustroke-diarization-20260919-1430.json",
+            diarizationFileName(at, DiarizationFormat.JSON, zone),
+        )
     }
 }

@@ -1,10 +1,17 @@
 package com.blustroke.app.ui.dictate
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import com.blustroke.app.DiarizationExport
+import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
 import com.blustroke.app.EXTENDED_MODIFIER_VERSION
 import com.blustroke.app.LinkState
 import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.R
+import com.blustroke.app.RecognizedWord
+import com.blustroke.app.WordTimeline
 import com.blustroke.app.chordSupported
 import com.blustroke.app.ui.UiText
 import java.time.Instant
@@ -13,8 +20,9 @@ import java.time.format.DateTimeFormatter
 
 // The pure Dictate-screen state model: link/model health to the chip's noun,
 // session phase to the Listen verb, the follow-bottom decision, the copy
-// confirmation rule and the save name. No Compose and no Android types, so the
-// JVM tests pin the precedence the screen renders without Robolectric.
+// confirmation rule, the save names and the colouring of the transcript. No
+// Android framework or composition types, so the JVM tests pin the precedence
+// the screen renders without Robolectric.
 
 /** The chip is a link/health noun only, never the action verb. */
 enum class ChipNoun { LINKED, SEARCHING, NO_DONGLE, NO_LINK, OLD_FIRMWARE, NO_MODEL }
@@ -284,6 +292,45 @@ fun transcriptFileName(
 ): String {
     val stamp = SAVE_STAMP.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
     return "blustroke-transcript-$stamp.txt"
+}
+
+/** The name suggested for a saved diarization, stamped like the transcript's. */
+fun diarizationFileName(
+    epochMillis: Long,
+    format: DiarizationFormat,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    val stamp = SAVE_STAMP.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
+    return "blustroke-diarization-$stamp.${DiarizationExport.formatOf(format).extension}"
+}
+
+/** Whether any word carries a speaker, i.e. the diarization controls have something to export. */
+fun hasSpeakerLabels(words: List<RecognizedWord>): Boolean = words.any { it.speaker != null }
+
+/**
+ * The transcript as an [AnnotatedString]: each word whose speaker is known
+ * takes that speaker's palette colour, cycling the palette from its first
+ * slot, while unlabelled words and the spaces between them keep the default
+ * colour the caller passes. The offsets come from [WordTimeline.wordRanges],
+ * so they follow the displayed case and spacing exactly.
+ */
+fun colorizedTranscript(
+    text: String,
+    words: List<RecognizedWord>,
+    palette: List<Color>,
+): AnnotatedString {
+    if (text.isEmpty() || palette.isEmpty()) {
+        return AnnotatedString(text)
+    }
+    val builder = AnnotatedString.Builder(text)
+    val kept = words.filter { it.text.isNotEmpty() }
+    val ranges = WordTimeline.wordRanges(kept, text)
+    for (index in ranges.indices) {
+        val speaker = kept[index].speaker ?: continue
+        val color = palette[(speaker - 1).mod(palette.size)]
+        builder.addStyle(SpanStyle(color = color), ranges[index].first, ranges[index].last + 1)
+    }
+    return builder.toAnnotatedString()
 }
 
 /** The sheet's link row: the prototype's lower-case word, not the status line. */

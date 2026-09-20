@@ -100,6 +100,30 @@ class WordTimelineTest {
     }
 
     @Test
+    fun `wordRanges mark each word and drop the separator spaces`() {
+        val words =
+            listOf(
+                word("HELLO", 0f, 1f),
+                word(",", 1f, 1.1f),
+                word("WORLD", 1.1f, 2f),
+            )
+
+        assertEquals(
+            listOf(0 until 5, 5 until 6, 7 until 12),
+            WordTimeline.wordRanges(words, "Hello, world"),
+        )
+        assertEquals(
+            listOf(0 until 1, 1 until 2, 2 until 3),
+            WordTimeline.wordRanges(
+                listOf(word("\u4F60", 0f, 1f), word("\u597D", 1f, 2f), word("\uFF01", 2f, 2.1f)),
+                "\u4F60\u597D\uFF01",
+            ),
+        )
+        assertTrue(WordTimeline.wordRanges(words, "Hel").isEmpty())
+        assertEquals(listOf(0 until 5), WordTimeline.wordRanges(words, "Hello"))
+    }
+
+    @Test
     fun `the ledger keeps committed and partial words in transcript order`() {
         val ledger = WordLedger()
         ledger.setPartial(listOf(word("ONE", 0f, 1f)))
@@ -187,5 +211,33 @@ class WordTimelineTest {
         ledger.reset()
         assertFalse(ledger.label(pending, listOf(SpeakerRun(0f, 1f, 2))))
         assertTrue(ledger.display().isEmpty())
+    }
+
+    @Test
+    fun `a committed base moves segment runs onto the session clock`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 5.1f, 5.9f)))
+        ledger.commit(baseSeconds = 5f)
+        assertEquals(5f, ledger.lastBaseSeconds)
+
+        assertTrue(ledger.label(ledger.lastIndex, listOf(SpeakerRun(0.1f, 0.9f, 2))))
+        assertEquals(
+            listOf(word("HELLO", 5.1f, 5.9f).copy(speaker = 2)),
+            ledger.display(),
+        )
+    }
+
+    @Test
+    fun `a rewrite after a based commit keeps the labels and the clock`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 5.1f, 5.9f)))
+        ledger.commit(baseSeconds = 5f)
+        assertTrue(ledger.label(ledger.lastIndex, listOf(SpeakerRun(0.1f, 0.9f, 2))))
+
+        ledger.revise(listOf(word("HELLO", 0.1f, 0.9f)))
+        assertEquals(
+            listOf(word("HELLO", 5.1f, 5.9f).copy(speaker = 2)),
+            ledger.display(),
+        )
     }
 }

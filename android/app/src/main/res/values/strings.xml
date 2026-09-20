@@ -265,6 +265,11 @@
     <string name="save_transcript">Save transcript</string>
     <string name="transcript_saved">Transcript saved</string>
     <string name="transcript_save_failed">Could not save the transcript</string>
+    <string name="copy_diarization">Copy diarization</string>
+    <string name="save_diarization">Save diarization</string>
+    <string name="diarization_copied">Diarization copied</string>
+    <string name="diarization_saved">Diarization saved</string>
+    <string name="diarization_save_failed">Could not save the diarization</string>
     <string name="clear_transcript">Clear transcript</string>
     <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
     <string name="undo_phrase">Delete last phrase</string>

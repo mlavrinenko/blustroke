@@ -27,6 +27,9 @@ data class SpeakerRun(
     val speaker: Int,
 )
 
+/** This run moved onto a timeline that starts [seconds] later. */
+internal fun SpeakerRun.shifted(seconds: Float): SpeakerRun = copy(startSeconds = startSeconds + seconds, endSeconds = endSeconds + seconds)
+
 /**
  * How far outside a word's span a run still claims it. The segmentation is
  * quantised to its own window grid, so a word clipped at a run edge would

@@ -3,8 +3,14 @@ package com.blustroke.app
 import java.io.ByteArrayOutputStream
 
 /**
- * One recognized word and its span inside the segment it was spoken in, in
- * seconds from that segment's start.
+ * One recognized word and its span in seconds on the timeline it belongs to.
+ *
+ * A recognizer result's words are relative to the segment they were decoded
+ * from; the [WordLedger] and everything fed from it — the session, the bus, an
+ * export — are on the session's clock, absolute from the start of the
+ * dictation. [startSeconds] and [endSeconds] therefore only compare with a
+ * [SpeakerRun] after both are on the same timeline ([shifted] moves a word
+ * onto one).
  *
  * [text] is raw, as the recognizer wrote it (the English zipformer emits upper
  * case), so a consumer matching it against the displayed transcript must
@@ -19,6 +25,10 @@ data class RecognizedWord(
     val endSeconds: Float,
     val speaker: Int? = null,
 )
+
+/** This word's span moved onto a timeline that starts [seconds] later. */
+internal fun RecognizedWord.shifted(seconds: Float): RecognizedWord =
+    copy(startSeconds = startSeconds + seconds, endSeconds = endSeconds + seconds)
 
 /**
  * Turns sherpa tokens and their timestamps into words, and maps a word list
@@ -118,6 +128,37 @@ object WordTimeline {
     }
 
     /**
+     * The ranges of [text] that [words] cover, in order, stopping at the first
+     * word that would cross the end. Separators follow [reconstruct]: a range
+     * holds the word alone, never the space before it, so the ranges zip with
+     * a transcript for styling, slicing or export grouping.
+     */
+    internal fun wordRanges(
+        words: List<RecognizedWord>,
+        text: String,
+    ): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        var offset = 0
+        var previous: Int? = null
+        for (word in words) {
+            if (word.text.isEmpty()) {
+                continue
+            }
+            val first = word.text.codePointAt(0)
+            val separator = if (ranges.isNotEmpty() && previous != null && !spaceDropped(previous, first)) 1 else 0
+            val start = offset + separator
+            val end = start + word.text.length
+            if (end > text.length) {
+                break
+            }
+            ranges.add(start until end)
+            offset = end
+            previous = word.text.codePointBefore(word.text.length)
+        }
+        return ranges
+    }
+
+    /**
      * The prefix of [words] that covers [text]: the words whose raw lengths,
      * joined the way [reconstruct] joins them, stay within [text]'s character
      * count. Case normalization preserves length, so raw lengths are the right
@@ -127,25 +168,7 @@ object WordTimeline {
     internal fun wordsForText(
         words: List<RecognizedWord>,
         text: String,
-    ): List<RecognizedWord> {
-        var used = 0
-        var kept = 0
-        var previous: Int? = null
-        for (word in words) {
-            if (word.text.isEmpty()) {
-                continue
-            }
-            val first = word.text.codePointAt(0)
-            val separator = if (kept > 0 && previous != null && !spaceDropped(previous, first)) 1 else 0
-            if (used + separator + word.text.length > text.length) {
-                break
-            }
-            used += separator + word.text.length
-            kept++
-            previous = word.text.codePointBefore(word.text.length)
-        }
-        return words.take(kept)
-    }
+    ): List<RecognizedWord> = words.take(wordRanges(words, text).size)
 
     /** Decodes a word's pieces: byte-fallback runs to UTF-8, the rest as text. */
     private fun decode(pieces: List<String>): String {
@@ -240,6 +263,16 @@ internal class WordLedger {
     private var lastRuns: List<SpeakerRun>? = null
 
     /**
+     * The session time the last finalized segment started at. Its words are
+     * already absolute; the diarizer's runs and an offline pass's words are
+     * relative to that segment, so they are moved here before matching.
+     */
+    private var segmentBase: Float = 0f
+
+    /** The absolute start of the last finalized segment. */
+    val lastBaseSeconds: Float get() = segmentBase
+
+    /**
      * Identifies the last finalized segment. A diarization pass carries the
      * index it was submitted for, so a late result can tell whether the words
      * it would label are still the ones it heard.
@@ -257,14 +290,19 @@ internal class WordLedger {
         current = words
     }
 
-    /** Folds the in-progress words into the transcript and returns them. */
-    fun commit(): List<RecognizedWord> {
+    /**
+     * Folds the in-progress words into the transcript and returns them.
+     * [baseSeconds] is where the segment starts on the session clock, kept so
+     * a later diarization pass or rewrite can be aligned to its words.
+     */
+    fun commit(baseSeconds: Float = 0f): List<RecognizedWord> {
         val closing = current
         committed = committed + closing
         lastSegment = closing
         current = emptyList()
         lastRuns = null
         lastIndex = nextIndex++
+        segmentBase = baseSeconds
         return closing
     }
 
@@ -281,7 +319,7 @@ internal class WordLedger {
         if (index != lastIndex || lastSegment.isEmpty()) {
             return false
         }
-        lastRuns = runs
+        lastRuns = runs.map { it.shifted(segmentBase) }
         relabel()
         return true
     }
@@ -289,15 +327,18 @@ internal class WordLedger {
     /**
      * Replaces the last finalized segment's words with [words]. A null or
      * empty list keeps the streaming words: their times still describe the
-     * audio, which is what the labels align to. When the segment was already
-     * labelled, the new words are aligned to the kept runs, so a second-pass
-     * rewrite does not wash the colors out.
+     * audio, which is what the labels align to. [words] come from the offline
+     * pass on the same segment audio, so they are moved onto the session clock
+     * before they are stored; when the segment was already labelled, the new
+     * words are aligned to the kept runs, so a second-pass rewrite does not
+     * wash the colors out.
      */
     fun revise(words: List<RecognizedWord>?) {
         if (words.isNullOrEmpty()) {
             return
         }
-        val labelled = lastRuns?.let { labelWords(words, it) } ?: words
+        val absolute = words.map { it.shifted(segmentBase) }
+        val labelled = lastRuns?.let { labelWords(absolute, it) } ?: absolute
         committed = committed.dropLast(lastSegment.size) + labelled
         lastSegment = labelled
     }
@@ -313,6 +354,7 @@ internal class WordLedger {
         lastSegment = emptyList()
         current = emptyList()
         lastRuns = null
+        segmentBase = 0f
         lastIndex = nextIndex++
     }
 

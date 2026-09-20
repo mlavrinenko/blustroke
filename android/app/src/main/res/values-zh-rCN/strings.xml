@@ -250,6 +250,11 @@
     <string name="save_transcript">保存文本</string>
     <string name="transcript_saved">文本已保存</string>
     <string name="transcript_save_failed">无法保存文本</string>
+    <string name="copy_diarization">复制说话人分离</string>
+    <string name="save_diarization">保存说话人分离</string>
+    <string name="diarization_copied">说话人分离已复制</string>
+    <string name="diarization_saved">说话人分离已保存</string>
+    <string name="diarization_save_failed">无法保存说话人分离</string>
     <string name="clear_transcript">清除文本</string>
     <string name="clear_transcript_note">已在此清除。电脑上已输入的文本会保留。</string>
     <string name="undo_phrase">删除上一句</string>
