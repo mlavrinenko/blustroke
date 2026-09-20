@@ -150,11 +150,17 @@ class DictationService : Service() {
     /** The device's offline re-recognizer, or null when the mode is off. */
     private var secondPass: SecondPass? = null
 
+    /** The segment diarizer, or null when the mode is off or unavailable. */
+    private var diarization: DiarizationPass? = null
+
     /** The key [sherpa] was built or taken under; the warm hold's identity. */
     private var streamingKey: WarmModels.StreamingKey? = null
 
     /** The key [secondPass] was built or taken under. */
     private var secondPassKey: WarmModels.SecondPassKey? = null
+
+    /** The key [diarization] was built or taken under. */
+    private var diarizationKey: WarmModels.DiarizationKey? = null
 
     /** The ordered host layouts the session plans strokes across; one per session. */
     @Volatile
@@ -593,6 +599,7 @@ class DictationService : Service() {
             // The second pass is best-effort and resolves before the build, so
             // the learned duration is keyed by both models.
             val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
+            val diarizationPlan = planDiarization(base)
             val expectedMs =
                 startupTiming.expectedMs(active.id, secondPassPlan?.first?.id)
                     ?: defaultStartupMs(active.sizeMb, secondPassPlan?.first?.sizeMb ?: 0)
@@ -631,6 +638,7 @@ class DictationService : Service() {
                 // A missing or unloadable second-pass model disables the mode
                 // for this session instead of failing dictation.
                 buildSecondPass(secondPassPlan, derived)
+                buildDiarization(diarizationPlan)
             } finally {
                 poller.interrupt()
             }
@@ -667,6 +675,7 @@ class DictationService : Service() {
                     commandState = CommandState()
                     commandFired = false
                     secondPass?.invalidate()
+                    diarization?.reset()
                     DictationBus.update { it.copy(text = "", words = emptyList()) }
                 }
                 val undo = undoEpoch.get()
@@ -681,11 +690,13 @@ class DictationService : Service() {
                     commandState = CommandState()
                     commandFired = false
                     secondPass?.invalidate()
+                    diarization?.invalidate()
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
                 // Keep the whole segment for the offline pass; the unit caps
                 // it at the endpoint rule plus a margin.
                 secondPass?.append(chunk)
+                diarization?.append(chunk)
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
                 val feedEnd = SystemClock.elapsedRealtimeNanos()
@@ -701,8 +712,15 @@ class DictationService : Service() {
                     if (recognition.endpoint) {
                         // The segment is closed whatever the hold: decode it
                         // only when the draft is held, else forget its audio
-                        // so the next pass never spans two utterances.
+                        // so the next pass never spans two utterances. The
+                        // diarizer labels the words either way; only an empty
+                        // segment skips it.
                         if (published.hold) secondPass?.submit(::applyRevision) else secondPass?.drop()
+                        if (recognition.segmentWords.isEmpty()) {
+                            diarization?.drop()
+                        } else {
+                            diarization?.submit(published.segmentIndex, ::applyLabels)
+                        }
                     }
                     DictationBus.update {
                         it.copy(
@@ -759,6 +777,8 @@ class DictationService : Service() {
         sherpa = null
         val pass = secondPass
         secondPass = null
+        val diarizer = diarization
+        diarization = null
         if (keep) {
             streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
             secondPassKey?.let { key ->
@@ -769,17 +789,25 @@ class DictationService : Service() {
                     WarmModels.holdSecondPass(key, it)
                 }
             }
+            diarizationKey?.let { key ->
+                diarizer?.let {
+                    it.invalidate()
+                    WarmModels.holdDiarization(key, it)
+                }
+            }
         } else {
             session?.release()
             pass?.close()
+            diarizer?.close()
         }
         streamingKey = null
         secondPassKey = null
+        diarizationKey = null
         val audio = record
         record = null
         runCatching { audio?.stop() }
         runCatching { audio?.release() }
-        if (keep && (session != null || pass != null)) {
+        if (keep && (session != null || pass != null || diarizer != null)) {
             logInfo("model kept in memory for the next Listen")
         }
         DictationBus.update { it.copy(modelHeld = WarmModels.held()) }
@@ -909,18 +937,24 @@ class DictationService : Service() {
         scheduleSend()
         tick.match?.let { scheduleCommand(it.command) }
         val display = replaceTail(recognition.display, recognition.segment, tick.segment)
-        return Published(display, hold, WordTimeline.wordsForText(recognition.words, display))
+        return Published(
+            display,
+            hold,
+            WordTimeline.wordsForText(recognition.words, display),
+            recognition.segmentIndex,
+        )
     }
 
     /**
      * One recognition step's published state: the display, whether the segment
-     * is held for a second pass, and the word timeline that matches the display
-     * after the trigger strip.
+     * is held for a second pass, the word timeline that matches the display
+     * after the trigger strip, and the index a diarization pass carries back.
      */
     private class Published(
         val display: String,
         val hold: Boolean,
         val words: List<RecognizedWord>,
+        val segmentIndex: Long,
     )
 
     /**
@@ -964,12 +998,35 @@ class DictationService : Service() {
                     logInfo("2pass: dropped; the session moved on")
                     return@post
                 }
-                val display = sherpa?.display() ?: return@post
-                val words = sherpa?.displayWords() ?: emptyList()
+                val current = sherpa ?: return@post
+                val display = current.display()
+                val words = WordTimeline.wordsForText(current.displayWords(), display)
                 DictationBus.update { it.copy(text = display, words = words) }
                 logInfo("2pass: revised the last segment")
             }.onFailure { logWarn("2pass: rewrite failed", it) }
         }
+    }
+
+    /**
+     * Applies a diarization result on the pass's worker. The session refuses
+     * it once a newer segment committed, so a late pass never colours another
+     * speaker's words; the transcript text is untouched — only the words'
+     * labels change, and the bus republishes them.
+     */
+    private fun applyLabels(
+        index: Long,
+        runs: List<SpeakerRun>,
+    ) {
+        if (!listening) {
+            return
+        }
+        val words = sherpa?.labelLastSegment(index, runs)
+        if (words == null) {
+            logInfo("diarization: dropped; the next utterance already started")
+            return
+        }
+        val display = DictationBus.state.text
+        DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
     }
 
     /**
@@ -1003,7 +1060,7 @@ class DictationService : Service() {
     /**
      * Builds the planned offline recognizer, or takes the warm one when its key
      * still matches. Any failure disables the mode for this session and is
-     * logged; dictation itself must not depend on it.
+     * logged; dictation itself must not depend on the second pass.
      */
     private fun buildSecondPass(
         plan: Pair<ModelEntry, File>?,
@@ -1018,6 +1075,46 @@ class DictationService : Service() {
             WarmModels.takeSecondPass(key)
                 ?: SecondPass.build(dir, entry, hint, SystemClock::elapsedRealtime, ::logSession, ::warnSession)
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
+    }
+
+    /**
+     * The diarization bundle this session should build and its directory, or
+     * null when the mode is off, the catalog cannot supply the bundle or its
+     * files are not installed. Dictation itself must not depend on it.
+     */
+    private fun planDiarization(base: File): Pair<DiarizationBundle, File>? {
+        if (!DiarizationPrefs(this).enabled()) {
+            return null
+        }
+        val bundle =
+            runCatching { ModelCatalog.loadDiarization(assets) }
+                .onFailure { logWarn("diarization: cannot read the catalog", it) }
+                .getOrNull() ?: return null
+        val dir = ModelSelection.modelDir(base, bundle.id)
+        val missing = ModelStore.absent(dir, bundle.files)
+        if (missing.isNotEmpty()) {
+            logWarn("diarization: ${bundle.id} is missing ${missing.joinToString()}; continuing without")
+            return null
+        }
+        return bundle to dir
+    }
+
+    /**
+     * Builds the planned diarizer, or takes the warm one when its key still
+     * matches. Every session starts from an empty speaker set: the warm object
+     * must not carry the previous session's speakers into this one. Any
+     * failure disables the mode for this session and is logged.
+     */
+    private fun buildDiarization(plan: Pair<DiarizationBundle, File>?) {
+        diarizationKey = null
+        val (bundle, dir) = plan ?: return
+        val key = WarmModels.DiarizationKey(bundle.id, DiarizationPrefs(this).cap())
+        diarizationKey = key
+        diarization =
+            WarmModels.takeDiarization(key)
+                ?: DiarizationPass.build(dir, bundle, key.cap, SystemClock::elapsedRealtime, ::logSession, ::warnSession)
+        diarization?.reset()
+        diarization?.let { logInfo("diarization: ${bundle.id} enabled, cap ${key.cap}") }
     }
 
     /**

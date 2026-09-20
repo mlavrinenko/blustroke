@@ -1,0 +1,180 @@
+package com.blustroke.app
+
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Pins [DiarizationPass]'s ordering with a fake diarizer, so the rules around
+ * a segment pass are tested without the native models or an Android runtime.
+ */
+class DiarizationPassTest {
+    private companion object {
+        /** One full second, safely above the pass's floor. */
+        const val SECOND = SherpaSession.SAMPLE_RATE
+
+        const val WAIT_SECONDS = 5L
+    }
+
+    /** A diarizer whose body the test controls; records what it was asked to do. */
+    private class FakeDiarizer(
+        private val body: (FloatArray) -> List<SpeakerRun> = { listOf(SpeakerRun(0f, 1f, 1)) },
+    ) : Diarizer {
+        val processed = CopyOnWriteArrayList<FloatArray>()
+        val resets = AtomicInteger()
+        val released = CountDownLatch(1)
+
+        override fun process(samples: FloatArray): List<SpeakerRun> {
+            processed.add(samples)
+            return body(samples)
+        }
+
+        override fun reset() {
+            resets.incrementAndGet()
+        }
+
+        override fun release() {
+            released.countDown()
+        }
+    }
+
+    @Test
+    fun `a submission delivers its index and runs on the worker`() {
+        val diarizer = FakeDiarizer { listOf(SpeakerRun(0.2f, 1.4f, 5)) }
+        val index = AtomicInteger(-1)
+        val runs = CopyOnWriteArrayList<List<SpeakerRun>>()
+        val done = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND) { 0.5f })
+            pass.submit(7) { submitted, result ->
+                index.set(submitted.toInt())
+                runs.add(result)
+                done.countDown()
+            }
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(7, index.get())
+            assertEquals(listOf(SpeakerRun(0.2f, 1.4f, 5)), runs.single())
+            assertEquals(SECOND, diarizer.processed.single().size)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a newer submission supersedes a running one`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer =
+            FakeDiarizer { samples ->
+                if (samples[0] == 1f) {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    listOf(SpeakerRun(0f, 1f, 1))
+                } else {
+                    listOf(SpeakerRun(0f, 1f, 2))
+                }
+            }
+        val indexes = CopyOnWriteArrayList<Long>()
+        val done = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND) { 1f })
+            pass.submit(1) { index, _ -> indexes.add(index) }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            pass.append(FloatArray(SECOND) { 2f })
+            pass.submit(2) { index, _ ->
+                indexes.add(index)
+                done.countDown()
+            }
+            mayFinish.countDown()
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(2L), indexes)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `an invalidated pass never calls back`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer =
+            FakeDiarizer {
+                started.countDown()
+                mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                listOf(SpeakerRun(0f, 1f, 1))
+            }
+        val called = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND))
+            pass.submit(1) { _, _ -> called.countDown() }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            pass.invalidate()
+            mayFinish.countDown()
+
+            assertTrue(!called.await(500, TimeUnit.MILLISECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a dropped or short segment never reaches the diarizer`() {
+        val logs = CopyOnWriteArrayList<String>()
+        val diarizer = FakeDiarizer()
+        val called = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L }, onLog = { logs.add(it) })
+        try {
+            pass.append(FloatArray(SECOND))
+            pass.drop()
+            pass.submit(1) { _, _ -> called.countDown() }
+            pass.append(FloatArray(SECOND / 4))
+            pass.submit(2) { _, _ -> called.countDown() }
+
+            assertTrue(!called.await(300, TimeUnit.MILLISECONDS))
+            assertTrue(diarizer.processed.isEmpty())
+            assertTrue(logs.all { it.contains("too short") }, logs.toString())
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `reset forgets the speakers and drops the buffered audio`() {
+        val diarizer = FakeDiarizer()
+        val called = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND))
+            pass.reset()
+            assertEquals(1, diarizer.resets.get())
+
+            pass.submit(1) { _, _ -> called.countDown() }
+            assertTrue(!called.await(300, TimeUnit.MILLISECONDS))
+            assertTrue(diarizer.processed.isEmpty())
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `close queues the release behind the worker`() {
+        val diarizer = FakeDiarizer()
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        pass.close()
+
+        assertTrue(diarizer.released.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        pass.append(FloatArray(SECOND))
+        pass.drop()
+        assertTrue(diarizer.processed.isEmpty())
+    }
+}

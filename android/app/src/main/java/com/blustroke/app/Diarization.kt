@@ -1,0 +1,519 @@
+package com.blustroke.app
+
+import com.k2fsa.sherpa.onnx.FastClusteringConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarization
+import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarizationConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarizationSegment
+import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationModelConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationPyannoteModelConfig
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractor
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * One speaker run inside one segment, on that segment's clock: the diarizer's
+ * local speaker already mapped to the session's speaker number. A local voice
+ * the session cannot name produces no run, so its words stay unlabelled.
+ */
+data class SpeakerRun(
+    val startSeconds: Float,
+    val endSeconds: Float,
+    val speaker: Int,
+)
+
+/**
+ * How far outside a word's span a run still claims it. The segmentation is
+ * quantised to its own window grid, so a word clipped at a run edge would
+ * otherwise fall between two runs and lose its colour.
+ */
+const val LABEL_GAP_SECONDS: Float = 0.25f
+
+/**
+ * The speaker whose run overlaps [word] most; a word in a short gap falls
+ * back to the nearest run edge within [LABEL_GAP_SECONDS]. Null when no run is
+ * close enough, which is how a non-speech stretch keeps the default colour.
+ */
+fun speakerAt(
+    word: RecognizedWord,
+    runs: List<SpeakerRun>,
+): Int? {
+    var best: SpeakerRun? = null
+    var overlap = 0f
+    for (run in runs) {
+        val covered = min(run.endSeconds, word.endSeconds) - max(run.startSeconds, word.startSeconds)
+        if (covered > overlap) {
+            best = run
+            overlap = covered
+        }
+    }
+    if (best != null) {
+        return best.speaker
+    }
+    var nearest: SpeakerRun? = null
+    var gap = Float.MAX_VALUE
+    for (run in runs) {
+        val distance = max(run.startSeconds - word.endSeconds, word.startSeconds - run.endSeconds)
+        if (distance in 0f..LABEL_GAP_SECONDS && distance < gap) {
+            nearest = run
+            gap = distance
+        }
+    }
+    return nearest?.speaker
+}
+
+/** [words] with each word labelled from [runs]; a word keeps null when unclaimed. */
+fun labelWords(
+    words: List<RecognizedWord>,
+    runs: List<SpeakerRun>,
+): List<RecognizedWord> = words.map { it.copy(speaker = speakerAt(it, runs)) }
+
+/**
+ * The session's speaker set: one running centroid per speaker, matched by
+ * cosine similarity. A voice at or above [MATCH_THRESHOLD] joins its speaker,
+ * a weaker resemblance above [FLOOR_THRESHOLD] still joins it rather than
+ * inventing a duplicate, a voice with no resemblance takes the next number
+ * while [cap] has room, and past the cap even a stranger is folded into its
+ * nearest speaker instead of overflowing the palette.
+ *
+ * Kept pure and free of Android and JNI, so the numbering rules are pinned by
+ * JVM tests; the native extractor only supplies the embeddings.
+ */
+class SpeakerBook(
+    private val cap: Int,
+    private val matchThreshold: Float = MATCH_THRESHOLD,
+    private val floorThreshold: Float = FLOOR_THRESHOLD,
+) {
+    companion object {
+        /** Cosine similarity at or above which a voice joins a speaker. */
+        const val MATCH_THRESHOLD: Float = 0.5f
+
+        /** Below this a voice is a stranger, not a weak match. */
+        const val FLOOR_THRESHOLD: Float = 0.25f
+    }
+
+    private val centroids = LinkedHashMap<Int, FloatArray>()
+    private val counts = HashMap<Int, Int>()
+
+    /** How many session speakers have been named. */
+    val size: Int
+        get() = centroids.size
+
+    /** The session speaker for [embedding], or null for a degenerate vector. */
+    fun assign(embedding: FloatArray): Int? {
+        val unit = normalize(embedding) ?: return null
+        val best =
+            centroids.entries
+                .map { it.key to cosine(it.value, unit) }
+                .maxByOrNull { it.second }
+        val speaker =
+            when {
+                best != null && best.second >= matchThreshold -> best.first
+                best != null && best.second >= floorThreshold -> best.first
+                centroids.size < cap -> newSpeaker(unit)
+                else -> best?.first
+            } ?: return null
+        absorb(speaker, unit)
+        return speaker
+    }
+
+    /** Forgets every speaker; the next voice is Speaker 1 again. */
+    fun reset() {
+        centroids.clear()
+        counts.clear()
+    }
+
+    private fun newSpeaker(unit: FloatArray): Int {
+        val id = centroids.size + 1
+        centroids[id] = unit
+        counts[id] = 1
+        return id
+    }
+
+    /** Folds [unit] into the speaker's running mean. */
+    private fun absorb(
+        id: Int,
+        unit: FloatArray,
+    ) {
+        val count = counts[id] ?: 1
+        val centroid = centroids.getValue(id)
+        val next = FloatArray(centroid.size) { (centroid[it] * count + unit[it]) / (count + 1) }
+        centroids[id] = normalize(next) ?: centroid
+        counts[id] = count + 1
+    }
+}
+
+private fun cosine(
+    a: FloatArray,
+    b: FloatArray,
+): Float {
+    val size = min(a.size, b.size)
+    var dot = 0f
+    var left = 0f
+    var right = 0f
+    for (i in 0 until size) {
+        dot += a[i] * b[i]
+        left += a[i] * a[i]
+        right += b[i] * b[i]
+    }
+    val norm = sqrt(left) * sqrt(right)
+    return if (norm <= 1e-6f) 0f else dot / norm
+}
+
+private fun normalize(v: FloatArray): FloatArray? {
+    var sum = 0f
+    for (value in v) {
+        sum += value * value
+    }
+    if (sum <= 1e-6f) {
+        return null
+    }
+    val norm = sqrt(sum)
+    return FloatArray(v.size) { v[it] / norm }
+}
+
+/**
+ * The native diarizer plus the session's speaker book: pyannote segmentation
+ * finds a segment's voices, each voice is embedded by the second extractor
+ * and matched against the book, and the result is runs on the segment's clock
+ * with session-stable speaker numbers.
+ *
+ * The vendored `OfflineSpeakerDiarization` clusters only the audio one call
+ * sees, so its speaker indices are local and renumber per segment; the book
+ * is what makes them stable across a session. [reset] clears it for Clear.
+ */
+class Diarization private constructor(
+    private val diarizer: OfflineSpeakerDiarization,
+    private val extractor: SpeakerEmbeddingExtractor,
+    private val book: SpeakerBook,
+    private val sampleRate: Int,
+    private val onLog: (String) -> Unit = {},
+) : Diarizer {
+    companion object {
+        /** The clustering threshold the bundled model documents. */
+        private const val CLUSTER_THRESHOLD: Float = 0.5f
+
+        /** A run shorter than this is breath, not a turn. */
+        private const val MIN_DURATION_ON: Float = 0.3f
+
+        /** Gaps shorter than this are inside one turn. */
+        private const val MIN_DURATION_OFF: Float = 0.5f
+
+        /** Threads each ONNX session gets; the phone has cores to spare. */
+        private const val THREADS: Int = 2
+
+        /** Longest audio per local speaker used for one embedding. */
+        private const val MAX_EMBED_SECONDS: Float = 6f
+
+        /**
+         * Builds the engine from one catalog [bundle]'s directory. Throws when
+         * a model cannot load; the caller decides whether dictation continues
+         * without diarization.
+         */
+        fun build(
+            dir: File,
+            bundle: DiarizationBundle,
+            cap: Int,
+            onLog: (String) -> Unit = {},
+        ): Diarization {
+            val segmentation = File(dir, bundle.segmentation.name).absolutePath
+            val embedding = File(dir, bundle.embedding.name).absolutePath
+            val diarizer =
+                OfflineSpeakerDiarization(
+                    config =
+                        OfflineSpeakerDiarizationConfig(
+                            segmentation =
+                                OfflineSpeakerSegmentationModelConfig(
+                                    pyannote = OfflineSpeakerSegmentationPyannoteModelConfig(model = segmentation),
+                                    numThreads = THREADS,
+                                ),
+                            embedding =
+                                SpeakerEmbeddingExtractorConfig(
+                                    model = embedding,
+                                    numThreads = THREADS,
+                                ),
+                            clustering = FastClusteringConfig(numClusters = -1, threshold = CLUSTER_THRESHOLD),
+                            minDurationOn = MIN_DURATION_ON,
+                            minDurationOff = MIN_DURATION_OFF,
+                        ),
+                )
+            val extractor =
+                SpeakerEmbeddingExtractor(
+                    config = SpeakerEmbeddingExtractorConfig(model = embedding, numThreads = THREADS),
+                )
+            return Diarization(diarizer, extractor, SpeakerBook(cap), diarizer.sampleRate(), onLog)
+        }
+    }
+
+    override fun process(samples: FloatArray): List<SpeakerRun> {
+        val runs = diarizer.process(samples)
+        if (runs.isEmpty()) {
+            return emptyList()
+        }
+        val named = HashMap<Int, Int?>()
+        for ((local, group) in runs.groupBy { it.speaker }) {
+            named[local] = embeddingFor(samples, group)?.let(book::assign)
+        }
+        onLog(
+            "diarization: %d local speaker(s) -> %s".format(
+                named.size,
+                named.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value ?: "-"}" },
+            ),
+        )
+        return runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
+    }
+
+    /** Drops the session's speakers, so Clear starts numbering at Speaker 1. */
+    override fun reset() {
+        book.reset()
+    }
+
+    override fun release() {
+        runCatching { extractor.release() }
+        runCatching { diarizer.release() }
+    }
+
+    /** The embedding of one local speaker, from up to [MAX_EMBED_SECONDS] of its runs. */
+    private fun embeddingFor(
+        samples: FloatArray,
+        runs: List<OfflineSpeakerDiarizationSegment>,
+    ): FloatArray? {
+        val audio = clip(samples, runs) ?: return null
+        val stream = extractor.createStream()
+        return try {
+            stream.acceptWaveform(audio, sampleRate)
+            if (extractor.isReady(stream)) extractor.compute(stream) else null
+        } finally {
+            stream.release()
+        }
+    }
+
+    /**
+     * The longest runs of one local speaker, in time order, capped at
+     * [MAX_EMBED_SECONDS]; null when they are too short to embed.
+     */
+    private fun clip(
+        samples: FloatArray,
+        runs: List<OfflineSpeakerDiarizationSegment>,
+    ): FloatArray? {
+        val picked = mutableListOf<OfflineSpeakerDiarizationSegment>()
+        var seconds = 0f
+        for (run in runs.sortedByDescending { it.end - it.start }) {
+            picked.add(run)
+            seconds += run.end - run.start
+            if (seconds >= MAX_EMBED_SECONDS) {
+                break
+            }
+        }
+        if (seconds <= 0f) {
+            return null
+        }
+        val ordered = picked.sortedBy { it.start }
+        val size = ordered.sumOf { ((it.end - it.start) * sampleRate).toInt().coerceAtLeast(0) }
+        if (size <= 0) {
+            return null
+        }
+        val audio = FloatArray(size)
+        var at = 0
+        for (run in ordered) {
+            val from = (run.start * sampleRate).toInt().coerceIn(0, samples.size)
+            val to = (run.end * sampleRate).toInt().coerceIn(from, samples.size)
+            val length = min(to - from, size - at)
+            samples.copyInto(audio, at, from, from + length)
+            at += length
+        }
+        return audio
+    }
+}
+
+/**
+ * One diarizer as [DiarizationPass] uses it: the native engine in production,
+ * a fake in the JVM tests, so the ordering rules need neither the models nor
+ * the Android runtime.
+ */
+interface Diarizer {
+    /** Labels one whole segment of 16 kHz mono floats with session speakers. */
+    fun process(samples: FloatArray): List<SpeakerRun>
+
+    /** Forgets the session's speakers. Must not race a [process]. */
+    fun reset()
+
+    /** Releases the native models. Must not race a [process]. */
+    fun release()
+}
+
+/**
+ * The diarization pass over finalized segments: one diarizer, one worker
+ * thread, the segment's audio and the ordering rules that keep a late result
+ * from landing on the wrong words.
+ *
+ * The service appends every captured chunk while the mode is on and submits
+ * at the endpoint, tagged with the session's segment index; a result carries
+ * the index back, and the session refuses it when a newer segment has already
+ * been committed. A submission (or an [invalidate] from Undo, a [reset] from
+ * Clear) bumps the sequence, so an older pass skips itself before processing
+ * and again before calling back. [close] queues the release behind any
+ * in-flight process and lets the worker die.
+ */
+class DiarizationPass internal constructor(
+    private val diarizer: Diarizer,
+    private val clock: () -> Long,
+    private val onLog: (String) -> Unit = {},
+    private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
+) {
+    companion object {
+        /**
+         * Shortest segment worth diarizing. The segmentation model works on
+         * ten-second windows, so half a second is its practical floor; below
+         * it the words simply stay unlabelled.
+         */
+        private const val MIN_SAMPLES = SherpaSession.SAMPLE_RATE / 2
+
+        /** The endpoint rule plus margin, as the second pass caps its buffer. */
+        private const val MAX_SEGMENT_CHUNKS = 120
+
+        /**
+         * Builds the native diarizer for [bundle] in [dir], or returns null and
+         * logs when it cannot load: dictation must not depend on it.
+         */
+        fun build(
+            dir: File,
+            bundle: DiarizationBundle,
+            cap: Int,
+            clock: () -> Long,
+            onLog: (String) -> Unit,
+            onWarn: (String, Throwable?) -> Unit,
+        ): DiarizationPass? {
+            val engine =
+                runCatching { Diarization.build(dir, bundle, cap, onLog) }
+                    .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
+                    .getOrNull() ?: return null
+            return DiarizationPass(engine, clock, onLog, onWarn)
+        }
+    }
+
+    /** Runs diarizations serially, off the audio thread. */
+    private val worker: ExecutorService =
+        Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "blustroke-diar") }
+
+    /** The newest submission or invalidation; an older task drops itself. */
+    private val sequence = AtomicInteger(0)
+
+    /** The audio of the segment in progress, kept while the mode is on. */
+    private var segment = ArrayList<FloatArray>()
+
+    private var closed = false
+
+    /** Keeps [chunk] for the segment in progress, with the same cap as the pass. */
+    fun append(chunk: FloatArray) {
+        if (closed) {
+            return
+        }
+        segment.add(chunk)
+        if (segment.size > MAX_SEGMENT_CHUNKS) {
+            segment.removeAt(0)
+        }
+    }
+
+    /** Forgets the segment in progress without diarizing it. */
+    fun drop() {
+        segment = ArrayList()
+    }
+
+    /**
+     * Forgets the segment and makes any in-flight pass stale, for an Undo that
+     * removed the words a result would label. The speaker set is kept: the
+     * remaining transcript still uses those numbers.
+     */
+    fun invalidate() {
+        segment = ArrayList()
+        sequence.incrementAndGet()
+    }
+
+    /**
+     * Forgets the segment, drops any in-flight result and forgets the speaker
+     * set, for a Clear: the next words start a new session at Speaker 1.
+     */
+    fun reset() {
+        invalidate()
+        runCatching { diarizer.reset() }.onFailure { onWarn("diarization: reset failed", it) }
+    }
+
+    /**
+     * Ends the segment and, when it is long enough, diarizes it on the worker
+     * and hands the runs and the segment's [index] to [onRuns] there. A task
+     * that is no longer the newest one skips itself before processing and
+     * again before calling back; a too-short segment logs and keeps the words
+     * unlabelled.
+     */
+    fun submit(
+        index: Long,
+        onRuns: (Long, List<SpeakerRun>) -> Unit,
+    ) {
+        if (closed) {
+            return
+        }
+        val samples = drain()
+        if (samples.size < MIN_SAMPLES) {
+            onLog("diarization: segment too short; words kept unlabelled")
+            return
+        }
+        val seq = sequence.incrementAndGet()
+        val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        runCatching {
+            worker.execute {
+                if (seq != sequence.get()) {
+                    return@execute
+                }
+                val started = clock()
+                val runs =
+                    runCatching { diarizer.process(samples) }
+                        .onFailure { onWarn("diarization failed", it) }
+                        .getOrNull() ?: return@execute
+                val elapsed = clock() - started
+                if (seq != sequence.get()) {
+                    return@execute
+                }
+                val speakers = runs.map { it.speaker }.distinct().size
+                onLog(
+                    "diarization: %.2fs audio in %dms (RTF %.2f), %d run(s), %d speaker(s)"
+                        .format(seconds, elapsed, elapsed / 1000.0 / seconds, runs.size, speakers),
+                )
+                onRuns(index, runs)
+            }
+        }.onFailure { onWarn("diarization: submit failed", it) }
+    }
+
+    /**
+     * Queues the diarizer's release behind any in-flight process, then lets
+     * the worker die: this call is not blocked by the process, and no result
+     * is delivered after it.
+     */
+    fun close() {
+        if (closed) {
+            return
+        }
+        closed = true
+        invalidate()
+        runCatching { worker.execute { diarizer.release() } }
+        worker.shutdown()
+    }
+
+    /** Takes the buffered segment's samples, leaving an empty buffer. */
+    private fun drain(): FloatArray {
+        val chunks = segment
+        segment = ArrayList()
+        val samples = FloatArray(chunks.sumOf { it.size })
+        var at = 0
+        for (chunk in chunks) {
+            chunk.copyInto(samples, at)
+            at += chunk.size
+        }
+        return samples
+    }
+}

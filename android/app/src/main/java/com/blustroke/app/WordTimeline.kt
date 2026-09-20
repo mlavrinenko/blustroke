@@ -10,12 +10,14 @@ import java.io.ByteArrayOutputStream
  * case), so a consumer matching it against the displayed transcript must
  * compare case-insensitively. Times come from the token timestamps the sherpa
  * results carry; the streaming token times are quantized to
- * [WordTimeline.FRAME_SECONDS].
+ * [WordTimeline.FRAME_SECONDS]. [speaker] is the session's speaker number
+ * once diarization has labelled the word, null while it has not.
  */
 data class RecognizedWord(
     val text: String,
     val startSeconds: Float,
     val endSeconds: Float,
+    val speaker: Int? = null,
 )
 
 /**
@@ -234,6 +236,19 @@ internal class WordLedger {
     private var lastSegment: List<RecognizedWord> = emptyList()
     private var current: List<RecognizedWord> = emptyList()
 
+    /** The runs the last finalized segment was labelled with, if any. */
+    private var lastRuns: List<SpeakerRun>? = null
+
+    /**
+     * Identifies the last finalized segment. A diarization pass carries the
+     * index it was submitted for, so a late result can tell whether the words
+     * it would label are still the ones it heard.
+     */
+    var lastIndex: Long = 0L
+        private set
+
+    private var nextIndex: Long = 1L
+
     /** The in-progress segment's words, as they arrive with each partial. */
     fun current(): List<RecognizedWord> = current
 
@@ -248,20 +263,43 @@ internal class WordLedger {
         committed = committed + closing
         lastSegment = closing
         current = emptyList()
+        lastRuns = null
+        lastIndex = nextIndex++
         return closing
+    }
+
+    /**
+     * Labels the last finalized segment with [runs] when [index] still names
+     * it, and keeps the runs so a rewrite of the same words is relabelled. A
+     * pass that arrives after a newer segment committed is refused: its runs
+     * would land on another speaker's words.
+     */
+    fun label(
+        index: Long,
+        runs: List<SpeakerRun>,
+    ): Boolean {
+        if (index != lastIndex || lastSegment.isEmpty()) {
+            return false
+        }
+        lastRuns = runs
+        relabel()
+        return true
     }
 
     /**
      * Replaces the last finalized segment's words with [words]. A null or
      * empty list keeps the streaming words: their times still describe the
-     * audio, which is what the labels align to.
+     * audio, which is what the labels align to. When the segment was already
+     * labelled, the new words are aligned to the kept runs, so a second-pass
+     * rewrite does not wash the colors out.
      */
     fun revise(words: List<RecognizedWord>?) {
         if (words.isNullOrEmpty()) {
             return
         }
-        committed = committed.dropLast(lastSegment.size) + words
-        lastSegment = words
+        val labelled = lastRuns?.let { labelWords(words, it) } ?: words
+        committed = committed.dropLast(lastSegment.size) + labelled
+        lastSegment = labelled
     }
 
     /** Drops the in-progress segment without touching the transcript. */
@@ -274,6 +312,8 @@ internal class WordLedger {
         committed = emptyList()
         lastSegment = emptyList()
         current = emptyList()
+        lastRuns = null
+        lastIndex = nextIndex++
     }
 
     /** Starts a new transcript whose [words] the caller already committed. */
@@ -285,4 +325,12 @@ internal class WordLedger {
 
     /** The whole timeline: finalized words, then the in-progress ones. */
     fun display(): List<RecognizedWord> = committed + current
+
+    /** Re-aligns the last segment's current words to the kept runs. */
+    private fun relabel() {
+        val runs = lastRuns ?: return
+        val labelled = labelWords(lastSegment, runs)
+        committed = committed.dropLast(lastSegment.size) + labelled
+        lastSegment = labelled
+    }
 }

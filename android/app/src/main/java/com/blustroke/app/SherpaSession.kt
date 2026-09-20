@@ -27,7 +27,8 @@ import kotlin.math.min
  * [words] is the word timeline behind [display], one entry per word, in the
  * same order; [segmentWords] is the slice of it that belongs to [segment], so
  * a consumer that trims the segment (a command trigger, say) can trim the
- * timeline with it.
+ * timeline with it. [segmentIndex] names the segment a diarization pass was
+ * submitted for, so its labels can be refused when the words have moved on.
  */
 data class Recognition(
     val display: String,
@@ -35,6 +36,7 @@ data class Recognition(
     val endpoint: Boolean,
     val words: List<RecognizedWord> = emptyList(),
     val segmentWords: List<RecognizedWord> = emptyList(),
+    val segmentIndex: Long = 0L,
 )
 
 /**
@@ -270,6 +272,7 @@ class SherpaSession private constructor(
                 endpoint = true,
                 words = ledger.display(),
                 segmentWords = closing,
+                segmentIndex = ledger.lastIndex,
             )
         }
         return Recognition(
@@ -278,12 +281,25 @@ class SherpaSession private constructor(
             endpoint = false,
             words = ledger.display(),
             segmentWords = ledger.current(),
+            segmentIndex = ledger.lastIndex,
         )
     }
 
     /** The word timeline behind [display], for the caller that renders it. */
     @Synchronized
     fun displayWords(): List<RecognizedWord> = ledger.display()
+
+    /**
+     * Labels the last finalized segment with [runs] when [index] still names
+     * it, and returns the whole timeline; null when a newer segment has been
+     * committed, so the caller drops the late result instead of colouring
+     * another speaker's words.
+     */
+    @Synchronized
+    fun labelLastSegment(
+        index: Long,
+        runs: List<SpeakerRun>,
+    ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null
 
     /** The words of one result, times relative to the current segment's start. */
     private fun wordsOf(result: OnlineRecognizerResult): List<RecognizedWord> =

@@ -31,8 +31,15 @@ internal object WarmModels {
         val languageTag: String?,
     )
 
+    /** What the diarizer was built from; the cap is baked into its speaker book. */
+    data class DiarizationKey(
+        val modelId: String,
+        val cap: Int,
+    )
+
     private val streaming = WarmSlot<SherpaSession> { it.release() }
     private val secondPass = WarmSlot<SecondPass> { it.close() }
+    private val diarization = WarmSlot<DiarizationPass> { it.close() }
 
     /** The held session when [key] matches, else null after releasing a mismatch. */
     fun takeStreaming(key: StreamingKey): SherpaSession? = streaming.take(key)
@@ -56,14 +63,26 @@ internal object WarmModels {
         secondPass.hold(key, pass)
     }
 
+    /** The held diarizer when [key] matches, else null after closing a mismatch. */
+    fun takeDiarization(key: DiarizationKey): DiarizationPass? = diarization.take(key)
+
+    /** Holds [pass] for the next Listen with the same [key]. */
+    fun holdDiarization(
+        key: DiarizationKey,
+        pass: DiarizationPass,
+    ) {
+        diarization.hold(key, pass)
+    }
+
     /** Whether anything is held, for the unload control. */
-    fun held(): Boolean = streaming.held() || secondPass.held()
+    fun held(): Boolean = streaming.held() || secondPass.held() || diarization.held()
 
     /** Releases everything held; true when there was something to release. */
     fun clear(): Boolean {
         val hadStreaming = streaming.clear()
         val hadSecondPass = secondPass.clear()
-        return hadStreaming || hadSecondPass
+        val hadDiarization = diarization.clear()
+        return hadStreaming || hadSecondPass || hadDiarization
     }
 }
 

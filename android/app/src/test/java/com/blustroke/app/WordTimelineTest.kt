@@ -2,6 +2,7 @@ package com.blustroke.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -144,5 +145,47 @@ class WordTimelineTest {
 
         ledger.seed(listOf(word("CARRIED", 0f, 1f)))
         assertEquals(listOf(word("CARRIED", 0f, 1f)), ledger.display())
+    }
+
+    @Test
+    fun `labelling marks the last segment and refuses a stale index`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
+        ledger.commit()
+        val first = ledger.lastIndex
+
+        assertTrue(ledger.label(first, listOf(SpeakerRun(0f, 1f, 3))))
+        assertEquals(listOf(word("HELLO", 0f, 1f).copy(speaker = 3)), ledger.display())
+
+        ledger.setPartial(listOf(word("AGAIN", 0f, 1f)))
+        ledger.commit()
+        assertFalse(ledger.label(first, listOf(SpeakerRun(0f, 1f, 4))))
+        assertEquals(listOf(3, null), ledger.display().map { it.speaker })
+    }
+
+    @Test
+    fun `a revision relabels the new words from the kept runs`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("BLUSH", 0f, 0.5f), word("STROKE", 0.5f, 1f)))
+        ledger.commit()
+        assertTrue(ledger.label(ledger.lastIndex, listOf(SpeakerRun(0f, 1f, 2))))
+
+        ledger.revise(listOf(word("BLUSTROKE", 0f, 1f)))
+        assertEquals(
+            listOf(word("BLUSTROKE", 0f, 1f).copy(speaker = 2)),
+            ledger.display(),
+        )
+    }
+
+    @Test
+    fun `a reset refuses a pending label pass`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("ONE", 0f, 1f)))
+        ledger.commit()
+        val pending = ledger.lastIndex
+
+        ledger.reset()
+        assertFalse(ledger.label(pending, listOf(SpeakerRun(0f, 1f, 2))))
+        assertTrue(ledger.display().isEmpty())
     }
 }

@@ -1273,6 +1273,7 @@ class DictationController(
                         .getOrNull()
                 }
             }
+        val diarizer = probeDiarizer(base)
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
@@ -1280,37 +1281,50 @@ class DictationController(
             val revised = StringBuilder()
             var passAudioSec = 0.0
             var passWallMs = 0L
+            // The in-progress segment's words at the last feed, so the tail
+            // after the loop can be labelled even without an endpoint.
+            var tailWords: List<RecognizedWord> = emptyList()
             var i = 0
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
                 val chunk = samples.copyOfRange(i, i + n)
-                if (offline != null) {
+                if (offline != null || diarizer != null) {
                     segment.add(chunk)
                 }
                 val recognition = session.feed(chunk)
                 audioSamples += n
                 i += n
-                if (recognition.endpoint && offline != null) {
-                    val pass = transcribeSegment(offline, drainSegments(segment))
+                tailWords = recognition.segmentWords
+                if (recognition.endpoint) {
+                    val audio = drainSegments(segment)
+                    if (offline != null) {
+                        val pass = transcribeSegment(offline, audio)
+                        if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
+                            passAudioSec += pass.seconds
+                            passWallMs += pass.wallMs
+                            appendSegment(revised, pass.text)
+                        }
+                    }
+                    diarizer?.let { logDiarization(it, audio, tailWords) }
+                    tailWords = emptyList()
+                }
+            }
+            if (running) {
+                session.finish()
+            }
+            if (offline != null || diarizer != null) {
+                // The tail after the last endpoint: the streaming model was
+                // flushed over it, so the offline pass sees it too.
+                val audio = drainSegments(segment)
+                if (offline != null) {
+                    val pass = transcribeSegment(offline, audio)
                     if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
                         passAudioSec += pass.seconds
                         passWallMs += pass.wallMs
                         appendSegment(revised, pass.text)
                     }
                 }
-            }
-            if (running) {
-                session.finish()
-            }
-            if (offline != null) {
-                // The tail after the last endpoint: the streaming model was
-                // flushed over it, so the offline pass sees it too.
-                val pass = transcribeSegment(offline, drainSegments(segment))
-                if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
-                    passAudioSec += pass.seconds
-                    passWallMs += pass.wallMs
-                    appendSegment(revised, pass.text)
-                }
+                diarizer?.let { logDiarization(it, audio, tailWords) }
             }
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
@@ -1344,6 +1358,77 @@ class DictationController(
         } finally {
             session.release()
             offline?.release()
+            diarizer?.release()
+        }
+    }
+
+    /**
+     * The probe's diarizer over the catalog bundle, or null when the mode is
+     * off, the bundle is unavailable or its files are not installed.
+     */
+    private fun probeDiarizer(base: File): Diarization? {
+        if (!diarizationEnabled) return null
+        val bundle =
+            diarizationBundle ?: run {
+                appendLog("diarization: no catalog bundle")
+                return null
+            }
+        val dir = ModelSelection.modelDir(base, bundle.id)
+        val missing = ModelStore.missing(dir, bundle.files)
+        if (missing.isNotEmpty()) {
+            appendLog("diarization ${bundle.id}: missing ${missing.joinToString { it.name }}")
+            return null
+        }
+        return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog) }
+            .onFailure { appendLog("diarization ${bundle.id}: ${reason(it)}") }
+            .getOrNull()
+    }
+
+    /**
+     * Runs the probe's diarizer over one segment and logs its runs, their
+     * session speakers, the word labels and the peak RSS. A segment with no
+     * words (the tail) logs the runs alone.
+     */
+    private fun logDiarization(
+        diarizer: Diarization,
+        audio: List<FloatArray>,
+        words: List<RecognizedWord>,
+    ) {
+        if (audio.isEmpty()) return
+        val samples = FloatArray(audio.sumOf { it.size })
+        var at = 0
+        for (chunk in audio) {
+            chunk.copyInto(samples, at)
+            at += chunk.size
+        }
+        val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        val started = SystemClock.elapsedRealtime()
+        val runs =
+            runCatching { diarizer.process(samples) }
+                .onFailure { appendLog("diarization: ${reason(it)}") }
+                .getOrNull() ?: return
+        val wallMs = SystemClock.elapsedRealtime() - started
+        val rtf = if (seconds > 0) wallMs / 1000.0 / seconds else 0.0
+        appendLog(
+            "diarization: %.2fs wall %dms (RTF %.2f) peakRSS %.0fMB, %d run(s), speaker(s) %s".format(
+                seconds,
+                wallMs,
+                rtf,
+                peakRssKb() / 1024.0,
+                runs.size,
+                runs
+                    .map { it.speaker }
+                    .distinct()
+                    .sorted()
+                    .joinToString(","),
+            ),
+        )
+        if (words.isNotEmpty()) {
+            val labelled = labelWords(words, runs)
+            appendLog(
+                "diarization labels: " +
+                    labelled.joinToString(" ") { "${it.text}:${it.speaker ?: "-"}" },
+            )
         }
     }
 
