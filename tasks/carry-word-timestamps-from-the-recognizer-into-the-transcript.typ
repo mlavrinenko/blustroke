@@ -4,7 +4,11 @@
   title: "Carry word timestamps from the recognizer into the transcript",
   priority: 6,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[landed in 068575d; probe timeline matches on the Honor],
   links: related(
     "add-opt-in-speaker-diarization.typ",
   )[child of the diarization umbrella],
@@ -70,3 +74,21 @@ revision, Clear, Undo, seed), with no change to what is typed or shown.
   it with a device check.
 - A second-pass rewrite replaces the segment text, so its timeline must be
   rebuilt from the offline result rather than kept.
+
+== Outcome
+
+- The timeline lives in `WordTimeline.kt`: `fromTokens` groups sherpa tokens
+  (space and `▁` word starts, `<0xXX>` byte fallback decoded to UTF-8, CJK one
+  token per word), `reconstruct` mirrors sherpa's space-dropping join,
+  `wordsForText` trims a word list to a shortened transcript, and `WordLedger`
+  keeps the committed and partial words together.
+- `Recognition` carries `words` and `segmentWords`; the session keeps the
+  ledger coherent through endpoint, revision, Clear, Undo and a link-restart
+  seed, `DictationBus.State` and `RestartCarry` carry the timeline to the
+  screen, and the bus gets the same trigger-strip trim the display gets. The
+  offline pass returns `OfflineResult(text, words)`, so a rewrite replaces the
+  segment's words when the model reported timestamps and keeps the streaming
+  ones otherwise.
+- Verified on the Honor: the WAV probe logged `timeline: 14 word(s),
+  reconstruct matches`. `just check`, `just android test` and `just android
+  lint` are green. Committed as 068575d.
