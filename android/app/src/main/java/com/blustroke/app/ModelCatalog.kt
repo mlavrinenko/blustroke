@@ -117,8 +117,8 @@ enum class ModelFamily(
  * fallback until the user chooses another. [languages] is advisory, the
  * coverage the Settings list shows. The tuning fields are the engine's:
  * [clusteringThreshold] is the clustering cosine distance, [matchThreshold]
- * and [floorThreshold] are the session book's similarity floors, and
- * [minDurationOn]/[minDurationOff] are the run and gap floors in seconds.
+ * is the session book's similarity floor, and [minDurationOn]/[minDurationOff]
+ * are the run and gap floors in seconds.
  */
 data class DiarizationBundle(
     val id: String,
@@ -130,7 +130,6 @@ data class DiarizationBundle(
     val languages: List<String> = emptyList(),
     val clusteringThreshold: Float = DEFAULT_CLUSTERING,
     val matchThreshold: Float = DEFAULT_MATCH,
-    val floorThreshold: Float = DEFAULT_FLOOR,
     val minDurationOn: Float = DEFAULT_MIN_ON,
     val minDurationOff: Float = DEFAULT_MIN_OFF,
     val files: List<ModelFile>,
@@ -152,9 +151,6 @@ data class DiarizationBundle(
 
         /** Similarity at or above which a voice joins a session speaker. */
         const val DEFAULT_MATCH: Float = 0.5f
-
-        /** Below this a voice is a stranger, not a weak match. */
-        const val DEFAULT_FLOOR: Float = 0.25f
 
         /** A run shorter than this is breath, not a turn. */
         const val DEFAULT_MIN_ON: Float = 0.3f
@@ -398,7 +394,6 @@ object ModelCatalog {
         var languages: List<String> = emptyList()
         var clustering = DiarizationBundle.DEFAULT_CLUSTERING
         var match = DiarizationBundle.DEFAULT_MATCH
-        var floor = DiarizationBundle.DEFAULT_FLOOR
         var minOn = DiarizationBundle.DEFAULT_MIN_ON
         var minOff = DiarizationBundle.DEFAULT_MIN_OFF
         val files = mutableListOf<ModelFile>()
@@ -440,10 +435,6 @@ object ModelCatalog {
                     match = rest.toFloat()
                 }
 
-                "floor" -> {
-                    floor = rest.toFloat()
-                }
-
                 "min_duration_on" -> {
                     minOn = rest.toFloat()
                 }
@@ -476,7 +467,6 @@ object ModelCatalog {
             languages = languages,
             clusteringThreshold = clustering,
             matchThreshold = match,
-            floorThreshold = floor,
             minDurationOn = minOn,
             minDurationOff = minOff,
             files = files,

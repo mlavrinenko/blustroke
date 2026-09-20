@@ -1416,11 +1416,10 @@ class DictationController(
             return null
         }
         appendLog(
-            "diarization engine: %s (threshold %.2f, match %.2f, floor %.2f, on %.2f, off %.2f, cap %d)".format(
+            "diarization engine: %s (threshold %.2f, match %.2f, on %.2f, off %.2f, cap %d)".format(
                 bundle.id,
                 bundle.clusteringThreshold,
                 bundle.matchThreshold,
-                bundle.floorThreshold,
                 bundle.minDurationOn,
                 bundle.minDurationOff,
                 diarizationCap,

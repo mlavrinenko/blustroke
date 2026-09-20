@@ -99,7 +99,6 @@ class ModelCatalogTest {
         languages zh
         threshold 0.7
         match 0.6
-        floor 0.3
         min_duration_on 0.4
         min_duration_off 0.6
         file segmentation model.int8.onnx deadbeef https://example.test/seg
@@ -136,7 +135,6 @@ class ModelCatalogTest {
         assertEquals(listOf("zh"), bundle.languages)
         assertEquals(0.7f, bundle.clusteringThreshold)
         assertEquals(0.6f, bundle.matchThreshold)
-        assertEquals(0.3f, bundle.floorThreshold)
         assertEquals(0.4f, bundle.minDurationOn)
         assertEquals(0.6f, bundle.minDurationOff)
         assertEquals(
@@ -168,7 +166,6 @@ class ModelCatalogTest {
 
         assertEquals(DiarizationBundle.DEFAULT_CLUSTERING, bundle.clusteringThreshold)
         assertEquals(DiarizationBundle.DEFAULT_MATCH, bundle.matchThreshold)
-        assertEquals(DiarizationBundle.DEFAULT_FLOOR, bundle.floorThreshold)
         assertEquals(DiarizationBundle.DEFAULT_MIN_ON, bundle.minDurationOn)
         assertEquals(DiarizationBundle.DEFAULT_MIN_OFF, bundle.minDurationOff)
         assertTrue(bundle.languages.isEmpty())

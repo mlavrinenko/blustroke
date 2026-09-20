@@ -74,15 +74,40 @@ fun speakerAt(
 fun labelWords(
     words: List<RecognizedWord>,
     runs: List<SpeakerRun>,
-): List<RecognizedWord> = words.map { it.copy(speaker = speakerAt(it, runs)) }
+): List<RecognizedWord> {
+    if (runs.isEmpty()) {
+        return words
+    }
+    val dominant = dominantSpeaker(runs)
+    val spanStart = runs.minOf { it.startSeconds }
+    val spanEnd = runs.maxOf { it.endSeconds }
+    return words.map { word ->
+        val speaker =
+            speakerAt(word, runs)
+                ?: dominant.takeIf { word.endSeconds >= spanStart && word.startSeconds <= spanEnd }
+        word.copy(speaker = speaker)
+    }
+}
+
+/** The speaker covering the most time, or null when there are no runs. */
+internal fun dominantSpeaker(runs: List<SpeakerRun>): Int? {
+    if (runs.isEmpty()) {
+        return null
+    }
+    val totals = HashMap<Int, Float>()
+    for (run in runs) {
+        totals[run.speaker] = (totals[run.speaker] ?: 0f) + (run.endSeconds - run.startSeconds)
+    }
+    return totals.maxByOrNull { it.value }?.key
+}
 
 /**
  * The session's speaker set: one running centroid per speaker, matched by
- * cosine similarity. A voice at or above [MATCH_THRESHOLD] joins its speaker,
- * a weaker resemblance above [FLOOR_THRESHOLD] still joins it rather than
- * inventing a duplicate, a voice with no resemblance takes the next number
- * while [cap] has room, and past the cap even a stranger is folded into its
- * nearest speaker instead of overflowing the palette.
+ * cosine similarity. A voice at or above [matchThreshold] joins its speaker; a
+ * voice with no resemblance takes the next number while [cap] has room, and
+ * past the cap even a stranger is folded into its nearest speaker instead of
+ * overflowing the palette. There is no weak-join band: a voice below the match
+ * threshold is a different speaker, not a doubtful version of an existing one.
  *
  * Kept pure and free of Android and JNI, so the numbering rules are pinned by
  * JVM tests; the native extractor only supplies the embeddings.
@@ -90,14 +115,10 @@ fun labelWords(
 class SpeakerBook(
     private val cap: Int,
     private val matchThreshold: Float = MATCH_THRESHOLD,
-    private val floorThreshold: Float = FLOOR_THRESHOLD,
 ) {
     companion object {
         /** Cosine similarity at or above which a voice joins a speaker. */
         const val MATCH_THRESHOLD: Float = 0.5f
-
-        /** Below this a voice is a stranger, not a weak match. */
-        const val FLOOR_THRESHOLD: Float = 0.25f
     }
 
     private val centroids = LinkedHashMap<Int, FloatArray>()
@@ -116,11 +137,11 @@ class SpeakerBook(
                 .maxByOrNull { it.second }
         val speaker =
             when {
-                best != null && best.second >= matchThreshold -> best.first
-                best != null && best.second >= floorThreshold -> best.first
+                best == null -> newSpeaker(unit)
+                best.second >= matchThreshold -> best.first
                 centroids.size < cap -> newSpeaker(unit)
-                else -> best?.first
-            } ?: return null
+                else -> best.first
+            }
         absorb(speaker, unit)
         return speaker
     }
@@ -247,7 +268,7 @@ class Diarization private constructor(
             return Diarization(
                 diarizer = diarizer,
                 extractor = extractor,
-                book = SpeakerBook(cap, bundle.matchThreshold, bundle.floorThreshold),
+                book = SpeakerBook(cap, bundle.matchThreshold),
                 sampleRate = diarizer.sampleRate(),
                 onLog = onLog,
             )
@@ -282,12 +303,25 @@ class Diarization private constructor(
         runCatching { diarizer.release() }
     }
 
-    /** The embedding of one local speaker, from up to [MAX_EMBED_SECONDS] of its runs. */
+    /**
+     * The embedding of one local speaker: each of its longest runs, up to
+     * [MAX_EMBED_SECONDS] in total, is embedded separately and the unit
+     * vectors are averaged. Concatenating the runs first would smear two
+     * different acoustic conditions into one vector.
+     */
     private fun embeddingFor(
         samples: FloatArray,
         runs: List<OfflineSpeakerDiarizationSegment>,
     ): FloatArray? {
-        val audio = clip(samples, runs) ?: return null
+        val embeddings =
+            pickRuns(runs).mapNotNull { run ->
+                slice(samples, run)?.let(::embed)
+            }
+        return averageEmbeddings(embeddings)
+    }
+
+    /** One run through the extractor, or null when the extractor is not ready. */
+    private fun embed(audio: FloatArray): FloatArray? {
         val stream = extractor.createStream()
         return try {
             stream.acceptWaveform(audio, sampleRate)
@@ -299,12 +333,9 @@ class Diarization private constructor(
 
     /**
      * The longest runs of one local speaker, in time order, capped at
-     * [MAX_EMBED_SECONDS]; null when they are too short to embed.
+     * [MAX_EMBED_SECONDS].
      */
-    private fun clip(
-        samples: FloatArray,
-        runs: List<OfflineSpeakerDiarizationSegment>,
-    ): FloatArray? {
+    private fun pickRuns(runs: List<OfflineSpeakerDiarizationSegment>): List<OfflineSpeakerDiarizationSegment> {
         val picked = mutableListOf<OfflineSpeakerDiarizationSegment>()
         var seconds = 0f
         for (run in runs.sortedByDescending { it.end - it.start }) {
@@ -314,25 +345,43 @@ class Diarization private constructor(
                 break
             }
         }
-        if (seconds <= 0f) {
-            return null
-        }
-        val ordered = picked.sortedBy { it.start }
-        val size = ordered.sumOf { ((it.end - it.start) * sampleRate).toInt().coerceAtLeast(0) }
-        if (size <= 0) {
-            return null
-        }
-        val audio = FloatArray(size)
-        var at = 0
-        for (run in ordered) {
-            val from = (run.start * sampleRate).toInt().coerceIn(0, samples.size)
-            val to = (run.end * sampleRate).toInt().coerceIn(from, samples.size)
-            val length = min(to - from, size - at)
-            samples.copyInto(audio, at, from, from + length)
-            at += length
-        }
-        return audio
+        return picked.sortedBy { it.start }
     }
+
+    /** One run's audio, or null when it maps to no samples. */
+    private fun slice(
+        samples: FloatArray,
+        run: OfflineSpeakerDiarizationSegment,
+    ): FloatArray? {
+        val from = (run.start * sampleRate).toInt().coerceIn(0, samples.size)
+        val to = (run.end * sampleRate).toInt().coerceIn(from, samples.size)
+        return if (to > from) samples.copyOfRange(from, to) else null
+    }
+}
+
+/**
+ * The L2-normalized mean of [vectors], re-normalized; null when none is
+ * usable. Averaging unit vectors is how sherpa's own speaker manager
+ * aggregates several utterances of one voice.
+ */
+internal fun averageEmbeddings(vectors: List<FloatArray>): FloatArray? {
+    if (vectors.isEmpty()) {
+        return null
+    }
+    val size = vectors.minOf { it.size }
+    if (size == 0) {
+        return null
+    }
+    val sum = FloatArray(size)
+    var used = 0
+    for (vector in vectors) {
+        val unit = normalize(vector) ?: continue
+        for (i in 0 until size) {
+            sum[i] += unit[i]
+        }
+        used++
+    }
+    return if (used == 0) null else normalize(sum)
 }
 
 /**

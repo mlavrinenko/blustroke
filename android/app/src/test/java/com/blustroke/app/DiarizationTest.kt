@@ -67,14 +67,39 @@ class DiarizationTest {
     }
 
     @Test
-    fun `a weak resemblance joins the existing speaker instead of duplicating`() {
+    fun `an unmatched voice takes a new speaker while the cap has room`() {
         val book = SpeakerBook(cap = 8)
         assertEquals(1, book.assign(floatArrayOf(1f, 0f)))
 
-        // Cosine similarity 0.3: above the floor, below a confident match.
-        val weak = floatArrayOf(0.3f, sqrt(1f - 0.3f * 0.3f))
-        assertEquals(1, book.assign(weak))
-        assertEquals(1, book.size)
+        // Cosine similarity 0.3: below the match threshold, so a new voice.
+        val stranger = floatArrayOf(0.3f, sqrt(1f - 0.3f * 0.3f))
+        assertEquals(2, book.assign(stranger))
+        assertEquals(2, book.size)
+    }
+
+    @Test
+    fun `averaging unit vectors returns their normalized mean`() {
+        val mean = averageEmbeddings(listOf(floatArrayOf(1f, 0f), floatArrayOf(0f, 1f)))!!
+
+        // The mean (0.5, 0.5) is re-normalized to (0.7071, 0.7071).
+        assertEquals(0.70710677f, mean[0], 1e-5f)
+        assertEquals(0.70710677f, mean[1], 1e-5f)
+    }
+
+    @Test
+    fun `averaging skips degenerate vectors and rejects an empty list`() {
+        assertNull(averageEmbeddings(emptyList()))
+        assertNull(averageEmbeddings(listOf(floatArrayOf(0f, 0f))))
+        assertEquals(1f, averageEmbeddings(listOf(floatArrayOf(0f, 0f), floatArrayOf(1f, 0f)))!![0], 1e-5f)
+    }
+
+    @Test
+    fun `a word in a wide gap takes the dominant speaker and a tail word stays null`() {
+        val words = listOf(word("a", 2.5f, 2.6f), word("b", 4.5f, 4.6f))
+        val labelled = labelWords(words, listOf(run(0f, 2f, 1), run(3f, 4f, 2)))
+
+        assertEquals(1, labelled[0].speaker)
+        assertNull(labelled[1].speaker)
     }
 
     @Test

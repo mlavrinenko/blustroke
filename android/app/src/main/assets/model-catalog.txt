@@ -49,7 +49,6 @@
 #   default   `true` on exactly one bundle
 #   threshold clustering cosine distance (default 0.5)
 #   match     similarity at which a voice joins a session speaker (default 0.5)
-#   floor     similarity below which a voice is a stranger (default 0.25)
 #   min_duration_on  shortest run that counts as a turn, seconds (default 0.3)
 #   min_duration_off gaps shorter than this stay inside one turn (default 0.5)
 # Omitted tuning keys take those defaults; the measurement recipe replaces

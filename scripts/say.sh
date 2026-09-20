@@ -24,13 +24,14 @@
 # where the ASR is weak). $TTS_VOICE overrides every language's pick.
 #
 # The `two` target is the diarization fixture: the English clip, the Chinese
-# clip, then the English clip again, separated by 2.5 s of silence. It is
-# concatenated from the per-language fixtures, so it needs no server of its
-# own and a re-run stays offline; it writes `sample-two-voices.wav` beside a
-# turn table (`sample-two-voices.turns`: `start end speaker` lines) that the
-# headless diarization probe scores its labels against. The voices are the
-# per-language picks, never one engine voice pitched around: two renders of
-# one engine do not separate.
+# clip, then the English clip again, separated by 2.5 s of silence.
+# `two-en-ru` is the mixed-language fixture (English, Russian, English) with
+# the same shape. Both are concatenated from the per-language fixtures, so
+# they need no server of their own and a re-run stays offline; each writes its
+# WAV beside a turn table (`sample-two-voices[-en-ru].turns`: `start end
+# speaker` lines) that the headless diarization probe scores its labels
+# against. The voices are the per-language picks, never one engine voice
+# pitched around: two renders of one engine do not separate.
 #
 # Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|all> [OUTDIR]
 #
@@ -78,7 +79,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -154,18 +155,23 @@ case "$want" in
 all)
     targets=("${langs[@]}")
     two=1
+    two_en_ru=1
     ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
 two)
     targets=()
     two=1
     ;;
+two-en-ru)
+    targets=()
+    two_en_ru=1
+    ;;
 '' | -h | --help)
     usage
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]}, two or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
@@ -210,23 +216,21 @@ for lang in "${targets[@]}"; do
     echo "say: wrote $out [$lang, model=$TTS_MODEL voice=$voice]"
 done
 
-# The diarization fixture: three turns over two voices, 2.5 s of silence
+# The diarization fixtures: turns over distinct voices, 2.5 s of silence
 # between them, with the turn table the probe scores against. The turns are
 # concatenated here rather than by sox/ffmpeg so the same code writes the
-# boundaries it knows.
-two_voices() {
-    local out="$outdir/sample-two-voices.wav"
-    local turns="$outdir/sample-two-voices.turns"
+# boundaries it knows. $1 is the output stem, then alternating speaker/path
+# pairs: `voices_fixture sample-two-voices 1 "$en" 2 "$zh" 1 "$en"`.
+voices_fixture() {
+    local stem="$1"
+    shift
+    local out="$outdir/$stem.wav"
+    local turns="$outdir/$stem.turns"
     if [ -f "$out" ] && [ -f "$turns" ] && [ -z "$force" ]; then
         echo "say: $out exists, keeping it (use --force to regenerate)"
         return
     fi
-    local en="$outdir/$(file_for en)"
-    local zh="$outdir/$(file_for zh)"
-    for source in "$en" "$zh"; do
-        [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en zh' first"
-    done
-    python3 - "$out" "$turns" 2.5 1 "$en" 2 "$zh" 1 "$en" <<'PY'
+    python3 - "$out" "$turns" 2.5 "$@" <<'PY'
 import sys
 import wave
 
@@ -260,6 +264,30 @@ print(f"say: wrote {out} and {turns_path} [{len(rows)} turns]")
 PY
 }
 
+# English, Chinese, English: the original two-voice fixture.
+two_voices() {
+    local en="$outdir/$(file_for en)"
+    local zh="$outdir/$(file_for zh)"
+    for source in "$en" "$zh"; do
+        [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en zh' first"
+    done
+    voices_fixture sample-two-voices 1 "$en" 2 "$zh" 1 "$en"
+}
+
+# English, Russian, English: the mixed-language fixture.
+two_voices_en_ru() {
+    local en="$outdir/$(file_for en)"
+    local ru="$outdir/$(file_for ru)"
+    for source in "$en" "$ru"; do
+        [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en ru' first"
+    done
+    voices_fixture sample-two-voices-en-ru 1 "$en" 2 "$ru" 1 "$en"
+}
+
 if [ -n "${two:-}" ]; then
     two_voices
+fi
+
+if [ -n "${two_en_ru:-}" ]; then
+    two_voices_en_ru
 fi

@@ -18,16 +18,18 @@
 # Usage: scripts/android-diarization-probe.sh [BUNDLE] [CAP…]
 #
 # BUNDLE defaults to the catalog's `default true` bundle. CAP defaults to 8
-# then 2. The printed numbers feed docs/android-diarization.md and the
-# bundle's `rtf` and `memory` catalog lines.
+# then 2. `DIARIZE_FIXTURE` picks another fixture from android/models (with its
+# `.turns` table), e.g. `sample-two-voices-en-ru.wav`. The printed numbers feed
+# docs/android-diarization.md and the bundle's `rtf` and `memory` catalog
+# lines.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 
 pkg=com.blustroke.app
-fixture=sample-two-voices.wav
-turns=android/models/sample-two-voices.turns
+fixture=${DIARIZE_FIXTURE:-sample-two-voices.wav}
+turns="android/models/${fixture%.wav}.turns"
 catalog=android/app/src/main/assets/model-catalog.txt
 dest=/sdcard/Android/data/$pkg/files
 timeout_s=300

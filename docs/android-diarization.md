@@ -20,17 +20,20 @@ The service buffers each segment's PCM (the same buffer the second pass uses)
 and submits it at the endpoint to one diarization worker. sherpa-onnx's
 `OfflineSpeakerDiarization` (pyannote segmentation, speaker embeddings, fast
 cosine clustering) returns local speaker runs for that segment. The app embeds
-each local speaker's longest runs (up to 6 s) again and maps them through a
-session book of running cosine centroids: a close match keeps the speaker's
-number, a weak one joins the nearest speaker without creating a new one, and
-past the cap the nearest speaker wins. The numbers are session-stable, so a
-voice keeps its color across segments; a clear or a new session starts the
-book over.
+each of a local speaker's longest runs separately (up to 6 s in total),
+averages the normalized vectors, and maps them through a session book of
+running cosine centroids: a close match keeps the speaker's number, an
+unmatched voice takes the next number while the cap has room, and past the cap
+the nearest speaker wins. There is no weak-join band: a voice below the match
+threshold is a different speaker, not a doubtful version of an existing one.
+The numbers are session-stable, so a voice keeps its color across segments; a
+clear or a new session starts the book over.
 
 Runs are matched to the segment's words by maximum overlap (the nearest run
-edge within 0.25 s when a word falls in a gap), the labels ride the word
-timeline, and a result whose next segment has already started is dropped with
-a log line. The second pass rewrites the segment's words and keeps the labels.
+edge within 0.25 s when a word falls in a gap, and the segment's dominant
+speaker when the word falls between runs), the labels ride the word timeline,
+and a result whose next segment has already started is dropped with a log
+line. The second pass rewrites the segment's words and keeps the labels.
 
 Live provisional colors — embedding short windows while speech is still open —
 are a separate, unaccepted task (`tasks/make-speaker-colors-live.typ`); this
@@ -53,9 +56,9 @@ catalog carries four, and **Settings -> Diarization -> Engine** picks one:
 Fetch one like any model — `just android model pyannote-campplus-int8`, then
 `just android push-models`; `just android probe` does not fetch it, because the
 mode is opt-in. The catalog also carries each bundle's engine tuning
-(`threshold`, `match`, `floor`, `min_duration_on`, `min_duration_off`); the
-documented defaults apply where a bundle omits them, and the measurement pass
-replaces them with per-engine values.
+(`threshold`, `match`, `min_duration_on`, `min_duration_off`); the documented
+defaults apply where a bundle omits them, and the measurement pass replaces
+them with per-engine values.
 
 ## Settings and the RAM gate
 
