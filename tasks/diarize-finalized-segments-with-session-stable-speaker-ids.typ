@@ -4,7 +4,11 @@
   title: "Diarize finalized segments with session-stable speaker IDs",
   priority: 6,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[engine, pass and ledger landed; two-speaker and single-voice clips verified on the Honor (RTF 0.25). Deviations: the session speaker set is a pure cosine book rather than the vendored SpeakerEmbeddingManager, because the stability rules must be JVM-testable; a TTS two-voice fixture failed to split (same-engine voices embed too similarly), so the measurement task should use a real multi-speaker clip. Threshold tuning on human speech is the measurement task's.],
   links: depends-on(
     "carry-word-timestamps-from-the-recognizer-into-the-transcript.typ",
     "add-the-diarization-models-and-a-diarization-settings-section.typ",
