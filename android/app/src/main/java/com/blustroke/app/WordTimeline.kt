@@ -326,6 +326,34 @@ internal class WordLedger {
     }
 
     /**
+     * Relabels every segment from a whole-session pass whose [runs] are on the
+     * session clock. A segment with no word inside the pass's span is left as
+     * it is, so a bounded buffer that dropped its oldest audio never unlabels
+     * the start of the transcript. Returns the whole timeline, or null when
+     * there is nothing to label.
+     */
+    fun labelAll(runs: List<SpeakerRun>): List<RecognizedWord>? {
+        if (segments.isEmpty() || runs.isEmpty()) {
+            return null
+        }
+        val from = runs.minOf { it.startSeconds }
+        val to = runs.maxOf { it.endSeconds }
+        var labelled = false
+        for (segment in segments) {
+            if (segment.words.isEmpty()) {
+                continue
+            }
+            if (segment.words.none { it.endSeconds >= from && it.startSeconds <= to }) {
+                continue
+            }
+            segment.runs = runs
+            segment.words = labelWords(segment.words, runs)
+            labelled = true
+        }
+        return if (labelled) display() else null
+    }
+
+    /**
      * Replaces the last finalized segment's words with [words]. A null or
      * empty list keeps the streaming words: their times still describe the
      * audio, which is what the labels align to. [words] come from the offline

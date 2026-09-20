@@ -272,6 +272,11 @@
     <string name="diarization_copied">Diarization copied</string>
     <string name="diarization_saved">Diarization saved</string>
     <string name="diarization_save_failed">Could not save the diarization</string>
+    <string name="rediarize">Re-diarize…</string>
+    <string name="rediarize_title">Re-diarize the transcript</string>
+    <string name="rediarize_note">Run the whole session through one engine. It takes a few seconds and replaces every speaker label.</string>
+    <string name="rediarize_none">No diarization engine is installed. Install one in Settings first.</string>
+    <string name="rediarize_running">Re-diarizing…</string>
     <string name="clear_transcript">Clear transcript</string>
     <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
     <string name="undo_phrase">Delete last phrase</string>

@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -44,8 +45,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +77,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.DiarizationBundle
 import com.blustroke.app.DiarizationExport
 import com.blustroke.app.DictationBus
 import com.blustroke.app.DictationController
@@ -126,6 +130,11 @@ fun DictateScreen(
             if (diarization) SpeakerPalette.resolve(colors, controller.diarizationColors) else emptyList()
         }
     val speakerLabels = hasSpeakerLabels(state.words)
+    val diarizing = state.diarizing
+    val installedBundles =
+        remember(controller.diarizationBundles, controller.installed) {
+            controller.diarizationBundles.filter { controller.installed[it.id] == true }
+        }
     val saveLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
             uri?.let { saveTranscript(context, it, controller) }
@@ -137,6 +146,7 @@ fun DictateScreen(
             uri?.let { saveDiarization(context, it, controller) }
         }
     var showSheet by remember { mutableStateOf(false) }
+    var showReDiarize by remember { mutableStateOf(false) }
     val registry = controller.keyRegistry.registry
     val commands = controller.commands.store.commands
     val catalog = remember(registry, commands) { keybarCatalog(registry, commands) }
@@ -180,6 +190,7 @@ fun DictateScreen(
             unloadable = unloadable,
             diarization = diarization,
             diarizationLabels = speakerLabels,
+            reDiarizable = state.words.isNotEmpty() && !diarizing,
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
             onClear = { clearTranscript(context, controller) },
@@ -196,8 +207,13 @@ fun DictateScreen(
                     diarizationFileName(System.currentTimeMillis(), controller.diarizationFormat),
                 )
             },
+            onReDiarize = { showReDiarize = true },
             onUnload = { controller.unloadModel() },
         )
+
+        if (diarizing) {
+            ReDiarizeProgress(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        }
 
         if (missing.isNotEmpty()) {
             ModelMismatchWarning(
@@ -235,6 +251,78 @@ fun DictateScreen(
             },
         )
     }
+
+    if (showReDiarize) {
+        ReDiarizeDialog(
+            bundles = installedBundles,
+            onChoose = { bundle ->
+                showReDiarize = false
+                controller.reDiarize(bundle)
+            },
+            onDismiss = { showReDiarize = false },
+        )
+    }
+}
+
+/**
+ * The indeterminate bar under the controls while a whole-session pass runs;
+ * the copy names the action, because a long session can take seconds.
+ */
+@Composable
+private fun ReDiarizeProgress(modifier: Modifier = Modifier) {
+    val colors = LocalBlustrokeColors.current
+    Column(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.rediarize_running),
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            color = colors.primary,
+        )
+    }
+}
+
+/**
+ * Picks the engine for an on-demand re-diarization among the installed
+ * bundles. Each row starts the pass immediately; the dialog has no confirm
+ * because the choice is the action.
+ */
+@Composable
+private fun ReDiarizeDialog(
+    bundles: List<DiarizationBundle>,
+    onChoose: (DiarizationBundle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rediarize_title)) },
+        text = {
+            Column {
+                Text(
+                    text =
+                        stringResource(
+                            if (bundles.isEmpty()) R.string.rediarize_none else R.string.rediarize_note,
+                        ),
+                    fontSize = 13.sp,
+                )
+                for (bundle in bundles) {
+                    TextButton(
+                        onClick = { onChoose(bundle) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(bundle.name)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /**
@@ -286,7 +374,8 @@ private const val STARTING_FILL_STEP_MS = 250
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
  * undo live in one overflow menu instead of three invisible gestures. With
  * diarization on, the menu carries its export beside the plain transcript's,
- * enabled once a word has a speaker.
+ * enabled once a word has a speaker, and the on-demand re-diarization, enabled
+ * once there are words to relabel.
  */
 @Composable
 private fun ControlsRow(
@@ -299,6 +388,7 @@ private fun ControlsRow(
     unloadable: Boolean,
     diarization: Boolean,
     diarizationLabels: Boolean,
+    reDiarizable: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
     onClear: () -> Unit,
@@ -307,6 +397,7 @@ private fun ControlsRow(
     onSave: () -> Unit,
     onCopyDiarization: () -> Unit,
     onSaveDiarization: () -> Unit,
+    onReDiarize: () -> Unit,
     onUnload: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -358,6 +449,14 @@ private fun ControlsRow(
                         onClick = {
                             menu = false
                             onSaveDiarization()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.rediarize)) },
+                        enabled = reDiarizable,
+                        onClick = {
+                            menu = false
+                            onReDiarize()
                         },
                     )
                 }

@@ -257,6 +257,11 @@
     <string name="diarization_copied">Диаризация скопирована</string>
     <string name="diarization_saved">Диаризация сохранена</string>
     <string name="diarization_save_failed">Не удалось сохранить диаризацию</string>
+    <string name="rediarize">Передиаризировать…</string>
+    <string name="rediarize_title">Передиаризировать текст</string>
+    <string name="rediarize_note">Прогнать весь сеанс через один движок. Это займёт несколько секунд и заменит все метки говорящих.</string>
+    <string name="rediarize_none">Движок диаризации не установлен. Сначала установите его в настройках.</string>
+    <string name="rediarize_running">Передиаризация…</string>
     <string name="clear_transcript">Очистить текст</string>
     <string name="clear_transcript_note">Очищено здесь. Текст, уже напечатанный на ПК, сохранён.</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>

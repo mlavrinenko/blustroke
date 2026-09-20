@@ -92,9 +92,20 @@ class DictationService : Service() {
         /** Releases the recognizers held warm, freeing their RAM, without listening. */
         const val ACTION_UNLOAD = "com.blustroke.app.action.UNLOAD"
 
+        /**
+         * Re-diarizes the live session's kept audio with the engine named by
+         * [EXTRA_BUNDLE_ID]; the whole transcript is relabelled from the
+         * chosen engine's session-global clustering.
+         */
+        const val ACTION_REDIARIZE = "com.blustroke.app.action.REDIARIZE"
+        const val EXTRA_BUNDLE_ID = "bundle_id"
+
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
+
+        /** Ten minutes of 16 kHz floats (~38 MB): the re-diarization bound. */
+        private const val SESSION_AUDIO_SECONDS = 600f
 
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
@@ -152,6 +163,13 @@ class DictationService : Service() {
 
     /** The segment diarizer, or null when the mode is off or unavailable. */
     private var diarization: DiarizationPass? = null
+
+    /**
+     * The session's audio, kept while diarization is on for an on-demand
+     * re-diarization; null when the mode is off. Bounded by
+     * [SESSION_AUDIO_SECONDS] and released on Clear and on Stop.
+     */
+    private var sessionAudio: SessionAudio? = null
 
     /** The key [sherpa] was built or taken under; the warm hold's identity. */
     private var streamingKey: WarmModels.StreamingKey? = null
@@ -274,6 +292,10 @@ class DictationService : Service() {
                 unloadWarmModels()
             }
 
+            ACTION_REDIARIZE -> {
+                reDiarize(intent.getStringExtra(EXTRA_BUNDLE_ID))
+            }
+
             else -> {
                 startListening()
             }
@@ -315,6 +337,7 @@ class DictationService : Service() {
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = STARTUP_FILL_FLOOR,
+                diarizing = false,
             )
         }
         val thread = HandlerThread("blustroke-sender").also { it.start() }
@@ -342,6 +365,7 @@ class DictationService : Service() {
                         message = "",
                         metrics = DictationBus.Metrics(),
                         startingProgress = null,
+                        diarizing = false,
                     )
                 } else {
                     it
@@ -376,6 +400,7 @@ class DictationService : Service() {
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = null,
+                diarizing = false,
             )
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -639,6 +664,7 @@ class DictationService : Service() {
                 // for this session instead of failing dictation.
                 buildSecondPass(secondPassPlan, derived)
                 buildDiarization(diarizationPlan)
+                sessionAudio = if (diarization != null) SessionAudio(SESSION_AUDIO_SECONDS) else null
             } finally {
                 poller.interrupt()
             }
@@ -676,6 +702,7 @@ class DictationService : Service() {
                     commandFired = false
                     secondPass?.invalidate()
                     diarization?.reset()
+                    sessionAudio?.clear()
                     DictationBus.update { it.copy(text = "", words = emptyList()) }
                 }
                 val undo = undoEpoch.get()
@@ -697,6 +724,7 @@ class DictationService : Service() {
                 // it at the endpoint rule plus a margin.
                 secondPass?.append(chunk)
                 diarization?.append(chunk)
+                sessionAudio?.append(chunk)
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
                 val feedEnd = SystemClock.elapsedRealtimeNanos()
@@ -779,6 +807,8 @@ class DictationService : Service() {
         secondPass = null
         val diarizer = diarization
         diarization = null
+        // The kept audio belongs to the session that just ended.
+        sessionAudio = null
         if (keep) {
             streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
             secondPassKey?.let { key ->
@@ -810,7 +840,7 @@ class DictationService : Service() {
         if (keep && (session != null || pass != null || diarizer != null)) {
             logInfo("model kept in memory for the next Listen")
         }
-        DictationBus.update { it.copy(modelHeld = WarmModels.held()) }
+        DictationBus.update { it.copy(modelHeld = WarmModels.held(), diarizing = false) }
     }
 
     /**
@@ -1028,6 +1058,77 @@ class DictationService : Service() {
         }
         val display = DictationBus.state.text
         DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
+    }
+
+    /**
+     * Re-diarizes the whole session with the chosen bundle. The live pass
+     * builds a fresh engine for [bundleId] on its worker, so the running
+     * engine is untouched and the chosen engine's own session-global
+     * clustering numbers the speakers. The result replaces every word's
+     * speaker; a Clear or an Undo during the pass drops it. Nothing here
+     * depends on the streaming path, so a failure only logs.
+     */
+    private fun reDiarize(bundleId: String?) {
+        val pass = diarization
+        val audio = sessionAudio
+        if (!listening || pass == null || audio == null || audio.isEmpty()) {
+            logWarn("diarization: re-diarize ignored; no session audio or engine")
+            return
+        }
+        val base = getExternalFilesDir(null) ?: filesDir
+        val bundles =
+            runCatching { ModelCatalog.loadDiarizations(assets) }
+                .onFailure { logWarn("diarization: cannot read the catalog", it) }
+                .getOrNull()
+                .orEmpty()
+        val bundle =
+            bundles.firstOrNull { it.id == bundleId }
+                ?: resolveDiarization(bundles, DiarizationPrefs(this).bundleId())
+                ?: run {
+                    logWarn("diarization: re-diarize has no engine")
+                    return
+                }
+        val dir = ModelSelection.modelDir(base, bundle.id)
+        val missing = ModelStore.absent(dir, bundle.files)
+        if (missing.isNotEmpty()) {
+            logWarn("diarization: ${bundle.id} is missing ${missing.joinToString()}; cannot re-diarize")
+            return
+        }
+        val samples = audio.snapshot()
+        val offset = audio.baseSeconds
+        logInfo("diarization: re-diarizing %.1fs with ${bundle.id}".format(audio.seconds()))
+        DictationBus.update { it.copy(diarizing = true) }
+        pass.session(
+            dir,
+            bundle,
+            DiarizationPrefs(this).cap(),
+            samples,
+            { runs -> applySessionLabels(offset, runs) },
+            { DictationBus.update { it.copy(diarizing = false) } },
+        )
+    }
+
+    /**
+     * Applies a whole-session pass on the diarization worker. [offset] is where
+     * the kept audio starts on the session clock, so the runs are shifted onto
+     * it before every segment is relabelled; the transcript text is untouched.
+     */
+    private fun applySessionLabels(
+        offset: Float,
+        runs: List<SpeakerRun>,
+    ) {
+        if (!listening) {
+            return
+        }
+        val shifted = if (offset == 0f) runs else runs.map { it.shifted(offset) }
+        val words = sherpa?.relabelSession(shifted)
+        if (words == null) {
+            logInfo("diarization: session pass dropped; the transcript is empty")
+            return
+        }
+        val display = DictationBus.state.text
+        DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
+        logInfo("diarization: session labels applied")
     }
 
     /**

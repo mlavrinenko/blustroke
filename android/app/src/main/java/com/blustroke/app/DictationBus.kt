@@ -60,6 +60,11 @@ object DictationBus {
          * unload control needs this and no live session.
          */
         val modelHeld: Boolean = false,
+        /**
+         * Whether a whole-session re-diarization is running. The screen shows
+         * its progress and refuses a second run while it is set.
+         */
+        val diarizing: Boolean = false,
     )
 
     private val main = Handler(Looper.getMainLooper())

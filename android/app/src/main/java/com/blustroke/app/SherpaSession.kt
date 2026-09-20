@@ -318,6 +318,15 @@ class SherpaSession private constructor(
     ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null
 
     /**
+     * Relabels every segment from a whole-session pass whose [runs] are on the
+     * session clock and returns the whole timeline; null when there is nothing
+     * to label. Used by the on-demand re-diarization, which replaces the
+     * segment-by-segment labels with the chosen engine's session-global ones.
+     */
+    @Synchronized
+    fun relabelSession(runs: List<SpeakerRun>): List<RecognizedWord>? = ledger.labelAll(runs)
+
+    /**
      * Where the in-progress segment starts on the session clock: the origin
      * plus every sample fed before this segment's first one.
      */

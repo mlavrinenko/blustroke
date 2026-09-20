@@ -4,7 +4,7 @@
   title: "Re-diarize the session on demand",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: wip(2026, 9, 20),
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella]
@@ -29,7 +29,9 @@ The Dictate "..." menu gains "Re-diarize..." when diarization is on; a
 dialog lists the installed bundles; running one diarizes the whole buffer
 with that bundle (its own global clustering, no session book), replaces
 every word's speaker, republishes the colored transcript and reports
-progress. The buffer is released on Clear and on Stop.
+progress. The buffer is released on Clear and on Stop. The session pass
+ignores the session cap: the engine's clustering numbers the session's
+speakers, where the cap bounds only the segment book.
 
 
 == Plan
@@ -56,15 +58,24 @@ progress. The buffer is released on Clear and on Stop.
 
 == Files
 
+- android/app/src/main/java/com/blustroke/app/SessionAudio.kt (new)
 - android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/DictationBus.kt
+- android/app/src/main/java/com/blustroke/app/DictationController.kt
+- android/app/src/main/java/com/blustroke/app/SherpaSession.kt
+- android/app/src/main/java/com/blustroke/app/WordTimeline.kt
 - android/app/src/main/java/com/blustroke/app/Diarization.kt
-- android/app/src/main/java/com/blustroke/app/DictateState.kt
 - android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt
 - android/app/src/main/res/values/strings.xml
+- docs/android-diarization.md, android/README.md, CHANGELOG.md, ROADMAP.md
 
 
 == Risks
 
 - A long session costs seconds of CPU and a chunk of RAM; the bound and
-  the progress copy must make that visible.
+  the progress copy must make that visible. Measured on the Honor: 78 s of
+  kept audio re-diarized in 13.5 s (RTF 0.17) with CAM++.
+- The chosen engine's clustering can oversegment a noisy session; that is
+  the engine's tuning, owned by
+  `tasks/measure-the-diarization-bundles-on-the-honor.typ`.
 

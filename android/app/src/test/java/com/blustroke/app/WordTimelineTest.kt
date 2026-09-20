@@ -248,4 +248,31 @@ class WordTimelineTest {
             ledger.display(),
         )
     }
+
+    @Test
+    fun `a session pass relabels every segment`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
+        ledger.commit()
+        ledger.setPartial(listOf(word("AGAIN", 2f, 3f)))
+        ledger.commit()
+
+        val timeline = ledger.labelAll(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(2f, 3f, 2)))
+
+        assertEquals(listOf(1, 2), timeline?.map { it.speaker })
+    }
+
+    @Test
+    fun `a session pass leaves a segment outside its span alone`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("OLD", 0f, 1f)))
+        ledger.commit()
+        assertTrue(ledger.label(ledger.lastIndex, listOf(SpeakerRun(0f, 1f, 1))))
+        ledger.setPartial(listOf(word("NEW", 20f, 21f)))
+        ledger.commit()
+
+        val timeline = ledger.labelAll(listOf(SpeakerRun(20f, 21f, 2)))
+
+        assertEquals(listOf(1, 2), timeline?.map { it.speaker })
+    }
 }

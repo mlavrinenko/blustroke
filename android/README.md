@@ -190,9 +190,9 @@ on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
 With **Settings -> Diarization** on, the segment audio is also diarized and
-the Dictate words take a per-speaker color, with **Copy/Save diarization** in
-the menu; [docs/android-diarization.md](../docs/android-diarization.md) has
-the models, the gate and the measured cost.
+the Dictate words take a per-speaker color, with **Copy/Save diarization** and
+**Re-diarize…** (engine picker) in the menu; models, gate and measured cost
+are in [docs/android-diarization.md](../docs/android-diarization.md).
 **Stop listening** releases the mic and every dongle key, keeping the built
 recognizer and second pass warm (`WarmModels`): Listen again on the same model
 skips the load, another model releases the old pair first, and the overflow's

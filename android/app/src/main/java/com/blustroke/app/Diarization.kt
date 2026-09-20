@@ -293,6 +293,21 @@ class Diarization private constructor(
         return runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
     }
 
+    /**
+     * Diarizes a whole session with the engine's own global clustering and no
+     * session book: the speakers are already session-global, so they are only
+     * renumbered by first appearance to keep the colours stable.
+     */
+    override fun processSession(samples: FloatArray): List<SpeakerRun> {
+        val runs = diarizer.process(samples)
+        val order = LinkedHashMap<Int, Int>()
+        for (run in runs) {
+            order.getOrPut(run.speaker) { order.size + 1 }
+        }
+        onLog("diarization: session %d speaker(s)".format(order.size))
+        return runs.map { SpeakerRun(it.start, it.end, order.getValue(it.speaker)) }
+    }
+
     /** Drops the session's speakers, so Clear starts numbering at Speaker 1. */
     override fun reset() {
         book.reset()
@@ -393,6 +408,13 @@ interface Diarizer {
     /** Labels one whole segment of 16 kHz mono floats with session speakers. */
     fun process(samples: FloatArray): List<SpeakerRun>
 
+    /**
+     * Labels a whole session of 16 kHz mono floats with the engine's own
+     * global clustering, bypassing the session book: the speakers are already
+     * session-global and are renumbered by first appearance.
+     */
+    fun processSession(samples: FloatArray): List<SpeakerRun>
+
     /** Forgets the session's speakers. Must not race a [process]. */
     fun reset()
 
@@ -418,6 +440,7 @@ class DiarizationPass internal constructor(
     private val clock: () -> Long,
     private val onLog: (String) -> Unit = {},
     private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
+    private val engineFactory: (File, DiarizationBundle, Int) -> Diarizer? = { _, _, _ -> null },
 ) {
     companion object {
         /**
@@ -446,7 +469,11 @@ class DiarizationPass internal constructor(
                 runCatching { Diarization.build(dir, bundle, cap, onLog) }
                     .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
-            return DiarizationPass(engine, clock, onLog, onWarn)
+            return DiarizationPass(engine, clock, onLog, onWarn) { dir, bundle, cap ->
+                runCatching { Diarization.build(dir, bundle, cap, onLog) }
+                    .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
+                    .getOrNull()
+            }
         }
     }
 
@@ -545,6 +572,69 @@ class DiarizationPass internal constructor(
                 onRuns(index, runs)
             }
         }.onFailure { onWarn("diarization: submit failed", it) }
+    }
+
+    /**
+     * Diarizes a whole session with [bundle] on the worker, building and
+     * releasing an engine for it so the live one is untouched and the chosen
+     * engine's own clustering numbers the speakers. [onRuns] receives runs on
+     * the snapshot's clock; [onDone] always fires so the caller can clear its
+     * progress. A generation moved by an Undo or a Clear drops the result.
+     */
+    fun session(
+        dir: File,
+        bundle: DiarizationBundle,
+        cap: Int,
+        samples: FloatArray,
+        onRuns: (List<SpeakerRun>) -> Unit,
+        onDone: () -> Unit = {},
+    ) {
+        if (closed || samples.isEmpty()) {
+            onDone()
+            return
+        }
+        val generation = sequence.get()
+        val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        runCatching {
+            worker.execute {
+                val engine = engineFactory(dir, bundle, cap)
+                if (engine == null) {
+                    onDone()
+                    return@execute
+                }
+                try {
+                    if (generation != sequence.get()) {
+                        return@execute
+                    }
+                    val started = clock()
+                    val runs =
+                        runCatching { engine.processSession(samples) }
+                            .onFailure { onWarn("diarization: session pass failed", it) }
+                            .getOrNull() ?: return@execute
+                    val elapsed = clock() - started
+                    onLog(
+                        "diarization: session %.2fs audio in %dms (RTF %.2f), %d run(s), %d speaker(s)"
+                            .format(
+                                seconds,
+                                elapsed,
+                                elapsed / 1000.0 / seconds,
+                                runs.size,
+                                runs.map { it.speaker }.distinct().size,
+                            ),
+                    )
+                    if (generation != sequence.get()) {
+                        return@execute
+                    }
+                    onRuns(runs)
+                } finally {
+                    runCatching { engine.release() }
+                    onDone()
+                }
+            }
+        }.onFailure {
+            onWarn("diarization: session submit failed", it)
+            onDone()
+        }
     }
 
     /**

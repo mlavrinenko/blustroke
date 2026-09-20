@@ -570,6 +570,20 @@ class DictationController(
         refreshModel()
     }
 
+    /**
+     * Asks the service to re-diarize the live session with [bundle]. The audio
+     * and the work stay in the service; the bus reports progress through
+     * [DictationBus.State.diarizing].
+     */
+    fun reDiarize(bundle: DiarizationBundle) {
+        appendLog("diarization: re-diarize with ${bundle.id}")
+        activity.startService(
+            Intent(activity, DictationService::class.java)
+                .setAction(DictationService.ACTION_REDIARIZE)
+                .putExtra(DictationService.EXTRA_BUNDLE_ID, bundle.id),
+        )
+    }
+
     /** Deletes a non-default entry; an active one falls back to the default. */
     fun delete(entry: ModelEntry) {
         if (entry.isDefault) return

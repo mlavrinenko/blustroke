@@ -260,6 +260,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per-word times on the session clock, speaker labels when diarization is on —
   and `just android diarize-probe` measures the bundle headlessly over the
   synthetic two-voice fixture; `--es wavfile <name>` picks a WAV-probe fixture.
+- Android diarization quality: the engine is a choice (CAM++, ERes2Net, TitaNet,
+  WeSpeaker) with per-bundle tuning, the speaker book no longer merges distinct
+  voices, a late pass labels its own segment, and **Re-diarize…** re-runs the
+  whole session (10 min of kept audio) with any installed engine.
 
 ### Changed
 

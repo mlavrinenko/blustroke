@@ -256,8 +256,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    with a code-switching flag, a focused Russian T-one CTC entry and a
    bilingual Chinese-English zipformer, both measured on the Honor.
    Windows/macOS layouts and more engines live inside those tasks; opt-in
-   diarization landed (docs/android-diarization.md) under
-   `tasks/add-opt-in-speaker-diarization.typ`, its live colors still open; the
+   diarization landed (docs/android-diarization.md), its quality workstream
+   under `tasks/improve-diarization-quality.typ`, live colors still open; the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's
    modifier byte to all eight bits; 3 added `07` clear-bond, gated on the

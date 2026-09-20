@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -29,6 +30,11 @@ class DiarizationPassTest {
         val released = CountDownLatch(1)
 
         override fun process(samples: FloatArray): List<SpeakerRun> {
+            processed.add(samples)
+            return body(samples)
+        }
+
+        override fun processSession(samples: FloatArray): List<SpeakerRun> {
             processed.add(samples)
             return body(samples)
         }
@@ -180,4 +186,74 @@ class DiarizationPassTest {
         pass.drop()
         assertTrue(diarizer.processed.isEmpty())
     }
+
+    @Test
+    fun `a session pass builds its own engine, delivers runs and always finishes`() {
+        val runs = CopyOnWriteArrayList<List<SpeakerRun>>()
+        val done = CountDownLatch(1)
+        val built = FakeDiarizer { listOf(SpeakerRun(0f, 2f, 1), SpeakerRun(2f, 4f, 2)) }
+        val pass =
+            DiarizationPass(
+                FakeDiarizer(),
+                clock = { 0L },
+                engineFactory = { _, _, _ -> built },
+            )
+        try {
+            pass.session(
+                File("."),
+                bundle(),
+                8,
+                FloatArray(SECOND * 4),
+                { runs.add(it) },
+                { done.countDown() },
+            )
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(SpeakerRun(0f, 2f, 1), SpeakerRun(2f, 4f, 2)), runs.single())
+            assertTrue(built.released.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a reset during a session pass drops the runs but still finishes`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val built =
+            FakeDiarizer {
+                started.countDown()
+                mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                listOf(SpeakerRun(0f, 1f, 1))
+            }
+        val called = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val pass =
+            DiarizationPass(
+                FakeDiarizer(),
+                clock = { 0L },
+                engineFactory = { _, _, _ -> built },
+            )
+        try {
+            pass.session(File("."), bundle(), 8, FloatArray(SECOND), { called.countDown() }, { done.countDown() })
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            pass.reset()
+            mayFinish.countDown()
+
+            assertTrue(!called.await(500, TimeUnit.MILLISECONDS))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    private fun bundle(): DiarizationBundle =
+        DiarizationBundle(
+            id = "diarizer",
+            name = "Diarizer",
+            sizeMb = 1,
+            rtf = 0.0,
+            memoryMb = 1,
+            files = emptyList(),
+        )
 }

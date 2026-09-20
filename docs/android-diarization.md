@@ -7,12 +7,12 @@ opt-in diarization mode's design, models, costs and measurement.
 
 With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
-and the overflow menu gains **Copy diarization** and **Save diarization**. The
-mode is off by default, costs the chosen engine's 27–41 MB download and a
-measured ~290 MB of resident memory, and changes nothing when off — no colors,
-no menu items, no bundle loaded. Colors land one segment late, because a
-segment must end before it can be diarized; the words of the in-progress
-segment stay uncolored.
+and the overflow menu gains **Copy diarization**, **Save diarization** and
+**Re-diarize…**. The mode is off by default, costs the chosen engine's 27–41 MB
+download and a measured ~290 MB of resident memory, and changes nothing when
+off — no colors, no menu items, no bundle loaded. Colors land one segment late,
+because a segment must end before it can be diarized; the words of the
+in-progress segment stay uncolored.
 
 ## How a segment gets its speakers
 
@@ -83,6 +83,16 @@ them with per-engine values.
 Copy and Save diarization are disabled until at least one word carries a
 label. **Stop listening** clears the transcript, so export while listening.
 
+## Re-diarizing on demand
+
+The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
+installed engines; running one diarizes the whole kept session with that
+engine's own global clustering — no session book, so the speakers are the
+engine's session-wide ones — and replaces every word's label. The service
+keeps up to ten minutes of session audio (~38 MB) for this, released on
+**Clear** and on Stop; the screen shows an indeterminate bar while the pass
+runs. A long session costs seconds of CPU at the engine's RTF.
+
 ## Measurement
 
 Measured on the Honor (BMH-AN10, Android 10) with the streaming int8 zipformer
@@ -124,6 +134,9 @@ and far-field audio are the hard cases and are not yet measured.
 ## Limits
 
 - One segment behind: colors cannot appear before the segment ends.
+- The re-diarization buffer is bounded at ten minutes, so the start of a
+  longer session keeps its segment-by-segment labels instead of being
+  re-diarized.
 - An engine is 27–41 MB on disk and ~290 MB resident, and segmentation costs
   about 0.13x the audio; the mode is opt-in for that reason.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
