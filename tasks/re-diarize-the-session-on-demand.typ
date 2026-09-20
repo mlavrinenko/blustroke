@@ -4,7 +4,11 @@
   title: "Re-diarize the session on demand",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: wip(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[Honor: menu + dialog list the three installed engines; re-diarizing 78.2s of kept audio with CAM++ took 13.5s (RTF 0.17) and applied session labels; the text export showed the new speakers (1,2,3) and the transcript screenshot carried four palette colors. Deviations: the session pass ignores the 2-8 cap (the engine's clustering numbers the speakers), the buffer is bounded at 10 min (~38 MB) and is unit-tested for clear/base; the Clear-release guard cannot be triggered from outside (the action is not exported) so it rests on SessionAudioTest plus the service wiring. The live CAM++ pass oversegmented the noisy 78s capture into six speakers; threshold tuning stays with tasks/measure-the-diarization-bundles-on-the-honor.typ.],
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella]
