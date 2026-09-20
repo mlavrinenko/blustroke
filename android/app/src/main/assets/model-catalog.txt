@@ -40,12 +40,20 @@
 #             tokens), name the on-device file name, sha256 the pinned digest
 #             and url the HTTPS source.
 #
-# A diarization bundle is a `[diarization <id>]` section with the same
-# `file <role> <name> <sha256> <url>` lines plus `name`, `size`, `rtf` and
-# `memory`.
-# Its two roles are `segmentation` and `embedding`. It is not a recognizer:
-# no languages, no mode, no family, never the default; the opt-in Diarization
-# setting is the only thing that loads it.
+# A diarization bundle is a `[diarization <id>]` section with `name`, `size`,
+# `rtf`, `memory` and `file <role> <name> <sha256> <url>` lines. Its two roles
+# are `segmentation` and `embedding`. It is not a recognizer: no mode, no
+# family. Several bundles may be listed; exactly one carries `default true`
+# and is the one the app falls back to until the user picks another.
+#   languages one or more tags, advisory: the coverage the Settings list shows
+#   default   `true` on exactly one bundle
+#   threshold clustering cosine distance (default 0.5)
+#   match     similarity at which a voice joins a session speaker (default 0.5)
+#   floor     similarity below which a voice is a stranger (default 0.25)
+#   min_duration_on  shortest run that counts as a turn, seconds (default 0.3)
+#   min_duration_off gaps shorter than this stay inside one turn (default 0.5)
+# Omitted tuning keys take those defaults; the measurement recipe replaces
+# them per bundle with measured values.
 #
 # Blank lines and `#` comments are skipped. A malformed line is an error.
 
@@ -240,30 +248,62 @@ file encoder base.en-encoder.int8.onnx ef6b936f4c9b1d90a3b68634b60c4ed8576b26172
 file decoder base.en-decoder.int8.onnx f7162ad6db2dbef16cfaeaa7f945b9d7dd9c1b8d472f6aca82f2273d185e4d41 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-decoder.int8.onnx
 file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-tokens.txt
 
-# --- diarization bundle -------------------------------------------------------
-# The opt-in speaker diarizer's two models. `[diarization <id>]` sections are
-# fetched by `just android model <id>` and the in-app downloader exactly like a
-# `[model]` entry, but they are not recognizers and can never be the default.
+# --- diarization bundles ------------------------------------------------------
+# The opt-in speaker diarizer's two models per bundle: a pyannote
+# segmentation 3.0 model and one speaker-embedding extractor. `[diarization
+# <id>]` sections are fetched by `just android model <id>` and the in-app
+# downloader exactly like a `[model]` entry, but they are not recognizers.
 #
-# segmentation: pyannote segmentation 3.0, the int8 ONNX port. The weights are
-# pyannote/segmentation-3.0 (MIT; gated on Hugging Face) and the port is
+# segmentation is shared by every bundle: pyannote/segmentation-3.0 (MIT,
+# gated on Hugging Face), the int8 ONNX port from
 # csukuangfj/sherpa-onnx-pyannote-segmentation-3-0. Per the official sherpa
-# benchmark, int8 segmentation plus an embedding extractor run at RTF ~0.24 on
-# desktop CPU and segmentation is about 88% of that cost.
+# benchmark int8 segmentation plus an embedder runs at RTF ~0.24 on desktop
+# CPU, and segmentation is about 88% of that cost.
 #
-# embedding: 3D-Speaker ERes2Net-base 200k, the quality pick; the CAM++ (28 MB)
-# and TitaNet-small (40 MB) fallbacks stay one catalog line away. The weights
-# are ModelScope iic/speech_eres2net_base_200k_sv_zh-cn_16k-common under the
-# Apache License 2.0.
+# The embedding is what differs: ERes2Net-base 200k (3D-Speaker, Apache-2.0,
+# Mandarin), CAM++ zh_en advanced (3D-Speaker, Apache-2.0, Mandarin and
+# English), TitaNet-small (NVIDIA, CC-BY-4.0, English) and WeSpeaker
+# ResNet34-LM (WeSpeaker, Apache-2.0; VoxCeleb weights CC-BY-4.0, English,
+# pyannote 3.x's own embedder). CAM++ is the default: the smallest embedder
+# and the only bilingual one.
 #
-# rtf and memory are measured on the Honor with
-# `just android diarize-probe` over the synthetic two-voice fixture: the
-# aggregate diarization wall / audio, and the extra peak RSS over the same
-# session without the bundle. See docs/android-diarization.md.
+# rtf and memory are measured on the Honor with `just android diarize-probe`
+# over a synthetic fixture; the values here are the ERes2Net measurement and
+# the other bundles carry estimates until the measurement pass replaces them.
+# See docs/android-diarization.md.
+[diarization pyannote-campplus-int8]
+name Pyannote + CAM++ zh-en
+size 29
+rtf 0.13
+memory 290
+default true
+languages en zh
+file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
+file embedding 3dspeaker_campplus_zh_en.onnx aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+
 [diarization pyannote-eres2net-int8]
 name Pyannote + ERes2Net
 size 41
 rtf 0.13
 memory 290
+languages zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding 3dspeaker_eres2net_base_200k.onnx e2d2048292e055f7b61cdec3db010503f35369b245bf0b3bbad021c9a91e4053 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx
+
+[diarization pyannote-titanet-int8]
+name Pyannote + TitaNet
+size 40
+rtf 0.13
+memory 290
+languages en
+file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
+file embedding nemo_en_titanet_small.onnx ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/nemo_en_titanet_small.onnx
+
+[diarization pyannote-wespeaker-int8]
+name Pyannote + WeSpeaker
+size 27
+rtf 0.13
+memory 290
+languages en
+file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
+file embedding wespeaker_en_voxceleb_resnet34.onnx 5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34.onnx

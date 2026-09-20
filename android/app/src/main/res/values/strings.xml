@@ -81,6 +81,8 @@
     <string name="settings_diarization_summary">Label who said what — extra memory and a model download</string>
     <string name="diarization_note">Labels each word with the speaker who said it, a moment after each phrase. Off by default: the mode needs extra memory while listening and a one-time model download.</string>
     <string name="diarization_enable">Color speaker turns</string>
+    <string name="diarization_engines">Engine</string>
+    <string name="diarization_engines_note">Every engine shares the segmentation model and differs in the voice-embedding model; pick the one that separates your voices best.</string>
     <string name="diarization_catalog_error">The diarization models are missing from the catalog; reinstall the app.</string>
     <string name="diarization_ram_refusal">Not enough free memory: about %1$d\u00A0MB is needed and %2$d\u00A0MB is available. Close other apps and try again.</string>
     <string name="diarization_meta">%1$d\u00A0MB download · ~%2$d\u00A0MB RAM</string>

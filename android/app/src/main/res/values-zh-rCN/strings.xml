@@ -76,6 +76,8 @@
     <string name="settings_diarization_summary">标注谁说了什么 — 需要额外内存并下载模型</string>
     <string name="diarization_note">为每个词标注说话人，每句话稍后显示颜色。默认关闭：该模式在聆听时需要额外内存，并需一次性下载模型。</string>
     <string name="diarization_enable">按说话人着色</string>
+    <string name="diarization_engines">引擎</string>
+    <string name="diarization_engines_note">所有引擎共用同一分割模型，区别在说话人嵌入模型；请选择最能区分你的声音的那个。</string>
     <string name="diarization_catalog_error">目录中缺少说话人分离模型；请重新安装应用。</string>
     <string name="diarization_ram_refusal">可用内存不足：约需 %1$d MB，当前可用 %2$d MB。请关闭其他应用后重试。</string>
     <string name="diarization_meta">下载 %1$d MB · 约 %2$d MB 内存</string>

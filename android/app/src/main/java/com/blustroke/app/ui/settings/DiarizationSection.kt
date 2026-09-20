@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,15 +56,15 @@ import com.blustroke.app.ui.parseHexColor
 import com.blustroke.app.ui.toHexString
 
 /**
- * Settings -> Diarization: the opt-in switch with its RAM refusal, the model
- * bundle's install row, the speaker cap, the eight theme-checked colours and
- * the export format.
+ * Settings -> Diarization: the opt-in switch with its RAM refusal, the engine
+ * list, the speaker cap, the eight theme-checked colours and the export
+ * format.
  *
  * The switch is the only gate: off is the default, and a device whose
  * available memory cannot carry the estimated stack is told why instead of
- * being enabled. Turning it on offers the download immediately; the models
- * live beside the recognizers and are verified by hash like every other
- * payload.
+ * being enabled. Turning it on offers the chosen engine's download
+ * immediately; the models live beside the recognizers and are verified by
+ * hash like every other payload.
  */
 @Composable
 fun DiarizationSection(controller: DictationController) {
@@ -71,7 +76,7 @@ fun DiarizationSection(controller: DictationController) {
     val available = controller.availableMemoryMb()
     val unfit = bundle != null && !diarizationFits(estimate, available)
     var refusal by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val refusalText =
         refusal
             ?: if (unfit && !controller.diarizationEnabled) {
@@ -108,7 +113,7 @@ fun DiarizationSection(controller: DictationController) {
                             if (diarizationFits(need, fresh)) {
                                 refusal = null
                                 controller.chooseDiarization(true)
-                                if (!installed) controller.startDiarizationDownload()
+                                if (!installed) controller.startDiarizationDownload(bundle)
                             } else {
                                 refusal = context.getString(R.string.diarization_ram_refusal, need, fresh)
                             }
@@ -119,63 +124,89 @@ fun DiarizationSection(controller: DictationController) {
             refusalText?.let {
                 Text(it, color = colors.error, fontSize = 12.sp, lineHeight = 17.sp)
             }
-            if (bundle == null) {
+            if (controller.diarizationBundles.isEmpty()) {
                 Text(
                     stringResource(R.string.diarization_catalog_error),
                     color = colors.error,
                     fontSize = 12.sp,
                 )
             } else {
-                BundleInstallRow(controller, bundle, installed)
+                EngineList(controller) { confirmDelete = it }
                 SpeakerCapRow(controller)
                 SpeakerColors(controller)
                 FormatPicker(controller)
-                if (installed) {
-                    TextButton(
-                        onClick = { confirmDelete = true },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.diarization_delete), color = colors.error)
-                    }
-                }
             }
         }
     }
 
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.diarization_delete)) },
-            text = { Text(stringResource(R.string.diarization_delete_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDelete = false
-                        controller.deleteDiarization()
-                    },
-                ) {
-                    Text(stringResource(R.string.diarization_delete), color = colors.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
+    confirmDelete?.let { id ->
+        val target = controller.diarizationBundles.firstOrNull { it.id == id }
+        if (target != null) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text(stringResource(R.string.diarization_delete)) },
+                text = { Text(stringResource(R.string.diarization_delete_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = null
+                            controller.deleteDiarization(target)
+                        },
+                    ) {
+                        Text(stringResource(R.string.diarization_delete), color = colors.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = null }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
     }
 }
 
-/**
- * The bundle's install row: name, cost, progress and the download control.
- */
+/** The engine list: one radio row per bundle, with its install control. */
 @Composable
-private fun BundleInstallRow(
+private fun EngineList(
     controller: DictationController,
-    bundle: DiarizationBundle,
-    installed: Boolean,
+    onDelete: (String) -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
+    Text(
+        stringResource(R.string.diarization_engines),
+        fontSize = 14.sp,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    for (bundle in controller.diarizationBundles) {
+        BundleRow(
+            controller = controller,
+            bundle = bundle,
+            selected = controller.diarizationBundle?.id == bundle.id,
+            onDelete = onDelete,
+        )
+    }
+    Text(
+        stringResource(R.string.diarization_engines_note),
+        color = colors.onSurfaceVariant,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+    )
+}
+
+/**
+ * One engine: the radio that chooses it, its name, cost and coverage, and the
+ * download, progress, installed or delete control for its files.
+ */
+@Composable
+private fun BundleRow(
+    controller: DictationController,
+    bundle: DiarizationBundle,
+    selected: Boolean,
+    onDelete: (String) -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    val installed = controller.installed[bundle.id] == true
     val download = controller.downloadState?.takeIf { it.entryId == bundle.id }
     val error = controller.downloadFailure?.takeIf { it.entryId == bundle.id }?.message
 
@@ -183,6 +214,10 @@ private fun BundleInstallRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     ) {
+        RadioButton(
+            selected = selected,
+            onClick = { controller.chooseDiarizationBundle(bundle.id) },
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(bundle.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
@@ -190,6 +225,13 @@ private fun BundleInstallRow(
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
             )
+            if (bundle.languages.isNotEmpty()) {
+                Text(
+                    text = bundle.languages.joinToString(" · "),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                )
+            }
             error?.let {
                 Text(
                     text = stringResource(R.string.model_download_failed, it),
@@ -219,16 +261,25 @@ private fun BundleInstallRow(
             }
 
             installed -> {
-                Text(
-                    text = stringResource(R.string.diarization_installed),
-                    color = colors.success,
-                    fontSize = 12.sp,
-                )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = stringResource(R.string.diarization_installed),
+                        color = colors.success,
+                        fontSize = 12.sp,
+                    )
+                    IconButton(onClick = { onDelete(bundle.id) }) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.diarization_delete),
+                            tint = colors.error,
+                        )
+                    }
+                }
             }
 
             else -> {
                 Button(
-                    onClick = { controller.startDiarizationDownload() },
+                    onClick = { controller.startDiarizationDownload(bundle) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(

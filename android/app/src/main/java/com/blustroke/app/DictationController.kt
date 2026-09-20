@@ -108,7 +108,11 @@ class DictationController(
     var downloadFailure by mutableStateOf<DownloadFailure?>(null)
         private set
 
-    /** The catalog's one diarization bundle, null when the asset is broken. */
+    /** Every diarization bundle the catalog carries; empty when it is broken. */
+    var diarizationBundles by mutableStateOf<List<DiarizationBundle>>(emptyList())
+        private set
+
+    /** The chosen bundle, or the catalog default; null when there is none. */
     var diarizationBundle by mutableStateOf<DiarizationBundle?>(null)
         private set
 
@@ -306,7 +310,7 @@ class DictationController(
         modelThread =
             Thread {
                 ModelSelection.migrateLegacy(base, entries)
-                val missing = verifyAll(base, entries, diarizationBundle)
+                val missing = verifyAll(base, entries, diarizationBundles)
                 activity.runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
                     applyStatus(missing)
@@ -315,17 +319,17 @@ class DictationController(
     }
 
     /**
-     * The missing or corrupt files of every catalog entry plus the
+     * The missing or corrupt files of every catalog entry plus every
      * diarization bundle, keyed by id: the map [applyStatus] and a finished
      * download both need.
      */
     private fun verifyAll(
         base: File,
         entries: List<ModelEntry>,
-        bundle: DiarizationBundle?,
+        bundles: List<DiarizationBundle>,
     ): Map<String, List<ModelFile>> =
         entries.associate { it.id to ModelSelection.missing(base, it) } +
-            listOfNotNull(bundle).associate { it.id to ModelSelection.missing(base, it) }
+            bundles.associate { it.id to ModelSelection.missing(base, it) }
 
     /** Applies a fresh per-entry missing map. Main thread only. */
     private fun applyStatus(missing: Map<String, List<ModelFile>>) {
@@ -348,7 +352,9 @@ class DictationController(
             languages = registry
             layouts = LayoutCatalog.load(layoutStore.book.layouts)
             val loaded = ModelCatalog.load(activity.assets, registry)
-            diarizationBundle = ModelCatalog.loadDiarization(activity.assets)
+            val bundles = ModelCatalog.loadDiarizations(activity.assets)
+            diarizationBundles = bundles
+            diarizationBundle = resolveDiarization(bundles, diarizationPrefs.bundleId())
             loaded
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)
@@ -361,9 +367,8 @@ class DictationController(
         startDownload(entry.id, entry.name, entry.files)
     }
 
-    /** Fetches every missing file of the diarization bundle, then re-verifies. */
-    fun startDiarizationDownload() {
-        val bundle = diarizationBundle ?: return
+    /** Fetches every missing file of [bundle], then re-verifies the catalog. */
+    fun startDiarizationDownload(bundle: DiarizationBundle) {
         startDownload(bundle.id, bundle.name, bundle.files)
     }
 
@@ -413,7 +418,7 @@ class DictationController(
                             }
                         },
                     )
-                    val missing = verifyAll(base, catalog, diarizationBundle)
+                    val missing = verifyAll(base, catalog, diarizationBundles)
                     activity.runOnUiThread {
                         if (generation != modelGeneration) return@runOnUiThread
                         downloadingId = null
@@ -542,9 +547,20 @@ class DictationController(
         return info.availMem / (1024L * 1024L)
     }
 
-    /** Deletes the diarization bundle's files; the switch keeps its state. */
-    fun deleteDiarization() {
-        val bundle = diarizationBundle ?: return
+    /**
+     * Persists [id] as the chosen diarization bundle; null restores the
+     * catalog default. Like the cap, the service reads the choice when a
+     * session starts, so a live session keeps the engine it began with.
+     */
+    fun chooseDiarizationBundle(id: String?) {
+        if (diarizationPrefs.bundleId() == id) return
+        diarizationPrefs.setBundleId(id)
+        diarizationBundle = resolveDiarization(diarizationBundles, id)
+        appendLog("diarization engine: ${diarizationBundle?.id ?: "none"}")
+    }
+
+    /** Deletes [bundle]'s files; the switch and the choice keep their state. */
+    fun deleteDiarization(bundle: DiarizationBundle) {
         val dir = ModelSelection.modelDir(modelDir(), bundle.id)
         for (file in bundle.files) {
             File(dir, file.name).delete()
@@ -1399,6 +1415,17 @@ class DictationController(
             appendLog("diarization ${bundle.id}: missing ${missing.joinToString { it.name }}")
             return null
         }
+        appendLog(
+            "diarization engine: %s (threshold %.2f, match %.2f, floor %.2f, on %.2f, off %.2f, cap %d)".format(
+                bundle.id,
+                bundle.clusteringThreshold,
+                bundle.matchThreshold,
+                bundle.floorThreshold,
+                bundle.minDurationOn,
+                bundle.minDurationOff,
+                diarizationCap,
+            ),
+        )
         return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog) }
             .onFailure { appendLog("diarization ${bundle.id}: ${reason(it)}") }
             .getOrNull()

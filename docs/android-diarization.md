@@ -8,10 +8,11 @@ opt-in diarization mode's design, models, costs and measurement.
 With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
 and the overflow menu gains **Copy diarization** and **Save diarization**. The
-mode is off by default, costs a 41 MB download and a measured ~290 MB of
-resident memory, and changes nothing when off — no colors, no menu items, no
-bundle loaded. Colors land one segment late, because a segment must end before
-it can be diarized; the words of the in-progress segment stay uncolored.
+mode is off by default, costs the chosen engine's 27–41 MB download and a
+measured ~290 MB of resident memory, and changes nothing when off — no colors,
+no menu items, no bundle loaded. Colors land one segment late, because a
+segment must end before it can be diarized; the words of the in-progress
+segment stay uncolored.
 
 ## How a segment gets its speakers
 
@@ -37,24 +38,34 @@ mode is deliberately offline-only.
 
 ## Models
 
-The catalog carries one `[diarization <id>]` bundle:
+Every bundle shares pyannote segmentation 3.0 int8 (1.5 MB, MIT; the
+csukuangfj ONNX port) and differs in the speaker-embedding extractor. The
+catalog carries four, and **Settings -> Diarization -> Engine** picks one:
 
-- `pyannote-eres2net-int8` — pyannote segmentation 3.0 int8 (1.5 MB, MIT; the
-  csukuangfj ONNX port) plus 3D-Speaker ERes2Net-base 200k embeddings
-  (39.6 MB, Apache-2.0), 41 MB total.
+- `pyannote-campplus-int8` — CAM++ zh_en advanced (27 MB, Apache-2.0), the
+  default: the smallest embedder and the only bilingual one (en + zh).
+- `pyannote-eres2net-int8` — ERes2Net-base 200k (39.6 MB, Apache-2.0),
+  Mandarin.
+- `pyannote-titanet-int8` — TitaNet-small (38.4 MB, CC-BY-4.0), English.
+- `pyannote-wespeaker-int8` — WeSpeaker ResNet34-LM (25.3 MB, Apache-2.0;
+  VoxCeleb weights CC-BY-4.0), English, pyannote 3.x's own embedder.
 
-ERes2Net over the lighter CAM++/TitaNet picks because the phone has the
-memory headroom the gate checks, and segmentation dominates the CPU cost
-either way. Fetch it like any model — `just android model
-pyannote-eres2net-int8`, then `just android push-models`; `just android probe`
-does not fetch it, because the mode is opt-in.
+Fetch one like any model — `just android model pyannote-campplus-int8`, then
+`just android push-models`; `just android probe` does not fetch it, because the
+mode is opt-in. The catalog also carries each bundle's engine tuning
+(`threshold`, `match`, `floor`, `min_duration_on`, `min_duration_off`); the
+documented defaults apply where a bundle omits them, and the measurement pass
+replaces them with per-engine values.
 
 ## Settings and the RAM gate
 
 - The switch is refused when the estimated stack — the active model plus the
-  second pass plus the bundle — would exceed 75% of the device's **available**
-  memory; the refusal names both figures. The bundle's figure is the measured
-  extra peak RSS below, not a vendor claim.
+  second pass plus the chosen engine — would exceed 75% of the device's
+  **available** memory; the refusal names both figures. The bundle's figure is
+  the measured extra peak RSS below, not a vendor claim.
+- **Engine** lists every bundle with its install state and a radio; choosing
+  one changes the download and the RAM estimate. Each engine downloads and
+  deletes on its own.
 - **Speakers** caps the session book at 2–8 (default 8). Past the cap a new
   voice joins its nearest speaker instead of failing.
 - **Colors**: eight slots, each defaulting to a palette checked for WCAG AA
@@ -80,23 +91,27 @@ resident and no second pass, over the synthetic two-voice fixture:
 | cap 8 | 0.131 | 0.71–2.36 s | 570 MB | +288 MB | 66/66 (100%) |
 | cap 2 | 0.133 | 0.72–2.42 s | 576 MB | +294 MB | 66/66 (100%) |
 
-The catalog records the measured `rtf 0.13` and `memory 290`, the two runs
-rounded together. Reproduce with:
+The table is ERes2Net; the other engines are measured by the open
+`tasks/measure-the-diarization-bundles-on-the-honor.typ`. The catalog records
+the measured `rtf 0.13` and `memory 290`, the two runs rounded together, and
+estimates for the engines that are not measured yet. Reproduce with:
 
 ```
-just android model pyannote-eres2net-int8   # host: fetch the bundle
-just android samples                        # host: synthesize the fixture
-just android probe                          # build, install, push everything
-just android diarize-probe                  # measure the attached phone
+just android model pyannote-campplus-int8    # host: fetch a bundle
+just android samples                         # host: synthesize the fixture
+just android probe                           # build, install, push everything
+just android diarize-probe                   # measure the default engine
+just android diarize-probe pyannote-titanet-int8 8   # or one engine and cap
 ```
 
-`just android diarize-probe` seeds each cap in turn and restores the phone's
-preferences when it exits. The fixture (`scripts/say.sh two`) is three turns
-over two voices — English (aiden), Chinese (vivian), English again — separated
-by 2.5 s of silence, with a `sample-two-voices.turns` table. The script
-launches the WAV probe with `--es wavfile sample-two-voices.wav`, pairs each
-logged word with the turn its time falls in, and scores the best mapping of
-observed speaker ids to the fixture's.
+`just android diarize-probe [BUNDLE] [CAP…]` seeds each cap in turn and
+restores the phone's preferences when it exits; the bundle defaults to the
+catalog's `default true` engine. The fixture (`scripts/say.sh two`) is three
+turns over two voices — English (aiden), Chinese (vivian), English again —
+separated by 2.5 s of silence, with a `sample-two-voices.turns` table. The
+script launches the WAV probe with `--es wavfile sample-two-voices.wav`, pairs
+each logged word with the turn its time falls in, and scores the best mapping
+of observed speaker ids to the fixture's.
 
 Accuracy here is a fixture contract, not a field guarantee: studio TTS with
 clean turn-taking is the easy case. Two renders of one TTS engine do not
@@ -106,7 +121,7 @@ and far-field audio are the hard cases and are not yet measured.
 ## Limits
 
 - One segment behind: colors cannot appear before the segment ends.
-- The bundle is 41 MB on disk and ~290 MB resident, and segmentation costs
+- An engine is 27–41 MB on disk and ~290 MB resident, and segmentation costs
   about 0.13x the audio; the mode is opt-in for that reason.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
   once are attributed to one of them.

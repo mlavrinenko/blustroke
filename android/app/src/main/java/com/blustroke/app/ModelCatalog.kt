@@ -108,10 +108,17 @@ enum class ModelFamily(
 
 /**
  * The auxiliary files the diarizer loads: a pyannote speaker-segmentation
- * model and a speaker-embedding extractor, plus what they cost. A bundle is
- * not a recognizer: it covers no language, is never the live model and never
- * the default. The two roles are the slots the engine names; [segmentation]
- * and [embedding] expose them.
+ * model and a speaker-embedding extractor, plus what they cost and how the
+ * engine is tuned. A bundle is not a recognizer: it has no mode and no
+ * family. The two roles are the slots the engine names; [segmentation] and
+ * [embedding] expose them.
+ *
+ * Several bundles may be listed; exactly one carries [isDefault] and is the
+ * fallback until the user chooses another. [languages] is advisory, the
+ * coverage the Settings list shows. The tuning fields are the engine's:
+ * [clusteringThreshold] is the clustering cosine distance, [matchThreshold]
+ * and [floorThreshold] are the session book's similarity floors, and
+ * [minDurationOn]/[minDurationOff] are the run and gap floors in seconds.
  */
 data class DiarizationBundle(
     val id: String,
@@ -119,6 +126,13 @@ data class DiarizationBundle(
     val sizeMb: Int,
     val rtf: Double,
     val memoryMb: Int,
+    val isDefault: Boolean = false,
+    val languages: List<String> = emptyList(),
+    val clusteringThreshold: Float = DEFAULT_CLUSTERING,
+    val matchThreshold: Float = DEFAULT_MATCH,
+    val floorThreshold: Float = DEFAULT_FLOOR,
+    val minDurationOn: Float = DEFAULT_MIN_ON,
+    val minDurationOff: Float = DEFAULT_MIN_OFF,
     val files: List<ModelFile>,
 ) {
     /** The pyannote segmentation model. */
@@ -132,6 +146,21 @@ data class DiarizationBundle(
     companion object {
         const val SEGMENTATION_ROLE: String = "segmentation"
         const val EMBEDDING_ROLE: String = "embedding"
+
+        /** Clustering cosine distance: smaller cuts more clusters. */
+        const val DEFAULT_CLUSTERING: Float = 0.5f
+
+        /** Similarity at or above which a voice joins a session speaker. */
+        const val DEFAULT_MATCH: Float = 0.5f
+
+        /** Below this a voice is a stranger, not a weak match. */
+        const val DEFAULT_FLOOR: Float = 0.25f
+
+        /** A run shorter than this is breath, not a turn. */
+        const val DEFAULT_MIN_ON: Float = 0.3f
+
+        /** Gaps shorter than this are inside one turn. */
+        const val DEFAULT_MIN_OFF: Float = 0.5f
     }
 }
 
@@ -171,8 +200,8 @@ data class ModelEntry(
  * where hotwords are supported, `hotwords <unit> <asset> <sha256> <url>`.
  * Blank lines and lines starting with `#` are ignored; a malformed or unknown
  * line throws. [parse] owns the recognizer invariants (one default, language
- * coverage) and skips the diarization section; [parseDiarization] owns the
- * bundle and skips the models.
+ * coverage) and skips the diarization sections; [parseDiarizations] owns the
+ * bundles and skips the models.
  */
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
@@ -243,13 +272,16 @@ object ModelCatalog {
     }
 
     /**
-     * Parses the single `[diarization <id>]` bundle; throws when it is absent,
-     * duplicated, malformed or missing a role the engine names.
+     * Parses every `[diarization <id>]` bundle; throws when none is present,
+     * an id repeats, a role is missing, or more or fewer than one bundle is
+     * marked default.
      */
-    fun parseDiarization(text: String): DiarizationBundle {
+    fun parseDiarizations(text: String): List<DiarizationBundle> {
         val bundles = sections(text).filter { it.kind == DIARIZATION_SECTION }.map(::parseBundle)
-        require(bundles.size == 1) { "model catalog must carry exactly one diarization bundle" }
-        return bundles.single()
+        require(bundles.isNotEmpty()) { "model catalog has no diarization bundle" }
+        require(bundles.map { it.id }.toSet().size == bundles.size) { "duplicate diarization bundle id" }
+        require(bundles.count { it.isDefault } == 1) { "diarization catalog must mark exactly one default bundle" }
+        return bundles
     }
 
     /**
@@ -356,12 +388,19 @@ object ModelCatalog {
         }
     }
 
-    /** Parses one diarization section: metadata and the two required roles. */
+    /** Parses one diarization section: metadata, tuning and the two roles. */
     private fun parseBundle(section: Section): DiarizationBundle {
         var name = section.id
         var sizeMb = 0
         var rtf = 0.0
         var memoryMb = 0
+        var isDefault = false
+        var languages: List<String> = emptyList()
+        var clustering = DiarizationBundle.DEFAULT_CLUSTERING
+        var match = DiarizationBundle.DEFAULT_MATCH
+        var floor = DiarizationBundle.DEFAULT_FLOOR
+        var minOn = DiarizationBundle.DEFAULT_MIN_ON
+        var minOff = DiarizationBundle.DEFAULT_MIN_OFF
         val files = mutableListOf<ModelFile>()
         for (line in section.lines) {
             val space = line.indexOf(' ')
@@ -385,6 +424,34 @@ object ModelCatalog {
                     memoryMb = rest.toInt()
                 }
 
+                "default" -> {
+                    isDefault = rest.toBooleanStrict()
+                }
+
+                "languages" -> {
+                    languages = rest.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                }
+
+                "threshold" -> {
+                    clustering = rest.toFloat()
+                }
+
+                "match" -> {
+                    match = rest.toFloat()
+                }
+
+                "floor" -> {
+                    floor = rest.toFloat()
+                }
+
+                "min_duration_on" -> {
+                    minOn = rest.toFloat()
+                }
+
+                "min_duration_off" -> {
+                    minOff = rest.toFloat()
+                }
+
                 "file" -> {
                     files.add(parseFile(rest, line))
                 }
@@ -399,7 +466,21 @@ object ModelCatalog {
         require(DiarizationBundle.SEGMENTATION_ROLE in roles && DiarizationBundle.EMBEDDING_ROLE in roles) {
             "diarization bundle '${section.id}' needs a segmentation and an embedding file"
         }
-        return DiarizationBundle(section.id, name, sizeMb, rtf, memoryMb, files)
+        return DiarizationBundle(
+            id = section.id,
+            name = name,
+            sizeMb = sizeMb,
+            rtf = rtf,
+            memoryMb = memoryMb,
+            isDefault = isDefault,
+            languages = languages,
+            clusteringThreshold = clustering,
+            matchThreshold = match,
+            floorThreshold = floor,
+            minDurationOn = minOn,
+            minDurationOff = minOff,
+            files = files,
+        )
     }
 
     private fun parseFile(
@@ -443,7 +524,7 @@ object ModelCatalog {
         languages: LanguageCatalog,
     ): List<ModelEntry> = assets.open(ASSET).bufferedReader().use { parse(it.readText(), languages) }
 
-    /** Loads [ASSET] and parses its diarization bundle. */
-    fun loadDiarization(assets: AssetManager): DiarizationBundle =
-        assets.open(ASSET).bufferedReader().use { parseDiarization(it.readText()) }
+    /** Loads [ASSET] and parses its diarization bundles. */
+    fun loadDiarizations(assets: AssetManager): List<DiarizationBundle> =
+        assets.open(ASSET).bufferedReader().use { parseDiarizations(it.readText()) }
 }

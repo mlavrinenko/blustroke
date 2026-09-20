@@ -60,10 +60,24 @@ fun diarizationFits(
 ): Boolean = estimatedMb <= availableMb * RAM_BUDGET_PERCENT / 100
 
 /**
+ * The bundle [chosenId] names, else the catalog's default, else the first
+ * bundle; null only for an empty catalog. A stored id that no longer exists
+ * falls back instead of disabling the feature.
+ */
+fun resolveDiarization(
+    bundles: List<DiarizationBundle>,
+    chosenId: String?,
+): DiarizationBundle? =
+    bundles.firstOrNull { it.id == chosenId }
+        ?: bundles.firstOrNull { it.isDefault }
+        ?: bundles.firstOrNull()
+
+/**
  * Persists the opt-in diarization choice across app restarts: the master
- * switch, the speaker cap, the eight colour overrides and the export format.
- * Off by default — the feature costs a model download and a live RAM budget —
- * and the store is plain SharedPreferences beside the model and theme stores.
+ * switch, the chosen bundle, the speaker cap, the eight colour overrides and
+ * the export format. Off by default — the feature costs a model download and a
+ * live RAM budget — and the store is plain SharedPreferences beside the model
+ * and theme stores.
  */
 class DiarizationPrefs(
     context: Context,
@@ -105,10 +119,20 @@ class DiarizationPrefs(
         prefs.edit().putString(KEY_FORMAT, format.token).apply()
     }
 
+    /** The chosen bundle id, or null while the catalog's default applies. */
+    fun bundleId(): String? = prefs.getString(KEY_BUNDLE, null)
+
+    fun setBundleId(id: String?) {
+        val edit = prefs.edit()
+        if (id == null) edit.remove(KEY_BUNDLE) else edit.putString(KEY_BUNDLE, id)
+        edit.apply()
+    }
+
     private companion object {
         const val KEY_ENABLED = "diarization_enabled"
         const val KEY_CAP = "diarization_speakers"
         const val KEY_FORMAT = "diarization_format"
+        const val KEY_BUNDLE = "diarization_bundle"
 
         fun colorKey(slot: Int) = "diarization_color_$slot"
     }

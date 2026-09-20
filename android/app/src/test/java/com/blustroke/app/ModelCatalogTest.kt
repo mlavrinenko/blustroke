@@ -3,6 +3,7 @@ package com.blustroke.app
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class ModelCatalogTest {
     private val names =
@@ -94,8 +95,25 @@ class ModelCatalogTest {
         size 41
         rtf 0.24
         memory 192
+        default true
+        languages zh
+        threshold 0.7
+        match 0.6
+        floor 0.3
+        min_duration_on 0.4
+        min_duration_off 0.6
         file segmentation model.int8.onnx deadbeef https://example.test/seg
         file embedding emb.onnx feedface https://example.test/emb
+        """.trimIndent()
+
+    private val otherBundle =
+        """
+        [diarization another]
+        name Another
+        size 1
+        memory 1
+        file segmentation seg.onnx a u
+        file embedding emb.onnx b v
         """.trimIndent()
 
     @Test
@@ -106,14 +124,21 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun parse_diarization_reads_the_bundle_with_metadata_and_files() {
-        val bundle = ModelCatalog.parseDiarization(diarizationText)
+    fun parse_diarizations_reads_a_bundle_with_metadata_tuning_and_files() {
+        val bundle = ModelCatalog.parseDiarizations(diarizationText).single()
 
         assertEquals("diarizer-int8", bundle.id)
         assertEquals("Pyannote + ERes2Net", bundle.name)
         assertEquals(41, bundle.sizeMb)
         assertEquals(0.24, bundle.rtf)
         assertEquals(192, bundle.memoryMb)
+        assertTrue(bundle.isDefault)
+        assertEquals(listOf("zh"), bundle.languages)
+        assertEquals(0.7f, bundle.clusteringThreshold)
+        assertEquals(0.6f, bundle.matchThreshold)
+        assertEquals(0.3f, bundle.floorThreshold)
+        assertEquals(0.4f, bundle.minDurationOn)
+        assertEquals(0.6f, bundle.minDurationOff)
         assertEquals(
             listOf(
                 ModelFile("segmentation", "model.int8.onnx", "deadbeef", "https://example.test/seg"),
@@ -126,25 +151,51 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun parse_diarization_rejects_a_bundle_without_both_roles() {
-        assertFailsWith<IllegalArgumentException> {
-            ModelCatalog.parseDiarization(
+    fun parse_diarizations_defaults_tuning_when_keys_are_absent() {
+        val bundles =
+            ModelCatalog.parseDiarizations(
                 """
                 [diarization x]
                 name X
                 size 1
                 memory 1
+                default true
+                file segmentation seg.onnx a u
+                file embedding emb.onnx b v
+                """.trimIndent(),
+            )
+        val bundle = bundles.single()
+
+        assertEquals(DiarizationBundle.DEFAULT_CLUSTERING, bundle.clusteringThreshold)
+        assertEquals(DiarizationBundle.DEFAULT_MATCH, bundle.matchThreshold)
+        assertEquals(DiarizationBundle.DEFAULT_FLOOR, bundle.floorThreshold)
+        assertEquals(DiarizationBundle.DEFAULT_MIN_ON, bundle.minDurationOn)
+        assertEquals(DiarizationBundle.DEFAULT_MIN_OFF, bundle.minDurationOff)
+        assertTrue(bundle.languages.isEmpty())
+    }
+
+    @Test
+    fun parse_diarization_rejects_a_bundle_without_both_roles() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarizations(
+                """
+                [diarization x]
+                name X
+                size 1
+                memory 1
+                default true
                 file segmentation seg.onnx a u
                 """.trimIndent(),
             )
         }
         assertFailsWith<IllegalArgumentException> {
-            ModelCatalog.parseDiarization(
+            ModelCatalog.parseDiarizations(
                 """
                 [diarization x]
                 name X
                 size 1
                 memory 1
+                default true
                 file embedding emb.onnx a u
                 """.trimIndent(),
             )
@@ -154,7 +205,7 @@ class ModelCatalogTest {
     @Test
     fun parse_diarization_rejects_an_unknown_key() {
         assertFailsWith<IllegalArgumentException> {
-            ModelCatalog.parseDiarization(
+            ModelCatalog.parseDiarizations(
                 """
                 [diarization x]
                 name X
@@ -169,17 +220,25 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun parse_diarization_requires_exactly_one_bundle() {
-        assertFailsWith<IllegalArgumentException> { ModelCatalog.parseDiarization(text) }
+    fun parse_diarizations_requires_a_default() {
+        assertFailsWith<IllegalArgumentException> { ModelCatalog.parseDiarizations(text) }
+        assertFailsWith<IllegalArgumentException> { ModelCatalog.parseDiarizations(otherBundle) }
         assertFailsWith<IllegalArgumentException> {
-            ModelCatalog.parseDiarization(
-                diarizationText +
-                    """
+            ModelCatalog.parseDiarizations("$diarizationText\n\n$otherBundle\ndefault true")
+        }
+    }
 
-                    [diarization another]
-                    name Another
+    @Test
+    fun parse_diarizations_rejects_a_repeated_id() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarizations(
+                "$diarizationText\n\n" +
+                    """
+                    [diarization diarizer-int8]
+                    name Again
                     size 1
                     memory 1
+                    default true
                     file segmentation seg.onnx a u
                     file embedding emb.onnx b v
                     """.trimIndent(),

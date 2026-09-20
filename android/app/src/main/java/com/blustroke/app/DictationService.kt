@@ -1083,13 +1083,15 @@ class DictationService : Service() {
      * files are not installed. Dictation itself must not depend on it.
      */
     private fun planDiarization(base: File): Pair<DiarizationBundle, File>? {
-        if (!DiarizationPrefs(this).enabled()) {
+        val prefs = DiarizationPrefs(this)
+        if (!prefs.enabled()) {
             return null
         }
-        val bundle =
-            runCatching { ModelCatalog.loadDiarization(assets) }
+        val bundles =
+            runCatching { ModelCatalog.loadDiarizations(assets) }
                 .onFailure { logWarn("diarization: cannot read the catalog", it) }
                 .getOrNull() ?: return null
+        val bundle = resolveDiarization(bundles, prefs.bundleId()) ?: return null
         val dir = ModelSelection.modelDir(base, bundle.id)
         val missing = ModelStore.absent(dir, bundle.files)
         if (missing.isNotEmpty()) {

@@ -33,6 +33,20 @@ class DiarizationPrefsTest {
             files = emptyList(),
         )
 
+    private fun bundle(
+        id: String,
+        isDefault: Boolean = false,
+    ): DiarizationBundle =
+        DiarizationBundle(
+            id = id,
+            name = id,
+            sizeMb = 1,
+            rtf = 0.0,
+            memoryMb = 1,
+            isDefault = isDefault,
+            files = emptyList(),
+        )
+
     @Test
     fun estimate_sums_the_stack_and_ignores_missing_parts() {
         assertEquals(
@@ -62,5 +76,18 @@ class DiarizationPrefsTest {
         assertEquals(DiarizationFormat.JSON, DiarizationFormat.parse("json"))
         assertEquals(DiarizationFormat.TEXT, DiarizationFormat.parse(null))
         assertEquals(DiarizationFormat.TEXT, DiarizationFormat.parse("rttm"))
+    }
+
+    @Test
+    fun resolve_prefers_the_chosen_bundle_then_the_default_then_the_first() {
+        val campplus = bundle("campplus", isDefault = true)
+        val titanet = bundle("titanet")
+        val bundles = listOf(campplus, titanet)
+
+        assertEquals(titanet, resolveDiarization(bundles, "titanet"))
+        assertEquals(campplus, resolveDiarization(bundles, null))
+        assertEquals(campplus, resolveDiarization(bundles, "gone"))
+        assertEquals(titanet, resolveDiarization(listOf(titanet), null))
+        assertEquals(null, resolveDiarization(emptyList(), "x"))
     }
 }

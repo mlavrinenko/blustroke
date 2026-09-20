@@ -76,6 +76,8 @@
     <string name="settings_diarization_summary">Кто что сказал — дополнительная память и загрузка моделей</string>
     <string name="diarization_note">Помечает каждое слово говорящим, спустя мгновение после фразы. По умолчанию выключено: режиму нужна дополнительная память во время прослушивания и однократная загрузка моделей.</string>
     <string name="diarization_enable">Раскрашивать реплики</string>
+    <string name="diarization_engines">Движок</string>
+    <string name="diarization_engines_note">Все движки используют одну модель сегментации и различаются моделью эмбеддингов голоса; выберите ту, что лучше разделяет ваши голоса.</string>
     <string name="diarization_catalog_error">Модели диаризации отсутствуют в каталоге; переустановите приложение.</string>
     <string name="diarization_ram_refusal">Недостаточно свободной памяти: нужно около %1$d\u00A0МБ, доступно %2$d\u00A0МБ. Закройте другие приложения и попробуйте снова.</string>
     <string name="diarization_meta">Загрузка %1$d\u00A0МБ · ~%2$d\u00A0МБ ОЗУ</string>

@@ -226,12 +226,14 @@ push-moonshine-models: moonshine-models models
 probe: sherpa samples models install push-models
 
 # The diarization bundle is opt-in, so `probe` does not fetch it: `just android
-# model pyannote-eres2net-int8` first, then this. The device is measured over
-# the synthetic two-voice fixture, not the per-language samples.
+# model <bundle-id>` first, then this. The device is measured over the
+# synthetic two-voice fixture, not the per-language samples. An optional
+# bundle id selects the engine (default: the catalog's default bundle); the
+# caps follow it.
 
-# Measure the diarization bundle on the attached phone headlessly (cap 8, then 2).
-diarize-probe:
-    scripts/android-diarization-probe.sh
+# Measure the diarization bundle on the attached phone headlessly.
+diarize-probe *ARGS:
+    scripts/android-diarization-probe.sh {{ ARGS }}
 
 # Fetch the model, install and push assets for the Moonshine probe in one command.
 moonshine-probe: samples moonshine-models install-moonshine push-moonshine-models

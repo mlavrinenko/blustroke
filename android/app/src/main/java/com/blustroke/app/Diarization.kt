@@ -198,15 +198,6 @@ class Diarization private constructor(
     private val onLog: (String) -> Unit = {},
 ) : Diarizer {
     companion object {
-        /** The clustering threshold the bundled model documents. */
-        private const val CLUSTER_THRESHOLD: Float = 0.5f
-
-        /** A run shorter than this is breath, not a turn. */
-        private const val MIN_DURATION_ON: Float = 0.3f
-
-        /** Gaps shorter than this are inside one turn. */
-        private const val MIN_DURATION_OFF: Float = 0.5f
-
         /** Threads each ONNX session gets; the phone has cores to spare. */
         private const val THREADS: Int = 2
 
@@ -214,9 +205,9 @@ class Diarization private constructor(
         private const val MAX_EMBED_SECONDS: Float = 6f
 
         /**
-         * Builds the engine from one catalog [bundle]'s directory. Throws when
-         * a model cannot load; the caller decides whether dictation continues
-         * without diarization.
+         * Builds the engine from one catalog [bundle]'s directory and tuning.
+         * Throws when a model cannot load; the caller decides whether
+         * dictation continues without diarization.
          */
         fun build(
             dir: File,
@@ -240,16 +231,26 @@ class Diarization private constructor(
                                     model = embedding,
                                     numThreads = THREADS,
                                 ),
-                            clustering = FastClusteringConfig(numClusters = -1, threshold = CLUSTER_THRESHOLD),
-                            minDurationOn = MIN_DURATION_ON,
-                            minDurationOff = MIN_DURATION_OFF,
+                            clustering =
+                                FastClusteringConfig(
+                                    numClusters = -1,
+                                    threshold = bundle.clusteringThreshold,
+                                ),
+                            minDurationOn = bundle.minDurationOn,
+                            minDurationOff = bundle.minDurationOff,
                         ),
                 )
             val extractor =
                 SpeakerEmbeddingExtractor(
                     config = SpeakerEmbeddingExtractorConfig(model = embedding, numThreads = THREADS),
                 )
-            return Diarization(diarizer, extractor, SpeakerBook(cap), diarizer.sampleRate(), onLog)
+            return Diarization(
+                diarizer = diarizer,
+                extractor = extractor,
+                book = SpeakerBook(cap, bundle.matchThreshold, bundle.floorThreshold),
+                sampleRate = diarizer.sampleRate(),
+                onLog = onLog,
+            )
         }
     }
 

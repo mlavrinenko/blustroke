@@ -10,16 +10,16 @@
 # speaker accuracy against the fixture's turn table. The user's preferences
 # are restored on exit.
 #
-# The device must already carry the app, the active model, the diarization
-# bundle and the fixture: `just android model pyannote-eres2net-int8`, then
+# The device must already carry the app, the active model, the chosen
+# diarization bundle and the fixture: `just android model <bundle-id>`, then
 # `just android samples`, then `just android probe` (or `just android install`
 # and `just android push-models`). Needs a debuggable build (`run-as`).
 #
-# Usage: scripts/android-diarization-probe.sh [CAP…]
+# Usage: scripts/android-diarization-probe.sh [BUNDLE] [CAP…]
 #
-# CAP defaults to 8 then 2. The printed numbers feed
-# docs/android-diarization.md and the bundle's `rtf` and `memory` catalog
-# lines.
+# BUNDLE defaults to the catalog's `default true` bundle. CAP defaults to 8
+# then 2. The printed numbers feed docs/android-diarization.md and the
+# bundle's `rtf` and `memory` catalog lines.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)
@@ -28,9 +28,23 @@ cd "$repo"
 pkg=com.blustroke.app
 fixture=sample-two-voices.wav
 turns=android/models/sample-two-voices.turns
+catalog=android/app/src/main/assets/model-catalog.txt
 dest=/sdcard/Android/data/$pkg/files
 timeout_s=300
 
+case "${1:-}" in
+-h | --help)
+    echo "usage: scripts/android-diarization-probe.sh [BUNDLE] [CAP…]" >&2
+    exit 0
+    ;;
+esac
+
+bundle=
+if [ $# -gt 0 ]; then
+    case "$1" in
+    *[!0-9]*) bundle=$1; shift ;;
+    esac
+fi
 caps=("$@")
 if [ ${#caps[@]} -eq 0 ]; then
     caps=(8 2)
@@ -40,13 +54,6 @@ die() {
     echo "android-diarization-probe: $*" >&2
     exit 1
 }
-
-case "${1:-}" in
--h | --help)
-    echo "usage: scripts/android-diarization-probe.sh [CAP…]" >&2
-    exit 0
-    ;;
-esac
 
 for cap in "${caps[@]}"; do
     case "$cap" in
@@ -59,8 +66,14 @@ adb shell pm path "$pkg" >/dev/null 2>&1 || die "$pkg is not installed; run \`ju
 adb shell run-as "$pkg" true >/dev/null 2>&1 || die "$pkg is not debuggable (run-as failed)"
 [ -f "android/models/$fixture" ] || die "missing android/models/$fixture; run \`just android samples\`"
 [ -f "$turns" ] || die "missing $turns; run \`just android samples\`"
-bundle=$(sed -n 's/^\[diarization \(.*\)\]$/\1/p' android/app/src/main/assets/model-catalog.txt | head -n 1)
-[ -n "$bundle" ] || die "the catalog carries no diarization bundle"
+if [ -n "$bundle" ]; then
+    grep -q "^\[diarization $bundle\]$" "$catalog" || die "the catalog carries no diarization bundle '$bundle'"
+else
+    bundle=$(awk '/^\[/{id=""} /^\[diarization /{id=$2; sub(/\]$/,"",id)} /^default true$/ && id!=""{print id; exit}' "$catalog")
+    [ -n "$bundle" ] || bundle=$(sed -n 's/^\[diarization \(.*\)\]$/\1/p' "$catalog" | head -n 1)
+    [ -n "$bundle" ] || die "the catalog carries no diarization bundle"
+fi
+echo "bundle: $bundle"
 if ! adb shell ls "$dest/models/$bundle" 2>/dev/null | grep -q '\.onnx'; then
     die "the diarization bundle is not on the device; run \`just android model $bundle\` and \`just android push-models\`"
 fi
@@ -82,13 +95,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Overwrite the three keys the probe reads, keeping the user's other prefs.
-seed_prefs() { # $1 enabled (true/false), $2 cap
-    local enabled=$1 cap=$2 patched
+# Overwrite the four keys the probe reads, keeping the user's other prefs.
+seed_prefs() { # $1 enabled (true/false), $2 cap, $3 bundle
+    local enabled=$1 cap=$2 bundle=$3 patched
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
     patched=$(mktemp)
     adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$patched" 2>/dev/null || true
-    python3 - "$patched" "$enabled" "$cap" <<'PY' >"$patched.new"
+    python3 - "$patched" "$enabled" "$cap" "$bundle" <<'PY' >"$patched.new"
 import sys
 import xml.etree.ElementTree as ET
 
@@ -100,6 +113,7 @@ wanted = {
     "pairing_shown": ("boolean", "true"),
     "diarization_enabled": ("boolean", sys.argv[2]),
     "diarization_speakers": ("int", sys.argv[3]),
+    "diarization_bundle": ("string", sys.argv[4]),
 }
 for name, (kind, value) in wanted.items():
     for node in root.findall(kind):
@@ -117,7 +131,7 @@ PY
 
 # Launch the headless WAV probe over the fixture and wait for its final line.
 run_probe() { # $1 enabled, $2 cap
-    seed_prefs "$1" "$2"
+    seed_prefs "$1" "$2" "$bundle"
     adb logcat -c
     adb shell am start -W -n "$pkg/.MainActivity" \
         --ez autorun true --es twopass none --es wavfile "$fixture" >/dev/null
