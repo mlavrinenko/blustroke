@@ -256,7 +256,8 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    landed earlier: a tracked `languages.txt` registry, per-model coverage
    with a code-switching flag, a focused Russian T-one CTC entry and a
    bilingual Chinese-English zipformer, both measured on the Honor.
-   Windows/macOS layouts and more engines live inside those tasks; the
+   Windows/macOS layouts, more engines and diarization live inside those
+   tasks (the umbrella is `tasks/add-opt-in-speaker-diarization.typ`); the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's
    modifier byte to all eight bits; 3 added `07` clear-bond, gated on the
