@@ -1,0 +1,397 @@
+package com.blustroke.app.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.blustroke.app.DiarizationBundle
+import com.blustroke.app.DiarizationFormat
+import com.blustroke.app.DictationController
+import com.blustroke.app.MAX_SPEAKERS
+import com.blustroke.app.MIN_SPEAKERS
+import com.blustroke.app.R
+import com.blustroke.app.diarizationFits
+import com.blustroke.app.estimatedDiarizationRssMb
+import com.blustroke.app.ui.ColorContrast
+import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.SpeakerPalette
+import com.blustroke.app.ui.models.progressPercent
+import com.blustroke.app.ui.parseHexColor
+import com.blustroke.app.ui.toHexString
+
+/**
+ * Settings -> Diarization: the opt-in switch with its RAM refusal, the model
+ * bundle's install row, the speaker cap, the eight theme-checked colours and
+ * the export format.
+ *
+ * The switch is the only gate: off is the default, and a device whose
+ * available memory cannot carry the estimated stack is told why instead of
+ * being enabled. Turning it on offers the download immediately; the models
+ * live beside the recognizers and are verified by hash like every other
+ * payload.
+ */
+@Composable
+fun DiarizationSection(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val context = LocalContext.current
+    val bundle = controller.diarizationBundle
+    val installed = bundle != null && controller.installed[bundle.id] == true
+    val estimate = estimatedDiarizationRssMb(controller.active, controller.secondPass, bundle)
+    val available = controller.availableMemoryMb()
+    val unfit = bundle != null && !diarizationFits(estimate, available)
+    var refusal by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val refusalText =
+        refusal
+            ?: if (unfit && !controller.diarizationEnabled) {
+                context.getString(R.string.diarization_ram_refusal, estimate, available)
+            } else {
+                null
+            }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.diarization_note),
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.diarization_enable),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = controller.diarizationEnabled,
+                    onCheckedChange = { want ->
+                        if (!want) {
+                            refusal = null
+                            controller.chooseDiarization(false)
+                        } else if (bundle == null) {
+                            refusal = context.getString(R.string.diarization_catalog_error)
+                        } else {
+                            val fresh = controller.availableMemoryMb()
+                            val need = estimatedDiarizationRssMb(controller.active, controller.secondPass, bundle)
+                            if (diarizationFits(need, fresh)) {
+                                refusal = null
+                                controller.chooseDiarization(true)
+                                if (!installed) controller.startDiarizationDownload()
+                            } else {
+                                refusal = context.getString(R.string.diarization_ram_refusal, need, fresh)
+                            }
+                        }
+                    },
+                )
+            }
+            refusalText?.let {
+                Text(it, color = colors.error, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+            if (bundle == null) {
+                Text(
+                    stringResource(R.string.diarization_catalog_error),
+                    color = colors.error,
+                    fontSize = 12.sp,
+                )
+            } else {
+                BundleInstallRow(controller, bundle, installed)
+                SpeakerCapRow(controller)
+                SpeakerColors(controller)
+                FormatPicker(controller)
+                if (installed) {
+                    TextButton(
+                        onClick = { confirmDelete = true },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.diarization_delete), color = colors.error)
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.diarization_delete)) },
+            text = { Text(stringResource(R.string.diarization_delete_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        controller.deleteDiarization()
+                    },
+                ) {
+                    Text(stringResource(R.string.diarization_delete), color = colors.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The bundle's install row: name, cost, progress and the download control.
+ */
+@Composable
+private fun BundleInstallRow(
+    controller: DictationController,
+    bundle: DiarizationBundle,
+    installed: Boolean,
+) {
+    val colors = LocalBlustrokeColors.current
+    val download = controller.downloadState?.takeIf { it.entryId == bundle.id }
+    val error = controller.downloadFailure?.takeIf { it.entryId == bundle.id }?.message
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(bundle.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringResource(R.string.diarization_meta, bundle.sizeMb, bundle.memoryMb),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            error?.let {
+                Text(
+                    text = stringResource(R.string.model_download_failed, it),
+                    color = colors.error,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        when {
+            download?.verifying == true -> {
+                Text(
+                    text = stringResource(R.string.model_state_verifying),
+                    color = colors.info,
+                    fontSize = 12.sp,
+                )
+            }
+
+            download != null -> {
+                Text(
+                    text =
+                        progressPercent(download.done, download.total)
+                            ?.let { stringResource(R.string.model_percent, it) }
+                            ?: "…",
+                    color = colors.info,
+                    fontSize = 12.sp,
+                )
+            }
+
+            installed -> {
+                Text(
+                    text = stringResource(R.string.diarization_installed),
+                    color = colors.success,
+                    fontSize = 12.sp,
+                )
+            }
+
+            else -> {
+                Button(
+                    onClick = { controller.startDiarizationDownload() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (error == null) R.string.model_download_short else R.string.model_retry,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The 2..8 speaker cap stepper; the engine never names more than the cap. */
+@Composable
+private fun SpeakerCapRow(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val cap = controller.diarizationCap
+
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.diarization_speakers), fontSize = 14.sp, modifier = Modifier.weight(1f))
+        TextButton(
+            onClick = { controller.chooseDiarizationCap(cap - 1) },
+            enabled = cap > MIN_SPEAKERS,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text("−", fontSize = 20.sp, color = if (cap > MIN_SPEAKERS) colors.onSurface else colors.outline)
+        }
+        Text("$cap", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        TextButton(
+            onClick = { controller.chooseDiarizationCap(cap + 1) },
+            enabled = cap < MAX_SPEAKERS,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text("+", fontSize = 20.sp, color = if (cap < MAX_SPEAKERS) colors.onSurface else colors.outline)
+        }
+    }
+}
+
+/** The eight colour rows and the reset. */
+@Composable
+private fun SpeakerColors(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val palette = SpeakerPalette.resolve(colors, controller.diarizationColors)
+
+    Text(
+        stringResource(R.string.diarization_colors_note),
+        color = colors.onSurfaceVariant,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    for (slot in 0 until MAX_SPEAKERS) {
+        SpeakerColorRow(controller, slot, palette[slot])
+    }
+    TextButton(
+        onClick = {
+            for (slot in 0 until MAX_SPEAKERS) {
+                controller.chooseDiarizationColor(slot, null)
+            }
+        },
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(R.string.diarization_colors_reset))
+    }
+}
+
+/**
+ * One speaker colour: swatch, slot, live ratio against the transcript
+ * background and the `#RRGGBB` field. A value below 4.5:1 is refused and the
+ * stored colour kept, exactly like the appearance editor.
+ */
+@Composable
+private fun SpeakerColorRow(
+    controller: DictationController,
+    slot: Int,
+    color: Color,
+) {
+    val colors = LocalBlustrokeColors.current
+    val background = SpeakerPalette.background(colors)
+    val storedHex = controller.diarizationColors[slot]
+    var text by remember(slot, storedHex, background) { mutableStateOf(storedHex ?: color.toHexString()) }
+    var blockedAt by remember(slot) { mutableStateOf<Double?>(null) }
+    val ratio = ColorContrast.contrastRatio(color, background)
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(24.dp)
+                        .background(color, RoundedCornerShape(6.dp))
+                        .border(1.dp, colors.outline, RoundedCornerShape(6.dp)),
+            )
+            Text(
+                text = stringResource(R.string.diarization_speaker, slot + 1),
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.appearance_ratio, ratio),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+        }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { raw ->
+                val candidate = parseHexColor(raw)
+                val tooLow =
+                    candidate != null &&
+                        !ColorContrast.passesText(ColorContrast.contrastRatio(candidate, background))
+                if (tooLow) {
+                    blockedAt = ColorContrast.contrastRatio(candidate!!, background)
+                } else {
+                    blockedAt = null
+                    text = raw
+                    candidate?.let { controller.chooseDiarizationColor(slot, it.toHexString()) }
+                }
+            },
+            singleLine = true,
+            isError = blockedAt != null,
+            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        )
+        blockedAt?.let { blocked ->
+            Text(
+                text = stringResource(R.string.appearance_blocked, blocked),
+                color = colors.error,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+/** The export format chips; the export registry grows behind the tokens. */
+@Composable
+private fun FormatPicker(controller: DictationController) {
+    Text(
+        stringResource(R.string.diarization_format),
+        fontSize = 14.sp,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (format in DiarizationFormat.entries) {
+            FilterChip(
+                selected = controller.diarizationFormat == format,
+                onClick = { controller.chooseDiarizationFormat(format) },
+                label = { Text(stringResource(formatLabel(format))) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+/** The visible label of one export format. */
+private fun formatLabel(format: DiarizationFormat): Int =
+    when (format) {
+        DiarizationFormat.TEXT -> R.string.diarization_format_text
+        DiarizationFormat.JSON -> R.string.diarization_format_json
+    }

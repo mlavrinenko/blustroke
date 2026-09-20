@@ -1,5 +1,7 @@
 package com.blustroke.app
 
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -92,7 +94,7 @@ class DictationController(
     var activeError by mutableStateOf("")
         private set
 
-    var downloading by mutableStateOf<ModelEntry?>(null)
+    var downloadingId by mutableStateOf<String?>(null)
         private set
 
     var downloadMessage by mutableStateOf("")
@@ -106,9 +108,27 @@ class DictationController(
     var downloadFailure by mutableStateOf<DownloadFailure?>(null)
         private set
 
+    /** The catalog's one diarization bundle, null when the asset is broken. */
+    var diarizationBundle by mutableStateOf<DiarizationBundle?>(null)
+        private set
+
+    var diarizationEnabled by mutableStateOf(false)
+        private set
+
+    var diarizationCap by mutableStateOf(MAX_SPEAKERS)
+        private set
+
+    var diarizationFormat by mutableStateOf(DiarizationFormat.TEXT)
+        private set
+
+    /** The eight speaker colours as `#RRGGBB`; null keeps the theme default. */
+    var diarizationColors by mutableStateOf(List(MAX_SPEAKERS) { null as String? })
+        private set
+
     // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
+    private val diarizationPrefs = DiarizationPrefs(activity)
 
     /** The per-computer devices; the active one drives the host layouts. */
     val devices = DeviceController(DevicePrefs(activity)) { onDevicesChanged() }
@@ -268,18 +288,35 @@ class DictationController(
         active = resolveDictationModel(derived, prefs.activeId(), entries)
         secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         decoding = prefs.decoding()
+        diarizationEnabled = diarizationPrefs.enabled()
+        diarizationCap = diarizationPrefs.cap()
+        diarizationFormat = diarizationPrefs.format()
+        diarizationColors = List(MAX_SPEAKERS) { diarizationPrefs.color(it) }
         hotwords.refresh(devices.active?.id)
         val base = modelDir()
         modelThread =
             Thread {
                 ModelSelection.migrateLegacy(base, entries)
-                val missing = entries.associate { it.id to ModelSelection.missing(base, it) }
+                val missing = verifyAll(base, entries, diarizationBundle)
                 activity.runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
                     applyStatus(missing)
                 }
             }.also { it.start() }
     }
+
+    /**
+     * The missing or corrupt files of every catalog entry plus the
+     * diarization bundle, keyed by id: the map [applyStatus] and a finished
+     * download both need.
+     */
+    private fun verifyAll(
+        base: File,
+        entries: List<ModelEntry>,
+        bundle: DiarizationBundle?,
+    ): Map<String, List<ModelFile>> =
+        entries.associate { it.id to ModelSelection.missing(base, it) } +
+            listOfNotNull(bundle).associate { it.id to ModelSelection.missing(base, it) }
 
     /** Applies a fresh per-entry missing map. Main thread only. */
     private fun applyStatus(missing: Map<String, List<ModelFile>>) {
@@ -301,7 +338,9 @@ class DictationController(
             val registry = LanguageCatalog.load(activity.assets)
             languages = registry
             layouts = LayoutCatalog.load(layoutStore.book.layouts)
-            ModelCatalog.load(activity.assets, registry)
+            val loaded = ModelCatalog.load(activity.assets, registry)
+            diarizationBundle = ModelCatalog.loadDiarization(activity.assets)
+            loaded
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)
             LogBus.log(LogLevel.ERROR, "cannot load the speech model catalog: ${reason(it)}")
@@ -310,28 +349,47 @@ class DictationController(
 
     /** Fetches every missing file of [entry], then re-verifies all entries. */
     fun startDownload(entry: ModelEntry) {
-        if (downloading != null) {
+        startDownload(entry.id, entry.name, entry.files)
+    }
+
+    /** Fetches every missing file of the diarization bundle, then re-verifies. */
+    fun startDiarizationDownload() {
+        val bundle = diarizationBundle ?: return
+        startDownload(bundle.id, bundle.name, bundle.files)
+    }
+
+    /**
+     * Fetches every missing file of one catalog target, then re-verifies the
+     * whole catalog. One download runs at a time: the second caller is told
+     * instead of silently racing the first.
+     */
+    private fun startDownload(
+        id: String,
+        name: String,
+        files: List<ModelFile>,
+    ) {
+        if (downloadingId != null) {
             appendLog("a download is already running")
             return
         }
         val generation = ++modelGeneration
         val base = modelDir()
-        downloading = entry
-        downloadMessage = activity.getString(R.string.model_download_named, entry.name)
+        downloadingId = id
+        downloadMessage = activity.getString(R.string.model_download_named, name)
         activeError = ""
         downloadFailure = null
         modelThread =
             Thread {
                 try {
-                    val dir = ModelSelection.modelDir(base, entry.id)
-                    var latest = DownloadState(entry.id, "", 0, 0, verifying = false)
+                    val dir = ModelSelection.modelDir(base, id)
+                    var latest = DownloadState(id, "", 0, 0, verifying = false)
                     ModelDownloader.download(
                         dir = dir,
-                        catalog = entry.files,
+                        catalog = files,
                         fetcher = HttpFetcher,
                         onProgress = { file, done, total ->
                             val line = progressLine(file.name, done, total)
-                            latest = DownloadState(entry.id, file.name, done, total, verifying = false)
+                            latest = DownloadState(id, file.name, done, total, verifying = false)
                             activity.runOnUiThread {
                                 if (generation != modelGeneration) return@runOnUiThread
                                 downloadMessage = line
@@ -346,10 +404,10 @@ class DictationController(
                             }
                         },
                     )
-                    val missing = catalog.associate { it.id to ModelSelection.missing(base, it) }
+                    val missing = verifyAll(base, catalog, diarizationBundle)
                     activity.runOnUiThread {
                         if (generation != modelGeneration) return@runOnUiThread
-                        downloading = null
+                        downloadingId = null
                         downloadMessage = ""
                         downloadState = null
                         applyStatus(missing)
@@ -358,11 +416,11 @@ class DictationController(
                     Log.e(TAG, "model download failed", t)
                     activity.runOnUiThread {
                         if (generation != modelGeneration) return@runOnUiThread
-                        downloading = null
+                        downloadingId = null
                         downloadState = null
                         val message = t.message ?: t.javaClass.simpleName
-                        LogBus.log(LogLevel.ERROR, "download failed for ${entry.id}: $message")
-                        downloadFailure = DownloadFailure(entry.id, message)
+                        LogBus.log(LogLevel.ERROR, "download failed for $id: $message")
+                        downloadFailure = DownloadFailure(id, message)
                         activeError = activity.getString(R.string.model_download_failed, message)
                         modelPhase = ModelPhase.ERROR
                     }
@@ -427,6 +485,64 @@ class DictationController(
         decoding = mode
         appendLog("decoding: ${mode.token}")
         restartSession(carryTranscript = true)
+    }
+
+    /**
+     * Persists the opt-in diarization switch. The service reads it when a
+     * session starts, so a live session keeps the mode it began with; a RAM
+     * refusal is the Settings section's to state, never this call's to hide.
+     */
+    fun chooseDiarization(enabled: Boolean) {
+        if (diarizationPrefs.enabled() == enabled) return
+        diarizationPrefs.setEnabled(enabled)
+        diarizationEnabled = enabled
+        appendLog(if (enabled) "diarization on" else "diarization off")
+    }
+
+    /** Persists the speaker cap; the engine never names more than this many. */
+    fun chooseDiarizationCap(cap: Int) {
+        val next = cap.coerceIn(MIN_SPEAKERS, MAX_SPEAKERS)
+        if (diarizationPrefs.cap() == next) return
+        diarizationPrefs.setCap(next)
+        diarizationCap = next
+        appendLog("diarization speakers: $next")
+    }
+
+    /** Persists the format the Dictate screen's copy and save actions export. */
+    fun chooseDiarizationFormat(format: DiarizationFormat) {
+        if (diarizationPrefs.format() == format) return
+        diarizationPrefs.setFormat(format)
+        diarizationFormat = format
+        appendLog("diarization format: ${format.token}")
+    }
+
+    /** Persists one speaker colour as `#RRGGBB`; null restores the default. */
+    fun chooseDiarizationColor(
+        slot: Int,
+        hex: String?,
+    ) {
+        diarizationPrefs.setColor(slot, hex)
+        diarizationColors = diarizationColors.toMutableList().also { it[slot] = hex }
+    }
+
+    /** The device's currently available RAM in MB; 0 when it cannot be read. */
+    fun availableMemoryMb(): Long {
+        val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return 0
+        val info = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        return info.availMem / (1024L * 1024L)
+    }
+
+    /** Deletes the diarization bundle's files; the switch keeps its state. */
+    fun deleteDiarization() {
+        val bundle = diarizationBundle ?: return
+        val dir = ModelSelection.modelDir(modelDir(), bundle.id)
+        for (file in bundle.files) {
+            File(dir, file.name).delete()
+        }
+        dir.delete()
+        appendLog("deleted the diarization models")
+        refreshModel()
     }
 
     /** Deletes a non-default entry; an active one falls back to the default. */

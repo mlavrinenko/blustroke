@@ -107,6 +107,34 @@ enum class ModelFamily(
 }
 
 /**
+ * The auxiliary files the diarizer loads: a pyannote speaker-segmentation
+ * model and a speaker-embedding extractor, plus what they cost. A bundle is
+ * not a recognizer: it covers no language, is never the live model and never
+ * the default. The two roles are the slots the engine names; [segmentation]
+ * and [embedding] expose them.
+ */
+data class DiarizationBundle(
+    val id: String,
+    val name: String,
+    val sizeMb: Int,
+    val memoryMb: Int,
+    val files: List<ModelFile>,
+) {
+    /** The pyannote segmentation model. */
+    val segmentation: ModelFile
+        get() = files.first { it.role == SEGMENTATION_ROLE }
+
+    /** The speaker-embedding extractor. */
+    val embedding: ModelFile
+        get() = files.first { it.role == EMBEDDING_ROLE }
+
+    companion object {
+        const val SEGMENTATION_ROLE: String = "segmentation"
+        const val EMBEDDING_ROLE: String = "embedding"
+    }
+}
+
+/**
  * One selectable model from the tracked catalog: its identity, what it costs,
  * what it recognizes in [languages], the [files] to fetch, and whether it is
  * the fallback default.
@@ -137,13 +165,26 @@ data class ModelEntry(
  * Parses the tracked catalog asset that both the app and the Android asset
  * recipes read, so the file names, URLs and hashes live in exactly one place.
  *
- * The format is `[model <id>]` sections with `key value` metadata lines,
- * `file <role> <name> <sha256> <url>` lines and, where hotwords are supported,
- * `hotwords <unit> <asset> <sha256> <url>`. Blank lines and lines starting
- * with `#` are ignored; a malformed or unknown line throws.
+ * The format is `[model <id>]` and `[diarization <id>]` sections with
+ * `key value` metadata lines, `file <role> <name> <sha256> <url>` lines and,
+ * where hotwords are supported, `hotwords <unit> <asset> <sha256> <url>`.
+ * Blank lines and lines starting with `#` are ignored; a malformed or unknown
+ * line throws. [parse] owns the recognizer invariants (one default, language
+ * coverage) and skips the diarization section; [parseDiarization] owns the
+ * bundle and skips the models.
  */
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
+
+    private const val MODEL_SECTION = "model"
+    private const val DIARIZATION_SECTION = "diarization"
+
+    /** One section header plus the lines under it, still unparsed. */
+    private class Section(
+        val kind: String,
+        val id: String,
+        val lines: List<String>,
+    )
 
     private class Builder(
         val id: String,
@@ -186,82 +227,173 @@ object ModelCatalog {
         text: String,
         languages: LanguageCatalog,
     ): List<ModelEntry> {
-        val entries = mutableListOf<ModelEntry>()
-        var current: Builder? = null
-        for (raw in text.lineSequence()) {
-            val line = raw.trim()
-            if (line.isEmpty() || line.startsWith("#")) continue
-            if (line.startsWith("[model ") && line.endsWith("]")) {
-                current?.let { entries.add(it.build()) }
-                val id = line.removePrefix("[model ").removeSuffix("]").trim()
-                require(id.isNotEmpty()) { "model section without id: $line" }
-                current = Builder(id)
-                continue
-            }
-            val builder = current ?: throw IllegalArgumentException("catalog line outside a model: $line")
-            val space = line.indexOf(' ')
-            require(space > 0) { "malformed model catalog line: $line" }
-            val key = line.substring(0, space)
-            val rest = line.substring(space + 1).trim()
-            when (key) {
-                "name" -> {
-                    builder.name = rest
+        val entries =
+            sections(text)
+                .filter { it.kind == MODEL_SECTION }
+                .map { section ->
+                    val builder = Builder(section.id)
+                    for (line in section.lines) applyModelLine(builder, line, languages)
+                    builder.build()
                 }
-
-                "size" -> {
-                    builder.sizeMb = rest.toInt()
-                }
-
-                "mode" -> {
-                    builder.mode = ModelMode.parse(rest)
-                }
-
-                "family" -> {
-                    builder.family = ModelFamily.parse(rest)
-                }
-
-                "languages" -> {
-                    builder.codes =
-                        rest
-                            .split(Regex("\\s+"))
-                            .filter { it.isNotEmpty() }
-                            .map { languages.require(Language.parse(it)) }
-                }
-
-                "mix" -> {
-                    builder.mixing = rest.toBooleanStrict()
-                }
-
-                "rtf" -> {
-                    builder.rtf = rest.toDouble()
-                }
-
-                "memory" -> {
-                    builder.memoryMb = rest.toInt()
-                }
-
-                "default" -> {
-                    builder.isDefault = rest.toBooleanStrict()
-                }
-
-                "file" -> {
-                    builder.files.add(parseFile(rest, line))
-                }
-
-                "hotwords" -> {
-                    builder.hotwordVocabulary = parseHotwordVocabulary(rest, line)
-                }
-
-                else -> {
-                    throw IllegalArgumentException("unknown model catalog key '$key': $line")
-                }
-            }
-        }
-        current?.let { entries.add(it.build()) }
         require(entries.isNotEmpty()) { "model catalog has no entries" }
         require(entries.map { it.id }.toSet().size == entries.size) { "duplicate model id" }
         require(entries.count { it.isDefault } == 1) { "model catalog must mark exactly one default" }
         return entries
+    }
+
+    /**
+     * Parses the single `[diarization <id>]` bundle; throws when it is absent,
+     * duplicated, malformed or missing a role the engine names.
+     */
+    fun parseDiarization(text: String): DiarizationBundle {
+        val bundles = sections(text).filter { it.kind == DIARIZATION_SECTION }.map(::parseBundle)
+        require(bundles.size == 1) { "model catalog must carry exactly one diarization bundle" }
+        return bundles.single()
+    }
+
+    /**
+     * Splits [text] into its `[kind id]` sections, so each parser sees only
+     * the lines it owns and an unknown section kind fails both. Content before
+     * any header is an error.
+     */
+    private fun sections(text: String): List<Section> {
+        val out = mutableListOf<Section>()
+        var kind: String? = null
+        var id = ""
+        var lines = mutableListOf<String>()
+
+        fun flush() {
+            val current = kind
+            if (current != null) out.add(Section(current, id, lines.toList()))
+            lines = mutableListOf()
+        }
+        for (raw in text.lineSequence()) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.startsWith("[") && line.endsWith("]")) {
+                flush()
+                val head = line.removePrefix("[").removeSuffix("]").trim()
+                val space = head.indexOf(' ')
+                require(space > 0) { "malformed catalog section: $line" }
+                kind = head.substring(0, space)
+                require(kind == MODEL_SECTION || kind == DIARIZATION_SECTION) {
+                    "unknown catalog section '$kind': $line"
+                }
+                id = head.substring(space + 1).trim()
+                require(id.isNotEmpty()) { "catalog section without id: $line" }
+                continue
+            }
+            require(kind != null) { "catalog line outside a section: $line" }
+            lines.add(line)
+        }
+        flush()
+        return out
+    }
+
+    /** Applies one model section line to [builder]; unknown keys throw. */
+    private fun applyModelLine(
+        builder: Builder,
+        line: String,
+        languages: LanguageCatalog,
+    ) {
+        val space = line.indexOf(' ')
+        require(space > 0) { "malformed model catalog line: $line" }
+        val key = line.substring(0, space)
+        val rest = line.substring(space + 1).trim()
+        when (key) {
+            "name" -> {
+                builder.name = rest
+            }
+
+            "size" -> {
+                builder.sizeMb = rest.toInt()
+            }
+
+            "mode" -> {
+                builder.mode = ModelMode.parse(rest)
+            }
+
+            "family" -> {
+                builder.family = ModelFamily.parse(rest)
+            }
+
+            "languages" -> {
+                builder.codes =
+                    rest
+                        .split(Regex("\\s+"))
+                        .filter { it.isNotEmpty() }
+                        .map { languages.require(Language.parse(it)) }
+            }
+
+            "mix" -> {
+                builder.mixing = rest.toBooleanStrict()
+            }
+
+            "rtf" -> {
+                builder.rtf = rest.toDouble()
+            }
+
+            "memory" -> {
+                builder.memoryMb = rest.toInt()
+            }
+
+            "default" -> {
+                builder.isDefault = rest.toBooleanStrict()
+            }
+
+            "file" -> {
+                builder.files.add(parseFile(rest, line))
+            }
+
+            "hotwords" -> {
+                builder.hotwordVocabulary = parseHotwordVocabulary(rest, line)
+            }
+
+            else -> {
+                throw IllegalArgumentException("unknown model catalog key '$key': $line")
+            }
+        }
+    }
+
+    /** Parses one diarization section: metadata and the two required roles. */
+    private fun parseBundle(section: Section): DiarizationBundle {
+        var name = section.id
+        var sizeMb = 0
+        var memoryMb = 0
+        val files = mutableListOf<ModelFile>()
+        for (line in section.lines) {
+            val space = line.indexOf(' ')
+            require(space > 0) { "malformed diarization catalog line: $line" }
+            val key = line.substring(0, space)
+            val rest = line.substring(space + 1).trim()
+            when (key) {
+                "name" -> {
+                    name = rest
+                }
+
+                "size" -> {
+                    sizeMb = rest.toInt()
+                }
+
+                "memory" -> {
+                    memoryMb = rest.toInt()
+                }
+
+                "file" -> {
+                    files.add(parseFile(rest, line))
+                }
+
+                else -> {
+                    throw IllegalArgumentException("unknown diarization catalog key '$key': $line")
+                }
+            }
+        }
+        val roles = files.map { it.role }
+        require(roles.toSet().size == roles.size) { "duplicate file role in diarization bundle '${section.id}'" }
+        require(DiarizationBundle.SEGMENTATION_ROLE in roles && DiarizationBundle.EMBEDDING_ROLE in roles) {
+            "diarization bundle '${section.id}' needs a segmentation and an embedding file"
+        }
+        return DiarizationBundle(section.id, name, sizeMb, memoryMb, files)
     }
 
     private fun parseFile(
@@ -304,4 +436,8 @@ object ModelCatalog {
         assets: AssetManager,
         languages: LanguageCatalog,
     ): List<ModelEntry> = assets.open(ASSET).bufferedReader().use { parse(it.readText(), languages) }
+
+    /** Loads [ASSET] and parses its diarization bundle. */
+    fun loadDiarization(assets: AssetManager): DiarizationBundle =
+        assets.open(ASSET).bufferedReader().use { parseDiarization(it.readText()) }
 }

@@ -74,6 +74,130 @@ class ModelCatalogTest {
         assertEquals(1, big.files.size)
     }
 
+    private val diarizationText =
+        """
+        # a comment
+        [model small]
+        name Small English
+        size 73
+        mode streaming
+        family tone-ctc
+        languages en
+        rtf 0.09
+        memory 320
+        default true
+        file encoder enc.int8.onnx aabb https://example.test/enc
+        file tokens tokens.txt ccdd https://example.test/tokens
+
+        [diarization diarizer-int8]
+        name Pyannote + ERes2Net
+        size 41
+        memory 192
+        file segmentation model.int8.onnx deadbeef https://example.test/seg
+        file embedding emb.onnx feedface https://example.test/emb
+        """.trimIndent()
+
+    @Test
+    fun parse_reads_models_and_skips_the_diarization_bundle() {
+        val entries = ModelCatalog.parse(diarizationText, names)
+
+        assertEquals(listOf("small"), entries.map { it.id })
+    }
+
+    @Test
+    fun parse_diarization_reads_the_bundle_with_metadata_and_files() {
+        val bundle = ModelCatalog.parseDiarization(diarizationText)
+
+        assertEquals("diarizer-int8", bundle.id)
+        assertEquals("Pyannote + ERes2Net", bundle.name)
+        assertEquals(41, bundle.sizeMb)
+        assertEquals(192, bundle.memoryMb)
+        assertEquals(
+            listOf(
+                ModelFile("segmentation", "model.int8.onnx", "deadbeef", "https://example.test/seg"),
+                ModelFile("embedding", "emb.onnx", "feedface", "https://example.test/emb"),
+            ),
+            bundle.files,
+        )
+        assertEquals("model.int8.onnx", bundle.segmentation.name)
+        assertEquals("emb.onnx", bundle.embedding.name)
+    }
+
+    @Test
+    fun parse_diarization_rejects_a_bundle_without_both_roles() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarization(
+                """
+                [diarization x]
+                name X
+                size 1
+                memory 1
+                file segmentation seg.onnx a u
+                """.trimIndent(),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarization(
+                """
+                [diarization x]
+                name X
+                size 1
+                memory 1
+                file embedding emb.onnx a u
+                """.trimIndent(),
+            )
+        }
+    }
+
+    @Test
+    fun parse_diarization_rejects_an_unknown_key() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarization(
+                """
+                [diarization x]
+                name X
+                size 1
+                memory 1
+                mode streaming
+                file segmentation seg.onnx a u
+                file embedding emb.onnx b v
+                """.trimIndent(),
+            )
+        }
+    }
+
+    @Test
+    fun parse_diarization_requires_exactly_one_bundle() {
+        assertFailsWith<IllegalArgumentException> { ModelCatalog.parseDiarization(text) }
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseDiarization(
+                diarizationText +
+                    """
+
+                    [diarization another]
+                    name Another
+                    size 1
+                    memory 1
+                    file segmentation seg.onnx a u
+                    file embedding emb.onnx b v
+                    """.trimIndent(),
+            )
+        }
+    }
+
+    @Test
+    fun parse_rejects_an_unknown_section_kind() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parse(
+                """
+                [mystery x]
+                name X
+                """.trimIndent(),
+                names,
+            )
+        }
+    }
+
     @Test
     fun parse_rejects_an_unknown_mode() {
         assertFailsWith<IllegalArgumentException> {

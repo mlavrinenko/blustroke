@@ -103,6 +103,12 @@ fun SettingsScreen(
             }
         }
 
+        SettingsSection.DIARIZATION -> {
+            SectionScaffold(section, { nav = nav.back() }) {
+                DiarizationSection(controller)
+            }
+        }
+
         SettingsSection.HOTWORDS -> {
             SectionScaffold(section, { nav = nav.back() }) {
                 HotwordsSection(controller)

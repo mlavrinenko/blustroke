@@ -1,0 +1,115 @@
+package com.blustroke.app
+
+import android.content.Context
+
+/**
+ * How a diarized transcript is exported. Stored as its [token], so an unknown
+ * or absent value falls back to plain speaker-labelled text; the serializer
+ * registry behind the token is what a future format joins.
+ */
+enum class DiarizationFormat(
+    val token: String,
+) {
+    TEXT("text"),
+    JSON("json"),
+    ;
+
+    companion object {
+        /** The format [token] names, or [TEXT] when it names none. */
+        fun parse(token: String?): DiarizationFormat = entries.firstOrNull { it.token == token } ?: TEXT
+    }
+}
+
+/** The fewest speakers the diarizer accepts; one voice needs no diarization. */
+const val MIN_SPEAKERS: Int = 2
+
+/** The most speakers the diarizer accepts and the palette has colours for. */
+const val MAX_SPEAKERS: Int = 8
+
+/**
+ * The share of the currently available RAM the dictation stack may plan
+ * into. The rest stays for the OS, the audio path and Compose; a device whose
+ * remaining memory cannot carry the estimate is refused rather than allowed
+ * to degrade into an out-of-memory kill mid-dictation.
+ */
+const val RAM_BUDGET_PERCENT: Long = 75
+
+/**
+ * The estimated resident set of the whole dictation stack: the live
+ * recognizer, the second pass when one is chosen and the diarization bundle.
+ *
+ * The catalog figures are peak-RSS measurements of the app with that model
+ * resident, so summing them counts the shared baseline (Compose, the link,
+ * the service) more than once. The gate is deliberately conservative: it may
+ * refuse a device that would in fact fit, never the reverse.
+ */
+fun estimatedDiarizationRssMb(
+    active: ModelEntry?,
+    secondPass: ModelEntry?,
+    bundle: DiarizationBundle?,
+): Int = (active?.memoryMb ?: 0) + (secondPass?.memoryMb ?: 0) + (bundle?.memoryMb ?: 0)
+
+/**
+ * True when [estimatedMb] fits inside [RAM_BUDGET_PERCENT] of the
+ * [availableMb] the device reports. An unreadable available figure is zero,
+ * which refuses every non-empty stack; that is the intended failure mode.
+ */
+fun diarizationFits(
+    estimatedMb: Int,
+    availableMb: Long,
+): Boolean = estimatedMb <= availableMb * RAM_BUDGET_PERCENT / 100
+
+/**
+ * Persists the opt-in diarization choice across app restarts: the master
+ * switch, the speaker cap, the eight colour overrides and the export format.
+ * Off by default — the feature costs a model download and a live RAM budget —
+ * and the store is plain SharedPreferences beside the model and theme stores.
+ */
+class DiarizationPrefs(
+    context: Context,
+) {
+    private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
+
+    fun enabled(): Boolean = prefs.getBoolean(KEY_ENABLED, false)
+
+    fun setEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ENABLED, enabled).apply()
+    }
+
+    /** The speaker cap, clamped to [MIN_SPEAKERS]..[MAX_SPEAKERS]. */
+    fun cap(): Int = prefs.getInt(KEY_CAP, MAX_SPEAKERS).coerceIn(MIN_SPEAKERS, MAX_SPEAKERS)
+
+    fun setCap(cap: Int) {
+        prefs.edit().putInt(KEY_CAP, cap.coerceIn(MIN_SPEAKERS, MAX_SPEAKERS)).apply()
+    }
+
+    /** The `#RRGGBB` override for speaker [slot] (0-based), or null. */
+    fun color(slot: Int): String? {
+        require(slot in 0 until MAX_SPEAKERS) { "speaker slot out of range: $slot" }
+        return prefs.getString(colorKey(slot), null)
+    }
+
+    fun setColor(
+        slot: Int,
+        hex: String?,
+    ) {
+        require(slot in 0 until MAX_SPEAKERS) { "speaker slot out of range: $slot" }
+        val edit = prefs.edit()
+        if (hex == null) edit.remove(colorKey(slot)) else edit.putString(colorKey(slot), hex)
+        edit.apply()
+    }
+
+    fun format(): DiarizationFormat = DiarizationFormat.parse(prefs.getString(KEY_FORMAT, null))
+
+    fun setFormat(format: DiarizationFormat) {
+        prefs.edit().putString(KEY_FORMAT, format.token).apply()
+    }
+
+    private companion object {
+        const val KEY_ENABLED = "diarization_enabled"
+        const val KEY_CAP = "diarization_speakers"
+        const val KEY_FORMAT = "diarization_format"
+
+        fun colorKey(slot: Int) = "diarization_color_$slot"
+    }
+}

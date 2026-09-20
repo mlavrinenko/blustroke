@@ -18,6 +18,7 @@ enum class SettingsSection(
     APPEARANCE(R.string.settings_appearance_title, R.string.settings_appearance_summary),
     LANGUAGE(R.string.settings_language_title, R.string.settings_language_summary),
     DECODING(R.string.settings_decoding_title, R.string.settings_decoding_summary),
+    DIARIZATION(R.string.settings_diarization_title, R.string.settings_diarization_summary),
     HOTWORDS(R.string.settings_hotwords_title, R.string.settings_hotwords_summary),
     KEYS(R.string.settings_keys_title, R.string.settings_keys_summary),
     COMMANDS(R.string.settings_commands_title, R.string.settings_commands_summary),

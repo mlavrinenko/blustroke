@@ -147,10 +147,11 @@ models_root := "android/models/sherpa"
 sherpa:
     scripts/android-sherpa.sh "{{ sherpa_android_url }}" "{{ sherpa_android_sha256 }}" "{{ sherpa_tag }}" "{{ sherpa_repo }}"
 
-# MODEL is a model id, `all`, or the default `default` (the entry the app falls
-# back to). A helper for the model recipes, not a user-facing command.
+# MODEL is a model id, a diarization bundle id, `all`, or the default `default`
+# (the recognizer the app falls back to). A helper for the model recipes, not a
+# user-facing command.
 
-# Print the selected catalog models as `id role name sha256 url` lines.
+# Print the selected catalog entries as `id role name sha256 url` lines.
 catalog-files MODEL='default':
     scripts/android-catalog-files.sh "{{ MODEL }}" "{{ model_catalog }}"
 

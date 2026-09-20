@@ -315,13 +315,15 @@ tooltip_window() {
 
 # The catalog's display name for entry $1, or the default entry for the
 # literal `default`. The header renders what the app parses, so the script
-# reads the same asset rather than restating names that would drift.
+# reads the same asset rather than restating names that would drift. A
+# `[diarization]` bundle is a section too, so its lines cannot smear into the
+# display name of the model declared before it.
 catalog_name() {
     python3 - android/app/src/main/assets/model-catalog.txt "$1" <<'PY'
 import re
 import sys
 
-blocks = re.split(r"^\[model ", open(sys.argv[1], encoding="utf-8").read(), flags=re.M)[1:]
+blocks = re.split(r"^\[(?:model|diarization) ", open(sys.argv[1], encoding="utf-8").read(), flags=re.M)[1:]
 entries = {}
 for block in blocks:
     ident, _, body = block.partition("]")

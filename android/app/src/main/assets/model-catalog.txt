@@ -40,6 +40,12 @@
 #             tokens), name the on-device file name, sha256 the pinned digest
 #             and url the HTTPS source.
 #
+# A diarization bundle is a `[diarization <id>]` section with the same
+# `file <role> <name> <sha256> <url>` lines plus `name`, `size` and `memory`.
+# Its two roles are `segmentation` and `embedding`. It is not a recognizer:
+# no languages, no mode, no family, never the default; the opt-in Diarization
+# setting is the only thing that loads it.
+#
 # Blank lines and `#` comments are skipped. A malformed line is an error.
 
 [model zipformer-en-int8]
@@ -232,3 +238,29 @@ memory 631
 file encoder base.en-encoder.int8.onnx ef6b936f4c9b1d90a3b68634b60c4ed8576b26172b33c2535ec0e933c9edb823 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-encoder.int8.onnx
 file decoder base.en-decoder.int8.onnx f7162ad6db2dbef16cfaeaa7f945b9d7dd9c1b8d472f6aca82f2273d185e4d41 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-decoder.int8.onnx
 file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-tokens.txt
+
+# --- diarization bundle -------------------------------------------------------
+# The opt-in speaker diarizer's two models. `[diarization <id>]` sections are
+# fetched by `just android model <id>` and the in-app downloader exactly like a
+# `[model]` entry, but they are not recognizers and can never be the default.
+#
+# segmentation: pyannote segmentation 3.0, the int8 ONNX port. The weights are
+# pyannote/segmentation-3.0 (MIT; gated on Hugging Face) and the port is
+# csukuangfj/sherpa-onnx-pyannote-segmentation-3-0. Per the official sherpa
+# benchmark, int8 segmentation plus an embedding extractor run at RTF ~0.24 on
+# desktop CPU and segmentation is about 88% of that cost.
+#
+# embedding: 3D-Speaker ERes2Net-base 200k, the quality pick; the CAM++ (28 MB)
+# and TitaNet-small (40 MB) fallbacks stay one catalog line away. The weights
+# are ModelScope iic/speech_eres2net_base_200k_sv_zh-cn_16k-common under the
+# Apache License 2.0.
+#
+# memory is the estimated extra resident set, not yet measured on the Honor;
+# the measurement task replaces it with the measured peak before the RAM gate
+# is trusted.
+[diarization pyannote-eres2net-int8]
+name Pyannote + ERes2Net
+size 41
+memory 192
+file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
+file embedding 3dspeaker_eres2net_base_200k.onnx e2d2048292e055f7b61cdec3db010503f35369b245bf0b3bbad021c9a91e4053 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx

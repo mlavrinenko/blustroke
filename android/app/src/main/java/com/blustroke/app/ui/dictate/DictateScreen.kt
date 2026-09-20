@@ -776,7 +776,7 @@ private fun ModelGate(
 ) {
     val colors = LocalBlustrokeColors.current
     when {
-        controller.downloading != null -> {
+        controller.downloadingId != null -> {
             Text(
                 controller.downloadMessage,
                 color = colors.info,

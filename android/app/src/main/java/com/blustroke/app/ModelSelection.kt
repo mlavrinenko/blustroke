@@ -45,7 +45,20 @@ object ModelSelection {
     fun missing(
         base: File,
         entry: ModelEntry,
-    ): List<ModelFile> = ModelStore.missing(modelDir(base, entry.id), entry.files)
+    ): List<ModelFile> = missing(base, entry.id, entry.files)
+
+    /** The catalog files still missing or corrupt for [id]'s [files]. */
+    fun missing(
+        base: File,
+        id: String,
+        files: List<ModelFile>,
+    ): List<ModelFile> = ModelStore.missing(modelDir(base, id), files)
+
+    /** The catalog files still missing or corrupt for the diarization [bundle]. */
+    fun missing(
+        base: File,
+        bundle: DiarizationBundle,
+    ): List<ModelFile> = missing(base, bundle.id, bundle.files)
 
     /**
      * Moves a legacy flat install from [base]'s root into the default entry's
