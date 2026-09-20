@@ -4,7 +4,11 @@
   title: "Add a diarization engine choice",
   priority: 7,
   tags: ("android", "stt", "diarization"),
-  status: wip(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[Two bundles installed on the Honor (CAM++ and ERes2Net) and the Settings radio switched between them (diarization\_bundle=pyannote-eres2net-int8). The probe logs the chosen engine and its tuning: 'diarization engine: pyannote-eres2net-int8 (threshold 0.50, match 0.50, floor 0.25, on 0.30, off 0.50, cap 8)'. Fixed the probe's prefs seeding: a \<string> pref must be written as element text, not a value attribute, or the bundle fell back to the default. First numbers on the en+zh fixture at cap 8: CAM++ RTF 0.050, bundle +152 MB, 66/66 words; ERes2Net RTF 0.131, +291 MB, 66/66. TitaNet and WeSpeaker are not installed or measured yet; that is the measurement task, which also replaces the catalog estimates.],
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella],
