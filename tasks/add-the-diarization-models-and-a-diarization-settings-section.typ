@@ -4,7 +4,11 @@
   title: "Add the diarization models and a Diarization settings section",
   priority: 6,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[catalog bundle pinned and verified on the Honor; toggle, install, cap, colours and format persist. The catalog's 192 MB RSS figure is a documented estimate: the measurement child replaces it with the measured peak. The enabled state is exposed through the controller for the Dictate screen, whose rendering is the next child.],
   links: related(
     "add-opt-in-speaker-diarization.typ",
   )[child of the diarization umbrella],
