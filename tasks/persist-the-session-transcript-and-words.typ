@@ -4,7 +4,11 @@
   title: "Persist the session transcript and words",
   priority: 7,
   tags: ("android", "sessions"),
-  status: wip(2026, 9, 21),
+  status: done(
+    2026,
+    9,
+    21,
+  )[SessionJson codec (version 1, strict, malformed refused) plus SessionWriter.record; saved at endpoints, after label passes, on Clear and on Stop. Device: a 31.8s recording left meta.json with the text, 62 words with speakers and the settings snapshot (model zipformer-en-int8, second pass sensevoice-zh-en-int8, engine pyannote-eres2net-int8, cap 8, format text); the two older flat metas still list (a missing version reads as 1); android-sessions.sh now tolerates the pretty spacing. Deviation: ACTION\_OPEN\_SESSION is in the service but its only caller is the Sessions screen task, and the service is not exported, so the loaded-state check moves there.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
