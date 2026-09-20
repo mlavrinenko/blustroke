@@ -4,7 +4,11 @@
   title: "Measure and document diarization on the Honor",
   priority: 4,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[Measured on the Honor: bundle RTF 0.13 aggregate (0.131 at cap 8, 0.133 at cap 2), incremental peak RSS +288/+294 MB (catalog memory 290), 0.7-2.4 s per segment, 66/66 words at both caps. Deviations: the TTS lab was down, so the fixture was built by the recipe's own concatenation from the cached per-language clips (byte-reproducible, no server needed); the wavfile extra, probe script, recipe, catalog rtf key and their tests were added beyond the filed Files list; the 0.5 match threshold stays fixture-tuned.],
   links: depends-on(
     "diarize-finalized-segments-with-session-stable-speaker-ids.typ",
     "colorize-words-and-export-diarization-from-the-dictate-screen.typ",
@@ -28,8 +32,10 @@ CHANGELOG.md point at it.
 
 == Plan
 
-+ Add a synthetic two-voice fixture to the samples recipe (a second TTS
-  voice, never a real recording) and a headless diarization probe extra.
++ Add a synthetic two-voice fixture to the samples recipe — the English and
+  Chinese TTS clips concatenated with silence, never a real recording — with
+  a turn table, and a headless probe: a `wavfile` intent extra and
+  `just android diarize-probe`.
 + Measure RTF, peak RSS, per-segment latency and speaker accuracy on the
   Honor at caps 2 and 8, and put the numbers in the catalog and the doc.
 + Document the export formats, the RAM gate and the cap and color settings;
@@ -49,13 +55,23 @@ CHANGELOG.md point at it.
 == Files
 
 - scripts/say.sh
-- docs/android-diarization.md (new)
+- scripts/android-diarization-probe.sh (new)
+- .just/android.just
+- android/app/src/main/java/com/blustroke/app/DictationController.kt
+- android/app/src/main/java/com/blustroke/app/ModelCatalog.kt
+- android/app/src/test/java/com/blustroke/app/ModelCatalogTest.kt
+- android/app/src/test/java/com/blustroke/app/DiarizationPrefsTest.kt
 - android/app/src/main/assets/model-catalog.txt
+- docs/android-diarization.md (new)
 - android/README.md
 - ROADMAP.md
 - CHANGELOG.md
+- outdatty.yaml, outdatty.lock
 
 == Risks
 
 - Two TTS voices may be acoustically too close for a clean fixture; fall
-  back to different languages or a pitch-shifted copy.
+  back to different languages or a pitch-shifted copy. Settled: the
+  English/Chinese pair separates, two renders of one engine do not.
+- A first fixture build needs the TTS lab; later ones concatenate the cached
+  per-language clips, so the recipe stays offline once they exist.
