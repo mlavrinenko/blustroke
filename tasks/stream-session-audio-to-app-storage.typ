@@ -4,7 +4,11 @@
   title: "Stream the session audio to app storage",
   priority: 7,
   tags: ("android", "sessions"),
-  status: wip(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    21,
+  )[Recorded 31.8 s of the en/ru fixture on the Honor: 508800 samples / 1017600 bytes, real audio (RMS 353, near-silent tail after playback); switch off wrote no directory and logged 'recording is off'. Live memory now holds only the 20 s window; SessionAudio stays for that window. Added just android record-session/sessions because a fixed sleep played the fixture before the phone finished loading models.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
