@@ -4,7 +4,11 @@
   title: "Label late diarization results by segment index",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: wip(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[Ledger keeps one entry per segment, keyed by the pass index; only Undo/Clear move the generation. Tests pin a slow pass reporting after a newer submission; Honor probe on the en/ru fixture shows no drop and 100% labels with CAM++ and ERes2Net. A genuine on-device late pass cannot be forced: every pass finishes well inside the inter-segment gap (CAM++ 0.28-0.87 s, ERes2Net 0.71-2.23 s).],
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella],
