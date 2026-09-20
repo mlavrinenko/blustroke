@@ -4,7 +4,11 @@
   title: "Add a rolling diarization window",
   priority: 4,
   tags: ("android", "stt", "diarization"),
-  status: wip(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[Window passes run on the Honor over the 28 s en/ru fixture: ERes2Net 5.0/10.1/20.0 s windows at RTF 0.09-0.47, CAM++ at 0.04-0.18; CAM++'s full 20 s window separated both voices (4 runs, session speakers 1 and 2) and the transcript showed two palette colors. A WeSpeaker whole-session pass found the same two speakers (RTF 0.24), so the window agrees on the speaker count and renumbers them, as a separate clustering does. ERes2Net merged the far-field voices at match 0.5, the known limit the measurement task owns. Coalescing is pinned by the unit test (three submissions, two engine calls).],
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella]
