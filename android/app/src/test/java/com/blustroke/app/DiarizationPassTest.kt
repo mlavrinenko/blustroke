@@ -67,7 +67,7 @@ class DiarizationPassTest {
     }
 
     @Test
-    fun `a newer submission supersedes a running one`() {
+    fun `a slow pass still reports its own segment after a newer submission`() {
         val started = CountDownLatch(1)
         val mayFinish = CountDownLatch(1)
         val diarizer =
@@ -81,11 +81,14 @@ class DiarizationPassTest {
                 }
             }
         val indexes = CopyOnWriteArrayList<Long>()
-        val done = CountDownLatch(1)
+        val done = CountDownLatch(2)
         val pass = DiarizationPass(diarizer, clock = { 0L })
         try {
             pass.append(FloatArray(SECOND) { 1f })
-            pass.submit(1) { index, _ -> indexes.add(index) }
+            pass.submit(1) { index, _ ->
+                indexes.add(index)
+                done.countDown()
+            }
             assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
 
             pass.append(FloatArray(SECOND) { 2f })
@@ -96,7 +99,7 @@ class DiarizationPassTest {
             mayFinish.countDown()
 
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
-            assertEquals(listOf(2L), indexes)
+            assertEquals(listOf(1L, 2L), indexes)
         } finally {
             pass.close()
         }

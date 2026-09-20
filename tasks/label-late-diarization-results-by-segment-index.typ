@@ -4,7 +4,7 @@
   title: "Label late diarization results by segment index",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: wip(2026, 9, 20),
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella],
@@ -39,9 +39,10 @@ invalidate pending passes (a generation counter), never a newer segment.
 
 == Acceptance
 
-+ A two-segment probe on the Honor shows no "dropped" line and segment 0
-  words labeled even when its pass finishes after segment 1 ended; tests
-  are green.
++ Tests pin the ordering: a slow pass still reports its own segment after a
+  newer submission, and a reset refuses a pending pass.
++ A two-segment probe on the Honor (en/ru fixture, CAM++ and ERes2Net) shows
+  no "dropped" line and 100% word labels.
 
 
 == Non-goals

@@ -172,19 +172,27 @@ class WordTimelineTest {
     }
 
     @Test
-    fun `labelling marks the last segment and refuses a stale index`() {
+    fun `a late pass labels its own segment after a newer one committed`() {
         val ledger = WordLedger()
         ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
         ledger.commit()
         val first = ledger.lastIndex
 
-        assertTrue(ledger.label(first, listOf(SpeakerRun(0f, 1f, 3))))
-        assertEquals(listOf(word("HELLO", 0f, 1f).copy(speaker = 3)), ledger.display())
-
         ledger.setPartial(listOf(word("AGAIN", 0f, 1f)))
         ledger.commit()
-        assertFalse(ledger.label(first, listOf(SpeakerRun(0f, 1f, 4))))
-        assertEquals(listOf(3, null), ledger.display().map { it.speaker })
+
+        assertTrue(ledger.label(first, listOf(SpeakerRun(0f, 1f, 4))))
+        assertEquals(listOf(4, null), ledger.display().map { it.speaker })
+    }
+
+    @Test
+    fun `an unknown segment index is refused`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
+        ledger.commit()
+
+        assertFalse(ledger.label(ledger.lastIndex + 1, listOf(SpeakerRun(0f, 1f, 3))))
+        assertEquals(listOf<Int?>(null), ledger.display().map { it.speaker })
     }
 
     @Test

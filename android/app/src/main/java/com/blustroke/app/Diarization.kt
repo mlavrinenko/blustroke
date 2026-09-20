@@ -402,16 +402,16 @@ interface Diarizer {
 
 /**
  * The diarization pass over finalized segments: one diarizer, one worker
- * thread, the segment's audio and the ordering rules that keep a late result
- * from landing on the wrong words.
+ * thread, the segment's audio and the ordering rules that keep a result off
+ * words it did not hear.
  *
  * The service appends every captured chunk while the mode is on and submits
- * at the endpoint, tagged with the session's segment index; a result carries
- * the index back, and the session refuses it when a newer segment has already
- * been committed. A submission (or an [invalidate] from Undo, a [reset] from
- * Clear) bumps the sequence, so an older pass skips itself before processing
- * and again before calling back. [close] queues the release behind any
- * in-flight process and lets the worker die.
+ * at the endpoint, tagged with the session's segment index; the session
+ * labels exactly that segment, so a slow pass still colours its own words
+ * after a newer one committed. An [invalidate] from Undo or a [reset] from
+ * Clear moves the generation, so a pass started before it skips itself before
+ * processing and again before calling back. [close] queues the release behind
+ * any in-flight process and lets the worker die.
  */
 class DiarizationPass internal constructor(
     private val diarizer: Diarizer,
@@ -454,7 +454,11 @@ class DiarizationPass internal constructor(
     private val worker: ExecutorService =
         Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "blustroke-diar") }
 
-    /** The newest submission or invalidation; an older task drops itself. */
+    /**
+     * The session generation; [invalidate] and [reset] move it so a pass
+     * started before the change drops itself. A submission does not move it:
+     * a slow pass still reports its own segment.
+     */
     private val sequence = AtomicInteger(0)
 
     /** The audio of the segment in progress, kept while the mode is on. */
@@ -500,9 +504,10 @@ class DiarizationPass internal constructor(
     /**
      * Ends the segment and, when it is long enough, diarizes it on the worker
      * and hands the runs and the segment's [index] to [onRuns] there. A task
-     * that is no longer the newest one skips itself before processing and
-     * again before calling back; a too-short segment logs and keeps the words
-     * unlabelled.
+     * whose session generation moved (an Undo or a Clear) skips itself before
+     * processing and again before calling back; a newer submission does not
+     * cancel it, so a slow pass still labels its own segment. A too-short
+     * segment logs and keeps the words unlabelled.
      */
     fun submit(
         index: Long,
@@ -516,11 +521,11 @@ class DiarizationPass internal constructor(
             onLog("diarization: segment too short; words kept unlabelled")
             return
         }
-        val seq = sequence.incrementAndGet()
+        val generation = sequence.get()
         val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
         runCatching {
             worker.execute {
-                if (seq != sequence.get()) {
+                if (generation != sequence.get()) {
                     return@execute
                 }
                 val started = clock()
@@ -529,7 +534,7 @@ class DiarizationPass internal constructor(
                         .onFailure { onWarn("diarization failed", it) }
                         .getOrNull() ?: return@execute
                 val elapsed = clock() - started
-                if (seq != sequence.get()) {
+                if (generation != sequence.get()) {
                     return@execute
                 }
                 val speakers = runs.map { it.speaker }.distinct().size

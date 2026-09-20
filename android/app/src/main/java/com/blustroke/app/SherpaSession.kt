@@ -305,13 +305,14 @@ class SherpaSession private constructor(
     fun displayWords(): List<RecognizedWord> = ledger.display()
 
     /**
-     * Labels the last finalized segment with [runs] when [index] still names
-     * it, and returns the whole timeline; null when a newer segment has been
-     * committed, so the caller drops the late result instead of colouring
-     * another speaker's words.
+     * Labels the finalized segment [index] with [runs] and returns the whole
+     * timeline; null when that segment is no longer in the transcript (a
+     * Clear, an Undo, or a pass from an earlier session), so the caller drops
+     * the late result instead of colouring another speaker's words. A pass
+     * that finishes after a newer segment committed still labels its own.
      */
     @Synchronized
-    fun labelLastSegment(
+    fun labelSegment(
         index: Long,
         runs: List<SpeakerRun>,
     ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null

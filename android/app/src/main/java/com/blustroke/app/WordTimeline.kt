@@ -249,38 +249,38 @@ object WordTimeline {
 }
 
 /**
- * The word timeline a [SherpaSession] carries beside its text: [committed]
- * words of the finalized segments and the in-progress segment's words on top.
- * Pure and single-threaded; the session calls every method under its own lock,
- * so the JVM tests pin the mutations without the native recognizer.
+ * The word timeline a [SherpaSession] carries beside its text: one [Segment]
+ * per finalized utterance, then the in-progress segment's words on top. Pure
+ * and single-threaded; the session calls every method under its own lock, so
+ * the JVM tests pin the mutations without the native recognizer.
  */
 internal class WordLedger {
-    private var committed: List<RecognizedWord> = emptyList()
-    private var lastSegment: List<RecognizedWord> = emptyList()
-    private var current: List<RecognizedWord> = emptyList()
-
-    /** The runs the last finalized segment was labelled with, if any. */
-    private var lastRuns: List<SpeakerRun>? = null
-
     /**
-     * The session time the last finalized segment started at. Its words are
-     * already absolute; the diarizer's runs and an offline pass's words are
-     * relative to that segment, so they are moved here before matching.
+     * One finalized segment: the index a diarization pass carries back, its
+     * start on the session clock (its words are already absolute), and the
+     * runs it was labelled with, kept so a rewrite stays coloured.
      */
-    private var segmentBase: Float = 0f
+    private class Segment(
+        val index: Long,
+        val base: Float,
+        var words: List<RecognizedWord>,
+        var runs: List<SpeakerRun>? = null,
+    )
+
+    private val segments = mutableListOf<Segment>()
+    private var current: List<RecognizedWord> = emptyList()
+    private var nextIndex: Long = 1L
 
     /** The absolute start of the last finalized segment. */
-    val lastBaseSeconds: Float get() = segmentBase
+    val lastBaseSeconds: Float get() = segments.lastOrNull()?.base ?: 0f
 
     /**
-     * Identifies the last finalized segment. A diarization pass carries the
-     * index it was submitted for, so a late result can tell whether the words
-     * it would label are still the ones it heard.
+     * Identifies the segment just committed. A diarization pass carries it
+     * back, so its result lands on the words it heard even when a newer
+     * segment has been committed since.
      */
     var lastIndex: Long = 0L
         private set
-
-    private var nextIndex: Long = 1L
 
     /** The in-progress segment's words, as they arrive with each partial. */
     fun current(): List<RecognizedWord> = current
@@ -297,30 +297,31 @@ internal class WordLedger {
      */
     fun commit(baseSeconds: Float = 0f): List<RecognizedWord> {
         val closing = current
-        committed = committed + closing
-        lastSegment = closing
+        segments.add(Segment(nextIndex, baseSeconds, closing))
         current = emptyList()
-        lastRuns = null
         lastIndex = nextIndex++
-        segmentBase = baseSeconds
         return closing
     }
 
     /**
-     * Labels the last finalized segment with [runs] when [index] still names
-     * it, and keeps the runs so a rewrite of the same words is relabelled. A
-     * pass that arrives after a newer segment committed is refused: its runs
-     * would land on another speaker's words.
+     * Labels the finalized segment [index] with [runs] and keeps them so a
+     * rewrite of the same words stays coloured. False when that segment is no
+     * longer in the transcript — a Clear, an Undo, or a pass from an earlier
+     * session — so the caller drops the result instead of colouring another
+     * speaker's words. A late pass still labels its own segment after a newer
+     * one committed.
      */
     fun label(
         index: Long,
         runs: List<SpeakerRun>,
     ): Boolean {
-        if (index != lastIndex || lastSegment.isEmpty()) {
+        val segment = segments.firstOrNull { it.index == index } ?: return false
+        if (segment.words.isEmpty()) {
             return false
         }
-        lastRuns = runs.map { it.shifted(segmentBase) }
-        relabel()
+        val absolute = runs.map { it.shifted(segment.base) }
+        segment.runs = absolute
+        segment.words = labelWords(segment.words, absolute)
         return true
     }
 
@@ -337,10 +338,9 @@ internal class WordLedger {
         if (words.isNullOrEmpty()) {
             return
         }
-        val absolute = words.map { it.shifted(segmentBase) }
-        val labelled = lastRuns?.let { labelWords(absolute, it) } ?: absolute
-        committed = committed.dropLast(lastSegment.size) + labelled
-        lastSegment = labelled
+        val segment = segments.lastOrNull() ?: return
+        val absolute = words.map { it.shifted(segment.base) }
+        segment.words = segment.runs?.let { labelWords(absolute, it) } ?: absolute
     }
 
     /** Drops the in-progress segment without touching the transcript. */
@@ -350,29 +350,18 @@ internal class WordLedger {
 
     /** Forgets every word, for Clear. */
     fun reset() {
-        committed = emptyList()
-        lastSegment = emptyList()
+        segments.clear()
         current = emptyList()
-        lastRuns = null
-        segmentBase = 0f
         lastIndex = nextIndex++
     }
 
     /** Starts a new transcript whose [words] the caller already committed. */
     fun seed(words: List<RecognizedWord>) {
         reset()
-        committed = words
-        lastSegment = words
+        segments.add(Segment(nextIndex, 0f, words))
+        lastIndex = nextIndex++
     }
 
     /** The whole timeline: finalized words, then the in-progress ones. */
-    fun display(): List<RecognizedWord> = committed + current
-
-    /** Re-aligns the last segment's current words to the kept runs. */
-    private fun relabel() {
-        val runs = lastRuns ?: return
-        val labelled = labelWords(lastSegment, runs)
-        committed = committed.dropLast(lastSegment.size) + labelled
-        lastSegment = labelled
-    }
+    fun display(): List<RecognizedWord> = segments.flatMap { it.words } + current
 }

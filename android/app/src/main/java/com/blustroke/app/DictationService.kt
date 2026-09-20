@@ -1008,10 +1008,11 @@ class DictationService : Service() {
     }
 
     /**
-     * Applies a diarization result on the pass's worker. The session refuses
-     * it once a newer segment committed, so a late pass never colours another
-     * speaker's words; the transcript text is untouched — only the words'
-     * labels change, and the bus republishes them.
+     * Applies a diarization result on the pass's worker. The session labels
+     * exactly the segment the pass heard, so a slow pass still colours its own
+     * words; it is refused only once that segment left the transcript (a Clear
+     * or an Undo). The transcript text is untouched — only the words' labels
+     * change, and the bus republishes them trimmed to the display.
      */
     private fun applyLabels(
         index: Long,
@@ -1020,9 +1021,9 @@ class DictationService : Service() {
         if (!listening) {
             return
         }
-        val words = sherpa?.labelLastSegment(index, runs)
+        val words = sherpa?.labelSegment(index, runs)
         if (words == null) {
-            logInfo("diarization: dropped; the next utterance already started")
+            logInfo("diarization: dropped; the segment is no longer in the transcript")
             return
         }
         val display = DictationBus.state.text
