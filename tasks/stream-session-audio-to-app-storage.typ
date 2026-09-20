@@ -4,7 +4,7 @@
   title: "Stream the session audio to app storage",
   priority: 7,
   tags: ("android", "sessions"),
-  status: accepted(2026, 9, 20),
+  status: wip(2026, 9, 20),
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
@@ -38,6 +38,10 @@ switch turns recording off.
 + Add the `keep_recordings` switch (default on) in a Settings -> Sessions
   section, with strings in en, ru and zh.
 + Test the store round-trip and that the switch off writes nothing.
++ Add `just android record-session` (waits for the service's `mic capture
+  started` line before playing, so a slow model load never clips the start)
+  and `just android sessions`; the service logs `session: recorded Ns` on
+  close so the recipe can wait for it.
 
 
 == Acceptance
@@ -61,9 +65,15 @@ switch turns recording off.
 - android/app/src/main/java/com/blustroke/app/ui/settings/SessionsSection.kt (new)
 - android/app/src/main/java/com/blustroke/app/ui/settings/SettingsNav.kt
 - android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt
+- android/app/src/test/java/com/blustroke/app/SessionStoreTest.kt (new)
+- android/app/src/test/java/com/blustroke/app/ui/settings/SettingsNavTest.kt
 - android/app/src/main/res/values/strings.xml
 - android/app/src/main/res/values-ru/strings.xml
 - android/app/src/main/res/values-zh-rCN/strings.xml
+- scripts/android-record-session.sh (new)
+- scripts/android-sessions.sh (new)
+- .just/android.just
+- android/README.md
 
 
 == Risks

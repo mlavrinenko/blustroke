@@ -104,8 +104,11 @@ class DictationService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
 
-        /** Ten minutes of 16 kHz floats (~38 MB): the re-diarization bound. */
-        private const val SESSION_AUDIO_SECONDS = 600f
+        /**
+         * The longest session an in-memory re-diarization accepts; the stored
+         * file has no bound, and the session screen's pass will lift this.
+         */
+        private const val MAX_RE_DIARIZE_SECONDS = 600f
 
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
@@ -164,12 +167,11 @@ class DictationService : Service() {
     /** The segment diarizer, or null when the mode is off or unavailable. */
     private var diarization: DiarizationPass? = null
 
-    /**
-     * The session's audio, kept while diarization is on for an on-demand
-     * re-diarization; null when the mode is off. Bounded by
-     * [SESSION_AUDIO_SECONDS] and released on Clear and on Stop.
-     */
-    private var sessionAudio: SessionAudio? = null
+    /** The sessions directory, or null while recording is off. */
+    private var sessionStore: SessionStore? = null
+
+    /** The session being written, open from Listen to Stop. */
+    private var sessionWriter: SessionWriter? = null
 
     /** The key [sherpa] was built or taken under; the warm hold's identity. */
     private var streamingKey: WarmModels.StreamingKey? = null
@@ -664,7 +666,7 @@ class DictationService : Service() {
                 // for this session instead of failing dictation.
                 buildSecondPass(secondPassPlan, derived)
                 buildDiarization(diarizationPlan)
-                sessionAudio = if (diarization != null) SessionAudio(SESSION_AUDIO_SECONDS) else null
+                openSessionRecording()
             } finally {
                 poller.interrupt()
             }
@@ -702,7 +704,6 @@ class DictationService : Service() {
                     commandFired = false
                     secondPass?.invalidate()
                     diarization?.reset()
-                    sessionAudio?.clear()
                     DictationBus.update { it.copy(text = "", words = emptyList()) }
                 }
                 val undo = undoEpoch.get()
@@ -724,7 +725,7 @@ class DictationService : Service() {
                 // it at the endpoint rule plus a margin.
                 secondPass?.append(chunk)
                 diarization?.append(chunk)
-                sessionAudio?.append(chunk)
+                appendToRecording(shorts, read)
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
                 val feedEnd = SystemClock.elapsedRealtimeNanos()
@@ -813,8 +814,8 @@ class DictationService : Service() {
         secondPass = null
         val diarizer = diarization
         diarization = null
-        // The kept audio belongs to the session that just ended.
-        sessionAudio = null
+        // The recording belongs to the session that just ended.
+        closeSessionRecording()
         if (keep) {
             streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
             secondPassKey?.let { key ->
@@ -847,6 +848,54 @@ class DictationService : Service() {
             logInfo("model kept in memory for the next Listen")
         }
         DictationBus.update { it.copy(modelHeld = WarmModels.held(), diarizing = false) }
+    }
+
+    /**
+     * Opens this session's recording when the user keeps recordings. The
+     * directory lives in app-private storage and never leaves the phone; a
+     * failure only logs, because recording must never break dictation.
+     */
+    private fun openSessionRecording() {
+        val keep =
+            runCatching { SessionPrefs(this).keepRecordings() }
+                .getOrDefault(DEFAULT_KEEP_RECORDINGS)
+        if (!keep) {
+            logInfo("session: recording is off")
+            return
+        }
+        val store = SessionStore(File(filesDir, SessionStore.DIR))
+        val writer = store.create()
+        if (writer == null) {
+            logWarn("session: cannot open a recording; dictation continues")
+            return
+        }
+        sessionStore = store
+        sessionWriter = writer
+        logInfo("session: recording to ${writer.meta.id}")
+    }
+
+    /** Appends the captured chunk, dropping the recording on the first failure. */
+    private fun appendToRecording(
+        shorts: ShortArray,
+        count: Int,
+    ) {
+        val writer = sessionWriter ?: return
+        if (!writer.append(shorts, count)) {
+            writer.close()
+            sessionWriter = null
+            logWarn("session: recording stopped; the file could not be written")
+        }
+    }
+
+    /** Closes the recording and rewrites its meta; safe when none is open. */
+    private fun closeSessionRecording() {
+        val writer = sessionWriter
+        sessionWriter = null
+        sessionStore = null
+        writer?.let {
+            it.close()
+            logInfo("session: recorded %.1fs to ${it.meta.id}".format(it.seconds()))
+        }
     }
 
     /**
@@ -1076,9 +1125,13 @@ class DictationService : Service() {
      */
     private fun reDiarize(bundleId: String?) {
         val pass = diarization
-        val audio = sessionAudio
-        if (!listening || pass == null || audio == null || audio.isEmpty()) {
-            logWarn("diarization: re-diarize ignored; no session audio or engine")
+        val writer = sessionWriter
+        if (!listening || pass == null || writer == null || writer.seconds() <= 0f) {
+            logWarn("diarization: re-diarize ignored; no recorded session or engine")
+            return
+        }
+        if (writer.seconds() > MAX_RE_DIARIZE_SECONDS) {
+            logWarn("diarization: re-diarize of a %.0fs session is not supported yet".format(writer.seconds()))
             return
         }
         val base = getExternalFilesDir(null) ?: filesDir
@@ -1100,16 +1153,21 @@ class DictationService : Service() {
             logWarn("diarization: ${bundle.id} is missing ${missing.joinToString()}; cannot re-diarize")
             return
         }
-        val samples = audio.snapshot()
-        val offset = audio.baseSeconds
-        logInfo("diarization: re-diarizing %.1fs with ${bundle.id}".format(audio.seconds()))
+        writer.flush()
+        val samples = sessionStore?.readAudio(writer.meta.id)
+        if (samples == null || samples.isEmpty()) {
+            logWarn("diarization: cannot read the session recording")
+            return
+        }
+        val seconds = writer.seconds()
+        logInfo("diarization: re-diarizing %.1fs with ${bundle.id}".format(seconds))
         DictationBus.update { it.copy(diarizing = true) }
         pass.session(
             dir,
             bundle,
             DiarizationPrefs(this).cap(),
             samples,
-            { runs -> applySessionLabels(offset, runs) },
+            { runs -> applySessionLabels(0f, runs) },
             { DictationBus.update { it.copy(diarizing = false) } },
         )
     }

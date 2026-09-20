@@ -259,7 +259,7 @@ layout evidence, not colour truth.
 
 `app` is a Compose shell over Dictate, Models and Settings. Settings is a short
 list of sections — Devices, Keyboard layouts, Pairing, Appearance, Language,
-Decoding, Diarization, Hotwords, Keys, Commands, Logs, Debug and About — and
+Decoding, Diarization, Sessions, Hotwords, Keys, Commands, Logs, Debug and About — and
 tapping a row opens that subject alone, with the back gesture or the header's
 Back returning to the list; `ui/settings/SettingsNav.kt` owns the registry and
 the pure navigation, so a new section is one enum value and one `when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware

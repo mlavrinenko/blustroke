@@ -96,6 +96,10 @@
     <string name="diarization_format">Export format</string>
     <string name="diarization_format_text">Text</string>
     <string name="diarization_format_json">JSON</string>
+    <string name="settings_sessions_title">Sessions</string>
+    <string name="settings_sessions_summary">Recordings you can reopen and re-diarize</string>
+    <string name="sessions_keep">Keep recordings</string>
+    <string name="sessions_note">Every Listen session is written to this phone\'s app storage, so you can reopen it later and re-diarize it with another engine. Recordings never leave the phone; turning this off writes nothing.</string>
     <string name="settings_hotwords_title">Hotwords</string>
     <string name="settings_hotwords_summary">Names and terms the recognizer should expect</string>
     <string name="hotwords_title">Hotword list</string>

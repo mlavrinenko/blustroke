@@ -129,10 +129,15 @@ class DictationController(
     var diarizationColors by mutableStateOf(List(MAX_SPEAKERS) { null as String? })
         private set
 
+    /** True while Listen writes the session's audio to app storage. */
+    var sessionKeep by mutableStateOf(DEFAULT_KEEP_RECORDINGS)
+        private set
+
     // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
     private val diarizationPrefs = DiarizationPrefs(activity)
+    private val sessionPrefs = SessionPrefs(activity)
 
     /** The per-computer devices; the active one drives the host layouts. */
     val devices = DeviceController(DevicePrefs(activity)) { onDevicesChanged() }
@@ -305,6 +310,7 @@ class DictationController(
         diarizationCap = diarizationPrefs.cap()
         diarizationFormat = diarizationPrefs.format()
         diarizationColors = List(MAX_SPEAKERS) { diarizationPrefs.color(it) }
+        sessionKeep = sessionPrefs.keepRecordings()
         hotwords.refresh(devices.active?.id)
         val base = modelDir()
         modelThread =
@@ -520,6 +526,17 @@ class DictationController(
         diarizationPrefs.setCap(next)
         diarizationCap = next
         appendLog("diarization speakers: $next")
+    }
+
+    /**
+     * Persists the session-recording switch. The service reads it when a
+     * session starts, so a live session keeps the choice it began with.
+     */
+    fun chooseSessionKeep(keep: Boolean) {
+        if (sessionPrefs.keepRecordings() == keep) return
+        sessionPrefs.setKeepRecordings(keep)
+        sessionKeep = keep
+        appendLog(if (keep) "session recording on" else "session recording off")
     }
 
     /** Persists the format the Dictate screen's copy and save actions export. */

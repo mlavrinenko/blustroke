@@ -58,6 +58,7 @@ class SettingsNavTest {
                 SettingsSection.LANGUAGE,
                 SettingsSection.DECODING,
                 SettingsSection.DIARIZATION,
+                SettingsSection.SESSIONS,
                 SettingsSection.HOTWORDS,
                 SettingsSection.KEYS,
                 SettingsSection.COMMANDS,

@@ -1,7 +1,9 @@
 package com.blustroke.app
 
 /**
- * The session's audio, kept for an on-demand whole-session diarization.
+ * A bounded ring of the most recent audio, held by the diarization pass as its
+ * rolling window: each endpoint diarizes the last [WINDOW_SECONDS][DiarizationPass.WINDOW_SECONDS]
+ * of speech rather than one short segment.
  *
  * The buffer is bounded by [maxSeconds]; once it is full the oldest chunks are
  * dropped and [baseSeconds] records how much audio that is, so a snapshot's

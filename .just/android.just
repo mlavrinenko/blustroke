@@ -235,5 +235,17 @@ probe: sherpa samples models install push-models
 diarize-probe *ARGS:
     scripts/android-diarization-probe.sh {{ ARGS }}
 
+# Recording drives a real Listen session, so it needs the app installed and
+# the fixture pushed. It waits for the service's "mic capture started" line
+# before playing, so a slow model load never clips the start of the session.
+
+# Record one live Listen session from a host-played fixture, then list the store.
+record-session *ARGS:
+    scripts/android-record-session.sh {{ ARGS }}
+
+# List the sessions recorded in the app's private storage.
+sessions:
+    scripts/android-sessions.sh
+
 # Fetch the model, install and push assets for the Moonshine probe in one command.
 moonshine-probe: samples moonshine-models install-moonshine push-moonshine-models
