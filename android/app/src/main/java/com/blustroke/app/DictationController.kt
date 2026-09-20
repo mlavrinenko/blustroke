@@ -1199,9 +1199,18 @@ class DictationController(
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
             val rtf = if (audioSec > 0) wallSec / audioSec else 0.0
+            val display = session.display()
+            val words = session.displayWords()
+            val timeline =
+                if (WordTimeline.reconstruct(words).lowercase() == display.lowercase()) {
+                    "matches"
+                } else {
+                    "differs"
+                }
+            appendLog("timeline: %d word(s), reconstruct %s".format(words.size, timeline))
             appendLog(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
-                    .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, session.display()),
+                    .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, display),
             )
             if (offline != null) {
                 val passRtf = if (passAudioSec > 0) passWallMs / 1000.0 / passAudioSec else 0.0
@@ -1241,9 +1250,9 @@ class DictationController(
             at += chunk.size
         }
         val started = SystemClock.elapsedRealtime()
-        val text = runCatching { offline.transcribe(samples) }.getOrDefault("")
+        val result = runCatching { offline.transcribe(samples) }.getOrNull()
         val wallMs = SystemClock.elapsedRealtime() - started
-        return Pass(text.trim(), samples.size.toDouble() / SherpaSession.SAMPLE_RATE, wallMs)
+        return Pass(result?.text.orEmpty().trim(), samples.size.toDouble() / SherpaSession.SAMPLE_RATE, wallMs)
     }
 
     /** Takes the buffered segment audio, leaving the buffer empty. */

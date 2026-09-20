@@ -6,13 +6,24 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
+ * One offline decode: the recognized text and the word timeline that came with
+ * it, token times relative to the segment's start. A family that reports no
+ * token timestamps (Whisper without the flag) returns an empty timeline; the
+ * caller keeps whatever the streaming session already had.
+ */
+data class OfflineResult(
+    val text: String,
+    val words: List<RecognizedWord> = emptyList(),
+)
+
+/**
  * The whole-segment decode step [SecondPass] runs on its worker.
  * [OfflineSession] is the real one; a JVM test injects a fake so the ordering
  * rules need neither the native recognizer nor the Android runtime.
  */
 interface OfflineDecoder {
-    /** Recognizes one whole segment of 16 kHz mono floats and returns its text. */
-    fun transcribe(samples: FloatArray): String
+    /** Recognizes one whole segment of 16 kHz mono floats. */
+    fun transcribe(samples: FloatArray): OfflineResult
 
     /** Releases the native recognizer. Must not race a [transcribe]. */
     fun release()
@@ -122,11 +133,11 @@ class SecondPass internal constructor(
 
     /**
      * Ends the segment and, when it is long enough, decodes it on the worker
-     * and hands the text to [onResult] there. A task that is no longer the
+     * and hands the result to [onResult] there. A task that is no longer the
      * newest pass skips itself before decoding and again before calling back;
      * an empty or too-short segment logs and keeps the streaming draft.
      */
-    fun submit(onResult: (String) -> Unit) {
+    fun submit(onResult: (OfflineResult) -> Unit) {
         if (closed) {
             return
         }
@@ -143,7 +154,7 @@ class SecondPass internal constructor(
                     return@execute
                 }
                 val started = clock()
-                val text =
+                val result =
                     runCatching { decoder.transcribe(samples) }
                         .onFailure { onWarn("2pass decode failed", it) }
                         .getOrNull() ?: return@execute
@@ -152,7 +163,7 @@ class SecondPass internal constructor(
                     return@execute
                 }
                 onLog("2pass: %.2fs audio in %dms (RTF %.2f)".format(seconds, elapsed, elapsed / 1000.0 / seconds))
-                onResult(text)
+                onResult(result)
             }
         }.onFailure { onWarn("2pass: submit failed", it) }
     }

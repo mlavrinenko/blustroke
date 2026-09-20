@@ -305,6 +305,7 @@ class DictationService : Service() {
             it.copy(
                 phase = DictationBus.Phase.STARTING,
                 text = carry.transcript,
+                words = carry.words,
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = STARTUP_FILL_FLOOR,
@@ -314,7 +315,7 @@ class DictationService : Service() {
         senderThread = thread
         sender = Handler(thread.looper)
         val epoch = sessionEpoch.incrementAndGet()
-        worker = Thread { runSession(carry.transcript, epoch) }.also { it.start() }
+        worker = Thread { runSession(carry, epoch) }.also { it.start() }
     }
 
     private fun stopListening() {
@@ -402,7 +403,7 @@ class DictationService : Service() {
         }
         // A link-only reconnect continues the transcript on screen; a device
         // or model switch starts fresh. Capture it while the display is live.
-        val carry = RestartCarry.of(freshLink || carryTranscript, DictationBus.state.text)
+        val carry = RestartCarry.of(freshLink || carryTranscript, DictationBus.state.text, DictationBus.state.words)
         listening = false
         runCatching { record?.stop() }
         val reader = worker
@@ -448,7 +449,7 @@ class DictationService : Service() {
      */
     private fun clearSession() {
         clearEpoch.incrementAndGet()
-        DictationBus.update { it.copy(text = "") }
+        DictationBus.update { it.copy(text = "", words = emptyList()) }
         val handler = sender
         if (handler == null) {
             if (!listening) stopSelf()
@@ -541,14 +542,17 @@ class DictationService : Service() {
             latestSegment = ""
             finalizedSegments.clear()
             undoEpoch.incrementAndGet()
-            DictationBus.update { it.copy(text = it.text.removeSuffix(phrase)) }
+            DictationBus.update {
+                val text = it.text.removeSuffix(phrase)
+                it.copy(text = text, words = WordTimeline.wordsForText(it.words, text))
+            }
         }
     }
 
     // --- worker -----------------------------------------------------------
 
     private fun runSession(
-        seed: String,
+        carry: RestartCarry,
         epoch: Int,
     ) {
         var crashed = false
@@ -619,8 +623,9 @@ class DictationService : Service() {
                 // A link-only restart carried the on-screen transcript; seed it
                 // as committed so the rebuilt recognizer continues the same
                 // session and the next utterance opens a new segment after it.
-                if (seed.isNotEmpty()) {
-                    session.seed(seed)
+                // The timeline comes with it, so speaker labels survive too.
+                if (carry.transcript.isNotEmpty()) {
+                    session.seed(carry.transcript, carry.words)
                 }
                 sherpa = session
                 // A missing or unloadable second-pass model disables the mode
@@ -662,7 +667,7 @@ class DictationService : Service() {
                     commandState = CommandState()
                     commandFired = false
                     secondPass?.invalidate()
-                    DictationBus.update { it.copy(text = "") }
+                    DictationBus.update { it.copy(text = "", words = emptyList()) }
                 }
                 val undo = undoEpoch.get()
                 if (undo != appliedUndoEpoch) {
@@ -700,7 +705,11 @@ class DictationService : Service() {
                         if (published.hold) secondPass?.submit(::applyRevision) else secondPass?.drop()
                     }
                     DictationBus.update {
-                        it.copy(text = published.display, metrics = metrics.snapshot(feedEnd))
+                        it.copy(
+                            text = published.display,
+                            words = published.words,
+                            metrics = metrics.snapshot(feedEnd),
+                        )
                     }
                 }
             }
@@ -899,13 +908,19 @@ class DictationService : Service() {
         }
         scheduleSend()
         tick.match?.let { scheduleCommand(it.command) }
-        return Published(replaceTail(recognition.display, recognition.segment, tick.segment), hold)
+        val display = replaceTail(recognition.display, recognition.segment, tick.segment)
+        return Published(display, hold, WordTimeline.wordsForText(recognition.words, display))
     }
 
-    /** One recognition step's published state: the display and the pass hold. */
+    /**
+     * One recognition step's published state: the display, whether the segment
+     * is held for a second pass, and the word timeline that matches the display
+     * after the trigger strip.
+     */
     private class Published(
         val display: String,
         val hold: Boolean,
+        val words: List<RecognizedWord>,
     )
 
     /**
@@ -913,10 +928,13 @@ class DictationService : Service() {
      * is serialized. The rewrite replaces the held draft only while the link
      * still holds it: once the next utterance's first partial has been typed
      * the draft is final, so the pass is dropped rather than retyping across
-     * segments. A dropped pass leaves the streaming draft on the host.
+     * segments. A dropped pass leaves the streaming draft on the host. The
+     * result's word timeline replaces the streaming one when the offline model
+     * reported timestamps; otherwise the streaming times stay, because they
+     * describe the same audio.
      */
-    private fun applyRevision(text: String) {
-        val revised = text.trim()
+    private fun applyRevision(result: OfflineResult) {
+        val revised = result.text.trim()
         if (revised.isEmpty()) {
             logInfo("2pass: empty result; draft kept")
             return
@@ -937,7 +955,7 @@ class DictationService : Service() {
             }
             // The sender thread must never see an uncaught write failure.
             runCatching {
-                val tail = sherpa?.reviseSegment(revised) ?: return@post
+                val tail = sherpa?.reviseSegment(revised, result.words) ?: return@post
                 if (tail.isEmpty()) {
                     session.commit()
                     return@post
@@ -946,7 +964,9 @@ class DictationService : Service() {
                     logInfo("2pass: dropped; the session moved on")
                     return@post
                 }
-                DictationBus.update { it.copy(text = sherpa?.display() ?: it.text) }
+                val display = sherpa?.display() ?: return@post
+                val words = sherpa?.displayWords() ?: emptyList()
+                DictationBus.update { it.copy(text = display, words = words) }
                 logInfo("2pass: revised the last segment")
             }.onFailure { logWarn("2pass: rewrite failed", it) }
         }

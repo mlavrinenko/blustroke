@@ -32,8 +32,31 @@ class RestartCarryTest {
     }
 
     @Test
+    fun `a link restart carries the word timeline`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f))
+        val carry = RestartCarry.of(freshLink = true, display = "hello world", words = words)
+
+        assertTrue(carry.continues)
+        assertEquals(words, carry.words)
+    }
+
+    @Test
+    fun `a device or model switch drops the word timeline`() {
+        val carry =
+            RestartCarry.of(
+                freshLink = false,
+                display = "hello world",
+                words = listOf(RecognizedWord("HELLO", 0f, 1f)),
+            )
+
+        assertFalse(carry.continues)
+        assertTrue(carry.words.isEmpty())
+    }
+
+    @Test
     fun `fresh is the empty non-continuing default`() {
         assertEquals("", RestartCarry.FRESH.transcript)
+        assertTrue(RestartCarry.FRESH.words.isEmpty())
         assertFalse(RestartCarry.FRESH.continues)
     }
 }

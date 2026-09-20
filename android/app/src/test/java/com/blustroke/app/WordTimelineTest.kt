@@ -1,0 +1,148 @@
+package com.blustroke.app
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Pins the token-to-word grouping, the transcript join and the coverage trim
+ * that the service's published timeline runs through. No native recognizer, so
+ * every token shape the catalog's families produce can be written by hand.
+ */
+class WordTimelineTest {
+    private fun word(
+        text: String,
+        start: Float,
+        end: Float,
+    ) = RecognizedWord(text, start, end)
+
+    @Test
+    fun `bpe word starts split and continuations join`() {
+        val words =
+            WordTimeline.fromTokens(
+                tokens = listOf(" HEL", "LO", " WORLD"),
+                timestamps = floatArrayOf(0.1f, 0.2f, 0.5f),
+                segmentSeconds = 1.0f,
+            )
+
+        assertEquals(listOf(word("HELLO", 0.1f, 0.5f), word("WORLD", 0.5f, 1.0f)), words)
+    }
+
+    @Test
+    fun `byte bpe marker starts a word and byte fallback decodes to one`() {
+        val words =
+            WordTimeline.fromTokens(
+                tokens = listOf("\u2581HE", "<0xE2>", "<0x82>", "<0xAC>", "\u2581X"),
+                timestamps = floatArrayOf(0.0f, 0.1f, 0.2f, 0.3f, 0.4f),
+                segmentSeconds = 0.8f,
+            )
+
+        assertEquals(listOf(word("HE\u20AC", 0.0f, 0.4f), word("X", 0.4f, 0.8f)), words)
+    }
+
+    @Test
+    fun `cjk tokens are one word each and join without spaces`() {
+        val words =
+            WordTimeline.fromTokens(
+                tokens = listOf("\u4F60", "\u597D", "\u4E16", "\u754C"),
+                timestamps = floatArrayOf(0.0f, 0.2f, 0.4f, 0.6f),
+                segmentSeconds = 0.8f,
+            )
+
+        assertEquals(4, words.size)
+        assertEquals("\u4F60\u597D\u4E16\u754C", WordTimeline.reconstruct(words))
+    }
+
+    @Test
+    fun `an empty result has no timeline`() {
+        assertTrue(WordTimeline.fromTokens(emptyList(), FloatArray(0), 1.0f).isEmpty())
+    }
+
+    @Test
+    fun `a single token still ends at the segment or one frame later`() {
+        val long = WordTimeline.fromTokens(listOf(" HEY"), floatArrayOf(0.2f), 0.5f)
+        val short = WordTimeline.fromTokens(listOf(" HEY"), floatArrayOf(0.2f), 0.1f).single()
+
+        assertEquals(listOf(word("HEY", 0.2f, 0.5f)), long)
+        assertEquals("HEY", short.text)
+        assertEquals(0.2f, short.startSeconds)
+        assertEquals(0.24f, short.endSeconds, 1e-6f)
+    }
+
+    @Test
+    fun `reconstruct drops the spaces the engine drops`() {
+        assertEquals(
+            "THE QUICK.",
+            WordTimeline.reconstruct(
+                listOf(word("THE", 0f, 1f), word("QUICK", 1f, 2f), word(".", 2f, 2.1f)),
+            ),
+        )
+        assertEquals(
+            "\u4F60\u597D\uFF01",
+            WordTimeline.reconstruct(listOf(word("\u4F60", 0f, 1f), word("\u597D", 1f, 2f), word("\uFF01", 2f, 2.1f))),
+        )
+    }
+
+    @Test
+    fun `wordsForText keeps the prefix that covers the trimmed text`() {
+        val words =
+            listOf(
+                word("HELLO", 0f, 1f),
+                word("PLEASE", 1f, 2f),
+                word("SEND", 2f, 3f),
+                word("NOW", 3f, 4f),
+            )
+
+        assertEquals(words.take(2), WordTimeline.wordsForText(words, "Hello please"))
+        assertEquals(words, WordTimeline.wordsForText(words, "Hello please send now"))
+        assertTrue(WordTimeline.wordsForText(words, "").isEmpty())
+    }
+
+    @Test
+    fun `the ledger keeps committed and partial words in transcript order`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("ONE", 0f, 1f)))
+        assertEquals(listOf(word("ONE", 0f, 1f)), ledger.display())
+
+        ledger.commit()
+        ledger.setPartial(listOf(word("TWO", 0f, 1f)))
+        assertEquals(listOf(word("ONE", 0f, 1f), word("TWO", 0f, 1f)), ledger.display())
+
+        ledger.discard()
+        assertEquals(listOf(word("ONE", 0f, 1f)), ledger.display())
+    }
+
+    @Test
+    fun `a revision replaces only the last segment's words`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
+        ledger.commit()
+        ledger.setPartial(listOf(word("BLUSH", 0f, 1f), word("STROKE", 1f, 2f)))
+        ledger.commit()
+
+        ledger.revise(listOf(word("BLUSTROKE", 0f, 2f)))
+        assertEquals(
+            listOf(word("HELLO", 0f, 1f), word("BLUSTROKE", 0f, 2f)),
+            ledger.display(),
+        )
+
+        ledger.revise(null)
+        assertEquals(
+            listOf(word("HELLO", 0f, 1f), word("BLUSTROKE", 0f, 2f)),
+            ledger.display(),
+        )
+    }
+
+    @Test
+    fun `reset forgets and seed adopts committed words`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0f, 1f)))
+        ledger.commit()
+
+        ledger.reset()
+        assertTrue(ledger.display().isEmpty())
+
+        ledger.seed(listOf(word("CARRIED", 0f, 1f)))
+        assertEquals(listOf(word("CARRIED", 0f, 1f)), ledger.display())
+    }
+}

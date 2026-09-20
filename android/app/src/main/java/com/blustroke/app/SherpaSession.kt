@@ -7,6 +7,7 @@ import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OnlineRecognizerResult
 import com.k2fsa.sherpa.onnx.OnlineToneCtcModelConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.File
@@ -22,11 +23,18 @@ import kotlin.math.min
  * tail window of a longer transcript. [endpoint] is true on the chunk that
  * closes a segment, when the segment must be typed and then the dongle's shadow
  * reset.
+ *
+ * [words] is the word timeline behind [display], one entry per word, in the
+ * same order; [segmentWords] is the slice of it that belongs to [segment], so
+ * a consumer that trims the segment (a command trigger, say) can trim the
+ * timeline with it.
  */
 data class Recognition(
     val display: String,
     val segment: String,
     val endpoint: Boolean,
+    val words: List<RecognizedWord> = emptyList(),
+    val segmentWords: List<RecognizedWord> = emptyList(),
 )
 
 /**
@@ -216,6 +224,12 @@ class SherpaSession private constructor(
     private var committed = ""
     private var partial = ""
 
+    /** The word timeline behind [committed] and [partial], in the same order. */
+    private val ledger = WordLedger()
+
+    /** Audio fed since the last endpoint, so the last word knows its end. */
+    private var segmentSamples: Long = 0
+
     /**
      * The raw text of the segment the last endpoint folded into [committed],
      * before [CaseNormalizer] and any command stripping ran. A second pass
@@ -227,38 +241,75 @@ class SherpaSession private constructor(
     @Synchronized
     fun feed(chunk: FloatArray): Recognition {
         stream.acceptWaveform(chunk, SAMPLE_RATE)
+        segmentSamples += chunk.size
+        var result: OnlineRecognizerResult? = null
         var text = partial
         while (recognizer.isReady(stream)) {
             recognizer.decode(stream)
-            text = recognizer.getResult(stream).text
+            result = recognizer.getResult(stream)
+            text = result.text
         }
         if (text != partial) {
             partial = text
+        }
+        if (result != null) {
+            ledger.setPartial(wordsOf(result))
         }
         if (recognizer.isEndpoint(stream)) {
             val segment = currentSegment()
             val raw = partial.trim()
             committed = joined(committed, raw).trim()
             lastEndpointPartial = raw
+            val closing = ledger.commit()
             recognizer.reset(stream)
             partial = ""
-            return Recognition(display(), segment, endpoint = true)
+            segmentSamples = 0
+            return Recognition(
+                display(),
+                segment,
+                endpoint = true,
+                words = ledger.display(),
+                segmentWords = closing,
+            )
         }
-        return Recognition(display(), currentSegment(), endpoint = false)
+        return Recognition(
+            display(),
+            currentSegment(),
+            endpoint = false,
+            words = ledger.display(),
+            segmentWords = ledger.current(),
+        )
     }
+
+    /** The word timeline behind [display], for the caller that renders it. */
+    @Synchronized
+    fun displayWords(): List<RecognizedWord> = ledger.display()
+
+    /** The words of one result, times relative to the current segment's start. */
+    private fun wordsOf(result: OnlineRecognizerResult): List<RecognizedWord> =
+        WordTimeline.fromTokens(
+            result.tokens.toList(),
+            result.timestamps,
+            segmentSamples.toFloat() / SAMPLE_RATE,
+        )
 
     /**
      * Replaces the last finalized segment's raw text with [revised] and returns
      * the new normalized tail to type, or null when no endpoint is pending or
      * the revised text is empty. The session keeps the surrounding transcript,
      * so the revision is cased in context and later partials continue after it.
+     * [words] is the offline result's timeline; a null or empty list keeps the
+     * streaming words, whose times still describe the same audio.
      *
      * Called on the sender thread only after the link still holds the draft
      * open for a rewrite; [feed] runs on the audio thread, so both are
      * synchronized.
      */
     @Synchronized
-    fun reviseSegment(revised: String): String? {
+    fun reviseSegment(
+        revised: String,
+        words: List<RecognizedWord>? = null,
+    ): String? {
         val raw = revised.trim()
         if (raw.isEmpty() || lastEndpointPartial.isEmpty()) {
             return null
@@ -269,6 +320,7 @@ class SherpaSession private constructor(
         }
         committed = joined(prefix.trimEnd(), raw).trim()
         lastEndpointPartial = raw
+        ledger.revise(words)
         val full = CaseNormalizer.normalize(committed)
         val head = CaseNormalizer.normalize(prefix.trimEnd())
         return full.removePrefix(head)
@@ -322,6 +374,8 @@ class SherpaSession private constructor(
         committed = ""
         partial = ""
         lastEndpointPartial = ""
+        ledger.reset()
+        segmentSamples = 0
     }
 
     /**
@@ -336,31 +390,44 @@ class SherpaSession private constructor(
         recognizer.reset(stream)
         partial = ""
         lastEndpointPartial = ""
+        ledger.discard()
+        segmentSamples = 0
     }
 
     /**
      * Seeds the committed text of a recognizer rebuilt for a link-only restart,
      * so [display] continues the transcript on screen instead of starting at the
-     * empty default. The next partial appends a new segment after it, and the
-     * service drops the segment it already typed, so the host is not retyped.
-     * The native stream is untouched: its first result becomes the new partial.
+     * empty default. [words] is the timeline that came with it, so the labels
+     * survive the restart too. The next partial appends a new segment after it,
+     * and the service drops the segment it already typed, so the host is not
+     * retyped. The native stream is untouched: its first result becomes the new
+     * partial.
      */
     @Synchronized
-    fun seed(transcript: String) {
+    fun seed(
+        transcript: String,
+        words: List<RecognizedWord> = emptyList(),
+    ) {
         committed = transcript.trim()
         partial = ""
         lastEndpointPartial = ""
+        ledger.seed(words)
+        segmentSamples = 0
     }
 
     /** Flushes the stream and returns the final text. */
     @Synchronized
     fun finish(): String {
-        stream.acceptWaveform(flushSilence(), SAMPLE_RATE)
+        val pad = flushSilence()
+        stream.acceptWaveform(pad, SAMPLE_RATE)
+        segmentSamples += pad.size
         stream.inputFinished()
         while (recognizer.isReady(stream)) {
             recognizer.decode(stream)
         }
-        partial = recognizer.getResult(stream).text
+        val result = recognizer.getResult(stream)
+        partial = result.text
+        ledger.setPartial(wordsOf(result))
         return display()
     }
 

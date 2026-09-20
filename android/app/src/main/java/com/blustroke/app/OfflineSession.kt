@@ -64,15 +64,23 @@ class OfflineSession private constructor(
     }
 
     /**
-     * Recognizes one whole segment of 16 kHz mono floats and returns its text,
-     * exactly as the model wrote it (the caller normalizes case).
+     * Recognizes one whole segment of 16 kHz mono floats and returns its text
+     * exactly as the model wrote it (the caller normalizes case), plus the word
+     * timeline when the family reports token timestamps.
      */
-    override fun transcribe(samples: FloatArray): String {
+    override fun transcribe(samples: FloatArray): OfflineResult {
         val stream = recognizer.createStream()
         try {
             stream.acceptWaveform(samples, SAMPLE_RATE)
             recognizer.decode(stream)
-            return recognizer.getResult(stream).text
+            val result = recognizer.getResult(stream)
+            val words =
+                WordTimeline.fromTokens(
+                    result.tokens.toList(),
+                    result.timestamps,
+                    samples.size.toFloat() / SAMPLE_RATE,
+                )
+            return OfflineResult(result.text, words)
         } finally {
             stream.release()
         }

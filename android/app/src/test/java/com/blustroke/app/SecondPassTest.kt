@@ -27,9 +27,9 @@ class SecondPassTest {
         val decoded = CopyOnWriteArrayList<FloatArray>()
         val released = CountDownLatch(1)
 
-        override fun transcribe(samples: FloatArray): String {
+        override fun transcribe(samples: FloatArray): OfflineResult {
             decoded.add(samples)
-            return body(samples)
+            return OfflineResult(body(samples))
         }
 
         override fun release() {
@@ -56,12 +56,12 @@ class SecondPassTest {
         val pass = SecondPass(decoder, clock = { 0L })
         try {
             pass.append(FloatArray(CHUNK) { 1f })
-            pass.submit { results.add("stale:$it") }
+            pass.submit { results.add("stale:${it.text}") }
             assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
 
             pass.append(FloatArray(CHUNK) { 2f })
             pass.submit {
-                results.add(it)
+                results.add(it.text)
                 done.countDown()
             }
             mayFinish.countDown()
@@ -87,7 +87,7 @@ class SecondPassTest {
         val pass = SecondPass(decoder, clock = { 0L })
         try {
             pass.append(FloatArray(CHUNK) { 1f })
-            pass.submit { results.add(it) }
+            pass.submit { results.add(it.text) }
             assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
 
             pass.invalidate()
