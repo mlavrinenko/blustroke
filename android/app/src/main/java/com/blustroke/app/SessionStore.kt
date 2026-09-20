@@ -12,6 +12,12 @@ internal data class SessionMeta(
     val startedMillis: Long,
     val sampleRate: Int,
     var samples: Long,
+    /** The transcript as last saved; empty while nothing has been recognized. */
+    var text: String = "",
+    /** The word timeline behind [text], speakers included. */
+    var words: List<RecognizedWord> = emptyList(),
+    /** The choices the session ran under, or null before the first save. */
+    var settings: SessionSettings? = null,
 ) {
     /** The recorded length, in seconds. */
     val seconds: Float
@@ -101,15 +107,18 @@ internal class SessionWriter internal constructor(
     val audioFile: File
         get() = File(dir, SessionStore.AUDIO)
 
+    @Synchronized
     fun seconds(): Float = meta.seconds
 
     /** Flushes what has been written so a reader sees the audio so far. */
+    @Synchronized
     fun flush() {
         if (closed) return
         runCatching { out.flush() }
     }
 
     /** Appends [count] samples of [shorts] as little-endian 16-bit PCM. */
+    @Synchronized
     fun append(
         shorts: ShortArray,
         count: Int,
@@ -131,13 +140,31 @@ internal class SessionWriter internal constructor(
         }
     }
 
+    /**
+     * Saves the transcript, its words and the settings snapshot into the meta.
+     * Called at each endpoint and on Stop, so a session that never gets one is
+     * still readable with whatever it had.
+     */
+    @Synchronized
+    fun record(
+        text: String,
+        words: List<RecognizedWord>,
+        settings: SessionSettings?,
+    ) {
+        meta.text = text
+        meta.words = words
+        meta.settings = settings
+        writeMeta(dir, meta)
+    }
+
     /** Flushes what has been written and rewrites the meta's sample count. */
+    @Synchronized
     override fun close() {
         if (closed) return
         closed = true
         runCatching { out.flush() }
         runCatching { out.close() }
-        runCatching { writeMeta(dir, meta) }
+        writeMeta(dir, meta)
     }
 }
 
@@ -157,56 +184,10 @@ private fun writeMeta(
     dir: File,
     meta: SessionMeta,
 ) {
-    val text =
-        "{\"id\":\"${meta.id}\",\"started\":${meta.startedMillis}," +
-            "\"sampleRate\":${meta.sampleRate},\"samples\":${meta.samples}}"
-    runCatching { File(dir, SessionStore.META).writeText(text) }
+    runCatching { File(dir, SessionStore.META).writeText(SessionJson.encode(meta)) }
 }
 
 private fun readMeta(file: File): SessionMeta? {
-    val fields = flatJson(runCatching { file.readText() }.getOrNull() ?: return null) ?: return null
-    val id = fields["id"] ?: return null
-    val started = fields["started"]?.toLongOrNull() ?: return null
-    val rate = fields["sampleRate"]?.toIntOrNull() ?: SherpaSession.SAMPLE_RATE
-    val samples = fields["samples"]?.toLongOrNull() ?: 0L
-    return SessionMeta(id, started, rate, samples)
-}
-
-/**
- * A flat JSON object as string values, or null when [text] is not one. The
- * transcript sidecar that grows here later replaces this with a real codec;
- * for now the meta holds only numbers and a plain id.
- */
-private fun flatJson(text: String): Map<String, String>? {
-    val body = text.trim().removeSurrounding("{", "}").trim()
-    if (body.isEmpty()) return emptyMap()
-    val out = LinkedHashMap<String, String>()
-    var i = 0
-    while (i < body.length) {
-        val keyStart = body.indexOf('"', i)
-        val keyEnd = body.indexOf('"', keyStart + 1)
-        if (keyStart < 0 || keyEnd < 0) return null
-        val colon = body.indexOf(':', keyEnd + 1)
-        if (colon < 0) return null
-        val comma = nextComma(body, colon + 1)
-        val end = if (comma < 0) body.length else comma
-        val raw = body.substring(colon + 1, end).trim().trim('"')
-        out[body.substring(keyStart + 1, keyEnd)] = raw
-        i = end + 1
-    }
-    return out
-}
-
-private fun nextComma(
-    text: String,
-    from: Int,
-): Int {
-    var inString = false
-    for (i in from until text.length) {
-        when (text[i]) {
-            '"' -> inString = !inString
-            ',' -> if (!inString) return i
-        }
-    }
-    return -1
+    val text = runCatching { file.readText() }.getOrNull() ?: return null
+    return SessionJson.decode(text)
 }

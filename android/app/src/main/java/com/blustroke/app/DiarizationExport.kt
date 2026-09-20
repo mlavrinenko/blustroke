@@ -98,7 +98,7 @@ object DiarizationExport {
                 .append(", \"speaker\": ")
                 .append(turn.speaker?.toString() ?: "null")
                 .append(", \"text\": \"")
-                .append(escaped(turn.text))
+                .append(escapeJson(turn.text))
                 .append("\"}")
         }
         out.append(if (turns.isEmpty()) "]\n" else "\n  ]\n")
@@ -126,21 +126,4 @@ object DiarizationExport {
      * decimal-comma locale still writes valid JSON.
      */
     private fun seconds(value: Float): String = String.format(Locale.ROOT, "%.3f", value)
-
-    /** [text] as a JSON string body: quotes, backslashes and control characters. */
-    private fun escaped(text: String): String {
-        val out = StringBuilder(text.length + 8)
-        for (c in text) {
-            when {
-                c == '"' -> out.append("\\\"")
-                c == '\\' -> out.append("\\\\")
-                c == '\n' -> out.append("\\n")
-                c == '\r' -> out.append("\\r")
-                c == '\t' -> out.append("\\t")
-                c.code < 0x20 -> out.append(String.format(Locale.ROOT, "\\u%04x", c.code))
-                else -> out.append(c)
-            }
-        }
-        return out.toString()
-    }
 }

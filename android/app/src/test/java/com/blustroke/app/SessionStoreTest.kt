@@ -105,4 +105,65 @@ class SessionStoreTest {
     fun `recording is on by default`() {
         assertTrue(DEFAULT_KEEP_RECORDINGS)
     }
+
+    @Test
+    fun `a session round-trips its transcript, words and settings`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+        val words =
+            listOf(
+                RecognizedWord("Hello", 0.32f, 0.6f, 1),
+                RecognizedWord("there", 0.6f, 0.94f, 2),
+                RecognizedWord("tail", 0.94f, 1.2f, null),
+            )
+        val settings = SessionSettings("zipformer-en-int8", null, "pyannote-campplus-int8", 8, "json")
+
+        writer.record("Hello there tail", words, settings)
+        writer.close()
+
+        val meta = assertNotNull(store().meta(writer.meta.id))
+        assertEquals("Hello there tail", meta.text)
+        assertEquals(words, meta.words)
+        assertEquals(settings, meta.settings)
+    }
+
+    @Test
+    fun `the transcript survives quotes, newlines and CJK`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+        val text = "say \"hi\"\nthen\t\\ done 你好，世界"
+
+        writer.record(text, listOf(RecognizedWord(text, 0f, 1f, null)), null)
+        writer.close()
+
+        val meta = assertNotNull(store().meta(writer.meta.id))
+        assertEquals(text, meta.text)
+        assertEquals(text, meta.words.single().text)
+        assertEquals(null, meta.settings)
+    }
+
+    @Test
+    fun `a session is readable while it is still being written`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+
+        writer.append(shortArrayOf(1, 2, 3, 4), 4)
+        writer.record("draft", listOf(RecognizedWord("draft", 0f, 0.1f, 1)), null)
+
+        val meta = assertNotNull(store().meta(writer.meta.id))
+        assertEquals(4L, meta.samples)
+        assertEquals("draft", meta.text)
+        writer.close()
+    }
+
+    @Test
+    fun `a damaged sidecar is refused`() {
+        assertEquals(null, SessionJson.decode("{not json"))
+        assertEquals(null, SessionJson.decode("{\"version\": 2, \"id\": \"x\", \"started\": 1}"))
+        assertEquals(
+            null,
+            SessionJson.decode("{\"version\": 1, \"id\": \"x\", \"started\": 1, \"words\": [{\"text\": 3}]}"),
+        )
+
+        assertTrue(File(root, "damaged").mkdirs())
+        File(File(root, "damaged"), SessionStore.META).writeText("{\"version\": 1, \"id\": \"x\"")
+        assertTrue(store().list().isEmpty())
+    }
 }

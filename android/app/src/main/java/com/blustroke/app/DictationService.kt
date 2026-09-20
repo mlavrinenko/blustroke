@@ -100,6 +100,14 @@ class DictationService : Service() {
         const val ACTION_REDIARIZE = "com.blustroke.app.action.REDIARIZE"
         const val EXTRA_BUNDLE_ID = "bundle_id"
 
+        /**
+         * Restores a stored session's transcript and words onto the bus,
+         * without listening; the session screen opens one and then Listen
+         * continues it.
+         */
+        const val ACTION_OPEN_SESSION = "com.blustroke.app.action.OPEN_SESSION"
+        const val EXTRA_SESSION_ID = "session_id"
+
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
@@ -298,6 +306,10 @@ class DictationService : Service() {
                 reDiarize(intent.getStringExtra(EXTRA_BUNDLE_ID))
             }
 
+            ACTION_OPEN_SESSION -> {
+                openSession(intent.getStringExtra(EXTRA_SESSION_ID))
+            }
+
             else -> {
                 startListening()
             }
@@ -483,6 +495,7 @@ class DictationService : Service() {
     private fun clearSession() {
         clearEpoch.incrementAndGet()
         DictationBus.update { it.copy(text = "", words = emptyList()) }
+        saveSessionMeta()
         val handler = sender
         if (handler == null) {
             if (!listening) stopSelf()
@@ -764,6 +777,9 @@ class DictationService : Service() {
                             metrics = metrics.snapshot(feedEnd),
                         )
                     }
+                    if (recognition.endpoint) {
+                        saveSessionMeta()
+                    }
                 }
             }
         } catch (t: Throwable) {
@@ -893,9 +909,50 @@ class DictationService : Service() {
         sessionWriter = null
         sessionStore = null
         writer?.let {
+            val state = DictationBus.state
+            it.record(state.text, state.words, sessionSettings())
             it.close()
             logInfo("session: recorded %.1fs to ${it.meta.id}".format(it.seconds()))
         }
+    }
+
+    /** Saves the transcript and settings into the open recording, when one is open. */
+    private fun saveSessionMeta() {
+        val writer = sessionWriter ?: return
+        val state = DictationBus.state
+        writer.record(state.text, state.words, sessionSettings())
+    }
+
+    /** The choices a session is recorded under, snapshotted into its meta. */
+    private fun sessionSettings(): SessionSettings {
+        val models = ModelPrefs(this)
+        val diarization = DiarizationPrefs(this)
+        return SessionSettings(
+            model = models.activeId(),
+            secondPass = models.secondPassId(),
+            engine = diarizationKey?.modelId,
+            cap = diarizationKey?.cap ?: diarization.cap(),
+            format = diarization.format().token,
+        )
+    }
+
+    /**
+     * Restores a stored session's text and words onto the bus. Nothing is
+     * typed and no engine is built; the Dictate screen shows the restored
+     * transcript, and the next Listen continues it.
+     */
+    private fun openSession(id: String?) {
+        if (id == null) {
+            return
+        }
+        val store = SessionStore(File(filesDir, SessionStore.DIR))
+        val meta = store.meta(id)
+        if (meta == null) {
+            logWarn("session: cannot open $id")
+            return
+        }
+        DictationBus.update { it.copy(text = meta.text, words = meta.words) }
+        logInfo("session: opened $id (%.1fs, %d words)".format(meta.seconds, meta.words.size))
     }
 
     /**
@@ -1217,6 +1274,7 @@ class DictationService : Service() {
         }
         val display = DictationBus.state.text
         DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
+        saveSessionMeta()
         logInfo("diarization: $what labels applied")
     }
 
