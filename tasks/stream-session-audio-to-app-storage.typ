@@ -1,0 +1,74 @@
+#import "@local/mindtape:0.2.0": *
+
+#show: task.with(
+  title: "Stream the session audio to app storage",
+  priority: 7,
+  tags: ("android", "sessions"),
+  status: accepted(2026, 9, 20),
+  links: related(
+    "record-and-reopen-dictation-sessions.typ",
+  )[child of the session storage umbrella],
+)
+
+== AS-IS
+
+A session's audio lives only in RAM: `SecondPass` keeps the last 12 s of
+each segment for the offline pass, and `SessionAudio(600f)` in
+`DictationService.kt` keeps up to ten minutes when diarization is on. Stop
+drops both, so nothing survives the process and a long session cannot be
+re-diarized in full.
+
+
+== TO-BE
+
+Every Listen session writes its captured 16 kHz mono 16-bit PCM to an
+app-private file as it arrives, so live memory stays bounded (only the 20 s
+rolling window remains) and the whole session is available afterwards. A
+`SessionStore` creates, appends to, lists and deletes sessions; a Settings
+switch turns recording off.
+
+
+== Plan
+
++ Add `SessionStore` over `filesDir/sessions/<id>/` with `audio.pcm` and a
+  `meta.json`, JVM-tested over a temp directory.
++ Open a session when listening starts, append each captured chunk through
+  a buffered writer, close it on Stop; drop `SessionAudio` and its
+  ten-minute constant.
++ Add the `keep_recordings` switch (default on) in a Settings -> Sessions
+  section, with strings in en, ru and zh.
++ Test the store round-trip and that the switch off writes nothing.
+
+
+== Acceptance
+
++ A 30 s session leaves a readable PCM file whose samples match the
+  captured audio, plus a meta entry.
++ With the switch off no file is written and the list does not grow.
++ The live path holds no whole-session buffer.
+
+
+== Non-goals
+
+- Reading a session back into the app (the next child).
+
+
+== Files
+
+- android/app/src/main/java/com/blustroke/app/SessionStore.kt (new)
+- android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/SessionPrefs.kt (new)
+- android/app/src/main/java/com/blustroke/app/ui/settings/SessionsSection.kt (new)
+- android/app/src/main/java/com/blustroke/app/ui/settings/SettingsNav.kt
+- android/app/src/main/java/com/blustroke/app/ui/settings/SettingsScreen.kt
+- android/app/src/main/res/values/strings.xml
+- android/app/src/main/res/values-ru/strings.xml
+- android/app/src/main/res/values-zh-rCN/strings.xml
+
+
+== Risks
+
+- Flash wear and battery from continuous writes; buffer in blocks and flush
+  on Stop.
+- Free space: stop recording with a log when the store cannot write.
+
