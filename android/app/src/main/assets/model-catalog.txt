@@ -268,14 +268,14 @@ file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c1
 # and the only bilingual one.
 #
 # rtf and memory are measured on the Honor with `just android diarize-probe`
-# over a synthetic fixture; the values here are the ERes2Net measurement and
-# the other bundles carry estimates until the measurement pass replaces them.
-# See docs/android-diarization.md.
+# over a synthetic fixture; CAM++ and ERes2Net carry measurements, TitaNet and
+# WeSpeaker estimates until the measurement pass replaces them. See
+# docs/android-diarization.md.
 [diarization pyannote-campplus-int8]
 name Pyannote + CAM++ zh-en
 size 29
-rtf 0.13
-memory 290
+rtf 0.05
+memory 152
 default true
 languages en zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
