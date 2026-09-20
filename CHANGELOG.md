@@ -247,6 +247,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when the `0x06` read says the firmware can decode it; version `0`-`2` gets
   the "update firmware first" message instead of a dropped frame. The frame is
   pinned by the shared golden vectors.
+- Android diarization, opt-in in Settings -> Diarization: the offline
+  pyannote + ERes2Net bundle (41 MB, fetched like a model) diarizes each
+  finalized segment on its own worker, a session book keeps speaker numbers
+  stable across segments, and the Dictate transcript colors each word by
+  speaker. The switch is refused when the stack would exceed 75% of the
+  device's available memory; the cap is 2-8 and the eight colors are
+  contrast-checked. **Copy diarization** and **Save diarization** join the
+  Dictate overflow with `text` and `json` formats on the session clock.
+  Design, costs and the Honor measurement: docs/android-diarization.md.
+- Android: recognizer results carry a word timeline beside the transcript —
+  per-word times on the session clock, speaker labels when diarization is on —
+  and `just android diarize-probe` measures the bundle headlessly over the
+  synthetic two-voice fixture; `--es wavfile <name>` picks a WAV-probe fixture.
 
 ### Changed
 

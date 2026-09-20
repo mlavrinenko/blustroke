@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+#
+# `just android diarize-probe` — measure the diarization bundle on an attached
+# phone without touching the screen. It runs the WAV probe twice: once with
+# diarization off, for the streaming-only peak RSS, then once per speaker cap
+# over the synthetic two-voice fixture. Each run seeds the diarization
+# preferences, launches `--ez autorun true --es wavfile …`, waits for the
+# probe's final line and reports the aggregate diarization RTF, the
+# per-segment latency, the peak RSS against the baseline and the word-level
+# speaker accuracy against the fixture's turn table. The user's preferences
+# are restored on exit.
+#
+# The device must already carry the app, the active model, the diarization
+# bundle and the fixture: `just android model pyannote-eres2net-int8`, then
+# `just android samples`, then `just android probe` (or `just android install`
+# and `just android push-models`). Needs a debuggable build (`run-as`).
+#
+# Usage: scripts/android-diarization-probe.sh [CAP…]
+#
+# CAP defaults to 8 then 2. The printed numbers feed
+# docs/android-diarization.md and the bundle's `rtf` and `memory` catalog
+# lines.
+set -euo pipefail
+
+repo=$(git rev-parse --show-toplevel)
+cd "$repo"
+
+pkg=com.blustroke.app
+fixture=sample-two-voices.wav
+turns=android/models/sample-two-voices.turns
+dest=/sdcard/Android/data/$pkg/files
+timeout_s=300
+
+caps=("$@")
+if [ ${#caps[@]} -eq 0 ]; then
+    caps=(8 2)
+fi
+
+die() {
+    echo "android-diarization-probe: $*" >&2
+    exit 1
+}
+
+case "${1:-}" in
+-h | --help)
+    echo "usage: scripts/android-diarization-probe.sh [CAP…]" >&2
+    exit 0
+    ;;
+esac
+
+for cap in "${caps[@]}"; do
+    case "$cap" in
+    *[!0-9]*) die "cap '$cap' is not a number" ;;
+    esac
+done
+
+adb get-state >/dev/null 2>&1 || die "no device or emulator attached (adb get-state failed)"
+adb shell pm path "$pkg" >/dev/null 2>&1 || die "$pkg is not installed; run \`just android install\`"
+adb shell run-as "$pkg" true >/dev/null 2>&1 || die "$pkg is not debuggable (run-as failed)"
+[ -f "android/models/$fixture" ] || die "missing android/models/$fixture; run \`just android samples\`"
+[ -f "$turns" ] || die "missing $turns; run \`just android samples\`"
+bundle=$(sed -n 's/^\[diarization \(.*\)\]$/\1/p' android/app/src/main/assets/model-catalog.txt | head -n 1)
+[ -n "$bundle" ] || die "the catalog carries no diarization bundle"
+if ! adb shell ls "$dest/models/$bundle" 2>/dev/null | grep -q '\.onnx'; then
+    die "the diarization bundle is not on the device; run \`just android model $bundle\` and \`just android push-models\`"
+fi
+adb push "android/models/$fixture" "$dest/" >/dev/null
+
+logfile=$(mktemp)
+orig=$(mktemp)
+have_orig=
+if adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$orig" 2>/dev/null && [ -s "$orig" ]; then
+    have_orig=1
+fi
+
+cleanup() {
+    adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
+    if [ -n "$have_orig" ]; then
+        adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$orig" >/dev/null 2>&1 || true
+    fi
+    rm -f "$logfile" "$orig"
+}
+trap cleanup EXIT
+
+# Overwrite the three keys the probe reads, keeping the user's other prefs.
+seed_prefs() { # $1 enabled (true/false), $2 cap
+    local enabled=$1 cap=$2 patched
+    adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
+    patched=$(mktemp)
+    adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$patched" 2>/dev/null || true
+    python3 - "$patched" "$enabled" "$cap" <<'PY' >"$patched.new"
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except (ET.ParseError, OSError):
+    root = ET.Element("map")
+wanted = {
+    "pairing_shown": ("boolean", "true"),
+    "diarization_enabled": ("boolean", sys.argv[2]),
+    "diarization_speakers": ("int", sys.argv[3]),
+}
+for name, (kind, value) in wanted.items():
+    for node in root.findall(kind):
+        if node.get("name") == name:
+            node.set("value", value)
+            break
+    else:
+        ET.SubElement(root, kind, {"name": name, "value": value})
+print("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>")
+print(ET.tostring(root, encoding="unicode"))
+PY
+    adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$patched.new" >/dev/null
+    rm -f "$patched" "$patched.new"
+}
+
+# Launch the headless WAV probe over the fixture and wait for its final line.
+run_probe() { # $1 enabled, $2 cap
+    seed_prefs "$1" "$2"
+    adb logcat -c
+    adb shell am start -W -n "$pkg/.MainActivity" \
+        --ez autorun true --es twopass none --es wavfile "$fixture" >/dev/null
+    local waited=0
+    while [ "$waited" -lt "$timeout_s" ]; do
+        adb logcat -d -s BlustrokeProbe:I >"$logfile"
+        if grep -q 'RTF(wall/audio)' "$logfile"; then
+            return 0
+        fi
+        sleep 2
+        waited=$((waited + 2))
+    done
+    return 1
+}
+
+# Print the diarization numbers for one run and score the labels against the
+# fixture's turn table. $1 log, $2 cap, $3 streaming-only peak RSS MB.
+report() {
+    python3 - "$1" "$turns" "$2" "$3" <<'PY'
+import itertools
+import re
+import sys
+
+log_path, turns_path, cap, baseline = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+lines = open(log_path, encoding="utf-8", errors="replace").read().splitlines()
+
+segments = []
+for line in lines:
+    match = re.search(r"diarization: ([0-9.]+)s wall ([0-9]+)ms \(RTF ([0-9.]+)\)", line)
+    if match:
+        segments.append((float(match.group(1)), int(match.group(2))))
+
+words = []
+for line in lines:
+    if "diarization labels: " not in line:
+        continue
+    for token in line.split("diarization labels: ", 1)[1].split():
+        match = re.match(r"^(.*):(\d+|-)(?:@([0-9.]+)-([0-9.]+))?$", token)
+        if not match:
+            continue
+        speaker = None if match.group(2) == "-" else int(match.group(2))
+        words.append((speaker, float(match.group(3) or 0.0), float(match.group(4) or 0.0)))
+
+turns = []
+with open(turns_path, encoding="utf-8") as handle:
+    for line in handle:
+        parts = line.split()
+        if len(parts) == 3:
+            turns.append((float(parts[0]), float(parts[1]), int(parts[2])))
+
+peak = 0.0
+for line in lines:
+    match = re.search(r"RTF\(wall/audio\) [0-9.]+ \([0-9.]+x realtime\) peakRSS ([0-9.]+)MB", line)
+    if match:
+        peak = float(match.group(1))
+
+if not segments:
+    print(f"cap {cap}: no diarization segment lines; the probe never diarized")
+    sys.exit(1)
+if not words:
+    print(f"cap {cap}: no labelled words; the probe diarized but the transcript was empty")
+    sys.exit(1)
+
+audio = sum(seconds for seconds, _ in segments)
+wall = sum(ms for _, ms in segments) / 1000.0
+latencies = [ms for _, ms in segments]
+rtf = wall / audio if audio else 0.0
+
+# The expected speaker of a word is the fixture turn it overlaps most; a word
+# in a silence gap is unscoreable and dropped.
+expected = []
+for _, start, end in words:
+    best, best_overlap = None, 0.0
+    for turn_start, turn_end, speaker in turns:
+        overlap = max(0.0, min(end, turn_end) - max(start, turn_start))
+        if overlap > best_overlap:
+            best, best_overlap = speaker, overlap
+    expected.append(best)
+
+# The speaker book numbers voices in the order it first meets them, which need
+# not match the fixture's; score the best mapping of observed ids to expected
+# ids.
+observed_ids = sorted({speaker for speaker, _, _ in words if speaker is not None})
+expected_ids = sorted({speaker for speaker in expected if speaker is not None})
+mapping = dict(zip(observed_ids, expected_ids))
+if len(observed_ids) <= 4 and len(observed_ids) == len(expected_ids):
+    best_score = -1
+    for order in itertools.permutations(expected_ids):
+        candidate = dict(zip(observed_ids, order))
+        score = sum(
+            1
+            for (speaker, _, _), want in zip(words, expected)
+            if want is not None and candidate.get(speaker) == want
+        )
+        if score > best_score:
+            best_score, mapping = score, candidate
+
+scored = [(speaker, want) for (speaker, _, _), want in zip(words, expected) if want is not None]
+matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
+accuracy = matched / len(scored) if scored else 0.0
+
+print(
+    f"cap {cap}: {len(segments)} segment(s), audio {audio:.2f}s, diarization wall {wall:.2f}s, "
+    f"RTF {rtf:.3f}, latency {min(latencies)}-{max(latencies)}ms"
+)
+print(f"cap {cap}: peak RSS {peak:.0f} MB (streaming-only {baseline:.0f} MB, bundle +{peak - baseline:.0f} MB)")
+print(
+    f"cap {cap}: speaker accuracy {matched}/{len(scored)} words ({accuracy * 100:.1f}%), "
+    f"observed ids {observed_ids} -> fixture ids {[mapping[i] for i in observed_ids]}"
+)
+PY
+}
+
+# The streaming-only baseline: the same fixture and session, no diarizer.
+run_probe false 0 || die "the streaming-only probe did not finish within ${timeout_s}s"
+baseline=$(grep -o 'peakRSS [0-9]*MB' "$logfile" | tail -n 1 | grep -o '[0-9]*')
+[ -n "$baseline" ] || die "the streaming-only probe logged no peak RSS"
+echo "streaming-only: peak RSS ${baseline} MB"
+
+for cap in "${caps[@]}"; do
+    run_probe true "$cap" || die "the cap $cap probe did not finish within ${timeout_s}s"
+    grep -o 'diarization: .*' "$logfile" | sed 's/^/  /' || true
+    report "$logfile" "$cap" "$baseline" || die "cap $cap produced no scorable diarization"
+done

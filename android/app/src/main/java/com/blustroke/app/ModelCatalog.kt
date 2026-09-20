@@ -117,6 +117,7 @@ data class DiarizationBundle(
     val id: String,
     val name: String,
     val sizeMb: Int,
+    val rtf: Double,
     val memoryMb: Int,
     val files: List<ModelFile>,
 ) {
@@ -359,6 +360,7 @@ object ModelCatalog {
     private fun parseBundle(section: Section): DiarizationBundle {
         var name = section.id
         var sizeMb = 0
+        var rtf = 0.0
         var memoryMb = 0
         val files = mutableListOf<ModelFile>()
         for (line in section.lines) {
@@ -373,6 +375,10 @@ object ModelCatalog {
 
                 "size" -> {
                     sizeMb = rest.toInt()
+                }
+
+                "rtf" -> {
+                    rtf = rest.toDouble()
                 }
 
                 "memory" -> {
@@ -393,7 +399,7 @@ object ModelCatalog {
         require(DiarizationBundle.SEGMENTATION_ROLE in roles && DiarizationBundle.EMBEDDING_ROLE in roles) {
             "diarization bundle '${section.id}' needs a segmentation and an embedding file"
         }
-        return DiarizationBundle(section.id, name, sizeMb, memoryMb, files)
+        return DiarizationBundle(section.id, name, sizeMb, rtf, memoryMb, files)
     }
 
     private fun parseFile(

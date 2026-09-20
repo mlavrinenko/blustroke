@@ -179,6 +179,14 @@ class DictationController(
     /** The `hotwords` extra: one probe run biases with this list, not the store. */
     private var hotwordsProbe: List<Hotword>? = null
 
+    /**
+     * The `wavfile` extra: one probe run reads this fixture instead of the
+     * active device's `sample-<tag>.wav`, so a measurement can name a fixture
+     * the language pick would never choose (the diarization probe's two-voice
+     * clip).
+     */
+    private var wavProbe: String? = null
+
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
@@ -245,6 +253,7 @@ class DictationController(
         }
         // Read before `autorun` starts the probe, so it sees the override.
         intent.getStringExtra("twopass")?.let { secondPassProbe = it }
+        intent.getStringExtra("wavfile")?.let { wavProbe = it }
         intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
         intent.getStringExtra("hotwords")?.let { raw ->
             hotwordsProbe =
@@ -1234,7 +1243,7 @@ class DictationController(
         }
         val base = modelDir()
         val languages = derivedLanguages()
-        val file = sampleFile(base, languages)
+        val file = wavProbe?.let { File(base, it) } ?: sampleFile(base, languages)
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
             return
@@ -1441,7 +1450,12 @@ class DictationController(
             val labelled = labelWords(words, runs.map { it.shifted(base) })
             appendLog(
                 "diarization labels: " +
-                    labelled.joinToString(" ") { "${it.text}:${it.speaker ?: "-"}" },
+                    labelled.joinToString(" ") {
+                        // The times are session-absolute, so the turn table a
+                        // fixture ships can score the labels without the probe
+                        // restating where each segment began.
+                        "${it.text}:${it.speaker ?: "-"}@%.2f-%.2f".format(it.startSeconds, it.endSeconds)
+                    },
             )
         }
     }

@@ -245,10 +245,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    The tables are generated: `just layouts` compiles a tracked list through
    nixpkgs libxkbcommon into `proto/src/main/resources/layouts.txt`, so us, ru,
    de, fr and es (AltGr levels included) ship from one generator that
-   `scripts/layout-chords.tsv` and `layouts-check` hold honest. User tables landed beside
-   them, built in Settings from a drawn keyboard, stored like devices and
-   selected by a device; mixed-script runs landed with a per-device layout
-   cycle and switch hotkey. The app UI localizes for the languages it
+   `scripts/layout-chords.tsv` and `layouts-check` hold honest. User tables
+   landed beside them, built in Settings from a drawn keyboard and stored like
+   devices; mixed-script runs landed with a per-device layout cycle and switch hotkey. The app UI localizes for the languages it
    recognizes: an English source locale, Russian and Simplified Chinese
    resource sets and a per-app language selector; the umbrella closes when
    adding a language or a layout is configuration plus `just layouts`. CJK
@@ -256,8 +255,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    landed earlier: a tracked `languages.txt` registry, per-model coverage
    with a code-switching flag, a focused Russian T-one CTC entry and a
    bilingual Chinese-English zipformer, both measured on the Honor.
-   Windows/macOS layouts, more engines and diarization live inside those
-   tasks (the umbrella is `tasks/add-opt-in-speaker-diarization.typ`); the
+   Windows/macOS layouts and more engines live inside those tasks; opt-in
+   diarization landed (docs/android-diarization.md) under
+   `tasks/add-opt-in-speaker-diarization.typ`, its live colors still open; the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's
    modifier byte to all eight bits; 3 added `07` clear-bond, gated on the

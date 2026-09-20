@@ -121,6 +121,7 @@ groups:
       - ROADMAP.md
       - docs/android-accuracy.md
       - docs/android-two-pass.md
+      - docs/android-diarization.md
 
   # The layout chord corpus is only as pinned as the nixpkgs that builds its
   # oracle: a moved lock can change what a chord composes, so re-confirm the

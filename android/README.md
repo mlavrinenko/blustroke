@@ -44,8 +44,9 @@ alone.
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
   PCM: `sample.wav` (en), `sample-ru.wav`, `sample-de.wav`, `sample-fr.wav`,
-  `sample-es.wav` and the code-switched `sample-zh-en.wav` (the zh-en model is
-  measured on it). The endpoint defaults to `http://localhost:8086` and is
+  `sample-es.wav`, the code-switched `sample-zh-en.wav` (the zh-en model is
+  measured on it) and the diarization fixture `sample-two-voices.wav` with its
+  `.turns` table. The endpoint defaults to `http://localhost:8086` and is
   overridden with `$TTS_URL`; `$TTS_MODEL` and `$TTS_VOICE` override the model
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
   the texts, names and per-language voice picks for the default model. Copy
@@ -54,14 +55,13 @@ alone.
   this recipe, the model fetches stay offline beside it, and an existing
   fixture is kept.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
-  a tag-to-display-name mapping lives, so adding a language is a data change.
+  a tag-to-display-name mapping lives, so adding a language is a data change:
   `ModelCatalog.load` fails when a model names a tag it does not list, and the
-  picker and Settings derive their labels and mixing notes from it, so no
-  Kotlin `when` lives beside the data. The shipped catalog has the English pair,
-  the focused Russian `t-one-ru` (streaming T-one CTC, RTF ~0.18, ~628 MB) and
-  the multilingual `zipformer-zh-en-int8` (Chinese + English, freely mixed,
-  RTF ~0.46, ~442 MB). The offline 2-pass models live in the same catalog; the
-  mode is documented in [docs/android-two-pass.md](../docs/android-two-pass.md).
+  picker and Settings derive their labels and mixing notes from it. The shipped
+  catalog has the English pair, the focused Russian `t-one-ru` (streaming T-one
+  CTC, RTF ~0.18, ~628 MB) and the multilingual `zipformer-zh-en-int8` (Chinese
+  + English, freely mixed, RTF ~0.46, ~442 MB); the offline 2-pass models live
+  in the same catalog, documented in [docs/android-two-pass.md](../docs/android-two-pass.md).
 - The host layout registry (`proto/src/main/resources/layouts.txt`) is generated
   by `just layouts` from `scripts/layouts.tsv`: each row names an XKB layout and
   its display name, and the generator writes the reverse map — code point to
@@ -83,9 +83,8 @@ alone.
   model, or the picked second pass — then name, languages and a Download /
   Retry / percentage control; it unfolds size, RTF, RAM, the coverage note,
   a confirmed Delete and the full name. Picking a live model asks which
-  device uses it, full coverage first, or a long-press takes the first at
-  once; with none it creates one. The second pass is global, off when its
-  radio is cleared, and refused with its reason when it cannot cover dictation.
+  device uses it, or a long-press takes the first; the second pass is global,
+  off when its radio is cleared, and refused with its reason otherwise.
 - Settings -> Devices is one compact row per computer: a name, the host OS
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control
@@ -110,8 +109,6 @@ alone.
   never silently mistyped. Settings -> Keyboard layouts builds a user layout as
   a character-to-key table on a drawn keyboard; built-ins stay read-only and a
   device still resolves when the layout it names is gone.
-- `just android probe` runs all of the above plus `just android install`.
-
 - `just android moonshine-models` downloads the Moonshine tiny streaming English
   set (nine quantized `.ort` files, ~74 MiB) from
   `download.moonshine.ai/model/tiny-streaming-en/quantized_26_08_21` into the
@@ -134,8 +131,8 @@ adb logcat -s BlustrokeProbe
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
 on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest`, `autolisten`, `download`, `sendchord` and `twopass`:
-the packages differ.
+screen adds `selftest`, `autolisten`, `download`, `sendchord`, `twopass` and
+`wavfile` (the WAV probe's fixture name): the packages differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
@@ -153,10 +150,9 @@ Quote the whole device command: `adb shell` splits on spaces, so a multi-word
 as a `Text` snapshot, then runs the same matching and plan a live partial would;
 `sendchord` presses once, so rerun it while the assistant is still generating.
 
-`RTF` is wall-clock over audio seconds (below 1 is faster than real time); the
-parenthetical is its reciprocal. Install recipes run `just android alert`
-first: it wakes the phone, buzzes twice and posts a heads-up so you are at the
-device for the install prompt.
+`RTF` is wall-clock over audio seconds (below 1 is faster than real time).
+Install recipes run `just android alert` first: it wakes the phone and posts a
+heads-up so you are at the device for the install prompt.
 
 ## BLE transport
 
@@ -193,6 +189,10 @@ split at a word boundary (logged), never truncated. With the second pass
 on, the endpoint also hands the audio to an offline model that rewrites
 the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
 not crossed into the next utterance, and a command's segment is not re-run.
+With **Settings -> Diarization** on, the segment audio is also diarized and
+the Dictate words take a per-speaker color, with **Copy/Save diarization** in
+the menu; [docs/android-diarization.md](../docs/android-diarization.md) has
+the models, the gate and the measured cost.
 **Stop listening** releases the mic and every dongle key, keeping the built
 recognizer and second pass warm (`WarmModels`): Listen again on the same model
 skips the load, another model releases the old pair first, and the overflow's
@@ -215,11 +215,10 @@ retyped. A **Clear**, or a device or model switch, starts a fresh transcript.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
-missing files over HTTPS with a progress line, writes each to a temporary
-`.part`, and renames it only after the pin verifies; a failure leaves a clear
-error and never a partial file. The Listen toggle stays disabled until the
-active entry verifies, so a fresh install with network needs no adb
-(`INTERNET` is the only added permission).
+missing files over HTTPS with a progress line and renames each `.part` only
+after the pin verifies, so a failure never leaves a partial file. The Listen
+toggle stays disabled until the active entry verifies, so a fresh install with
+network needs no adb (`INTERNET` is the only added permission).
 `--ez download true` drives the active entry's flow screen-less for testing, and
 `just android push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
@@ -243,25 +242,27 @@ go through the service's live link while listening, else the screen's own.
 ## Device checks (maintainer)
 
 The accuracy and multilingual device procedures are in
-[docs/android-accuracy.md](../docs/android-accuracy.md). For the layout and
-language host checks, `just device fixtures` seeds the tracked
-`fixtures/devices.txt` (US, Russian, bilingual) onto a current debug build.
+[docs/android-accuracy.md](../docs/android-accuracy.md), and the diarization
+numbers in [docs/android-diarization.md](../docs/android-diarization.md)
+(from `just android diarize-probe`). For the layout and language host checks,
+`just device fixtures` seeds the tracked `fixtures/devices.txt` (US, Russian,
+bilingual) onto a current debug build.
 
 `just android screens` renders the app with no phone: it builds the debug APK,
-boots a project-local x86_64 AVD headless (`var/android/`, gitignored),
-installs, dismisses the pairing overlay and walks Dictate, Models and Settings
-into `var/screens/<destination>.png`, then taps the model line: fresh
-`model-tip.png`, seeded two-pass `model-tip-x2.png`. Needs `/dev/kvm`, kills
-the emulator on exit; the render is layout evidence, not colour truth.
+boots a project-local x86_64 AVD headless (`var/android/`, gitignored) and
+walks Dictate, Models and Settings into `var/screens/<destination>.png`, then
+taps the model line: fresh `model-tip.png`, seeded two-pass
+`model-tip-x2.png`. Needs `/dev/kvm`, kills the emulator on exit; the render is
+layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 
 `app` is a Compose shell over Dictate, Models and Settings. Settings is a short
-list of sections — Pairing, Appearance, Language, Keys, Commands, Logs, Debug and
-About — and tapping a row opens that subject alone, with the back gesture or the
-header's Back returning to the list; `ui/settings/SettingsNav.kt` owns the
-registry and the pure navigation, so a new section is one enum value and one
-`when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
+list of sections — Devices, Keyboard layouts, Pairing, Appearance, Language,
+Decoding, Diarization, Hotwords, Keys, Commands, Logs, Debug and About — and
+tapping a row opens that subject alone, with the back gesture or the header's
+Back returning to the list; `ui/settings/SettingsNav.kt` owns the registry and
+the pure navigation, so a new section is one enum value and one `when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
 warning; Appearance holds the dark (the default), light and custom palette
 editor, whose semantic tokens are one Kotlin file (`ui/DesignTokens.kt`) and
 whose custom values are contrast-checked; Keys adds, edits and deletes custom
@@ -269,10 +270,9 @@ registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
 defaults; Commands holds the trigger list, two global wrapper words and the
 pick-a-key step editor (a trigger phrase plus ordered steps with Ctrl/Shift/Alt
 toggles and an optional per-step pause, each command enabled or disabled); Logs
-is the in-app `LogBus`
-ring that never carries a bond, an address or transcript text; Debug owns the
-WAV probe; About states the version, the engine and the active model's
-language. A command fires when its words trail the recognized text: matching is
+is the in-app `LogBus` ring that never carries a bond, an address or transcript
+text; Debug owns the WAV probe; About states the version, the engine and the
+active model's language. A command fires when its words trail the recognized text: matching is
 case- and punctuation-insensitive over whole words, the longer trigger wins a
 suffix tie, and the trigger is removed from the snapshot so the dongle's diff
 backspaces it before the `0x05` steps play. A revision that rewrites the fired
@@ -284,8 +284,8 @@ so the OLED stays off; Moonshine keeps its own dark screen.
 Language holds the per-app locale: `LocaleManager` on Android 13+ and, below,
 a stored tag applied through `MainActivity.attachBaseContext`, so switching
 re-creates the activity with the chosen `values-ru/` or `values-zh-rCN/`
-resources. `ui/LocalizationTest` guards the extraction — locale key and
-placeholder parity, and no hard-coded label.
+resources; `ui/LocalizationTest` guards the extraction — key and placeholder
+parity, no hard-coded label.
 
 ## Licensing
 

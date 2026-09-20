@@ -23,7 +23,16 @@
 # candidate through the lab's ASR and comparing the transcript (and by ear
 # where the ASR is weak). $TTS_VOICE overrides every language's pick.
 #
-# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|all> [OUTDIR]
+# The `two` target is the diarization fixture: the English clip, the Chinese
+# clip, then the English clip again, separated by 2.5 s of silence. It is
+# concatenated from the per-language fixtures, so it needs no server of its
+# own and a re-run stays offline; it writes `sample-two-voices.wav` beside a
+# turn table (`sample-two-voices.turns`: `start end speaker` lines) that the
+# headless diarization probe scores its labels against. The voices are the
+# per-language picks, never one engine voice pitched around: two renders of
+# one engine do not separate.
+#
+# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|all> [OUTDIR]
 #
 # OUTDIR defaults to android/models next to this repository. An existing
 # fixture is left alone; --force regenerates it. Exits non-zero on an
@@ -69,7 +78,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -127,30 +136,66 @@ voice_for() {
 command -v curl >/dev/null || die "curl is not on PATH"
 command -v jq >/dev/null || die "jq is not on PATH"
 
+# The converter is only needed when a language fixture is actually synthesized,
+# so the `two` target (a concatenation) runs without sox or ffmpeg.
 converter=
-for tool in sox ffmpeg; do
-    if command -v "$tool" >/dev/null; then
-        converter="$tool"
-        break
-    fi
-done
-[ -n "$converter" ] || die "need sox or ffmpeg to convert to 16 kHz mono PCM"
+pick_converter() {
+    [ -n "$converter" ] && return 0
+    for tool in sox ffmpeg; do
+        if command -v "$tool" >/dev/null; then
+            converter="$tool"
+            return 0
+        fi
+    done
+    die "need sox or ffmpeg to convert to 16 kHz mono PCM"
+}
 
 case "$want" in
-all) targets=("${langs[@]}") ;;
+all)
+    targets=("${langs[@]}")
+    two=1
+    ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
+two)
+    targets=()
+    two=1
+    ;;
 '' | -h | --help)
     usage
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]} or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, two or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
 mkdir -p "$outdir"
 rawdir="$(mktemp -d)"
 trap 'rm -rf "$rawdir"' EXIT
+
+# Fetch one line of speech and convert it to the 16 kHz mono 16-bit WAV at $3.
+synthesize() { # $1 voice, $2 text, $3 out
+    local voice=$1 text=$2 out=$3 code raw converted
+    local payload
+    pick_converter
+    payload="$(jq -n --arg model "$TTS_MODEL" --arg input "$text" --arg voice "$voice" \
+        '{model: $model, input: $input, voice: $voice}')"
+    raw="$rawdir/raw.wav"
+    code="$(curl -sS -o "$raw" -w '%{http_code}' \
+        -H 'Content-Type: application/json' --data-binary "$payload" \
+        "$endpoint")" || die "$endpoint is unreachable"
+    case "$code" in
+    2??) ;;
+    *) die "$endpoint answered HTTP $code: $(head -c 300 "$raw")" ;;
+    esac
+    [ "$(head -c 4 "$raw")" = RIFF ] || die "$endpoint did not answer WAV audio"
+    converted="$(mktemp "$rawdir/conv.XXXXXX.wav")"
+    case "$converter" in
+    sox) sox "$raw" -c 1 -b 16 "$converted" rate -v 16000 ;;
+    ffmpeg) ffmpeg -loglevel error -y -i "$raw" -ar 16000 -ac 1 -c:a pcm_s16le "$converted" ;;
+    esac
+    mv "$converted" "$out"
+}
 
 for lang in "${targets[@]}"; do
     text="$(text_for "$lang")" || die "no text for '$lang'"
@@ -161,22 +206,60 @@ for lang in "${targets[@]}"; do
         continue
     fi
     voice="${TTS_VOICE:-$(voice_for "$lang")}"
-    payload="$(jq -n --arg model "$TTS_MODEL" --arg input "$text" --arg voice "$voice" \
-        '{model: $model, input: $input, voice: $voice}')"
-    raw="$rawdir/$lang.bin"
-    code="$(curl -sS -o "$raw" -w '%{http_code}' \
-        -H 'Content-Type: application/json' --data-binary "$payload" \
-        "$endpoint")" || die "$endpoint is unreachable"
-    case "$code" in
-    2??) ;;
-    *) die "$endpoint answered HTTP $code: $(head -c 300 "$raw")" ;;
-    esac
-    [ "$(head -c 4 "$raw")" = RIFF ] || die "$endpoint did not answer WAV audio"
-    converted="$rawdir/$lang.wav"
-    case "$converter" in
-    sox) sox "$raw" -c 1 -b 16 "$converted" rate -v 16000 ;;
-    ffmpeg) ffmpeg -loglevel error -y -i "$raw" -ar 16000 -ac 1 -c:a pcm_s16le "$converted" ;;
-    esac
-    mv "$converted" "$out"
+    synthesize "$voice" "$text" "$out"
     echo "say: wrote $out [$lang, model=$TTS_MODEL voice=$voice]"
 done
+
+# The diarization fixture: three turns over two voices, 2.5 s of silence
+# between them, with the turn table the probe scores against. The turns are
+# concatenated here rather than by sox/ffmpeg so the same code writes the
+# boundaries it knows.
+two_voices() {
+    local out="$outdir/sample-two-voices.wav"
+    local turns="$outdir/sample-two-voices.turns"
+    if [ -f "$out" ] && [ -f "$turns" ] && [ -z "$force" ]; then
+        echo "say: $out exists, keeping it (use --force to regenerate)"
+        return
+    fi
+    local en="$outdir/$(file_for en)"
+    local zh="$outdir/$(file_for zh)"
+    for source in "$en" "$zh"; do
+        [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en zh' first"
+    done
+    python3 - "$out" "$turns" 2.5 1 "$en" 2 "$zh" 1 "$en" <<'PY'
+import sys
+import wave
+
+out, turns_path, gap = sys.argv[1], sys.argv[2], float(sys.argv[3])
+args = sys.argv[4:]
+sources = [(int(args[i]), args[i + 1]) for i in range(0, len(args), 2)]
+frames = []
+rate = None
+at = 0.0
+rows = []
+for index, (speaker, path) in enumerate(sources):
+    with wave.open(path, "rb") as source:
+        rate = source.getframerate()
+        data = source.readframes(source.getnframes())
+    start = at
+    frames.append(data)
+    at += len(data) / (2 * rate)  # 16-bit mono
+    rows.append((start, at, speaker))
+    if index < len(sources) - 1:
+        frames.append(b"\x00" * (int(gap * rate) * 2))
+        at += gap
+with wave.open(out, "wb") as sink:
+    sink.setnchannels(1)
+    sink.setsampwidth(2)
+    sink.setframerate(rate)
+    sink.writeframes(b"".join(frames))
+with open(turns_path, "w", encoding="utf-8") as handle:
+    for start, end, speaker in rows:
+        handle.write(f"{start:.2f} {end:.2f} {speaker}\n")
+print(f"say: wrote {out} and {turns_path} [{len(rows)} turns]")
+PY
+}
+
+if [ -n "${two:-}" ]; then
+    two_voices
+fi

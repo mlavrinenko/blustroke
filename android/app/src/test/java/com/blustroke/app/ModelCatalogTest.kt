@@ -92,6 +92,7 @@ class ModelCatalogTest {
         [diarization diarizer-int8]
         name Pyannote + ERes2Net
         size 41
+        rtf 0.24
         memory 192
         file segmentation model.int8.onnx deadbeef https://example.test/seg
         file embedding emb.onnx feedface https://example.test/emb
@@ -111,6 +112,7 @@ class ModelCatalogTest {
         assertEquals("diarizer-int8", bundle.id)
         assertEquals("Pyannote + ERes2Net", bundle.name)
         assertEquals(41, bundle.sizeMb)
+        assertEquals(0.24, bundle.rtf)
         assertEquals(192, bundle.memoryMb)
         assertEquals(
             listOf(

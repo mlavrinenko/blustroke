@@ -28,6 +28,7 @@ class DiarizationPrefsTest {
             id = "diarizer",
             name = "Diarizer",
             sizeMb = 41,
+            rtf = 0.24,
             memoryMb = memoryMb,
             files = emptyList(),
         )
