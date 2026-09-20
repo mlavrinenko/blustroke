@@ -747,7 +747,13 @@ class DictationService : Service() {
                         if (recognition.segmentWords.isEmpty()) {
                             diarization?.drop()
                         } else {
-                            diarization?.submit(published.segmentIndex, ::applyLabels)
+                            // The rolling window carries the neighbours'
+                            // context; the per-segment pass is the fallback
+                            // when the window is off or too short.
+                            val pass = diarization
+                            if (pass == null || !pass.window(::applyWindowLabels)) {
+                                pass?.submit(published.segmentIndex, ::applyLabels)
+                            }
                         }
                     }
                     DictationBus.update {
@@ -1109,6 +1115,18 @@ class DictationService : Service() {
     }
 
     /**
+     * Applies a rolling-window pass on the diarization worker: [offset] is
+     * where the window starts on the session clock, so its runs relabel every
+     * word inside the window, the last utterances included.
+     */
+    private fun applyWindowLabels(
+        offset: Float,
+        runs: List<SpeakerRun>,
+    ) {
+        relabelAll(offset, runs, "window")
+    }
+
+    /**
      * Applies a whole-session pass on the diarization worker. [offset] is where
      * the kept audio starts on the session clock, so the runs are shifted onto
      * it before every segment is relabelled; the transcript text is untouched.
@@ -1117,18 +1135,31 @@ class DictationService : Service() {
         offset: Float,
         runs: List<SpeakerRun>,
     ) {
+        relabelAll(offset, runs, "session")
+    }
+
+    /**
+     * Relabels every word the shifted runs claim; [what] names the pass in the
+     * log. Nothing happens once the session stopped listening or the transcript
+     * left the screen.
+     */
+    private fun relabelAll(
+        offset: Float,
+        runs: List<SpeakerRun>,
+        what: String,
+    ) {
         if (!listening) {
             return
         }
         val shifted = if (offset == 0f) runs else runs.map { it.shifted(offset) }
         val words = sherpa?.relabelSession(shifted)
         if (words == null) {
-            logInfo("diarization: session pass dropped; the transcript is empty")
+            logInfo("diarization: $what pass dropped; the transcript is empty")
             return
         }
         val display = DictationBus.state.text
         DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
-        logInfo("diarization: session labels applied")
+        logInfo("diarization: $what labels applied")
     }
 
     /**

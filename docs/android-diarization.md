@@ -16,11 +16,13 @@ in-progress segment stay uncolored.
 
 ## How a segment gets its speakers
 
-The service buffers each segment's PCM (the same buffer the second pass uses)
-and submits it at the endpoint to one diarization worker. sherpa-onnx's
-`OfflineSpeakerDiarization` (pyannote segmentation, speaker embeddings, fast
-cosine clustering) returns local speaker runs for that segment. The app embeds
-each of a local speaker's longest runs separately (up to 6 s in total),
+The service keeps the last twenty seconds of session audio and submits that
+window at the endpoint to one diarization worker; a submission replaces any
+window still waiting, so the worker never queues a backlog and the newest
+window wins. sherpa-onnx's `OfflineSpeakerDiarization` (pyannote segmentation,
+speaker embeddings, fast cosine clustering) returns local speaker runs for the
+window, which gives a quiet or short turn its neighbours' context. The app
+embeds each of a local speaker's longest runs separately (up to 6 s in total),
 averages the normalized vectors, and maps them through a session book of
 running cosine centroids: a close match keeps the speaker's number, an
 unmatched voice takes the next number while the cap has room, and past the cap
@@ -29,11 +31,11 @@ threshold is a different speaker, not a doubtful version of an existing one.
 The numbers are session-stable, so a voice keeps its color across segments; a
 clear or a new session starts the book over.
 
-Runs are matched to the segment's words by maximum overlap (the nearest run
-edge within 0.25 s when a word falls in a gap, and the segment's dominant
-speaker when the word falls between runs), the labels ride the word timeline,
-and a result whose next segment has already started is dropped with a log
-line. The second pass rewrites the segment's words and keeps the labels.
+Runs are matched to the words in the window by maximum overlap (the nearest
+run edge within 0.25 s when a word falls in a gap, and the segment's dominant
+speaker when the word falls between runs), so a later pass can recolor the last
+utterances as well as label the newest one. The labels ride the word timeline;
+the second pass rewrites the segment's words and keeps the labels.
 
 Live provisional colors — embedding short windows while speech is still open —
 are a separate, unaccepted task (`tasks/make-speaker-colors-live.typ`); this
@@ -134,6 +136,8 @@ and far-field audio are the hard cases and are not yet measured.
 ## Limits
 
 - One segment behind: colors cannot appear before the segment ends.
+- A later window can recolor words already read; the twenty-second window
+  keeps that to the last utterances.
 - The re-diarization buffer is bounded at ten minutes, so the start of a
   longer session keeps its segment-by-segment labels instead of being
   re-diarized.

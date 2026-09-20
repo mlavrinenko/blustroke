@@ -11,7 +11,9 @@ import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -430,7 +432,10 @@ interface Diarizer {
  * The service appends every captured chunk while the mode is on and submits
  * at the endpoint, tagged with the session's segment index; the session
  * labels exactly that segment, so a slow pass still colours its own words
- * after a newer one committed. An [invalidate] from Undo or a [reset] from
+ * after a newer one committed. The endpoint instead submits the last
+ * [WINDOW_SECONDS] when the rolling window is on: a window replaces the one
+ * still waiting, so the worker never queues a backlog, and its runs relabel
+ * every word in the window. An [invalidate] from Undo or a [reset] from
  * Clear moves the generation, so a pass started before it skips itself before
  * processing and again before calling back. [close] queues the release behind
  * any in-flight process and lets the worker die.
@@ -452,6 +457,14 @@ class DiarizationPass internal constructor(
 
         /** The endpoint rule plus margin, as the second pass caps its buffer. */
         private const val MAX_SEGMENT_CHUNKS = 120
+
+        /**
+         * The rolling window's length: the last twenty seconds of audio feed
+         * each endpoint's pass, so a quiet or short turn borrows its
+         * neighbours' context. Zero turns the window off and every segment is
+         * diarized alone again.
+         */
+        const val WINDOW_SECONDS = 20f
 
         /**
          * Builds the native diarizer for [bundle] in [dir], or returns null and
@@ -491,7 +504,27 @@ class DiarizationPass internal constructor(
     /** The audio of the segment in progress, kept while the mode is on. */
     private var segment = ArrayList<FloatArray>()
 
+    /**
+     * The last [WINDOW_SECONDS] of audio, the context a window pass sees; the
+     * segment buffer beside it serves the window-off fallback.
+     */
+    private val recent = SessionAudio(WINDOW_SECONDS)
+
+    /** The newest window waiting for the worker; a later one replaces it. */
+    private val pending = AtomicReference<WindowRequest?>(null)
+
+    /** True while a worker task drains [pending], so submissions never queue. */
+    private val draining = AtomicBoolean(false)
+
     private var closed = false
+
+    /** One window pass: its audio, its session-clock offset, its generation. */
+    private class WindowRequest(
+        val samples: FloatArray,
+        val offset: Float,
+        val generation: Int,
+        val onRuns: (Float, List<SpeakerRun>) -> Unit,
+    )
 
     /** Keeps [chunk] for the segment in progress, with the same cap as the pass. */
     fun append(chunk: FloatArray) {
@@ -501,6 +534,9 @@ class DiarizationPass internal constructor(
         segment.add(chunk)
         if (segment.size > MAX_SEGMENT_CHUNKS) {
             segment.removeAt(0)
+        }
+        if (WINDOW_SECONDS > 0f) {
+            recent.append(chunk)
         }
     }
 
@@ -516,6 +552,7 @@ class DiarizationPass internal constructor(
      */
     fun invalidate() {
         segment = ArrayList()
+        recent.clear()
         sequence.incrementAndGet()
     }
 
@@ -572,6 +609,81 @@ class DiarizationPass internal constructor(
                 onRuns(index, runs)
             }
         }.onFailure { onWarn("diarization: submit failed", it) }
+    }
+
+    /**
+     * Diarizes the last [WINDOW_SECONDS] on the worker and hands the runs and
+     * the window's session-clock [offset] to [onRuns], so every word inside
+     * the window is relabelled with the neighbours' context. A submission
+     * replaces any window still waiting, so the worker never queues a backlog
+     * and the newest window always wins. Returns false when the window is off,
+     * closed or shorter than the diarizer's floor, letting the caller fall
+     * back to the per-segment pass.
+     */
+    fun window(onRuns: (Float, List<SpeakerRun>) -> Unit): Boolean {
+        if (closed || WINDOW_SECONDS <= 0f) {
+            return false
+        }
+        val samples = recent.snapshot()
+        if (samples.size < MIN_SAMPLES) {
+            onLog("diarization: window too short; words kept unlabelled")
+            return false
+        }
+        // The window replaces the segment pass, so its buffer is not needed.
+        drain()
+        pending.set(WindowRequest(samples, recent.baseSeconds, sequence.get(), onRuns))
+        if (draining.compareAndSet(false, true)) {
+            runCatching { worker.execute(::drainWindows) }
+                .onFailure {
+                    onWarn("diarization: window submit failed", it)
+                    draining.set(false)
+                }
+        }
+        return true
+    }
+
+    /** Processes the newest pending window until none is left; one task only. */
+    private fun drainWindows() {
+        while (true) {
+            val request = pending.getAndSet(null)
+            if (request == null) {
+                draining.set(false)
+                if (pending.get() != null && draining.compareAndSet(false, true)) {
+                    continue
+                }
+                return
+            }
+            processWindow(request)
+        }
+    }
+
+    /** One window pass: generation-guarded before and after the engine call. */
+    private fun processWindow(request: WindowRequest) {
+        if (request.generation != sequence.get()) {
+            return
+        }
+        val started = clock()
+        val runs =
+            runCatching { diarizer.process(request.samples) }
+                .onFailure { onWarn("diarization: window pass failed", it) }
+                .getOrNull() ?: return
+        val elapsed = clock() - started
+        if (request.generation != sequence.get()) {
+            return
+        }
+        val seconds = request.samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        onLog(
+            "diarization: window %.2fs at %.1fs in %dms (RTF %.2f), %d run(s), %d speaker(s)"
+                .format(
+                    seconds,
+                    request.offset,
+                    elapsed,
+                    elapsed / 1000.0 / seconds,
+                    runs.size,
+                    runs.map { it.speaker }.distinct().size,
+                ),
+        )
+        request.onRuns(request.offset, runs)
     }
 
     /**

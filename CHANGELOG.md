@@ -262,8 +262,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   synthetic two-voice fixture; `--es wavfile <name>` picks a WAV-probe fixture.
 - Android diarization quality: the engine is a choice (CAM++, ERes2Net, TitaNet,
   WeSpeaker) with per-bundle tuning, the speaker book no longer merges distinct
-  voices, a late pass labels its own segment, and **Re-diarize…** re-runs the
-  whole session (10 min of kept audio) with any installed engine.
+  voices, a late pass labels its own segment, the last twenty seconds feed a
+  coalescing window that recolors the latest utterances, and **Re-diarize…**
+  re-runs the whole session (10 min of kept audio) with any installed engine.
 
 ### Changed
 

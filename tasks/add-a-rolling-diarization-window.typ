@@ -4,7 +4,7 @@
   title: "Add a rolling diarization window",
   priority: 4,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: wip(2026, 9, 20),
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella]
@@ -33,6 +33,9 @@ window can be turned off without affecting per-segment labeling.
   submit it at each endpoint; a newer submission replaces the pending one.
 + Relabel all words inside the window from the runs, reusing the session
   book and the existing bus update.
++ The window lives in `DiarizationPass` and reuses `SessionAudio`;
+  `WINDOW_SECONDS` (20 s, 0 turns the window off) is the switch, and the
+  per-segment pass stays the fallback.
 + Unit-test coalescing and window relabeling; measure RTF and label
   stability on the Honor with the mixed fixture.
 
@@ -51,9 +54,10 @@ window can be turned off without affecting per-segment labeling.
 
 == Files
 
-- android/app/src/main/java/com/blustroke/app/DictationService.kt
 - android/app/src/main/java/com/blustroke/app/Diarization.kt
-- android/app/src/main/java/com/blustroke/app/WordTimeline.kt
+- android/app/src/main/java/com/blustroke/app/DictationService.kt
+- docs/android-diarization.md
+- CHANGELOG.md
 
 
 == Risks

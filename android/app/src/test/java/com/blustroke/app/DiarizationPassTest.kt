@@ -247,6 +247,78 @@ class DiarizationPassTest {
         }
     }
 
+    @Test
+    fun `a window pass delivers its offset and runs`() {
+        val diarizer = FakeDiarizer { listOf(SpeakerRun(0f, 1f, 3)) }
+        val offsets = CopyOnWriteArrayList<Float>()
+        val runs = CopyOnWriteArrayList<List<SpeakerRun>>()
+        val done = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND) { 0.5f })
+            assertTrue(
+                pass.window { offset, result ->
+                    offsets.add(offset)
+                    runs.add(result)
+                    done.countDown()
+                },
+            )
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(0f), offsets)
+            assertEquals(listOf(SpeakerRun(0f, 1f, 3)), runs.single())
+            assertEquals(SECOND, diarizer.processed.single().size)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a newer window replaces the one still waiting`() {
+        val calls = AtomicInteger()
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer =
+            FakeDiarizer {
+                if (calls.incrementAndGet() == 1) {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                }
+                listOf(SpeakerRun(0f, 1f, 1))
+            }
+        val delivered = AtomicInteger()
+        val done = CountDownLatch(2)
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND) { 0.5f })
+            pass.window { _, _ ->
+                delivered.incrementAndGet()
+                done.countDown()
+            }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            // Two more endpoints while the first window is still running: the
+            // middle one is replaced, so only the newest reaches the diarizer.
+            pass.append(FloatArray(SECOND) { 0.6f })
+            pass.window { _, _ ->
+                delivered.incrementAndGet()
+                done.countDown()
+            }
+            pass.append(FloatArray(SECOND) { 0.7f })
+            pass.window { _, _ ->
+                delivered.incrementAndGet()
+                done.countDown()
+            }
+            mayFinish.countDown()
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(2, calls.get())
+            assertEquals(2, delivered.get())
+        } finally {
+            pass.close()
+        }
+    }
+
     private fun bundle(): DiarizationBundle =
         DiarizationBundle(
             id = "diarizer",
