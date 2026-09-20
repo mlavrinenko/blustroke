@@ -4,7 +4,11 @@
   title: "Add opt-in speaker diarization",
   priority: 8,
   tags: ("roadmap",),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[v1 shipped: Settings -> Diarization (bundle install, RAM gate, cap, colors, format), per-segment diarization with session-stable ids, colored Dictate words and Copy/Save diarization. Measured on the Honor (RTF 0.13, ~290 MB incremental, 66/66 words on the two-voice fixture) and documented in docs/android-diarization.md. Live colors stay the proposed related child; far-field and Russian quality are documented as unmeasured limits, not shipped claims.],
   links: depends-on(
     "carry-word-timestamps-from-the-recognizer-into-the-transcript.typ",
     "add-the-diarization-models-and-a-diarization-settings-section.typ",
