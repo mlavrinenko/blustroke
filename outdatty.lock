@@ -9,7 +9,7 @@ groups:
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
       android/app/src/main/assets/hotwords/zh-en-500.vocab: e5200c6958f696273fd841621681036e8ee1c5a7adc4eea14cab7762b050158a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
-      android/app/src/main/assets/model-catalog.txt: ea5d1dae6e9aaf5782477dea15672083fb1b6c7d51793d80ab8d4abbe699c3f4
+      android/app/src/main/assets/model-catalog.txt: e1fd711efea499051096126a3fae0b7b317f8fb4208ebe61e00112d45e2d05a4
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
       android/app/src/main/java/com/blustroke/app/CommandPrefs.kt: e37c1661f8759920c0f40fc35493c4ae548889cfc876d913a8e445587bd9ef59
@@ -222,7 +222,7 @@ groups:
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 19b159baaba235db7e01886896d068953bdda36e77001428b033ff8f84c12cd4
       scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: 12ed3e7d49709911ffe02c6e44218bb7dd6ffc2cb669fba06f42e5f7926ba8e2
+      scripts/android-diarization-probe.sh: 79f84e1b494064e25d14cf327f1abc357923e226deb9c8ab2cd4f1860c41ba44
       scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
       scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
       scripts/android-moonshine-models.sh: 5a6d2f9e75d99321f1966b06e6f9f4165a1a3026cb575369a68a769e2ff816f7
@@ -284,7 +284,7 @@ groups:
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 19b159baaba235db7e01886896d068953bdda36e77001428b033ff8f84c12cd4
       scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: 12ed3e7d49709911ffe02c6e44218bb7dd6ffc2cb669fba06f42e5f7926ba8e2
+      scripts/android-diarization-probe.sh: 79f84e1b494064e25d14cf327f1abc357923e226deb9c8ab2cd4f1860c41ba44
       scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
       scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
       scripts/android-moonshine-models.sh: 5a6d2f9e75d99321f1966b06e6f9f4165a1a3026cb575369a68a769e2ff816f7

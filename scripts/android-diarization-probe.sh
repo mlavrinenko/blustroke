@@ -118,10 +118,17 @@ wanted = {
 for name, (kind, value) in wanted.items():
     for node in root.findall(kind):
         if node.get("name") == name:
-            node.set("value", value)
+            if kind == "string":
+                node.text = value
+            else:
+                node.set("value", value)
             break
     else:
-        ET.SubElement(root, kind, {"name": name, "value": value})
+        child = ET.SubElement(root, kind, {"name": name})
+        if kind == "string":
+            child.text = value
+        else:
+            child.set("value", value)
 print("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>")
 print(ET.tostring(root, encoding="unicode"))
 PY
