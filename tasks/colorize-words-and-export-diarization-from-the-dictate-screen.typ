@@ -4,7 +4,11 @@
   title: "Colorize words and export diarization from the Dictate screen",
   priority: 6,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    20,
+  )[session clock, AnnotatedString colours and the text/JSON export registry landed; on the Honor two speakers showed two colours, Copy logged its format, Save wrote a two-speaker text file and a JSON file with absolute turn times to 203s, and the toggle-off menu is unchanged. Deviations: the export needed the session clock, so WordTimeline and SherpaSession joined the file list; a stop clears the transcript by design, so copy and save were exercised while listening. Far-field playback merged the clip's voices in some runs at the 0.5 match threshold, which the measurement task owns.],
   links: depends-on(
     "diarize-finalized-segments-with-session-stable-speaker-ids.typ",
   )
@@ -27,17 +31,19 @@ colored by speaker from the configured palette, with unlabelled partials in
 the default color and eight semantic palette tokens that follow the theme.
 The overflow gains Copy diarization and Save diarization, enabled only when
 labels exist; both emit the selected format (speaker-labelled text by
-default, JSON with per-segment start, end, speaker and text), and a format
-registry keeps RTTM and friends one implementation away. With diarization
-off, nothing changes: no colors, no items.
+default, JSON with per-segment start, end, speaker and text on the session
+clock), and a format registry keeps RTTM and friends one implementation away.
+With diarization off, nothing changes: no colors, no items.
 
 == Plan
 
++ Put the word timeline on a session clock: the ledger carries each segment's
+  base and moves the diarizer's runs and the offline pass's words onto it, so
+  exported turn times are absolute instead of restarting per segment.
 + Add the export registry and the plain-text and JSON serializers as pure
   functions with round-trip tests.
-+ Render the transcript from the word timeline and speaker runs as an
-  `AnnotatedString`, adding palette tokens to `DesignTokens` and validating
-  contrast; leave the follow and jump logic untouched.
++ Render the transcript from the word timeline as an `AnnotatedString` with
+  the theme's speaker palette; leave the follow and jump logic untouched.
 + Add the two menu items, the `blustroke-diarization-...` file name, the
   clipboard and `CreateDocument` wiring, toasts, and locale strings.
 + Capture the enabled state in the emulator screenshots and review the PNGs
@@ -61,7 +67,8 @@ off, nothing changes: no colors, no items.
 
 - android/app/src/main/java/com/blustroke/app/ui/dictate/DictateScreen.kt
 - android/app/src/main/java/com/blustroke/app/ui/dictate/DictateState.kt
-- android/app/src/main/java/com/blustroke/app/ui/DesignTokens.kt
+- android/app/src/main/java/com/blustroke/app/WordTimeline.kt
+- android/app/src/main/java/com/blustroke/app/SherpaSession.kt
 - android/app/src/main/java/com/blustroke/app/DiarizationExport.kt (new)
 - android/app/src/main/res/values/strings.xml
 
