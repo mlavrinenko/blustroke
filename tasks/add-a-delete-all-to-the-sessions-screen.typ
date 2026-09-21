@@ -4,7 +4,11 @@
   title: "Add a delete-all to the Sessions screen",
   priority: 5,
   tags: ("android", "sessions"),
-  status: accepted(2026, 9, 22),
+  status: done(
+    2026,
+    9,
+    22,
+  )[Delete all sits beside New session in the Sessions header, clears every session directory behind a count-naming confirm and drops SessionCursor and the bus transcript, so the next Listen records fresh; it is refused while live. SessionStore.clear() and SessionsState.cleared() are pinned by JVM tests; docs/android-sessions.md, android/README.md and CHANGELOG.md updated.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[the retention the umbrella left out],
