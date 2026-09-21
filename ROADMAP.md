@@ -170,10 +170,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
 5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
    BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
    mirror is already in `android/proto`, tested against the Rust golden vectors
-   by `just android test`; the BLE central and service still land here.
-   The BLE central has landed: `android/app`'s `DongleLink` scans for the
-   dongle's service, connects with autoConnect off, discovers the RX
-   characteristic and writes frames in 20-byte ATT chunks behind a blocking
+   by `just android test`. The BLE central landed: `android/app`'s `DongleLink`
+   scans for the dongle's service, connects with autoConnect off, discovers the
+   RX characteristic and writes frames in 20-byte ATT chunks behind a blocking
    `write(bytes)` seam; pairing follows the dongle's state characteristic
    instead of Android's bond. The foreground service and final screen remain.
    The service has landed: `DictationService` owns the mic and the recognizer
@@ -192,8 +191,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    Settings) over one token file for dark/light/custom; the Dictate screen
    carries the status chip, Listen, New session, Copy, the follow/jump
    transcript, the metrics sheet and the keycap toolbar; New session restarts
-   the session without touching host text; Models followed; Settings holds the key registry, where custom
-   chord keys (label, usage ID, left-hand modifiers) join the named defaults,
+   the session without touching host text, and every Listen session is recorded
+   to app-private storage for reopening and full re-diarization
+   (docs/android-sessions.md); Models followed; Settings holds the key registry
    and the keybar editor offers every entry. Text commands followed: a Settings
    list of trigger phrases with ordered registry-key steps, matched over the
    trailing words as they arrive and played as `0x05` chords once the trigger

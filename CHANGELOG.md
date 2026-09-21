@@ -264,7 +264,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   WeSpeaker) with per-bundle tuning, the speaker book no longer merges distinct
   voices, a late pass labels its own segment, the last twenty seconds feed a
   coalescing window that recolors the latest utterances, and **Re-diarize…**
-  re-runs the whole session (10 min of kept audio) with any installed engine.
+  re-runs the whole stored recording with any installed engine.
+- Android recorded sessions: every Listen session is written to app-private
+  storage (PCM audio plus a JSON sidecar) by default, and the Sessions tab
+  opens, continues, renames and deletes them; re-diarizing reads the whole
+  stored recording. Layout, privacy and the Honor's measured cost:
+  docs/android-sessions.md.
 
 ### Changed
 
@@ -385,14 +390,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timeout.
 - Android pairing timing: `createBond()` fired once, immediately after the
   "Hold SW1" prompt, so a button pressed a moment later missed the window and
-  the attempt failed after the full 45 s wait. The wait now re-asks for the
-  bond every 2.5 s while the state is `BOND_NONE` and re-proves the result on
-  a fresh connection, and a second Pair tap while one attempt runs is refused
-  instead of racing it.
-- Android pairing order: `createBond()` fires the OS dialog and the SMP
-  exchange the instant it is called, so tapping Pair before the button is
-  down completed the pairing with the SW1 window closed — Android kept the
-  derived key, the dongle stored nothing, and the `Ping` proof rejected it.
-  The first request now waits 6 s after the prompt, so pressing SW1 first (or
-  right after) lands the SMP inside the window; `awaitBond`'s retries cover a
-  slow finger.
+  the attempt failed after the full 45 s wait; it also fires the OS dialog and
+  the SMP exchange the instant it is called, so a tap before the button was
+  down completed the pairing with the window closed — Android kept the derived
+  key, the dongle stored nothing, and the `Ping` proof rejected it. The first
+  request now waits 6 s after the prompt, `awaitBond` re-asks every 2.5 s while
+  the state is `BOND_NONE` and re-proves on a fresh connection, and a second
+  Pair tap while one attempt runs is refused instead of racing it.

@@ -242,11 +242,11 @@ go through the service's live link while listening, else the screen's own.
 ## Device checks (maintainer)
 
 The accuracy and multilingual device procedures are in
-[docs/android-accuracy.md](../docs/android-accuracy.md), and the diarization
-numbers in [docs/android-diarization.md](../docs/android-diarization.md)
-(from `just android diarize-probe`). For the layout and language host checks,
-`just device fixtures` seeds the tracked `fixtures/devices.txt` (US, Russian,
-bilingual) onto a current debug build.
+[docs/android-accuracy.md](../docs/android-accuracy.md), the diarization
+numbers in [docs/android-diarization.md](../docs/android-diarization.md), and
+the session store in [docs/android-sessions.md](../docs/android-sessions.md);
+for the host layout and language checks, `just device fixtures` seeds the
+tracked `fixtures/devices.txt` (US, Russian, bilingual) onto a debug build.
 
 `just android screens` renders the app with no phone: it builds the debug APK,
 boots a project-local x86_64 AVD headless (`var/android/`, gitignored) and

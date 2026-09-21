@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: b86f8311c6d8b4d79c7510b627ee2289c2d273832dd3a636606f8d2f1ebf2988
+      android/README.md: 59d607abc769f9e7bca44f2a10e51bdeb11cbc93016431c2d216a8f071369c40
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
@@ -206,9 +206,10 @@ groups:
       android/third_party/sherpa-onnx/README.md: 20b2a2b356183d71bddb59c13a6eace287c342e9420fe993124156e8f00c236c
     dependents:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
-      ROADMAP.md: 54c540120684c714ceca3ccfb00e3dc2e1f7fa3f7ab0b9569ff5baed52389514
+      ROADMAP.md: cc1f6394b47b10a80e29f26e942834ae118f0ef3bfd9885b807454f7aea413f2
       docs/android-accuracy.md: 22021e874c29997d87d3023e26d8fb07de73601cce1fee54c059d048f625a485
-      docs/android-diarization.md: 48ba4f3e4f60e00d97eed92117300a842c7f669387467c2dc0338693d9b04bf1
+      docs/android-diarization.md: 91c8fa73472a2cc8dcfb4216d4c2b036ae5c1400d29e8d1e84948274a45635cd
+      docs/android-sessions.md: 6296528d0cccf3a9d577e1cd8720db46331ece22700a89382329c18b91b62a20
       docs/android-two-pass.md: 3db9c7bd057de30e82773e8420cad296bd072c8a09d6feee9ce263deeaa69d2d
   cli-docs:
     source:
@@ -350,9 +351,9 @@ groups:
       proto/testdata/vectors.txt: b13168ae26a50d489f40c899641100885dd204b7c4238697cf2db236a6deb736
       proto/tests/golden.rs: 0fc6de5b9275da2ae0b711e7e815bd5aa73407db7f607de04b921579667f10dc
     dependents:
-      ROADMAP.md: 54c540120684c714ceca3ccfb00e3dc2e1f7fa3f7ab0b9569ff5baed52389514
+      ROADMAP.md: cc1f6394b47b10a80e29f26e942834ae118f0ef3bfd9885b807454f7aea413f2
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18
     dependents:
-      CHANGELOG.md: 2a9eeb997eecfd4ce32e800a50eb087270aadfc36b9381307c7fb5b2b8583c75
+      CHANGELOG.md: 293f511fcb517abc55ebdffc7df04aa627b33699262e061cb75703852af503c6

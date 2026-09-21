@@ -139,11 +139,13 @@ of observed speaker ids to the fixture's.
 `just android rediarize-probe [MINUTES] [BUNDLE]` injects a synthetic stored
 session (the fixture repeated, a word every five seconds), drives Sessions ->
 open -> Listen -> Re-diarize… on the attached phone, and prints the form, RTF,
-peak RSS and label coverage. On the Honor with CAM++:
+peak RSS and label coverage. The store it reads — layout, retention and the
+measured write cost — is in
+[docs/android-sessions.md](android-sessions.md). On the Honor with CAM++:
 
 | run | form | RTF | peak RSS delta | labels |
 | --- | --- | --- | --- | --- |
-| 12 min | one pass | 0.31 | +280 MB | 144/144 words, speakers 1–3 |
+| 12 min | one pass | 0.31 | +276 MB | 144/144 words, speakers 1–2 |
 | 30 min | 30 s windows | 0.32 | +241 MB | 360/361 words, speakers 1–2 |
 
 Both runs label the first and the last words; the 30-minute run's extra word
