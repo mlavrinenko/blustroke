@@ -4,7 +4,11 @@
   title: "Re-diarize from the stored recording",
   priority: 6,
   tags: ("android", "diarization", "sessions"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    21,
+  )[Re-diarization reads the stored `audio.pcm` through `SessionStore`: when the recording's float copy fits a quarter of the app's heap class and the engine plus the copy fit the RAM gate, one global pass runs; anything larger runs 30 s windows through a fresh engine's session book and applies their union through `labelAll`, so the whole session is covered. The ten-minute `MAX_RE_DIARIZE_SECONDS` refusal is gone; the screen shows a determinate bar for the windows and an indeterminate one for the one pass, and a Stop or New session drops the pass at the next window. Honor, CAM++: a 12 min session ran one pass at RTF 0.31 (144/144 words labelled 0.0–715.5 s, +280 MB peak); a 30 min session ran windows at RTF 0.32 (360/361 words, 0.0–1795.5 s, +241 MB; the extra word is live mic); a heated re-run of the same pass measured RTF 0.97, so the doc records the cool-device figure and the throttle. `just android rediarize-probe [MINUTES] [BUNDLE]` reproduces both. Fixed en route: the labels were saved by re-reading the bus before its posted update landed, so the probe's meta read caught 0 labelled words — `saveSessionMeta` now takes the computed words. `SessionAudio` stays: it is the 20 s rolling window, not the old ten-minute buffer.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
