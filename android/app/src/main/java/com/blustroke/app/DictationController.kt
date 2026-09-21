@@ -575,14 +575,15 @@ class DictationController(
         appendLog("session: opening $id")
     }
 
-    /** Drops the current session: the next Listen records a fresh one. */
+    /**
+     * Starts a fresh session. A live recording is finished and saved first and
+     * dictation continues into the next one; either way the screen clears.
+     * Stored transcripts are append-only, so nothing here ever empties one.
+     */
     internal fun newSession() {
-        if (audioLive(dictation.phase)) {
-            appendLog("stop listening before starting a new session")
-            return
-        }
-        SessionCursor.clear()
-        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_NEW_SESSION),
+        )
         sessionState = sessionState.startedNew()
         appendLog("session: new")
     }
@@ -1118,30 +1119,6 @@ class DictationController(
     }
 
     /**
-     * Clears the app transcript and the dongle's typing shadow without stopping
-     * dictation. While the service is dictating it routes the clear through the
-     * service so the recognizer, the queued segment and the live link reset
-     * together; otherwise it sends `ReleaseAll` + `Reset` over the screen's own
-     * link. Text already typed on the host is left alone — `Reset` clears only
-     * the dongle's shadow, and backspacing the host could delete the wrong text.
-     */
-    fun clearTranscript() {
-        val phase = dictation.phase
-        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
-            activity.startService(
-                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_CLEAR),
-            )
-            appendLog("clear: transcript and dongle shadow reset")
-            return
-        }
-        DictationBus.update { it.copy(text = "", words = emptyList()) }
-        // An opened session's stored transcript empties with the screen, or the
-        // next Listen would reload the words the user just cleared.
-        SessionCursor.current()?.let { sessionStore.record(it, "", emptyList()) }
-        clearDirect()
-    }
-
-    /**
      * Deletes the current phrase from the host and the app transcript, leaving
      * earlier text alone. Only a live service tracks a current segment, so
      * while idle there is nothing to delete. The service backspaces the host
@@ -1159,26 +1136,6 @@ class DictationController(
         )
         appendLog("undo: deleting the last phrase on the host")
         return true
-    }
-
-    private fun clearDirect() {
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { clearDirect() }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
-        Thread {
-            val current = screenLink()
-            if (!current.connect()) {
-                appendLog("clear failed: no link")
-                return@Thread
-            }
-            runCatching { LinkSession(current, { keyRegistry.registry.containsUsage(it) }).clear() }
-                .onSuccess { appendLog("cleared the dongle shadow") }
-                .onFailure { appendLog("clear failed: ${it.message}") }
-        }.start()
     }
 
     /** Routes the host's permission result to the pending action. */

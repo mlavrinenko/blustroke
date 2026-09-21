@@ -193,7 +193,7 @@ fun DictateScreen(
             reDiarizable = state.words.isNotEmpty() && !diarizing,
             onChip = { showSheet = true },
             onListen = { controller.toggleListen() },
-            onClear = { clearTranscript(context, controller) },
+            onNewSession = { controller.newSession() },
             onUndo = {
                 if (controller.undoTranscript()) {
                     Toast.makeText(context, R.string.undo_phrase_note, Toast.LENGTH_SHORT).show()
@@ -391,7 +391,7 @@ private fun ControlsRow(
     reDiarizable: Boolean,
     onChip: () -> Unit,
     onListen: () -> Unit,
-    onClear: () -> Unit,
+    onNewSession: () -> Unit,
     onUndo: () -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
@@ -461,11 +461,10 @@ private fun ControlsRow(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.clear_transcript)) },
-                    enabled = transcriptNotEmpty,
+                    text = { Text(stringResource(R.string.sessions_new)) },
                     onClick = {
                         menu = false
-                        onClear()
+                        onNewSession()
                     },
                 )
                 DropdownMenuItem(
@@ -579,15 +578,6 @@ private fun rememberStartingSweep(): Float {
         label = "listen-starting-fill",
     )
     return sweep
-}
-
-/** Clears the transcript and the dongle shadow, and says where host text lives. */
-private fun clearTranscript(
-    context: android.content.Context,
-    controller: DictationController,
-) {
-    controller.clearTranscript()
-    Toast.makeText(context, R.string.clear_transcript_note, Toast.LENGTH_SHORT).show()
 }
 
 /** Copies the transcript and confirms only where the platform does not. */

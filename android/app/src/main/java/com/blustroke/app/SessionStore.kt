@@ -89,22 +89,6 @@ internal class SessionStore(
         return writeMeta(File(root, id), meta)
     }
 
-    /**
-     * Rewrites a stored session's transcript and words without touching its
-     * audio. An idle Clear uses this, so the next Listen does not reload the
-     * words the user just cleared.
-     */
-    fun record(
-        id: String,
-        text: String,
-        words: List<RecognizedWord>,
-    ): Boolean {
-        val meta = meta(id) ?: return false
-        meta.text = text
-        meta.words = words
-        return writeMeta(File(root, id), meta)
-    }
-
     fun meta(id: String): SessionMeta? = readMeta(File(File(root, id), META))
 
     fun audioFile(id: String): File = File(File(root, id), AUDIO)

@@ -197,11 +197,11 @@ are in [docs/android-diarization.md](../docs/android-diarization.md).
 recognizer and second pass warm (`WarmModels`): Listen again on the same model
 skips the load, another model releases the old pair first, and the overflow's
 **Unload model** frees it by hand. The menu also carries **Copy**,
-**Save**, **Clear transcript** and **Delete last phrase**. Clear empties the transcript and
-starts a fresh session without stopping dictation: it resets the recognizer
-and sends `ReleaseAll` + `Reset` over the live link, so the dongle's shadow
-clears and no key stays held while host text is untouched — `Reset` clears
-only the dongle's shadow. Delete last phrase removes the current phrase: the
+**Save**, **New session** and **Delete last phrase**. New session saves the
+open recording, resets the recognizer and sends `ReleaseAll` + `Reset` over
+the live link, so the dongle's shadow clears and no key stays held while
+host text is untouched — `Reset` clears only the dongle's shadow; dictation
+continues in a fresh recording and stored transcripts stay append-only. Delete last phrase removes the current phrase: the
 dongle backspaces the segment it typed, the recognizer discards it and the
 transcript drops it, while earlier text is kept; a failed delete is logged
 and leaves the phrase intact. Every destination's brand row names the active
@@ -211,7 +211,7 @@ While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot.
 **Reconnect** rebuilds the link and recognizer without losing the transcript:
 the text is re-seeded as committed and the queues dropped, so the host is not
-retyped. A **Clear**, or a device or model switch, starts a fresh transcript.
+retyped. A **New session**, or a device or model switch, starts a fresh transcript.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -225,7 +225,7 @@ starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
 the status chip, a fixed-width Listen button whose Starting verb fills against
 the learned start duration (`StartupTiming`), one overflow menu holding Copy,
-Save, Clear, Undo and Unload, the follow/jump transcript, the metrics sheet and the
+Save, New session, Undo and Unload, the follow/jump transcript, the metrics sheet and the
 keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
 row with sticky Shift and Ctrl (tap for the next key, double-tap to keep on),
 Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
@@ -276,7 +276,7 @@ active model's language. A command fires when its words trail the recognized tex
 case- and punctuation-insensitive over whole words, the longer trigger wins a
 suffix tie, and the trigger is removed from the snapshot so the dongle's diff
 backspaces it before the `0x05` steps play. A revision that rewrites the fired
-text never fires again; an endpoint or Clear starts fresh. Optional global
+text never fires again; an endpoint or New session starts fresh. Optional global
 pre-word and post-word wrap a command into one phrase with per-command opt-outs.
 The launch window stays black (`Theme.Blustroke`) with `forceDarkAllowed` false,
 so the OLED stays off; Moonshine keeps its own dark screen.

@@ -279,8 +279,6 @@
     <string name="rediarize_note">Прогнать весь сеанс через один движок. Это займёт несколько секунд и заменит все метки говорящих.</string>
     <string name="rediarize_none">Движок диаризации не установлен. Сначала установите его в настройках.</string>
     <string name="rediarize_running">Передиаризация…</string>
-    <string name="clear_transcript">Очистить текст</string>
-    <string name="clear_transcript_note">Очищено здесь. Текст, уже напечатанный на ПК, сохранён.</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>
     <string name="undo_phrase_note">Последняя фраза удалена. Более ранний текст на ПК сохранён.</string>
     <string name="unload_model">Выгрузить модель</string>

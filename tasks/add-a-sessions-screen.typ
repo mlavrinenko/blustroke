@@ -32,6 +32,9 @@ renamed and deleted.
   delete with confirmation.
 + Controller actions for load/continue/new/rename/delete over
   `SessionStore`; loading publishes the stored text and words.
++ Replace the Dictate menu's Clear with New session: sessions are
+  append-only, so a fresh one finishes and saves the open recording and
+  rolls the live one over instead of emptying the old transcript.
 + Tests for the state transitions (open, new, delete).
 
 

@@ -279,8 +279,6 @@
     <string name="rediarize_note">用所选引擎处理整个会话。需要几秒钟，并会替换所有说话人标签。</string>
     <string name="rediarize_none">尚未安装说话人分离引擎，请先在设置中安装。</string>
     <string name="rediarize_running">正在重新分离说话人…</string>
-    <string name="clear_transcript">清除文本</string>
-    <string name="clear_transcript_note">已在此清除。电脑上已输入的文本会保留。</string>
     <string name="undo_phrase">删除上一句</string>
     <string name="undo_phrase_note">已删除上一句。电脑上较早的文本会保留。</string>
     <string name="unload_model">卸载模型</string>

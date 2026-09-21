@@ -294,8 +294,6 @@
     <string name="rediarize_note">Run the whole session through one engine. It takes a few seconds and replaces every speaker label.</string>
     <string name="rediarize_none">No diarization engine is installed. Install one in Settings first.</string>
     <string name="rediarize_running">Re-diarizing…</string>
-    <string name="clear_transcript">Clear transcript</string>
-    <string name="clear_transcript_note">Cleared here. Text already typed on the PC is kept.</string>
     <string name="undo_phrase">Delete last phrase</string>
     <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
     <string name="unload_model">Unload model</string>

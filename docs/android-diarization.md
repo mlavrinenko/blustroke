@@ -29,7 +29,7 @@ unmatched voice takes the next number while the cap has room, and past the cap
 the nearest speaker wins. There is no weak-join band: a voice below the match
 threshold is a different speaker, not a doubtful version of an existing one.
 The numbers are session-stable, so a voice keeps its color across segments; a
-clear or a new session starts the book over.
+new session starts the book over.
 
 Runs are matched to the words in the window by maximum overlap (the nearest
 run edge within 0.25 s when a word falls in a gap, and the segment's dominant
@@ -92,7 +92,7 @@ installed engines; running one diarizes the whole kept session with that
 engine's own global clustering — no session book, so the speakers are the
 engine's session-wide ones — and replaces every word's label. The service
 keeps up to ten minutes of session audio (~38 MB) for this, released on
-**Clear** and on Stop; the screen shows an indeterminate bar while the pass
+**New session** and on Stop; the screen shows an indeterminate bar while the pass
 runs. A long session costs seconds of CPU at the engine's RTF.
 
 ## Measurement

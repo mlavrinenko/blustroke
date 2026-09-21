@@ -89,7 +89,7 @@ fun SessionsScreen(
             TextButton(onClick = {
                 controller.newSession()
                 onGoDictate()
-            }, enabled = !live) {
+            }) {
                 Text(stringResource(R.string.sessions_new))
             }
         }

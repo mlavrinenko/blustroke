@@ -80,8 +80,8 @@ class DictationService : Service() {
         const val ACTION_SEND_COMMAND = "com.blustroke.app.action.SEND_COMMAND"
         const val EXTRA_COMMAND_ID = "command_id"
 
-        /** Clears the app transcript and the dongle's shadow, without stopping. */
-        const val ACTION_CLEAR = "com.blustroke.app.action.CLEAR"
+        /** Starts a fresh session; a live one is finished and saved first. */
+        const val ACTION_NEW_SESSION = "com.blustroke.app.action.NEW_SESSION"
 
         /** Clears the dongle's stored bond through the live link, then stops. */
         const val ACTION_FORGET = "com.blustroke.app.action.FORGET"
@@ -278,8 +278,8 @@ class DictationService : Service() {
                 )
             }
 
-            ACTION_CLEAR -> {
-                clearSession()
+            ACTION_NEW_SESSION -> {
+                newSession()
             }
 
             ACTION_UNDO -> {
@@ -497,20 +497,38 @@ class DictationService : Service() {
         startListening(carry)
     }
 
-    // --- clear ------------------------------------------------------------
+    // --- new session ------------------------------------------------------
 
     /**
-     * Clears the app transcript and the dongle's typing shadow without stopping
-     * dictation. The recognizer is reset on the worker (via [clearEpoch]) so the
-     * next utterance starts at an empty transcript; the sender thread releases
-     * every held key, resets the shadow and drops a queued segment, so an
-     * abandoned utterance is never typed after the clear. Text already on the
-     * host is left alone: `Reset` clears only the dongle's shadow.
+     * Starts a fresh session. A live recording is finished and saved first —
+     * a stored transcript is append-only — then the recognizer, the dongle
+     * shadow and the screen reset and a new recording opens, so dictation
+     * continues into the next session. While idle there is nothing to finish:
+     * the open binding drops and the screen clears.
      */
-    private fun clearSession() {
+    private fun newSession() {
+        if (listening) {
+            closeSessionRecording()
+        }
+        SessionCursor.clear()
+        resetTranscript()
+        if (listening) {
+            openSessionRecording()
+        }
+    }
+
+    /**
+     * Resets the live transcript without touching any stored session: the bus
+     * empties at once, and the sender thread releases every held key, resets
+     * the dongle's shadow and drops a queued segment, so an abandoned
+     * utterance is never typed. The recognizer resets on the worker (via
+     * [clearEpoch]), so the next utterance starts at an empty transcript. Text
+     * already on the host is left alone: `Reset` clears only the dongle's
+     * shadow.
+     */
+    private fun resetTranscript() {
         clearEpoch.incrementAndGet()
         DictationBus.update { it.copy(text = "", words = emptyList()) }
-        saveSessionMeta()
         val handler = sender
         if (handler == null) {
             if (!listening) stopSelf()
@@ -522,9 +540,9 @@ class DictationService : Service() {
             commandState = CommandState()
             val current = ensureSession()
             if (current == null) {
-                logWarn("clear: link is not ready")
+                logWarn("new session: link is not ready")
             } else {
-                runCatching { current.clear() }.onFailure { logWarn("clear failed", it) }
+                runCatching { current.clear() }.onFailure { logWarn("new session: link reset failed", it) }
             }
         }
     }
@@ -887,6 +905,9 @@ class DictationService : Service() {
      * failure only logs, because recording must never break dictation.
      */
     private fun openSessionRecording() {
+        // A New session pressed while the model still loads already opened the
+        // next recording; the worker's own call must not replace that writer.
+        if (sessionWriter != null) return
         val keep =
             runCatching { SessionPrefs(this).keepRecordings() }
                 .getOrDefault(DEFAULT_KEEP_RECORDINGS)

@@ -188,11 +188,11 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    entry falls back to the default, the old flat install migrates into it, and
    Listen waits for the active entry. The default is the 2023-06-26 int8
    transducer; the higher-accuracy option is its fp32 encoder. The screen is now
-   a Compose shell: a three-destination bottom bar (Dictate/Models/Settings)
-   over one token file for dark/light/custom; the Dictate screen carries the
-   status chip, Listen, Clear, Copy, the follow/jump transcript, the metrics
-   sheet and the keycap toolbar; Clear restarts the session without touching
-   host text; Models followed; Settings holds the key registry, where custom
+   a Compose shell: a four-destination bottom bar (Dictate/Sessions/Models/
+   Settings) over one token file for dark/light/custom; the Dictate screen
+   carries the status chip, Listen, New session, Copy, the follow/jump
+   transcript, the metrics sheet and the keycap toolbar; New session restarts
+   the session without touching host text; Models followed; Settings holds the key registry, where custom
    chord keys (label, usage ID, left-hand modifiers) join the named defaults,
    and the keybar editor offers every entry. Text commands followed: a Settings
    list of trigger phrases with ordered registry-key steps, matched over the

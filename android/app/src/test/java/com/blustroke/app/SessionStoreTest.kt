@@ -189,9 +189,8 @@ class SessionStoreTest {
     }
 
     @Test
-    fun `renaming or recording a missing session is refused`() {
+    fun `renaming a missing session is refused`() {
         assertFalse(store().rename("gone", "x"))
-        assertFalse(store().record("gone", "", emptyList()))
     }
 
     @Test
@@ -213,21 +212,6 @@ class SessionStoreTest {
             floatArrayOf(1f / 32768f, 2f / 32768f, 3f / 32768f),
             assertNotNull(store().readAudio(first.meta.id)),
         )
-    }
-
-    @Test
-    fun `an idle clear rewrites the transcript and keeps the audio`() {
-        val writer = assertNotNull(store().create(startedMillis = 1_000L))
-        assertTrue(writer.append(shortArrayOf(1, 2), 2))
-        writer.record("hello", listOf(RecognizedWord("hello", 0f, 1f, null)), null)
-        writer.close()
-
-        assertTrue(store().record(writer.meta.id, "", emptyList()))
-
-        val meta = assertNotNull(store().meta(writer.meta.id))
-        assertEquals("", meta.text)
-        assertTrue(meta.words.isEmpty())
-        assertEquals(2L, meta.samples)
     }
 
     @Test
