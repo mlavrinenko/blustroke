@@ -65,6 +65,12 @@ object DictationBus {
          * its progress and refuses a second run while it is set.
          */
         val diarizing: Boolean = false,
+        /**
+         * How far the windowed re-diarization has read, `0..1`; null while
+         * none is running and for the one-pass form, which has no steps to
+         * report and shows an indeterminate bar.
+         */
+        val diarizeProgress: Float? = null,
     )
 
     private val main = Handler(Looper.getMainLooper())

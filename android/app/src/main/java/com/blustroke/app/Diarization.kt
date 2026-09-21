@@ -467,6 +467,13 @@ class DiarizationPass internal constructor(
         const val WINDOW_SECONDS = 20f
 
         /**
+         * A re-diarization window on the windowed path: long enough that the
+         * engine sees several turns, short enough that one window's floats
+         * stay a couple of MB whatever the session's length.
+         */
+        const val SESSION_WINDOW_SECONDS = 30f
+
+        /**
          * Builds the native diarizer for [bundle] in [dir], or returns null and
          * logs when it cannot load: dictation must not depend on it.
          */
@@ -689,24 +696,25 @@ class DiarizationPass internal constructor(
     /**
      * Diarizes a whole session with [bundle] on the worker, building and
      * releasing an engine for it so the live one is untouched and the chosen
-     * engine's own clustering numbers the speakers. [onRuns] receives runs on
-     * the snapshot's clock; [onDone] always fires so the caller can clear its
+     * engine's own clustering numbers the speakers. [source] reads the stored
+     * recording there too, so a large copy never blocks the caller; it returns
+     * null when the audio cannot be read. [onRuns] receives runs on the
+     * session clock; [onDone] always fires so the caller can clear its
      * progress. A generation moved by an Undo or a Clear drops the result.
      */
     fun session(
         dir: File,
         bundle: DiarizationBundle,
         cap: Int,
-        samples: FloatArray,
+        source: () -> FloatArray?,
         onRuns: (List<SpeakerRun>) -> Unit,
         onDone: () -> Unit = {},
     ) {
-        if (closed || samples.isEmpty()) {
+        if (closed) {
             onDone()
             return
         }
         val generation = sequence.get()
-        val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
         runCatching {
             worker.execute {
                 val engine = engineFactory(dir, bundle, cap)
@@ -718,6 +726,15 @@ class DiarizationPass internal constructor(
                     if (generation != sequence.get()) {
                         return@execute
                     }
+                    val samples =
+                        runCatching { source() }
+                            .onFailure { onWarn("diarization: session audio could not be read", it) }
+                            .getOrNull()
+                    if (samples == null || samples.isEmpty()) {
+                        onWarn("diarization: session audio could not be read", null)
+                        return@execute
+                    }
+                    val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
                     val started = clock()
                     val runs =
                         runCatching { engine.processSession(samples) }
@@ -745,6 +762,102 @@ class DiarizationPass internal constructor(
             }
         }.onFailure {
             onWarn("diarization: session submit failed", it)
+            onDone()
+        }
+    }
+
+    /**
+     * Re-diarizes a stored session too large to hold in one copy: [windows]
+     * are read one at a time on the worker and run through a freshly built
+     * engine's session book, so the speakers keep their numbers across
+     * windows. The runs accumulate on the session clock and go out as one
+     * union when the whole recording is done, so [onRuns] relabels end to end
+     * exactly as the one-pass form does. [totalSamples] is the recording as it
+     * was when the pass was asked for: the loop stops there, so audio the
+     * microphone appends during the pass is not chased, and [onProgress]
+     * reports the fraction read. A generation moved by an Undo or a Clear, a
+     * read failure or an engine failure drops the union; the source and the
+     * engine are always released and [onDone] always fires. One window is held
+     * at a time, so the pass's peak does not grow with the recording.
+     */
+    internal fun sessionWindows(
+        dir: File,
+        bundle: DiarizationBundle,
+        cap: Int,
+        windows: AudioWindows,
+        totalSamples: Long,
+        onRuns: (List<SpeakerRun>) -> Unit,
+        onProgress: (Float) -> Unit = {},
+        onDone: () -> Unit = {},
+    ) {
+        if (closed) {
+            runCatching { windows.close() }
+            onDone()
+            return
+        }
+        val generation = sequence.get()
+        runCatching {
+            worker.execute {
+                val engine = engineFactory(dir, bundle, cap)
+                if (engine == null) {
+                    runCatching { windows.close() }
+                    onDone()
+                    return@execute
+                }
+                try {
+                    val all = ArrayList<SpeakerRun>()
+                    var done = 0L
+                    var complete = true
+                    val started = clock()
+                    while (true) {
+                        if (totalSamples > 0 && done >= totalSamples) {
+                            break
+                        }
+                        val read = runCatching { windows.next() }
+                        read.exceptionOrNull()?.let {
+                            onWarn("diarization: reading the session failed", it)
+                            complete = false
+                        }
+                        val window = read.getOrNull() ?: break
+                        if (generation != sequence.get()) {
+                            complete = false
+                            break
+                        }
+                        val offset = done.toFloat() / SherpaSession.SAMPLE_RATE
+                        done += window.size
+                        val runs =
+                            runCatching { engine.process(window) }
+                                .onFailure { onWarn("diarization: window pass failed", it) }
+                                .getOrNull()
+                        if (runs == null || generation != sequence.get()) {
+                            complete = false
+                            break
+                        }
+                        all.addAll(if (offset == 0f) runs else runs.map { it.shifted(offset) })
+                        if (totalSamples > 0) {
+                            onProgress((done.toFloat() / totalSamples).coerceIn(0f, 1f))
+                        }
+                    }
+                    val seconds = done.toDouble() / SherpaSession.SAMPLE_RATE
+                    if (seconds > 0.0) {
+                        val elapsed = clock() - started
+                        onLog(
+                            "diarization: windowed session %.2fs audio in %dms (RTF %.2f), %d run(s)"
+                                .format(seconds, elapsed, elapsed / 1000.0 / seconds, all.size),
+                        )
+                    }
+                    if (complete) {
+                        onRuns(all)
+                    }
+                } finally {
+                    runCatching { windows.close() }
+                    runCatching { engine.release() }
+                    onDone()
+                }
+            }
+        }.onFailure {
+            onWarn("diarization: session submit failed", it)
+            runCatching { windows.close() }
             onDone()
         }
     }

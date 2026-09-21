@@ -57,6 +57,33 @@ class SessionStoreTest {
     }
 
     @Test
+    fun `a recorded session reads back in bounded windows`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+        val shorts = shortArrayOf(0, 16384, -16384, 32767, -32768)
+        assertTrue(writer.append(shorts, shorts.size))
+        writer.close()
+
+        val windows = assertNotNull(store().windows(writer.meta.id, 2))
+        val got = mutableListOf<FloatArray>()
+        windows.use { reader ->
+            while (true) {
+                got.add(reader.next() ?: break)
+            }
+        }
+
+        assertEquals(listOf(2, 2, 1), got.map { it.size })
+        assertContentEquals(
+            floatArrayOf(0f, 0.5f, -0.5f, 32767f / 32768f, -1f),
+            got.reduce { all, window -> all + window },
+        )
+    }
+
+    @Test
+    fun `windows of a missing session are null`() {
+        assertEquals(null, store().windows("gone", 2))
+    }
+
+    @Test
     fun `list returns the newest session first`() {
         store().create(startedMillis = 1_000L)?.close()
         store().create(startedMillis = 2_000L)?.close()

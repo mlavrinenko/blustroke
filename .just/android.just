@@ -235,6 +235,16 @@ probe: sherpa samples models install push-models
 diarize-probe *ARGS:
     scripts/android-diarization-probe.sh {{ ARGS }}
 
+# The re-diarization probe injects a stored session instead of playing one, so
+# it needs no fixture playback. MINUTES picks the pass form: a short session
+# fits the one-pass RAM gate, a long one runs in windows. It drives the app
+# through Sessions -> open -> Listen -> Re-diarize and reports the form, RTF,
+# peak RSS and label coverage; see the script header for the prerequisites.
+
+# Measure the whole-session re-diarization on the attached phone headlessly.
+rediarize-probe *ARGS:
+    scripts/android-rediarize-probe.sh {{ ARGS }}
+
 # Recording drives a real Listen session, so it needs the app installed and
 # the fixture pushed. It waits for the service's "mic capture started" line
 # before playing, so a slow model load never clips the start of the session.

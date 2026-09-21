@@ -71,6 +71,38 @@ class DiarizationPrefsTest {
     }
 
     @Test
+    fun float_copy_is_four_bytes_per_sample_rounded_up() {
+        assertEquals(0, floatCopyMb(0))
+        assertEquals(1, floatCopyMb(1))
+        assertEquals(4, floatCopyMb(1_048_576))
+        assertEquals(5, floatCopyMb(1_048_577))
+    }
+
+    @Test
+    fun a_ten_minute_session_fits_the_one_pass_gate() {
+        // 192 MB engine + a 37 MB copy inside 75% of a 384 MB budget, and the
+        // copy inside a quarter of the 384 MB heap class.
+        assertTrue(wholeSessionFitsRam(600L * SherpaSession.SAMPLE_RATE, 192, 384, 384))
+    }
+
+    @Test
+    fun a_session_too_large_for_the_gate_is_windowed() {
+        assertFalse(wholeSessionFitsRam(3_600L * SherpaSession.SAMPLE_RATE, 192, 384, 384))
+    }
+
+    @Test
+    fun the_one_pass_gate_refuses_an_engine_that_does_not_fit() {
+        assertFalse(wholeSessionFitsRam(0, 400, 384, 384))
+        assertFalse(wholeSessionFitsRam(600L * SherpaSession.SAMPLE_RATE, 192, 0, 384))
+    }
+
+    @Test
+    fun the_one_pass_gate_bounds_the_copy_by_the_heap_class() {
+        // Plenty of free RAM, but a 220 MB copy does not fit a 384 MB heap.
+        assertFalse(wholeSessionFitsRam(3_600L * SherpaSession.SAMPLE_RATE, 0, 10_000, 384))
+    }
+
+    @Test
     fun format_parses_known_tokens_and_falls_back_to_text() {
         assertEquals(DiarizationFormat.TEXT, DiarizationFormat.parse("text"))
         assertEquals(DiarizationFormat.JSON, DiarizationFormat.parse("json"))

@@ -26,6 +26,7 @@ set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
+. scripts/android-prefs.sh
 
 pkg=com.blustroke.app
 fixture=${DIARIZE_FIXTURE:-sample-two-voices.wav}
@@ -99,43 +100,16 @@ trap cleanup EXIT
 
 # Overwrite the four keys the probe reads, keeping the user's other prefs.
 seed_prefs() { # $1 enabled (true/false), $2 cap, $3 bundle
-    local enabled=$1 cap=$2 bundle=$3 patched
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
+    local patched
     patched=$(mktemp)
-    adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$patched" 2>/dev/null || true
-    python3 - "$patched" "$enabled" "$cap" "$bundle" <<'PY' >"$patched.new"
-import sys
-import xml.etree.ElementTree as ET
-
-try:
-    root = ET.parse(sys.argv[1]).getroot()
-except (ET.ParseError, OSError):
-    root = ET.Element("map")
-wanted = {
-    "pairing_shown": ("boolean", "true"),
-    "diarization_enabled": ("boolean", sys.argv[2]),
-    "diarization_speakers": ("int", sys.argv[3]),
-    "diarization_bundle": ("string", sys.argv[4]),
-}
-for name, (kind, value) in wanted.items():
-    for node in root.findall(kind):
-        if node.get("name") == name:
-            if kind == "string":
-                node.text = value
-            else:
-                node.set("value", value)
-            break
-    else:
-        child = ET.SubElement(root, kind, {"name": name})
-        if kind == "string":
-            child.text = value
-        else:
-            child.set("value", value)
-print("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>")
-print(ET.tostring(root, encoding="unicode"))
-PY
-    adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$patched.new" >/dev/null
-    rm -f "$patched" "$patched.new"
+    prefs_pull "$pkg" "$patched" || true
+    prefs_seed "$pkg" "$patched" \
+        pairing_shown=true \
+        "diarization_enabled=$1" \
+        "diarization_speakers=$2" \
+        "diarization_bundle=$3"
+    rm -f "$patched"
 }
 
 # Launch the headless WAV probe over the fixture and wait for its final line.

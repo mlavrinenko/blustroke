@@ -212,7 +212,10 @@ fun DictateScreen(
         )
 
         if (diarizing) {
-            ReDiarizeProgress(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            ReDiarizeProgress(
+                progress = state.diarizeProgress,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
         }
 
         if (missing.isNotEmpty()) {
@@ -265,11 +268,16 @@ fun DictateScreen(
 }
 
 /**
- * The indeterminate bar under the controls while a whole-session pass runs;
- * the copy names the action, because a long session can take seconds.
+ * The bar under the controls while a whole-session pass runs: determinate for
+ * the windowed form, which knows its step count, and indeterminate for the
+ * one global pass. The copy names the action, because a long session can
+ * take minutes.
  */
 @Composable
-private fun ReDiarizeProgress(modifier: Modifier = Modifier) {
+private fun ReDiarizeProgress(
+    progress: Float?,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalBlustrokeColors.current
     Column(modifier = modifier) {
         Text(
@@ -277,10 +285,18 @@ private fun ReDiarizeProgress(modifier: Modifier = Modifier) {
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            color = colors.primary,
-        )
+        if (progress == null) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                color = colors.primary,
+            )
+        } else {
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                color = colors.primary,
+            )
+        }
     }
 }
 

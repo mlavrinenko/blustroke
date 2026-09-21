@@ -59,6 +59,33 @@ fun diarizationFits(
     availableMb: Long,
 ): Boolean = estimatedMb <= availableMb * RAM_BUDGET_PERCENT / 100
 
+/** Bytes in a mebibyte, the unit the RAM gates and the catalog figures share. */
+private const val MB = 1024L * 1024L
+
+/**
+ * The float copy of [sampleCount] 16-bit samples: four bytes each, rounded
+ * up to a whole MB so the gate never under-counts the heap it will hold.
+ */
+fun floatCopyMb(sampleCount: Long): Int = ((sampleCount * 4 + MB - 1) / MB).toInt()
+
+/**
+ * True when a re-diarization may run as one global pass. The copy of the
+ * recording is a Java-heap allocation, so it may take at most a quarter of
+ * the app's heap class [heapMb]; the engine the pass builds plus the copy
+ * must also fit the RAM gate against the device's [availableMb]. A session
+ * that does not fit is re-diarized in consecutive windows instead, one held
+ * at a time, so its peak does not grow with the recording.
+ */
+fun wholeSessionFitsRam(
+    sampleCount: Long,
+    engineMb: Int,
+    availableMb: Long,
+    heapMb: Long,
+): Boolean {
+    val copyMb = floatCopyMb(sampleCount)
+    return diarizationFits(engineMb + copyMb, availableMb) && copyMb <= heapMb / 4
+}
+
 /**
  * The bundle [chosenId] names, else the catalog's default, else the first
  * bundle; null only for an empty catalog. A stored id that no longer exists

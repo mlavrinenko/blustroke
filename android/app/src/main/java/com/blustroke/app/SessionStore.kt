@@ -1,8 +1,10 @@
 package com.blustroke.app
 
+import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 
@@ -95,6 +97,16 @@ internal class SessionStore(
 
     /** The session's audio as floats, or null when it cannot be read. */
     fun readAudio(id: String): FloatArray? = readPcm16(audioFile(id))
+
+    /**
+     * The session's audio as consecutive [windowSamples]-sized float windows,
+     * or null when it has no readable file. Reading is lazy: one window is
+     * held at a time, so a whole session is never in memory.
+     */
+    fun windows(
+        id: String,
+        windowSamples: Int,
+    ): AudioWindows? = audioFile(id).takeIf { it.isFile }?.let { Pcm16Windows(it, windowSamples) }
 
     /** An id no existing directory uses, so two sessions in one second never collide. */
     private fun freshId(startedMillis: Long): String {
@@ -218,16 +230,114 @@ internal class SessionWriter internal constructor(
     }
 }
 
-/** Reads a raw 16-bit little-endian mono file as floats, or null. */
-internal fun readPcm16(file: File): FloatArray? {
-    val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-    val out = FloatArray(bytes.size / 2)
-    for (i in out.indices) {
+/**
+ * One window at a time out of a stored recording. [next] returns the next
+ * float window, or null at the end; [close] releases the file even when the
+ * consumer stops early, which is what a cancelled re-diarization does.
+ */
+internal interface AudioWindows : Closeable {
+    fun next(): FloatArray?
+}
+
+/**
+ * [AudioWindows] over a raw 16-bit little-endian mono file: reads at most
+ * [windowSamples] per [next] through one buffered stream, so a session of any
+ * length costs the window plus the read buffer.
+ */
+internal class Pcm16Windows(
+    file: File,
+    private val windowSamples: Int,
+) : AudioWindows {
+    init {
+        require(windowSamples > 0) { "windowSamples must be positive" }
+    }
+
+    private val input = BufferedInputStream(FileInputStream(file))
+    private val bytes = ByteArray(windowSamples * 2)
+    private var closed = false
+
+    override fun next(): FloatArray? {
+        if (closed) {
+            return null
+        }
+        var filled = 0
+        while (filled < bytes.size) {
+            val read = input.read(bytes, filled, bytes.size - filled)
+            if (read < 0) {
+                break
+            }
+            filled += read
+        }
+        if (filled == 0) {
+            close()
+            return null
+        }
+        return pcm16Floats(bytes, filled)
+    }
+
+    override fun close() {
+        if (closed) {
+            return
+        }
+        closed = true
+        runCatching { input.close() }
+    }
+}
+
+/** [count] bytes of little-endian 16-bit PCM as floats in `[-1, 1)`. */
+private fun pcm16Floats(
+    bytes: ByteArray,
+    count: Int,
+): FloatArray {
+    val out = FloatArray(count / 2)
+    pcm16Into(bytes, count, out, 0)
+    return out
+}
+
+/** Decodes [count] bytes of little-endian 16-bit PCM into [out] from [at]. */
+private fun pcm16Into(
+    bytes: ByteArray,
+    count: Int,
+    out: FloatArray,
+    at: Int,
+) {
+    for (i in 0 until count / 2) {
         val lo = bytes[i * 2].toInt() and 0xFF
         val hi = bytes[i * 2 + 1].toInt()
-        out[i] = ((hi shl 8) or lo).toShort() / 32768f
+        out[at + i] = ((hi shl 8) or lo).toShort() / 32768f
     }
-    return out
+}
+
+/** The read block [readPcm16] decodes through; small next to a whole copy. */
+private const val READ_CHUNK_BYTES = 1 shl 16
+
+/**
+ * Reads a raw 16-bit little-endian mono [file] as floats, or null. The file
+ * is streamed in blocks into the one pre-sized copy, so reading never doubles
+ * the peak with an intermediate byte array.
+ */
+internal fun readPcm16(file: File): FloatArray? {
+    val length = runCatching { file.length() }.getOrNull() ?: return null
+    if (length % 2 != 0L || length / 2 > Int.MAX_VALUE) {
+        return null
+    }
+    val out = FloatArray((length / 2).toInt())
+    return runCatching {
+        BufferedInputStream(FileInputStream(file)).use { input ->
+            val bytes = ByteArray(READ_CHUNK_BYTES)
+            var at = 0
+            while (at < out.size) {
+                val want = minOf(bytes.size, (out.size - at) * 2)
+                val read = input.read(bytes, 0, want)
+                if (read <= 0) {
+                    break
+                }
+                pcm16Into(bytes, read, out, at)
+                at += read / 2
+            }
+            if (at == out.size) out else null
+        }
+    }.getOrNull()
 }
 
 private fun writeMeta(

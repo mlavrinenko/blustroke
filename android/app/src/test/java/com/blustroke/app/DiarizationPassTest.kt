@@ -203,7 +203,7 @@ class DiarizationPassTest {
                 File("."),
                 bundle(),
                 8,
-                FloatArray(SECOND * 4),
+                { FloatArray(SECOND * 4) },
                 { runs.add(it) },
                 { done.countDown() },
             )
@@ -235,13 +235,110 @@ class DiarizationPassTest {
                 engineFactory = { _, _, _ -> built },
             )
         try {
-            pass.session(File("."), bundle(), 8, FloatArray(SECOND), { called.countDown() }, { done.countDown() })
+            pass.session(File("."), bundle(), 8, { FloatArray(SECOND) }, { called.countDown() }, { done.countDown() })
             assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
             pass.reset()
             mayFinish.countDown()
 
             assertTrue(!called.await(500, TimeUnit.MILLISECONDS))
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    /** A scripted [AudioWindows]: hands out each window once, then null. */
+    private class FakeWindows(
+        private val windows: List<FloatArray>,
+    ) : AudioWindows {
+        var closed = false
+        private var at = 0
+
+        override fun next(): FloatArray? = windows.getOrNull(at++)
+
+        override fun close() {
+            closed = true
+        }
+    }
+
+    @Test
+    fun `a windowed session pass unions its windows onto the session clock`() {
+        val runs = CopyOnWriteArrayList<List<SpeakerRun>>()
+        val progress = CopyOnWriteArrayList<Float>()
+        val done = CountDownLatch(1)
+        val built = FakeDiarizer { samples -> listOf(SpeakerRun(0f, 1f, if (samples[0] == 1f) 1 else 2)) }
+        val windows =
+            FakeWindows(
+                listOf(FloatArray(SECOND) { 1f }, FloatArray(SECOND) { 2f }, FloatArray(SECOND) { 3f }),
+            )
+        val pass =
+            DiarizationPass(
+                FakeDiarizer(),
+                clock = { 0L },
+                engineFactory = { _, _, _ -> built },
+            )
+        try {
+            pass.sessionWindows(
+                File("."),
+                bundle(),
+                8,
+                windows,
+                2L * SECOND,
+                { runs.add(it) },
+                { progress.add(it) },
+                { done.countDown() },
+            )
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(1f, 2f, 2)), runs.single())
+            assertEquals(listOf(0.5f, 1f), progress)
+            // The third window is past the requested recording and is not read.
+            assertEquals(2, built.processed.size)
+            assertTrue(windows.closed)
+            assertTrue(built.released.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a reset stops a windowed session pass before the next window`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val built =
+            FakeDiarizer {
+                started.countDown()
+                mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                listOf(SpeakerRun(0f, 1f, 1))
+            }
+        val delivered = CopyOnWriteArrayList<List<SpeakerRun>>()
+        val done = CountDownLatch(1)
+        val windows = FakeWindows(listOf(FloatArray(SECOND), FloatArray(SECOND), FloatArray(SECOND)))
+        val pass =
+            DiarizationPass(
+                FakeDiarizer(),
+                clock = { 0L },
+                engineFactory = { _, _, _ -> built },
+            )
+        try {
+            pass.sessionWindows(
+                File("."),
+                bundle(),
+                8,
+                windows,
+                3L * SECOND,
+                { delivered.add(it) },
+                {},
+                { done.countDown() },
+            )
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            pass.reset()
+            mayFinish.countDown()
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(1, built.processed.size)
+            assertTrue(delivered.isEmpty())
+            assertTrue(windows.closed)
         } finally {
             pass.close()
         }

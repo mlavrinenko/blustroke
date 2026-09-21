@@ -1,6 +1,7 @@
 package com.blustroke.app
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -111,12 +112,6 @@ class DictationService : Service() {
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
-
-        /**
-         * The longest session an in-memory re-diarization accepts; the stored
-         * file has no bound, and the session screen's pass will lift this.
-         */
-        private const val MAX_RE_DIARIZE_SECONDS = 600f
 
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
@@ -395,6 +390,7 @@ class DictationService : Service() {
                         metrics = DictationBus.Metrics(),
                         startingProgress = null,
                         diarizing = false,
+                        diarizeProgress = null,
                     )
                 } else {
                     it
@@ -430,6 +426,7 @@ class DictationService : Service() {
                 metrics = DictationBus.Metrics(),
                 startingProgress = null,
                 diarizing = false,
+                diarizeProgress = null,
             )
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -896,7 +893,7 @@ class DictationService : Service() {
         if (keep && (session != null || pass != null || diarizer != null)) {
             logInfo("model kept in memory for the next Listen")
         }
-        DictationBus.update { it.copy(modelHeld = WarmModels.held(), diarizing = false) }
+        DictationBus.update { it.copy(modelHeld = WarmModels.held(), diarizing = false, diarizeProgress = null) }
     }
 
     /**
@@ -961,11 +958,15 @@ class DictationService : Service() {
         }
     }
 
-    /** Saves the transcript and settings into the open recording, when one is open. */
-    private fun saveSessionMeta() {
+    /**
+     * Saves the transcript and settings into the open recording, when one is
+     * open. [words] overrides the bus words for a caller that computed them
+     * off the main thread, where a just-posted update is not visible yet.
+     */
+    private fun saveSessionMeta(words: List<RecognizedWord>? = null) {
         val writer = sessionWriter ?: return
         val state = DictationBus.state
-        writer.record(state.text, state.words, sessionSettings())
+        writer.record(state.text, words ?: state.words, sessionSettings())
     }
 
     /** The choices a session is recorded under, snapshotted into its meta. */
@@ -1223,22 +1224,22 @@ class DictationService : Service() {
     }
 
     /**
-     * Re-diarizes the whole session with the chosen bundle. The live pass
-     * builds a fresh engine for [bundleId] on its worker, so the running
-     * engine is untouched and the chosen engine's own session-global
-     * clustering numbers the speakers. The result replaces every word's
-     * speaker; a Clear or an Undo during the pass drops it. Nothing here
-     * depends on the streaming path, so a failure only logs.
+     * Re-diarizes the whole session from its stored recording with the chosen
+     * bundle. A session whose copy fits the RAM gate runs as one global pass
+     * with the engine's own clustering; a longer one runs in consecutive
+     * windows through the engine's session book, one window held at a time,
+     * and reports its progress. The live pass builds a fresh engine for
+     * [bundleId] on its worker, so the running engine is untouched. The
+     * result replaces every word's speaker; a Clear or a Stop during the pass
+     * drops it. Nothing here depends on the streaming path, so a failure only
+     * logs.
      */
     private fun reDiarize(bundleId: String?) {
         val pass = diarization
         val writer = sessionWriter
-        if (!listening || pass == null || writer == null || writer.seconds() <= 0f) {
+        val store = sessionStore
+        if (!listening || pass == null || writer == null || store == null || writer.seconds() <= 0f) {
             logWarn("diarization: re-diarize ignored; no recorded session or engine")
-            return
-        }
-        if (writer.seconds() > MAX_RE_DIARIZE_SECONDS) {
-            logWarn("diarization: re-diarize of a %.0fs session is not supported yet".format(writer.seconds()))
             return
         }
         val base = getExternalFilesDir(null) ?: filesDir
@@ -1261,22 +1262,63 @@ class DictationService : Service() {
             return
         }
         writer.flush()
-        val samples = sessionStore?.readAudio(writer.meta.id)
-        if (samples == null || samples.isEmpty()) {
-            logWarn("diarization: cannot read the session recording")
+        val samples = writer.meta.samples
+        val seconds = samples.toDouble() / SherpaSession.SAMPLE_RATE
+        val available = availableMemoryMb()
+        val heap = heapClassMb()
+        val cap = DiarizationPrefs(this).cap()
+        val whole = wholeSessionFitsRam(samples, bundle.memoryMb, available, heap)
+        logInfo(
+            "diarization: re-diarizing %.1fs with ${bundle.id} (%s, %d MB free, %d MB heap)"
+                .format(seconds, if (whole) "one pass" else "windows", available, heap),
+        )
+        DictationBus.update { it.copy(diarizing = true, diarizeProgress = if (whole) null else 0f) }
+        if (whole) {
+            pass.session(
+                dir,
+                bundle,
+                cap,
+                { store.readAudio(writer.meta.id) },
+                { runs -> applySessionLabels(0f, runs) },
+                ::finishDiarizing,
+            )
             return
         }
-        val seconds = writer.seconds()
-        logInfo("diarization: re-diarizing %.1fs with ${bundle.id}".format(seconds))
-        DictationBus.update { it.copy(diarizing = true) }
-        pass.session(
+        val windows = store.windows(writer.meta.id, reDiarizeWindowSamples())
+        if (windows == null) {
+            logWarn("diarization: cannot read the session recording")
+            finishDiarizing()
+            return
+        }
+        pass.sessionWindows(
             dir,
             bundle,
-            DiarizationPrefs(this).cap(),
+            cap,
+            windows,
             samples,
             { runs -> applySessionLabels(0f, runs) },
-            { DictationBus.update { it.copy(diarizing = false) } },
+            { progress -> DictationBus.update { it.copy(diarizeProgress = progress) } },
+            ::finishDiarizing,
         )
+    }
+
+    /** The device's currently available RAM in MB; 0 when it cannot be read. */
+    private fun availableMemoryMb(): Long {
+        val manager = getSystemService(ActivityManager::class.java) ?: return 0
+        val info = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        return info.availMem / (1024L * 1024L)
+    }
+
+    /** The app's Java-heap class in MB; the float copy's own bound. */
+    private fun heapClassMb(): Long = Runtime.getRuntime().maxMemory() / (1024L * 1024L)
+
+    /** One re-diarization window in samples. */
+    private fun reDiarizeWindowSamples(): Int = (DiarizationPass.SESSION_WINDOW_SECONDS * SherpaSession.SAMPLE_RATE).toInt()
+
+    /** Clears the re-diarization progress, whatever ended the pass. */
+    private fun finishDiarizing() {
+        DictationBus.update { it.copy(diarizing = false, diarizeProgress = null) }
     }
 
     /**
@@ -1323,8 +1365,12 @@ class DictationService : Service() {
             return
         }
         val display = DictationBus.state.text
-        DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
-        saveSessionMeta()
+        val trimmed = WordTimeline.wordsForText(words, display)
+        DictationBus.update { it.copy(words = trimmed) }
+        // The bus update lands on the main thread, so the words just computed
+        // are saved directly instead of re-reading the state that is still
+        // the old one here.
+        saveSessionMeta(trimmed)
         logInfo("diarization: $what labels applied")
     }
 

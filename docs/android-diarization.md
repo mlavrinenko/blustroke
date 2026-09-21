@@ -88,12 +88,18 @@ label. **Stop listening** clears the transcript, so export while listening.
 ## Re-diarizing on demand
 
 The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
-installed engines; running one diarizes the whole kept session with that
-engine's own global clustering — no session book, so the speakers are the
-engine's session-wide ones — and replaces every word's label. The service
-keeps up to ten minutes of session audio (~38 MB) for this, released on
-**New session** and on Stop; the screen shows an indeterminate bar while the pass
-runs. A long session costs seconds of CPU at the engine's RTF.
+installed engines; running one reads the session's stored `audio.pcm` through
+`SessionStore` and covers the whole recording — the ten-minute RAM buffer is
+gone. The service picks the form from the RAM gate: when the recording's float
+copy fits a quarter of the app's heap class and the engine plus the copy fit
+75% of free memory, one global pass runs with that engine's own clustering;
+otherwise the recording is read in 30 s windows through a fresh engine's
+session book, and the windows' runs are unioned onto the session clock and
+applied through `labelAll`, so every word from the first to the last is
+relabelled. The windowed form holds one window at a time, so its peak does not
+grow with the session; the screen shows a measured fill for it and an
+indeterminate bar for the one pass, and Stop or New session drops the pass at
+the next window.
 
 ## Measurement
 
@@ -128,6 +134,27 @@ script launches the WAV probe with `--es wavfile sample-two-voices.wav`, pairs
 each logged word with the turn its time falls in, and scores the best mapping
 of observed speaker ids to the fixture's.
 
+### Re-diarizing a stored session
+
+`just android rediarize-probe [MINUTES] [BUNDLE]` injects a synthetic stored
+session (the fixture repeated, a word every five seconds), drives Sessions ->
+open -> Listen -> Re-diarize… on the attached phone, and prints the form, RTF,
+peak RSS and label coverage. On the Honor with CAM++:
+
+| run | form | RTF | peak RSS delta | labels |
+| --- | --- | --- | --- | --- |
+| 12 min | one pass | 0.31 | +280 MB | 144/144 words, speakers 1–3 |
+| 30 min | 30 s windows | 0.32 | +241 MB | 360/361 words, speakers 1–2 |
+
+Both runs label the first and the last words; the 30-minute run's extra word
+is one the live recognizer added from the microphone while listening, not a
+gap. The one pass reuses the engine's global clustering, so its speaker count
+can oversegment a repeated fixture; the windowed form unions runs the session
+book numbered, which is stable across windows but can split a turn at a
+window edge. The pass is also sensitive to the phone's thermal state: after
+an hour of repeated inference the same 12-minute pass measured RTF 0.97, so
+treat 0.31–0.32 as the cool-device figure.
+
 Accuracy here is a fixture contract, not a field guarantee: studio TTS with
 clean turn-taking is the easy case. Two renders of one TTS engine do not
 separate at all, which is why the fixture uses two voices; overlapping speech
@@ -138,11 +165,11 @@ and far-field audio are the hard cases and are not yet measured.
 - One segment behind: colors cannot appear before the segment ends.
 - A later window can recolor words already read; the twenty-second window
   keeps that to the last utterances.
-- The re-diarization buffer is bounded at ten minutes, so the start of a
-  longer session keeps its segment-by-segment labels instead of being
-  re-diarized.
+- The whole-session pass reads the recording as it was when it started, so
+  audio the microphone appends during the pass keeps its live labels.
 - An engine is 27–41 MB on disk and ~290 MB resident, and segmentation costs
-  about 0.13x the audio; the mode is opt-in for that reason.
+  about 0.13x the audio live (0.31–0.32x for a stored-session pass, which
+  builds a second engine); the mode is opt-in for that reason.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
   once are attributed to one of them.
 - The speaker book's match threshold (0.5) is tuned on the fixture; a real
