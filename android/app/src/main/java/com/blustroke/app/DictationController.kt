@@ -620,6 +620,23 @@ class DictationController(
         appendLog("session: deleted $id")
     }
 
+    /**
+     * Deletes every stored session and drops the current binding, so the next
+     * Listen records fresh. Refused while a live session owns the transcript
+     * and the recording.
+     */
+    internal fun deleteAllSessions() {
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before deleting sessions")
+            return
+        }
+        sessionStore.clear()
+        SessionCursor.clear()
+        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        sessionState = sessionState.cleared()
+        appendLog("sessions: deleted all")
+    }
+
     /** Persists the format the Dictate screen's copy and save actions export. */
     fun chooseDiarizationFormat(format: DiarizationFormat) {
         if (diarizationPrefs.format() == format) return

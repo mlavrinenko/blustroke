@@ -17,8 +17,8 @@ import kotlin.math.roundToInt
 /**
  * The Sessions screen's state: the stored sessions newest first and the id of
  * the one Listen continues, if any. Every mutation the screen makes returns a
- * new state, so a test can pin open, new and delete without a store or a
- * service.
+ * new state, so a test can pin open, new, delete and delete-all without a
+ * store or a service.
  */
 internal data class SessionsState(
     val sessions: List<SessionMeta> = emptyList(),
@@ -36,6 +36,9 @@ internal data class SessionsState(
 
     /** Deletes [id] from the list; deleting the current one unbinds it. */
     fun deleted(id: String): SessionsState = copy(sessions = sessions.filterNot { it.id == id }, currentId = currentId.takeIf { it != id })
+
+    /** Delete all: nothing is stored and nothing is current. */
+    fun cleared(): SessionsState = SessionsState()
 }
 
 /** The row's title: the user's name, or the date and time it was recorded. */

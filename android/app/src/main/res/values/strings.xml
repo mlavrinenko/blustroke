@@ -104,6 +104,7 @@
     <string name="sessions_note">Every Listen session is written to this phone\'s app storage, so you can reopen it later and re-diarize it with another engine. Recordings never leave the phone; turning this off writes nothing.</string>
     <string name="sessions_empty">No sessions recorded yet. With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
+    <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>
     <string name="sessions_rename_title">Rename session</string>
@@ -111,6 +112,11 @@
     <string name="sessions_name_note">Leave empty to use the recording date.</string>
     <string name="sessions_delete_title">Delete session</string>
     <string name="sessions_delete_message">Delete “%1$s”? Its recording and transcript are removed from this phone.</string>
+    <string name="sessions_delete_all_title">Delete all sessions</string>
+    <plurals name="sessions_delete_all_message">
+        <item quantity="one">Delete the only recording? It is removed from this phone.</item>
+        <item quantity="other">Delete all %1$d recordings? They are removed from this phone.</item>
+    </plurals>
     <string name="sessions_meta">%1$s · %2$s · %3$s</string>
     <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">Hotwords</string>

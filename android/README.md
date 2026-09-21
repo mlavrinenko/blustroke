@@ -244,7 +244,7 @@ go through the service's live link while listening, else the screen's own.
 The accuracy and multilingual device procedures are in
 [docs/android-accuracy.md](../docs/android-accuracy.md), the diarization
 numbers in [docs/android-diarization.md](../docs/android-diarization.md), and
-the session store in [docs/android-sessions.md](../docs/android-sessions.md);
+the session store, its **Delete all** included, in [docs/android-sessions.md](../docs/android-sessions.md);
 for the host layout and language checks, `just device fixtures` seeds the
 tracked `fixtures/devices.txt` (US, Russian, bilingual) onto a debug build.
 

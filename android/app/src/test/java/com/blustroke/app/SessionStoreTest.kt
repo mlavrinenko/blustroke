@@ -103,6 +103,23 @@ class SessionStoreTest {
     }
 
     @Test
+    fun `clear removes every session and damaged directory`() {
+        store().create(startedMillis = 1_000L)?.close()
+        store().create(startedMillis = 2_000L)?.close()
+        assertTrue(File(root, "bogus").mkdirs())
+
+        assertTrue(store().clear())
+
+        assertTrue(store().list().isEmpty())
+        assertTrue(root.listFiles().orEmpty().none { it.isDirectory })
+    }
+
+    @Test
+    fun `clearing an empty store succeeds`() {
+        assertTrue(store().clear())
+    }
+
+    @Test
     fun `two sessions in the same millisecond get distinct ids`() {
         val first = assertNotNull(store().create(startedMillis = 1_000L))
         val second = assertNotNull(store().create(startedMillis = 1_000L))

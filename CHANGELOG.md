@@ -267,8 +267,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   re-runs the whole stored recording with any installed engine.
 - Android recorded sessions: every Listen session is written to app-private
   storage (PCM audio plus a JSON sidecar) by default, and the Sessions tab
-  opens, continues, renames and deletes them; re-diarizing reads the whole
-  stored recording. Layout, privacy and the Honor's measured cost:
+  opens, continues, renames and deletes them, singly or all at once; re-diarizing
+  reads the whole stored recording. Layout, privacy and the Honor's measured cost:
   docs/android-sessions.md.
 
 ### Changed

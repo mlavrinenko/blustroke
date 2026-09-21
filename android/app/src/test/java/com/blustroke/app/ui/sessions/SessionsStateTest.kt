@@ -90,6 +90,16 @@ class SessionsStateTest {
     }
 
     @Test
+    fun `clearing all empties the list and drops the current id`() {
+        val state = SessionsState(sessions = listOf(meta("a"), meta("b")), currentId = "a")
+
+        val after = state.cleared()
+
+        assertTrue(after.sessions.isEmpty())
+        assertNull(after.currentId)
+    }
+
+    @Test
     fun `a reload drops a current id whose session is gone`() {
         val state = SessionsState(sessions = listOf(meta("a")), currentId = "a")
 

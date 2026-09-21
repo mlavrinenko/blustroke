@@ -99,6 +99,7 @@
     <string name="sessions_note">Каждая сессия Listen записывается в хранилище приложения на этом телефоне, чтобы её можно было открыть позже и передиаризировать другим движком. Записи никогда не покидают телефон; при выключенном параметре ничего не записывается.</string>
     <string name="sessions_empty">Записей пока нет. Если запись включена, каждая сессия Listen появится здесь.</string>
     <string name="sessions_new">Новая сессия</string>
+    <string name="sessions_delete_all">Удалить все</string>
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>
     <string name="sessions_rename_title">Переименовать сессию</string>
@@ -106,6 +107,13 @@
     <string name="sessions_name_note">Оставьте пустым, чтобы использовать дату записи.</string>
     <string name="sessions_delete_title">Удалить сессию</string>
     <string name="sessions_delete_message">Удалить «%1$s»? Запись и расшифровка будут удалены с этого телефона.</string>
+    <string name="sessions_delete_all_title">Удалить все сессии</string>
+    <plurals name="sessions_delete_all_message">
+        <item quantity="one">Удалить единственную запись? Она будет удалена с этого телефона.</item>
+        <item quantity="few">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
+        <item quantity="many">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
+        <item quantity="other">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
+    </plurals>
     <string name="sessions_meta">%1$s · %2$s · %3$s</string>
     <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">Хот-ворды</string>

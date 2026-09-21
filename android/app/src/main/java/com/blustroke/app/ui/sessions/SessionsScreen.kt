@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,10 +50,11 @@ import java.util.Locale
 /**
  * Sessions: the stored Listen sessions, newest first. Tapping a row opens it
  * into Dictate — its transcript becomes the base that Listen continues — the
- * row's menu renames or deletes it, and New session drops the current binding
- * so the next Listen records a fresh session. Every action is refused while a
- * live session is being recorded, because the service owns the transcript and
- * the recording then.
+ * row's menu renames or deletes it, New session drops the current binding so
+ * the next Listen records a fresh session, and Delete all clears the store
+ * behind a count-naming confirm. Every action is refused while a live session
+ * is being recorded, because the service owns the transcript and the
+ * recording then.
  */
 @Composable
 fun SessionsScreen(
@@ -66,6 +68,7 @@ fun SessionsScreen(
     val live = audioLive(controller.dictation.phase)
     var renaming by remember { mutableStateOf<SessionMeta?>(null) }
     var deleting by remember { mutableStateOf<SessionMeta?>(null) }
+    var deletingAll by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { controller.refreshSessions() }
 
@@ -86,6 +89,11 @@ fun SessionsScreen(
                 title = stringResource(R.string.settings_sessions_title),
                 body = stringResource(R.string.sessions_note),
             )
+            if (state.sessions.isNotEmpty()) {
+                TextButton(onClick = { deletingAll = true }, enabled = !live) {
+                    Text(stringResource(R.string.sessions_delete_all))
+                }
+            }
             TextButton(onClick = {
                 controller.newSession()
                 onGoDictate()
@@ -140,6 +148,17 @@ fun SessionsScreen(
             onConfirm = {
                 controller.deleteSession(meta.id)
                 deleting = null
+            },
+        )
+    }
+
+    if (deletingAll) {
+        DeleteAllSessionsDialog(
+            count = state.sessions.size,
+            onDismiss = { deletingAll = false },
+            onConfirm = {
+                controller.deleteAllSessions()
+                deletingAll = false
             },
         )
     }
@@ -303,6 +322,34 @@ private fun DeleteSessionDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sessions_delete_title)) },
         text = { Text(stringResource(R.string.sessions_delete_message, title)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_delete), color = colors.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/**
+ * Confirms clearing the whole store. The count is named in the message and the
+ * destructive button is the error-colored one; Cancel is the safe default.
+ */
+@Composable
+private fun DeleteAllSessionsDialog(
+    count: Int,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sessions_delete_all_title)) },
+        text = { Text(pluralStringResource(R.plurals.sessions_delete_all_message, count, count)) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_delete), color = colors.error)

@@ -67,6 +67,21 @@ internal class SessionStore(
     fun delete(id: String): Boolean = File(root, id).deleteRecursively()
 
     /**
+     * Deletes every session directory, damaged ones included; true when the
+     * store is left empty. A directory that cannot be removed is reported, not
+     * skipped, so the caller's list can stay honest about what remains.
+     */
+    fun clear(): Boolean {
+        var ok = true
+        for (dir in root.listFiles().orEmpty()) {
+            if (dir.isDirectory && !dir.deleteRecursively()) {
+                ok = false
+            }
+        }
+        return ok
+    }
+
+    /**
      * Reopens the stored [id] for continuation: its audio is appended and its
      * meta written back, so a session that is reopened and continued stays one
      * file and one transcript. Null when the session is gone or cannot be

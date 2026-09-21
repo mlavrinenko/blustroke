@@ -34,7 +34,7 @@ in the same millisecond never collide. `SessionStore.list()` returns sessions
 newest first. The store is plain file I/O, so the JVM tests pin the round-trip,
 ordering and deletion without a device.
 
-## Open, continue, New session
+## Open, continue, New session and Delete all
 
 The Sessions tab lists the store, newest first; each row shows the display name
 (or the recording date), the length and the diarization engine it ran under.
@@ -42,9 +42,11 @@ Tapping a row opens it into Dictate — its stored transcript becomes the base
 and it is marked **Current**; the next Listen appends to the same `audio.pcm`
 and continues the same transcript, so a reopened-and-continued session stays
 one file and one transcript. **New session** drops that binding; the next
-Listen records a fresh session. A New session pressed during a live session
-saves the open recording and continues dictation into the next one, so stored
-transcripts are append-only.
+Listen records a fresh session. **Delete all** beside it clears every session
+directory behind a confirm that names how many recordings leave, and drops the
+binding too, so the next Listen records fresh. A New session pressed during a
+live session saves the open recording and continues dictation into the next
+one, so stored transcripts are append-only.
 
 The binding lives in `SessionCursor`, process-local: it outlives the service
 (Stop destroys that) but not the process, so a relaunched app starts fresh
@@ -56,10 +58,11 @@ transcript from the screen.
 
 ## Retention and privacy
 
-There is no automatic expiry, size cap or prune: a recording stays until the
-user deletes it from its own row, and the switch only stops new writing — it
-does not touch existing sessions. Disk growth is therefore the user's to
-manage, which is why the cost below is measured.
+There is no automatic expiry or size cap: a recording stays until the user
+deletes it from its own row or clears the store with **Delete all**, and the
+switch only stops new writing — it does not touch existing sessions. Disk
+growth is therefore the user's to manage, which is why the cost below is
+measured.
 
 Recordings live in the app's private `filesDir`, never on shared storage, and
 the app has no audio export, playback or sharing path — the diarization export
@@ -114,8 +117,8 @@ exit.
 
 ## Limits
 
-- No delete-all and no automatic retention: disk grows at ~115 MB per
-  recording hour until the user deletes rows.
+- No automatic retention or size cap: disk grows at ~115 MB per recording
+  hour until the user deletes rows or clears the store.
 - The store is the source of truth only once the service closes a session; a
   live session's newest segment is on the bus until the next endpoint or Stop
   writes the meta.
