@@ -4,7 +4,11 @@
   title: "Add a Sessions screen",
   priority: 6,
   tags: ("android", "sessions", "ui"),
-  status: wip(2026, 9, 21),
+  status: done(
+    2026,
+    9,
+    21,
+  )[Fourth Sessions destination over a pure SessionsState (list, empty, open, rename, delete), with SessionStore.open/rename and the process-scoped SessionCursor: opening seeds the recognizer and appends to the same audio file, and Clear is replaced by New session so stored transcripts stay append-only. Device (Honor): opening session-1790010517443 (31.9 s, 30 words, speakers 1-2) showed its colored transcript (var/screens/session-device-opened.png); Listen appended — same id, samples 510400 to 1028800, words 30 to 56, the old text prefix exactly once. New session mid-listen logged "recorded 69.9s" then a new id and left the old meta byte-identical; a UI rename wrote "Rollover test" and a UI delete removed the row and its directory. Emulator: list, empty and both dialogs captured, and android-screens.sh now walks the four tabs.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
