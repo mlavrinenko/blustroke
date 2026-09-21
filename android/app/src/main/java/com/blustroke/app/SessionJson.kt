@@ -31,6 +31,7 @@ internal object SessionJson {
         out.append("{\n")
         out.append("  \"version\": $SESSION_META_VERSION,\n")
         out.append("  \"id\": ${quoted(meta.id)},\n")
+        out.append("  \"name\": ${quoted(meta.name)},\n")
         out.append("  \"started\": ${meta.startedMillis},\n")
         out.append("  \"sampleRate\": ${meta.sampleRate},\n")
         out.append("  \"samples\": ${meta.samples},\n")
@@ -83,6 +84,7 @@ internal object SessionJson {
                 text = optionalString(root, "text") ?: "",
                 words = words,
                 settings = snapshot,
+                name = optionalString(root, "name"),
             )
         }.getOrNull()
     }

@@ -47,6 +47,7 @@ import com.blustroke.app.DictationController
 import com.blustroke.app.R
 import com.blustroke.app.ui.dictate.DictateScreen
 import com.blustroke.app.ui.models.ModelsScreen
+import com.blustroke.app.ui.sessions.SessionsScreen
 import com.blustroke.app.ui.settings.PairingOverlay
 import com.blustroke.app.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -93,6 +94,7 @@ fun BlustrokeApp(
             ) {
                 when (destination) {
                     Destination.DICTATE -> DictateScreen(controller, onOpenModels = { destination = Destination.MODELS })
+                    Destination.SESSIONS -> SessionsScreen(controller, onGoDictate = { destination = Destination.DICTATE })
                     Destination.MODELS -> ModelsScreen(controller)
                     Destination.SETTINGS -> SettingsScreen(controller, theme)
                 }

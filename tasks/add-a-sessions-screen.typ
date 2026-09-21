@@ -4,7 +4,7 @@
   title: "Add a Sessions screen",
   priority: 6,
   tags: ("android", "sessions", "ui"),
-  status: accepted(2026, 9, 20),
+  status: wip(2026, 9, 21),
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
@@ -53,11 +53,16 @@ renamed and deleted.
 - android/app/src/main/java/com/blustroke/app/ui/Destination.kt
 - android/app/src/main/java/com/blustroke/app/ui/AppShell.kt
 - android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsScreen.kt (new)
+- android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsState.kt (new)
 - android/app/src/main/java/com/blustroke/app/DictationController.kt
 - android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/SessionStore.kt
+- android/app/src/main/java/com/blustroke/app/SessionJson.kt
 - android/app/src/main/res/values/strings.xml
 - android/app/src/main/res/values-ru/strings.xml
 - android/app/src/main/res/values-zh-rCN/strings.xml
+- android/app/src/test/java/com/blustroke/app/ui/sessions/SessionsStateTest.kt (new)
+- android/app/src/test/java/com/blustroke/app/SessionStoreTest.kt
 
 
 == Risks

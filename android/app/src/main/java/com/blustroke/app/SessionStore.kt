@@ -18,6 +18,8 @@ internal data class SessionMeta(
     var words: List<RecognizedWord> = emptyList(),
     /** The choices the session ran under, or null before the first save. */
     var settings: SessionSettings? = null,
+    /** The user's display name, or null to show the recording date. */
+    var name: String? = null,
 ) {
     /** The recorded length, in seconds. */
     val seconds: Float
@@ -62,6 +64,47 @@ internal class SessionStore(
     /** Deletes the session's directory and everything in it. */
     fun delete(id: String): Boolean = File(root, id).deleteRecursively()
 
+    /**
+     * Reopens the stored [id] for continuation: its audio is appended and its
+     * meta written back, so a session that is reopened and continued stays one
+     * file and one transcript. Null when the session is gone or cannot be
+     * opened.
+     */
+    fun open(id: String): SessionWriter? {
+        val meta = meta(id) ?: return null
+        return try {
+            SessionWriter(File(root, id), meta, append = true)
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /** Sets the display [name]; null or blank restores the date label. */
+    fun rename(
+        id: String,
+        name: String?,
+    ): Boolean {
+        val meta = meta(id) ?: return false
+        meta.name = name?.takeIf { it.isNotBlank() }
+        return writeMeta(File(root, id), meta)
+    }
+
+    /**
+     * Rewrites a stored session's transcript and words without touching its
+     * audio. An idle Clear uses this, so the next Listen does not reload the
+     * words the user just cleared.
+     */
+    fun record(
+        id: String,
+        text: String,
+        words: List<RecognizedWord>,
+    ): Boolean {
+        val meta = meta(id) ?: return false
+        meta.text = text
+        meta.words = words
+        return writeMeta(File(root, id), meta)
+    }
+
     fun meta(id: String): SessionMeta? = readMeta(File(File(root, id), META))
 
     fun audioFile(id: String): File = File(File(root, id), AUDIO)
@@ -88,6 +131,28 @@ internal class SessionStore(
 }
 
 /**
+ * The stored session the app has open, shared by the controller and the
+ * service: opening one from the Sessions screen makes it current, the next
+ * Listen seeds its stored transcript as the base and appends to its audio, and
+ * New session drops it. It outlives the service — Stop destroys that — but not
+ * the process, so a relaunched app starts fresh.
+ */
+internal object SessionCursor {
+    @Volatile
+    private var openId: String? = null
+
+    fun open(id: String) {
+        openId = id
+    }
+
+    fun clear() {
+        openId = null
+    }
+
+    fun current(): String? = openId
+}
+
+/**
  * An open session being written: one [append] per captured chunk through a
  * buffered stream, so a session of any length costs a fixed block of memory.
  * A failed write marks the writer unhealthy and the service stops recording
@@ -96,8 +161,9 @@ internal class SessionStore(
 internal class SessionWriter internal constructor(
     private val dir: File,
     val meta: SessionMeta,
+    append: Boolean = false,
 ) : Closeable {
-    private val out = BufferedOutputStream(FileOutputStream(File(dir, SessionStore.AUDIO)))
+    private val out = BufferedOutputStream(FileOutputStream(File(dir, SessionStore.AUDIO), append))
     private var closed = false
 
     /** False once a write failed; the service drops the writer on the next chunk. */
@@ -183,9 +249,7 @@ internal fun readPcm16(file: File): FloatArray? {
 private fun writeMeta(
     dir: File,
     meta: SessionMeta,
-) {
-    runCatching { File(dir, SessionStore.META).writeText(SessionJson.encode(meta)) }
-}
+): Boolean = runCatching { File(dir, SessionStore.META).writeText(SessionJson.encode(meta)) }.isSuccess
 
 private fun readMeta(file: File): SessionMeta? {
     val text = runCatching { file.readText() }.getOrNull() ?: return null

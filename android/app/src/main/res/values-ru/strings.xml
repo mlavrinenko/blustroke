@@ -12,6 +12,7 @@
 
     <string name="action_back">Назад</string>
     <string name="action_cancel">Отмена</string>
+    <string name="action_open">Открыть</string>
     <string name="action_add">Добавить</string>
     <string name="action_save">Сохранить</string>
     <string name="action_edit">Изменить</string>
@@ -35,6 +36,7 @@
     <string name="common_unknown">неизвестно</string>
 
     <string name="destination_dictate">Диктовка</string>
+    <string name="destination_sessions">Сессии</string>
     <string name="destination_models">Модели</string>
     <string name="destination_settings">Настройки</string>
 
@@ -95,6 +97,17 @@
     <string name="settings_sessions_summary">Записи, которые можно открыть заново и передиаризировать</string>
     <string name="sessions_keep">Сохранять записи</string>
     <string name="sessions_note">Каждая сессия Listen записывается в хранилище приложения на этом телефоне, чтобы её можно было открыть позже и передиаризировать другим движком. Записи никогда не покидают телефон; при выключенном параметре ничего не записывается.</string>
+    <string name="sessions_empty">Записей пока нет. Если запись включена, каждая сессия Listen появится здесь.</string>
+    <string name="sessions_new">Новая сессия</string>
+    <string name="sessions_current">текущая</string>
+    <string name="sessions_rename">Переименовать</string>
+    <string name="sessions_rename_title">Переименовать сессию</string>
+    <string name="sessions_name">Название</string>
+    <string name="sessions_name_note">Оставьте пустым, чтобы использовать дату записи.</string>
+    <string name="sessions_delete_title">Удалить сессию</string>
+    <string name="sessions_delete_message">Удалить «%1$s»? Запись и расшифровка будут удалены с этого телефона.</string>
+    <string name="sessions_meta">%1$s · %2$s · %3$s</string>
+    <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">Хот-ворды</string>
     <string name="settings_hotwords_summary">Имена и термины, которые распознаватель должен ожидать</string>
     <string name="hotwords_title">Список хот-вордов</string>

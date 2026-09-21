@@ -343,11 +343,12 @@ class DictationService : Service() {
         commandState = CommandState()
         startedAtMs = SystemClock.elapsedRealtime()
         startForegroundCompat(getString(R.string.notification_starting))
+        val base = resumeCarry(carry)
         DictationBus.update {
             it.copy(
                 phase = DictationBus.Phase.STARTING,
-                text = carry.transcript,
-                words = carry.words,
+                text = base.transcript,
+                words = base.words,
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = STARTUP_FILL_FLOOR,
@@ -358,7 +359,21 @@ class DictationService : Service() {
         senderThread = thread
         sender = Handler(thread.looper)
         val epoch = sessionEpoch.incrementAndGet()
-        worker = Thread { runSession(carry, epoch) }.also { it.start() }
+        worker = Thread { runSession(base, epoch) }.also { it.start() }
+    }
+
+    /**
+     * The carry a start seeds from. An opened stored session is the base: its
+     * transcript and timeline seed the recognizer and the recording is
+     * appended, so Listen continues the session instead of starting over. An
+     * explicit carry (a link-only restart) already holds the live text and
+     * wins over the stored copy.
+     */
+    private fun resumeCarry(carry: RestartCarry): RestartCarry {
+        if (carry.transcript.isNotEmpty()) return carry
+        val id = SessionCursor.current() ?: return carry
+        val meta = sessionStore().meta(id) ?: return carry
+        return RestartCarry(meta.text, meta.words, continues = true)
     }
 
     private fun stopListening() {
@@ -879,16 +894,25 @@ class DictationService : Service() {
             logInfo("session: recording is off")
             return
         }
-        val store = SessionStore(File(filesDir, SessionStore.DIR))
-        val writer = store.create()
+        val store = sessionStore()
+        val resume = SessionCursor.current()
+        val opened = resume?.let { store.open(it) }
+        if (resume != null && opened == null) {
+            logWarn("session: $resume is gone; starting a new recording")
+            SessionCursor.clear()
+        }
+        val writer = opened ?: store.create()
         if (writer == null) {
             logWarn("session: cannot open a recording; dictation continues")
             return
         }
         sessionStore = store
         sessionWriter = writer
-        logInfo("session: recording to ${writer.meta.id}")
+        logInfo(if (opened != null) "session: continuing ${writer.meta.id}" else "session: recording to ${writer.meta.id}")
     }
+
+    /** The session store in app-private storage; the one the screen lists. */
+    private fun sessionStore(): SessionStore = SessionStore(File(filesDir, SessionStore.DIR))
 
     /** Appends the captured chunk, dropping the recording on the first failure. */
     private fun appendToRecording(
@@ -937,20 +961,25 @@ class DictationService : Service() {
     }
 
     /**
-     * Restores a stored session's text and words onto the bus. Nothing is
-     * typed and no engine is built; the Dictate screen shows the restored
-     * transcript, and the next Listen continues it.
+     * Restores a stored session's text and words onto the bus and makes it the
+     * current session, so the next Listen seeds the stored transcript as its
+     * base and appends the new audio to the same file. Refused while listening:
+     * a live recognizer already owns the transcript and the recording.
      */
     private fun openSession(id: String?) {
         if (id == null) {
             return
         }
-        val store = SessionStore(File(filesDir, SessionStore.DIR))
-        val meta = store.meta(id)
+        if (listening) {
+            logWarn("session: stop listening before opening $id")
+            return
+        }
+        val meta = sessionStore().meta(id)
         if (meta == null) {
             logWarn("session: cannot open $id")
             return
         }
+        SessionCursor.open(id)
         DictationBus.update { it.copy(text = meta.text, words = meta.words) }
         logInfo("session: opened $id (%.1fs, %d words)".format(meta.seconds, meta.words.size))
     }

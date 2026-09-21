@@ -11,7 +11,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.blustroke.app.ui.dictate.audioLive
 import com.blustroke.app.ui.keys.KeyRegistryController
+import com.blustroke.app.ui.sessions.SessionsState
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
@@ -133,11 +135,19 @@ class DictationController(
     var sessionKeep by mutableStateOf(DEFAULT_KEEP_RECORDINGS)
         private set
 
+    /** The stored sessions, newest first, as the Sessions screen lists them. */
+    internal var sessionState by mutableStateOf(SessionsState(currentId = SessionCursor.current()))
+        private set
+
     // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
     private val diarizationPrefs = DiarizationPrefs(activity)
     private val sessionPrefs = SessionPrefs(activity)
+
+    /** The on-disk session store; built per call, it holds no state of its own. */
+    private val sessionStore: SessionStore
+        get() = SessionStore(File(activity.filesDir, SessionStore.DIR))
 
     /** The per-computer devices; the active one drives the host layouts. */
     val devices = DeviceController(DevicePrefs(activity)) { onDevicesChanged() }
@@ -537,6 +547,76 @@ class DictationController(
         sessionPrefs.setKeepRecordings(keep)
         sessionKeep = keep
         appendLog(if (keep) "session recording on" else "session recording off")
+    }
+
+    // --- stored sessions --------------------------------------------------
+
+    /** Reloads the stored session list; the Sessions screen calls it on entry. */
+    internal fun refreshSessions() {
+        sessionState = sessionState.loaded(sessionStore.list())
+    }
+
+    /**
+     * Opens [id] into Dictate: the service publishes its stored transcript and
+     * makes it current, so the next Listen continues it. Refused while a live
+     * session owns the transcript and the recording.
+     */
+    internal fun openSession(id: String) {
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before opening a session")
+            return
+        }
+        activity.startService(
+            Intent(activity, DictationService::class.java)
+                .setAction(DictationService.ACTION_OPEN_SESSION)
+                .putExtra(DictationService.EXTRA_SESSION_ID, id),
+        )
+        sessionState = sessionState.opened(id)
+        appendLog("session: opening $id")
+    }
+
+    /** Drops the current session: the next Listen records a fresh one. */
+    internal fun newSession() {
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before starting a new session")
+            return
+        }
+        SessionCursor.clear()
+        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        sessionState = sessionState.startedNew()
+        appendLog("session: new")
+    }
+
+    /** Persists a display name on [id]; an empty name restores the date label. */
+    internal fun renameSession(
+        id: String,
+        name: String,
+    ) {
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before renaming a session")
+            return
+        }
+        sessionStore.rename(id, name.trim().ifEmpty { null })
+        refreshSessions()
+        appendLog("session: renamed $id")
+    }
+
+    /**
+     * Deletes [id] and its recording. Deleting the current session also drops
+     * it from the screen: its text has no file behind it any more.
+     */
+    internal fun deleteSession(id: String) {
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before deleting a session")
+            return
+        }
+        sessionStore.delete(id)
+        if (SessionCursor.current() == id) {
+            SessionCursor.clear()
+            DictationBus.update { it.copy(text = "", words = emptyList()) }
+        }
+        sessionState = sessionState.deleted(id)
+        appendLog("session: deleted $id")
     }
 
     /** Persists the format the Dictate screen's copy and save actions export. */
@@ -1054,7 +1134,10 @@ class DictationController(
             appendLog("clear: transcript and dongle shadow reset")
             return
         }
-        DictationBus.update { it.copy(text = "") }
+        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        // An opened session's stored transcript empties with the screen, or the
+        // next Listen would reload the words the user just cleared.
+        SessionCursor.current()?.let { sessionStore.record(it, "", emptyList()) }
         clearDirect()
     }
 

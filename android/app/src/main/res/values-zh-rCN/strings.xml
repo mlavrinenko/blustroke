@@ -12,6 +12,7 @@
 
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
+    <string name="action_open">打开</string>
     <string name="action_add">添加</string>
     <string name="action_save">保存</string>
     <string name="action_edit">编辑</string>
@@ -35,6 +36,7 @@
     <string name="common_unknown">未知</string>
 
     <string name="destination_dictate">听写</string>
+    <string name="destination_sessions">会话</string>
     <string name="destination_models">模型</string>
     <string name="destination_settings">设置</string>
 
@@ -95,6 +97,17 @@
     <string name="settings_sessions_summary">可重新打开并重新分离说话人的录音</string>
     <string name="sessions_keep">保留录音</string>
     <string name="sessions_note">每次聆听会话都会写入本机应用存储，之后可以重新打开并用其他引擎重新分离说话人。录音不会离开本机；关闭后不会写入任何内容。</string>
+    <string name="sessions_empty">还没有会话。开启录音后，每次聆听会话都会列在这里。</string>
+    <string name="sessions_new">新建会话</string>
+    <string name="sessions_current">当前</string>
+    <string name="sessions_rename">重命名</string>
+    <string name="sessions_rename_title">重命名会话</string>
+    <string name="sessions_name">名称</string>
+    <string name="sessions_name_note">留空则使用录制日期。</string>
+    <string name="sessions_delete_title">删除会话</string>
+    <string name="sessions_delete_message">删除“%1$s”？其录音和文字记录将从此手机移除。</string>
+    <string name="sessions_meta">%1$s · %2$s · %3$s</string>
+    <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">热词</string>
     <string name="settings_hotwords_summary">识别器应留意的名称和术语</string>
     <string name="hotwords_title">热词列表</string>

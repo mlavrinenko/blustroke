@@ -1,0 +1,317 @@
+package com.blustroke.app.ui.sessions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.blustroke.app.DiarizationBundle
+import com.blustroke.app.DictationController
+import com.blustroke.app.R
+import com.blustroke.app.SessionMeta
+import com.blustroke.app.ui.InfoHint
+import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.dictate.audioLive
+import java.time.ZoneId
+import java.util.Locale
+
+/**
+ * Sessions: the stored Listen sessions, newest first. Tapping a row opens it
+ * into Dictate — its transcript becomes the base that Listen continues — the
+ * row's menu renames or deletes it, and New session drops the current binding
+ * so the next Listen records a fresh session. Every action is refused while a
+ * live session is being recorded, because the service owns the transcript and
+ * the recording then.
+ */
+@Composable
+fun SessionsScreen(
+    controller: DictationController,
+    onGoDictate: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    val state = controller.sessionState
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = remember { ZoneId.systemDefault() }
+    val live = audioLive(controller.dictation.phase)
+    var renaming by remember { mutableStateOf<SessionMeta?>(null) }
+    var deleting by remember { mutableStateOf<SessionMeta?>(null) }
+
+    LaunchedEffect(Unit) { controller.refreshSessions() }
+
+    Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_sessions_title).uppercase(),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                modifier = Modifier.weight(1f),
+            )
+            InfoHint(
+                title = stringResource(R.string.settings_sessions_title),
+                body = stringResource(R.string.sessions_note),
+            )
+            TextButton(onClick = {
+                controller.newSession()
+                onGoDictate()
+            }, enabled = !live) {
+                Text(stringResource(R.string.sessions_new))
+            }
+        }
+        if (state.sessions.isEmpty()) {
+            Text(
+                text = stringResource(R.string.sessions_empty),
+                color = colors.onSurfaceVariant,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            return@Column
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            items(state.sessions, key = { it.id }) { meta ->
+                SessionRow(
+                    meta = meta,
+                    current = state.currentId == meta.id,
+                    live = live,
+                    locale = locale,
+                    zone = zone,
+                    engines = controller.diarizationBundles,
+                    onOpen = {
+                        controller.openSession(meta.id)
+                        onGoDictate()
+                    },
+                    onRename = { renaming = meta },
+                    onDelete = { deleting = meta },
+                )
+            }
+        }
+    }
+
+    renaming?.let { meta ->
+        RenameSessionDialog(
+            initial = meta.name.orEmpty(),
+            onDismiss = { renaming = null },
+            onConfirm = { name ->
+                controller.renameSession(meta.id, name)
+                renaming = null
+            },
+        )
+    }
+
+    deleting?.let { meta ->
+        DeleteSessionDialog(
+            title = sessionTitle(meta, locale, zone),
+            onDismiss = { deleting = null },
+            onConfirm = {
+                controller.deleteSession(meta.id)
+                deleting = null
+            },
+        )
+    }
+}
+
+/** One stored session: its title, its length and engine, and its row menu. */
+@Composable
+private fun SessionRow(
+    meta: SessionMeta,
+    current: Boolean,
+    live: Boolean,
+    locale: Locale,
+    zone: ZoneId,
+    engines: List<DiarizationBundle>,
+    onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    var menu by remember { mutableStateOf(false) }
+    val engine = sessionEngine(meta.settings?.engine, engines) ?: stringResource(R.string.common_none)
+    val date = sessionDate(meta.startedMillis, locale, zone)
+    val duration = sessionDuration(meta.seconds)
+    val subtitle =
+        if (sessionNamed(meta)) {
+            stringResource(R.string.sessions_meta, date, duration, engine)
+        } else {
+            stringResource(R.string.sessions_meta_short, duration, engine)
+        }
+    Card(
+        onClick = onOpen,
+        enabled = !live,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = sessionTitle(meta, locale, zone),
+                        color = colors.onSurface,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (current) {
+                        Text(
+                            text = stringResource(R.string.sessions_current),
+                            color = colors.primary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Text(
+                    text = subtitle,
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.common_more),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_open)) },
+                        enabled = !live,
+                        onClick = {
+                            menu = false
+                            onOpen()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.sessions_rename)) },
+                        enabled = !live,
+                        onClick = {
+                            menu = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_delete)) },
+                        enabled = !live,
+                        onClick = {
+                            menu = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Names a session; an empty field restores the date label. */
+@Composable
+private fun RenameSessionDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sessions_rename_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.sessions_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(R.string.sessions_name_note),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(name) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/** Confirms the one destructive action; the recording leaves the phone. */
+@Composable
+private fun DeleteSessionDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sessions_delete_title)) },
+        text = { Text(stringResource(R.string.sessions_delete_message, title)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_delete), color = colors.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
