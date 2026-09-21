@@ -153,7 +153,8 @@ can oversegment a repeated fixture; the windowed form unions runs the session
 book numbered, which is stable across windows but can split a turn at a
 window edge. The pass is also sensitive to the phone's thermal state: after
 an hour of repeated inference the same 12-minute pass measured RTF 0.97, so
-treat 0.31–0.32 as the cool-device figure.
+treat 0.30–0.32 as the cool-device figure (a cooled-down re-run measured
+0.30).
 
 Accuracy here is a fixture contract, not a field guarantee: studio TTS with
 clean turn-taking is the easy case. Two renders of one TTS engine do not

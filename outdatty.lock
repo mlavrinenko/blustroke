@@ -208,7 +208,7 @@ groups:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       ROADMAP.md: 54c540120684c714ceca3ccfb00e3dc2e1f7fa3f7ab0b9569ff5baed52389514
       docs/android-accuracy.md: 22021e874c29997d87d3023e26d8fb07de73601cce1fee54c059d048f625a485
-      docs/android-diarization.md: 6192231eabf073f99a209007df9e2c46e632538e3e5e1c431303a40b2eb6461f
+      docs/android-diarization.md: 48ba4f3e4f60e00d97eed92117300a842c7f669387467c2dc0338693d9b04bf1
       docs/android-two-pass.md: 3db9c7bd057de30e82773e8420cad296bd072c8a09d6feee9ce263deeaa69d2d
   cli-docs:
     source:
