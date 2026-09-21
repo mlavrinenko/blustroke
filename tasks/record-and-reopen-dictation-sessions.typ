@@ -4,7 +4,11 @@
   title: "Record and reopen dictation sessions",
   priority: 8,
   tags: ("android", "sessions", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    22,
+  )[All five children are done: stream-session-audio-to-app-storage, persist-the-session-transcript-and-words, add-a-sessions-screen, re-diarize-from-the-stored-recording and document-and-measure-session-storage. A session is recorded to app-private storage, listed and reopened from the Sessions tab, continued into the same audio.pcm and transcript, and re-diarized in full from the stored file; layout, retention and the Honor's write cost are in docs/android-sessions.md.],
   links: depends-on(
     "stream-session-audio-to-app-storage.typ",
     "persist-the-session-transcript-and-words.typ",
