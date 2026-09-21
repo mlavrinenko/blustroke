@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # `just android screens`: boot a headless x86_64 AVD, install the debug APK,
-# walk the three bottom-bar destinations and capture one PNG each into
+# walk the four bottom-bar destinations and capture one PNG each into
 # var/screens/. With diarization seeded on it also captures the Dictate
 # overflow with its export items and the Settings diarization section. It then
 # proves the brand bar's model line: a tap on the default entry's line captures
@@ -124,7 +124,7 @@ parse_hierarchy() {
     skip_x= skip_y= sel_x1= sel_x2= parsed_bar=
     while IFS=$'\t' read -r key a b; do
         case $key in
-        Dictate | Models | Settings)
+        Dictate | Sessions | Models | Settings)
             new_x[$key]=$a
             new_y[$key]=$b
             ;;
@@ -150,6 +150,7 @@ except (ET.ParseError, OSError):
 bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 wanted = {
     "Dictate": "Dictate",
+    "Sessions": "Sessions",
     "Models": "Models",
     "Settings": "Settings",
     "Skip": "Skip for now",
@@ -178,7 +179,7 @@ PY
     )
     # Only a dump that carries the whole bar replaces the cached centres; a
     # failed parse must not strand the next tap with no coordinates.
-    if [ -n "${new_x[Dictate]:-}" ] && [ -n "${new_x[Models]:-}" ] && [ -n "${new_x[Settings]:-}" ]; then
+    if [ -n "${new_x[Dictate]:-}" ] && [ -n "${new_x[Sessions]:-}" ] && [ -n "${new_x[Models]:-}" ] && [ -n "${new_x[Settings]:-}" ]; then
         tap_x=() tap_y=()
         local key
         for key in "${!new_x[@]}"; do
@@ -189,7 +190,7 @@ PY
     fi
 }
 
-# A hierarchy read that proves the three destinations are on screen. The one
+# A hierarchy read that proves the four destinations are on screen. The one
 # dump a happy run makes; only an overlay or a failed tap pays for another.
 dump_and_parse() {
     dump_hierarchy || return 1
@@ -204,19 +205,20 @@ selected_is() {
 }
 
 # Cheap readiness poll: read the rendered selected indicator from a raw
-# screencap. Exactly one third of the bar carries the pill, so $1 is selected
-# when its sample differs from the other two and theirs agree. Theme-agnostic,
+# screencap. Exactly one fourth of the bar carries the pill, so $1 is selected
+# when its sample differs from the other three and theirs agree. Theme-agnostic,
 # and ~5x cheaper than a uiautomator dump.
 pixel_is_selected() {
     adb_ exec-out screencap >"$tmpdir/raw.bin" 2>/dev/null || return 1
     python3 - "$tmpdir/raw.bin" "$1" "$probe_y" "$probe_x_offset" \
-        "${tap_x[Dictate]}" "${tap_x[Models]}" "${tap_x[Settings]}" <<'PY'
+        "${tap_x[Dictate]}" "${tap_x[Sessions]}" "${tap_x[Models]}" "${tap_x[Settings]}" <<'PY'
 import struct
 import sys
 
 path, dest = sys.argv[1], sys.argv[2]
 y, dx = int(sys.argv[3]), int(sys.argv[4])
-xs = dict(zip(("Dictate", "Models", "Settings"), (int(v) for v in sys.argv[5:8])))
+names = ("Dictate", "Sessions", "Models", "Settings")
+xs = dict(zip(names, (int(v) for v in sys.argv[5:9])))
 with open(path, "rb") as handle:
     data = handle.read()
 if len(data) < 12:
@@ -233,7 +235,7 @@ def pixel(cx):
 
 odd = pixel(xs[dest])
 others = [pixel(cx) for name, cx in xs.items() if name != dest]
-sys.exit(0 if odd != others[0] and others[0] == others[1] else 1)
+sys.exit(0 if odd != others[0] and all(other == others[0] for other in others) else 1)
 PY
 }
 
@@ -571,7 +573,7 @@ done
 # Settings section are reviewed in the state the feature adds.
 seed_diarization
 
-for destination in Dictate Models Settings; do
+for destination in Dictate Sessions Models Settings; do
     select_destination "$destination" || {
         echo "android-screens: the \"$destination\" destination never became selected" >&2
         exit 1

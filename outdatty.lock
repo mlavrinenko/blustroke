@@ -239,7 +239,7 @@ groups:
       scripts/android-push-models.sh: 70566766c8b3b3195e97a31a99df0ceb14a65a94830afb70c072f42563dcc7c5
       scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
       scripts/android-record-session.sh: 6a830295df92759acffdfab6a0da406f7489306c34a51584a8d9c57183942cf2
-      scripts/android-screens.sh: 80c73d0a02c5e787c47b1d1f7922ce7aeefc0c8d0c970f594218ada6ea334370
+      scripts/android-screens.sh: 6d1731f418a2756869eb2868e8622e16391f9f216ab92d43b6d1389fdf6603ad
       scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f
       scripts/android-sherpa.sh: 30ffd3ac8771c27aa6cbd3ee9b104174529d4da31d0664a5420e5df3725cce12
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
@@ -303,7 +303,7 @@ groups:
       scripts/android-push-models.sh: 70566766c8b3b3195e97a31a99df0ceb14a65a94830afb70c072f42563dcc7c5
       scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
       scripts/android-record-session.sh: 6a830295df92759acffdfab6a0da406f7489306c34a51584a8d9c57183942cf2
-      scripts/android-screens.sh: 80c73d0a02c5e787c47b1d1f7922ce7aeefc0c8d0c970f594218ada6ea334370
+      scripts/android-screens.sh: 6d1731f418a2756869eb2868e8622e16391f9f216ab92d43b6d1389fdf6603ad
       scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f
       scripts/android-sherpa.sh: 30ffd3ac8771c27aa6cbd3ee9b104174529d4da31d0664a5420e5df3725cce12
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
