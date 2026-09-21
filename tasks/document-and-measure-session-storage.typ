@@ -4,7 +4,11 @@
   title: "Document and measure session storage",
   priority: 4,
   tags: ("android", "sessions", "docs"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    22,
+  )[Honor: recorded 31.9 s / 510400 samples / 1020800 bytes, exactly 16 kHz at 2 bytes/sample (115.2 MB per recording hour); a stored 12-minute session re-diarized in one pass at RTF 0.31, +276 MB peak RSS, 144/144 words labelled. docs/android-sessions.md written; README, ROADMAP, CHANGELOG, the diarization page and the outdatty android-build group link it. privacy, secrets, outdatty, file-size and just check green. Deviations: no delete-all exists, so retention is documented as user-managed; the changelog's two pairing-timing entries were merged and its stale 10-minute re-diarization clause corrected to fit the 400-line cap.],
   links: related(
     "record-and-reopen-dictation-sessions.typ",
   )[child of the session storage umbrella],
