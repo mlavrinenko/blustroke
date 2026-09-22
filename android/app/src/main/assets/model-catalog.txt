@@ -270,7 +270,8 @@ file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c1
 # over the synthetic four-voice fixture; all four bundles carry measurements,
 # and WeSpeaker's `match` is the one tuning override the pass landed. Every
 # bundle also carries silero_vad.onnx (MIT, 0.6 MB, csukuangfj's pinned ONNX
-# export), the live layer's speech gate. See docs/android-diarization.md.
+# export), the live layer's speech gate; `vad_threshold` overrides its 0.5
+# speech floor per bundle. See docs/android-diarization.md.
 [diarization pyannote-campplus-int8]
 name Pyannote + CAM++ zh-en
 size 30

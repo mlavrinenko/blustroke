@@ -75,7 +75,12 @@ fun speakerAt(
     return nearest?.speaker
 }
 
-/** [words] with each word labelled from [runs]; a word keeps null when unclaimed. */
+/**
+ * [words] with each word labelled from [runs]. A word no run claims keeps the
+ * label an earlier pass (or the live layer) gave it, so a pass that cannot
+ * hear a quiet word — pyannote finds no run for it — never blanks a colour it
+ * already had; a word that arrives unlabelled stays null.
+ */
 fun labelWords(
     words: List<RecognizedWord>,
     runs: List<SpeakerRun>,
@@ -90,7 +95,7 @@ fun labelWords(
         val speaker =
             speakerAt(word, runs)
                 ?: dominant.takeIf { word.endSeconds >= spanStart && word.startSeconds <= spanEnd }
-        word.copy(speaker = speaker)
+        word.copy(speaker = speaker ?: word.speaker)
     }
 }
 
@@ -375,7 +380,10 @@ class Diarization private constructor(
                             config =
                                 VadModelConfig(
                                     sileroVadModelConfig =
-                                        SileroVadModelConfig(model = File(dir, file.name).absolutePath),
+                                        SileroVadModelConfig(
+                                            model = File(dir, file.name).absolutePath,
+                                            threshold = bundle.vadThreshold,
+                                        ),
                                 ),
                         )
                     }.onFailure { onLog("diarization: VAD ${file.name} failed to load; live RMS gate only") }

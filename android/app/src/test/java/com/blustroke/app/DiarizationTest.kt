@@ -54,6 +54,15 @@ class DiarizationTest {
     }
 
     @Test
+    fun `an unclaimed word keeps the label an earlier pass gave it`() {
+        val words = listOf(word("a", 0f, 1f).copy(speaker = 3), word("b", 5f, 6f))
+
+        val labelled = labelWords(words, listOf(run(4f, 7f, 1)))
+
+        assertEquals(listOf(3, 1), labelled.map { it.speaker })
+    }
+
+    @Test
     fun `alternating voices keep their numbers across ten segments`() {
         val book = SpeakerBook(cap = 8)
         val first = floatArrayOf(1f, 0f, 0f, 0f)

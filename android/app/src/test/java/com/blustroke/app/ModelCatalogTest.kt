@@ -166,6 +166,7 @@ class ModelCatalogTest {
 
         assertEquals(DiarizationBundle.DEFAULT_CLUSTERING, bundle.clusteringThreshold)
         assertEquals(DiarizationBundle.DEFAULT_MATCH, bundle.matchThreshold)
+        assertEquals(DiarizationBundle.DEFAULT_VAD, bundle.vadThreshold)
         assertEquals(DiarizationBundle.DEFAULT_MIN_ON, bundle.minDurationOn)
         assertEquals(DiarizationBundle.DEFAULT_MIN_OFF, bundle.minDurationOff)
         assertTrue(bundle.languages.isEmpty())
@@ -189,6 +190,27 @@ class ModelCatalogTest {
                 ).single()
 
         assertEquals("silero_vad.onnx", bundle.vad?.name)
+    }
+
+    @Test
+    fun parse_diarizations_reads_the_vad_threshold() {
+        val bundle =
+            ModelCatalog
+                .parseDiarizations(
+                    """
+                    [diarization x]
+                    name X
+                    size 1
+                    memory 1
+                    default true
+                    vad_threshold 0.35
+                    file segmentation seg.onnx a u
+                    file embedding emb.onnx b v
+                    file vad silero_vad.onnx c w
+                    """.trimIndent(),
+                ).single()
+
+        assertEquals(0.35f, bundle.vadThreshold)
     }
 
     @Test
