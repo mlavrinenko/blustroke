@@ -3,12 +3,12 @@
 # `just android diarize-probe` — measure the diarization bundle on an attached
 # phone without touching the screen. It runs the WAV probe twice: once with
 # diarization off, for the streaming-only peak RSS, then once per speaker cap
-# over the synthetic two-voice fixture. Each run seeds the diarization
-# preferences, launches `--ez autorun true --es wavfile …`, waits for the
-# probe's final line and reports the aggregate diarization RTF, the
-# per-segment latency, the peak RSS against the baseline and the word-level
-# speaker accuracy against the fixture's turn table. The user's preferences
-# are restored on exit.
+# over the synthetic four-voice fixture (English, Russian, Chinese, Spanish).
+# Each run seeds the diarization preferences, launches
+# `--ez autorun true --es wavfile …`, waits for the probe's final line and
+# reports the aggregate diarization RTF, the per-segment latency, the peak RSS
+# against the baseline and the word-level speaker accuracy against the
+# fixture's turn table. The user's preferences are restored on exit.
 #
 # The device must already carry the app, the active model, the chosen
 # diarization bundle and the fixture: `just android model <bundle-id>`, then
@@ -29,7 +29,7 @@ cd "$repo"
 . scripts/android-prefs.sh
 
 pkg=com.blustroke.app
-fixture=${DIARIZE_FIXTURE:-sample-two-voices.wav}
+fixture=${DIARIZE_FIXTURE:-sample-four-voices.wav}
 turns="android/models/${fixture%.wav}.turns"
 catalog=android/app/src/main/assets/model-catalog.txt
 dest=/sdcard/Android/data/$pkg/files

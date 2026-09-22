@@ -23,17 +23,20 @@
 # candidate through the lab's ASR and comparing the transcript (and by ear
 # where the ASR is weak). $TTS_VOICE overrides every language's pick.
 #
-# The `two` target is the diarization fixture: the English clip, the Chinese
-# clip, then the English clip again, separated by 2.5 s of silence.
-# `two-en-ru` is the mixed-language fixture (English, Russian, English) with
-# the same shape. Both are concatenated from the per-language fixtures, so
-# they need no server of their own and a re-run stays offline; each writes its
-# WAV beside a turn table (`sample-two-voices[-en-ru].turns`: `start end
-# speaker` lines) that the headless diarization probe scores its labels
-# against. The voices are the per-language picks, never one engine voice
-# pitched around: two renders of one engine do not separate.
+# Three targets are diarization fixtures, concatenated from the per-language
+# clips so they need no server of their own and a re-run stays offline:
 #
-# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|all> [OUTDIR]
+#   two          English, Chinese, English
+#   two-en-ru    English, Russian, English
+#   four-voices  English, Russian, Chinese, Spanish, one voice each
+#
+# Each writes its WAV beside a turn table (`sample-two-voices[-en-ru].turns`,
+# `sample-four-voices.turns`: `start end speaker` lines) that the headless
+# diarization probe scores its labels against. The voices are the
+# per-language picks, never one engine voice pitched around: two renders of
+# one engine do not separate.
+#
+# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|all> [OUTDIR]
 #
 # OUTDIR defaults to android/models next to this repository. An existing
 # fixture is left alone; --force regenerates it. Exits non-zero on an
@@ -79,7 +82,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -156,6 +159,7 @@ all)
     targets=("${langs[@]}")
     two=1
     two_en_ru=1
+    four_voices=1
     ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
 two)
@@ -166,12 +170,16 @@ two-en-ru)
     targets=()
     two_en_ru=1
     ;;
+four-voices)
+    targets=()
+    four_voices=1
+    ;;
 '' | -h | --help)
     usage
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
@@ -221,6 +229,7 @@ done
 # concatenated here rather than by sox/ffmpeg so the same code writes the
 # boundaries it knows. $1 is the output stem, then alternating speaker/path
 # pairs: `voices_fixture sample-two-voices 1 "$en" 2 "$zh" 1 "$en"`.
+
 voices_fixture() {
     local stem="$1"
     shift
@@ -284,10 +293,28 @@ two_voices_en_ru() {
     voices_fixture sample-two-voices-en-ru 1 "$en" 2 "$ru" 1 "$en"
 }
 
+# English, Russian, Chinese, Spanish: one turn per voice, the four-language
+# fixture every bundle is measured on.
+four_voices() {
+    local sources=()
+    local lang path
+    for lang in en ru zh es; do
+        path="$outdir/$(file_for "$lang")"
+        [ -f "$path" ] || die "missing $path; run 'scripts/say.sh en ru zh es' first"
+        sources+=("$path")
+    done
+    voices_fixture sample-four-voices \
+        1 "${sources[0]}" 2 "${sources[1]}" 3 "${sources[2]}" 4 "${sources[3]}"
+}
+
 if [ -n "${two:-}" ]; then
     two_voices
 fi
 
 if [ -n "${two_en_ru:-}" ]; then
     two_voices_en_ru
+fi
+
+if [ -n "${four_voices:-}" ]; then
+    four_voices
 fi

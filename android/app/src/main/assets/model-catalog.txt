@@ -267,14 +267,14 @@ file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c1
 # and the only bilingual one.
 #
 # rtf and memory are measured on the Honor with `just android diarize-probe`
-# over a synthetic fixture; CAM++ and ERes2Net carry measurements, TitaNet and
-# WeSpeaker estimates until the measurement pass replaces them. See
+# over the synthetic four-voice fixture; all four bundles carry measurements,
+# and WeSpeaker's `match` is the one tuning override the pass landed. See
 # docs/android-diarization.md.
 [diarization pyannote-campplus-int8]
 name Pyannote + CAM++ zh-en
 size 29
-rtf 0.05
-memory 152
+rtf 0.08
+memory 185
 default true
 languages en zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
@@ -283,8 +283,8 @@ file embedding 3dspeaker_campplus_zh_en.onnx aa3cfc16963a10586a9393f5035d6d6b57e
 [diarization pyannote-eres2net-int8]
 name Pyannote + ERes2Net
 size 41
-rtf 0.13
-memory 290
+rtf 0.20
+memory 350
 languages zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding 3dspeaker_eres2net_base_200k.onnx e2d2048292e055f7b61cdec3db010503f35369b245bf0b3bbad021c9a91e4053 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx
@@ -292,8 +292,8 @@ file embedding 3dspeaker_eres2net_base_200k.onnx e2d2048292e055f7b61cdec3db01050
 [diarization pyannote-titanet-int8]
 name Pyannote + TitaNet
 size 40
-rtf 0.13
-memory 290
+rtf 0.06
+memory 325
 languages en
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding nemo_en_titanet_small.onnx ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/nemo_en_titanet_small.onnx
@@ -301,8 +301,9 @@ file embedding nemo_en_titanet_small.onnx ad4a1802485d8b34c722d2a9d04249662f2ece
 [diarization pyannote-wespeaker-int8]
 name Pyannote + WeSpeaker
 size 27
-rtf 0.13
-memory 290
+rtf 0.20
+memory 210
 languages en
+match 0.75
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding wespeaker_en_voxceleb_resnet34.onnx 5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34.onnx

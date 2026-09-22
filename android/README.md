@@ -45,15 +45,15 @@ alone.
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
   PCM: `sample.wav` (en), `sample-ru.wav`, `sample-de.wav`, `sample-fr.wav`,
   `sample-es.wav`, the code-switched `sample-zh-en.wav` (the zh-en model is
-  measured on it) and the diarization fixture `sample-two-voices.wav` with its
-  `.turns` table. The endpoint defaults to `http://localhost:8086` and is
+  measured on it) and the diarization fixtures `sample-two-voices.wav`,
+  `sample-two-voices-en-ru.wav` and `sample-four-voices.wav` with their
+  `.turns` tables. The endpoint defaults to `http://localhost:8086` and is
   overridden with `$TTS_URL`; `$TTS_MODEL` and `$TTS_VOICE` override the model
   and voice, and the script's `text_for`/`file_for`/`voice_for` tables carry
   the texts, names and per-language voice picks for the default model. Copy
   `.env.example` to `.env` (gitignored; `.envrc` and `scripts/say.sh` both load
   it). The fixtures are synthetic and uncommitted; `just android probe` calls
-  this recipe, the model fetches stay offline beside it, and an existing
-  fixture is kept.
+  this recipe and keeps an existing fixture; the model fetches stay offline.
 - The language registry (`app/src/main/assets/languages.txt`) is the only place
   a tag-to-display-name mapping lives, so adding a language is a data change:
   `ModelCatalog.load` fails when a model names a tag it does not list, and the

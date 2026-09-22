@@ -227,9 +227,9 @@ probe: sherpa samples models install push-models
 
 # The diarization bundle is opt-in, so `probe` does not fetch it: `just android
 # model <bundle-id>` first, then this. The device is measured over the
-# synthetic two-voice fixture, not the per-language samples. An optional
-# bundle id selects the engine (default: the catalog's default bundle); the
-# caps follow it.
+# synthetic four-voice fixture (en/ru/zh/es), not the per-language samples; set
+# DIARIZE_FIXTURE to score another fixture. An optional bundle id selects the
+# engine (default: the catalog's default bundle); the caps follow it.
 
 # Measure the diarization bundle on the attached phone headlessly.
 diarize-probe *ARGS:

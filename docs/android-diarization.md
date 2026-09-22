@@ -9,10 +9,10 @@ With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
 and the overflow menu gains **Copy diarization**, **Save diarization** and
 **Re-diarize…**. The mode is off by default, costs the chosen engine's 27–41 MB
-download and a measured ~290 MB of resident memory, and changes nothing when
-off — no colors, no menu items, no bundle loaded. Colors land one segment late,
-because a segment must end before it can be diarized; the words of the
-in-progress segment stay uncolored.
+download and a measured 185–350 MB of extra resident memory (the bundle deltas
+below), and changes nothing when off — no colors, no menu items, no bundle
+loaded. Colors land one segment late, because a segment must end before it can
+be diarized; the words of the in-progress segment stay uncolored.
 
 ## How a segment gets its speakers
 
@@ -58,9 +58,9 @@ catalog carries four, and **Settings -> Diarization -> Engine** picks one:
 Fetch one like any model — `just android model pyannote-campplus-int8`, then
 `just android push-models`; `just android probe` does not fetch it, because the
 mode is opt-in. The catalog also carries each bundle's engine tuning
-(`threshold`, `match`, `min_duration_on`, `min_duration_off`); the documented
-defaults apply where a bundle omits them, and the measurement pass replaces
-them with per-engine values.
+(`threshold`, `match`, `min_duration_on`, `min_duration_off`); the defaults
+apply where a bundle omits them. The measurement pass added one override —
+WeSpeaker's `match 0.75`, its default 0.5 having merged the two Chinese voices.
 
 ## Settings and the RAM gate
 
@@ -104,35 +104,52 @@ the next window.
 ## Measurement
 
 Measured on the Honor (BMH-AN10, Android 10) with the streaming int8 zipformer
-resident and no second pass, over the synthetic two-voice fixture:
+resident, greedy decoding and no second pass, over the synthetic four-voice
+fixture (`sample-four-voices.wav`: English, Russian, Chinese, Spanish, one turn
+per voice, 42.5 s):
 
-| run | diarization RTF | per-segment latency | peak RSS | bundle delta | word accuracy |
-| --- | --- | --- | --- | --- | --- |
-| streaming only | — | — | 282 MB | — | — |
-| cap 8 | 0.131 | 0.71–2.36 s | 570 MB | +288 MB | 66/66 (100%) |
-| cap 2 | 0.133 | 0.72–2.42 s | 576 MB | +294 MB | 66/66 (100%) |
+| engine | cap | diarization RTF | per-segment latency | peak RSS | bundle delta | word accuracy |
+| --- | --- | --- | --- | --- | --- | --- |
+| streaming only | — | — | — | 350 MB | — | — |
+| CAM++ | 8 | 0.077 | 63–1072 ms | 533 MB | +184 MB | 85/85 (100%) |
+| CAM++ | 2 | 0.077 | 62–1088 ms | 534 MB | +185 MB | 40/85 (47%) |
+| ERes2Net | 8 | 0.197 | 62–2846 ms | 707 MB | +357 MB | 85/85 (100%) |
+| ERes2Net | 2 | 0.199 | 63–2883 ms | 697 MB | +347 MB | 40/85 (47%) |
+| TitaNet | 8 | 0.065 | 63–883 ms | 671 MB | +320 MB | 85/85 (100%) |
+| TitaNet | 2 | 0.064 | 63–883 ms | 677 MB | +326 MB | 40/85 (47%) |
+| WeSpeaker | 8 | 0.201 | 64–2912 ms | 561 MB | +210 MB | 85/85 (100%) |
+| WeSpeaker | 2 | 0.201 | 62–2914 ms | 560 MB | +209 MB | 40/85 (47%) |
 
-The table is ERes2Net; the other engines are measured by the open
-`tasks/measure-the-diarization-bundles-on-the-honor.typ`. The catalog records
-the measured `rtf 0.13` and `memory 290`, the two runs rounded together, and
-estimates for the engines that are not measured yet. Reproduce with:
+**CAM++ is the recommended default**: it separates all four voices at the
+smallest delta and is the only bilingual (en + zh) embedder. TitaNet is the
+fastest but carries ~135 MB more; ERes2Net is the slowest and heaviest;
+WeSpeaker needs its measured `match 0.75` (at the 0.5 default the Chinese and
+Spanish voices merged into the English one, 40/85). Every cap 2 run reads 40/85:
+four voices cannot fit two slots, so the score shows the cap folding, not
+quality. The streaming-only baseline measured 348–351 MB on repeat runs (a
+first run after an install can read ~285 MB) and repeated CAM++ runs kept the
+delta within ±3 MB.
+
+The catalog rounds the two cap runs together (`rtf`/`memory`: CAM++ 0.08/185,
+ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210). Reproduce with:
 
 ```
 just android model pyannote-campplus-int8    # host: fetch a bundle
-just android samples                         # host: synthesize the fixture
+just android samples                         # host: synthesize the fixtures
 just android probe                           # build, install, push everything
 just android diarize-probe                   # measure the default engine
 just android diarize-probe pyannote-titanet-int8 8   # or one engine and cap
+DIARIZE_FIXTURE=sample-two-voices-en-ru.wav just android diarize-probe pyannote-wespeaker-int8 8
 ```
 
-`just android diarize-probe [BUNDLE] [CAP…]` seeds each cap in turn and
-restores the phone's preferences when it exits; the bundle defaults to the
-catalog's `default true` engine. The fixture (`scripts/say.sh two`) is three
-turns over two voices — English (aiden), Chinese (vivian), English again —
-separated by 2.5 s of silence, with a `sample-two-voices.turns` table. The
-script launches the WAV probe with `--es wavfile sample-two-voices.wav`, pairs
-each logged word with the turn its time falls in, and scores the best mapping
-of observed speaker ids to the fixture's.
+`just android diarize-probe [BUNDLE] [CAP…]` seeds each cap and restores the
+phone's preferences on exit; BUNDLE defaults to the catalog's `default true`
+engine, the fixture to `sample-four-voices.wav`. That fixture (`scripts/say.sh
+four-voices`) is four turns over four TTS voices — English (aiden), Russian
+(ryan), Chinese (vivian), Spanish (serena) — with a `sample-four-voices.turns`
+table; the probe pairs each logged word with the turn its time falls in and
+scores the best mapping of observed speaker ids to the fixture's.
+`DIARIZE_FIXTURE` picks the two-voice en+zh or en+ru fixture instead.
 
 ### Re-diarizing a stored session
 
@@ -160,8 +177,11 @@ treat 0.30–0.32 as the cool-device figure (a cooled-down re-run measured
 
 Accuracy here is a fixture contract, not a field guarantee: studio TTS with
 clean turn-taking is the easy case. Two renders of one TTS engine do not
-separate at all, which is why the fixture uses two voices; overlapping speech
-and far-field audio are the hard cases and are not yet measured.
+separate at all, which is why the fixtures use distinct per-language voices.
+The four-voice fixture holds one turn per voice, so it tests that distinct
+voices stay apart; the repeated English turns in the en+zh and en+ru fixtures
+test that one voice keeps its number across segments. Overlapping speech and
+far-field audio are the hard cases and are not yet measured.
 
 ## Limits
 
@@ -170,10 +190,11 @@ and far-field audio are the hard cases and are not yet measured.
   keeps that to the last utterances.
 - The whole-session pass reads the recording as it was when it started, so
   audio the microphone appends during the pass keeps its live labels.
-- An engine is 27–41 MB on disk and ~290 MB resident, and segmentation costs
-  about 0.13x the audio live (0.31–0.32x for a stored-session pass, which
-  builds a second engine); the mode is opt-in for that reason.
+- An engine is 27–41 MB on disk and adds a measured 185–350 MB resident, and
+  segmentation costs 0.06–0.20x the audio live (0.31–0.32x for a stored-session
+  pass, which builds a second engine); the mode is opt-in for that reason.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
   once are attributed to one of them.
-- The speaker book's match threshold (0.5) is tuned on the fixture; a real
-  field tuning pass is still open.
+- The speaker book's match threshold is fixture-tuned (0.5 for CAM++,
+  ERes2Net and TitaNet, 0.75 for WeSpeaker); a real field tuning pass is still
+  open.
