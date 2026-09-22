@@ -267,8 +267,14 @@ internal class WordLedger {
         var runs: List<SpeakerRun>? = null,
     )
 
+    private companion object {
+        /** Provisional runs kept for one in-progress segment; a 10 s cap's worth. */
+        const val MAX_LIVE_RUNS: Int = 16
+    }
+
     private val segments = mutableListOf<Segment>()
     private var current: List<RecognizedWord> = emptyList()
+    private var liveRuns: List<SpeakerRun> = emptyList()
     private var nextIndex: Long = 1L
 
     /** The absolute start of the last finalized segment. */
@@ -291,14 +297,27 @@ internal class WordLedger {
     }
 
     /**
-     * Folds the in-progress words into the transcript and returns them.
-     * [baseSeconds] is where the segment starts on the session clock, kept so
-     * a later diarization pass or rewrite can be aligned to its words.
+     * Keeps one provisional run from the live layer and colours the in-progress
+     * words with it. The oldest run is dropped past [MAX_LIVE_RUNS], so a long
+     * unbroken segment stays bounded; the offline pass replaces the labels when
+     * the segment ends.
+     */
+    fun addLiveRun(run: SpeakerRun) {
+        liveRuns = if (liveRuns.size >= MAX_LIVE_RUNS) liveRuns.drop(1) + run else liveRuns + run
+    }
+
+    /**
+     * Folds the in-progress words into the transcript and returns them, keeping
+     * their provisional labels and runs until the accurate pass overwrites
+     * them. [baseSeconds] is where the segment starts on the session clock, kept
+     * so a later diarization pass or rewrite can be aligned to its words.
      */
     fun commit(baseSeconds: Float = 0f): List<RecognizedWord> {
-        val closing = current
-        segments.add(Segment(nextIndex, baseSeconds, closing))
+        val closing = labelWords(current, liveRuns)
+        val provisional = liveRuns
+        segments.add(Segment(nextIndex, baseSeconds, closing, provisional.takeIf { it.isNotEmpty() }))
         current = emptyList()
+        liveRuns = emptyList()
         lastIndex = nextIndex++
         return closing
     }
@@ -374,12 +393,14 @@ internal class WordLedger {
     /** Drops the in-progress segment without touching the transcript. */
     fun discard() {
         current = emptyList()
+        liveRuns = emptyList()
     }
 
     /** Forgets every word, for Clear. */
     fun reset() {
         segments.clear()
         current = emptyList()
+        liveRuns = emptyList()
         lastIndex = nextIndex++
     }
 
@@ -390,6 +411,9 @@ internal class WordLedger {
         lastIndex = nextIndex++
     }
 
-    /** The whole timeline: finalized words, then the in-progress ones. */
-    fun display(): List<RecognizedWord> = segments.flatMap { it.words } + current
+    /**
+     * The whole timeline: finalized words, then the in-progress ones coloured
+     * by the live layer's provisional runs.
+     */
+    fun display(): List<RecognizedWord> = segments.flatMap { it.words } + labelWords(current, liveRuns)
 }

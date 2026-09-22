@@ -108,7 +108,8 @@ seed_prefs() { # $1 enabled (true/false), $2 cap, $3 bundle
         pairing_shown=true \
         "diarization_enabled=$1" \
         "diarization_speakers=$2" \
-        "diarization_bundle=$3"
+        "diarization_bundle=$3" \
+        diarization_live=true
     rm -f "$patched"
 }
 
@@ -183,38 +184,41 @@ wall = sum(ms for _, ms in segments) / 1000.0
 latencies = [ms for _, ms in segments]
 rtf = wall / audio if audio else 0.0
 
-# The expected speaker of a word is the fixture turn it overlaps most; a word
-# in a silence gap is unscoreable and dropped.
-expected = []
-for _, start, end in words:
-    best, best_overlap = None, 0.0
-    for turn_start, turn_end, speaker in turns:
-        overlap = max(0.0, min(end, turn_end) - max(start, turn_start))
-        if overlap > best_overlap:
-            best, best_overlap = speaker, overlap
-    expected.append(best)
 
-# The speaker book numbers voices in the order it first meets them, which need
-# not match the fixture's; score the best mapping of observed ids to expected
-# ids.
-observed_ids = sorted({speaker for speaker, _, _ in words if speaker is not None})
-expected_ids = sorted({speaker for speaker in expected if speaker is not None})
-mapping = dict(zip(observed_ids, expected_ids))
-if len(observed_ids) <= 4 and len(observed_ids) == len(expected_ids):
-    best_score = -1
-    for order in itertools.permutations(expected_ids):
-        candidate = dict(zip(observed_ids, order))
-        score = sum(
-            1
-            for (speaker, _, _), want in zip(words, expected)
-            if want is not None and candidate.get(speaker) == want
-        )
-        if score > best_score:
-            best_score, mapping = score, candidate
+def score(items):
+    """Best mapping of the probe's speaker ids to the fixture turns' for
+    (speaker, start, end) items. A word/window in a silence gap is unscoreable
+    and dropped. The book numbers voices in the order it meets them, which need
+    not match the fixture's, so try every assignment."""
+    expected = []
+    for _, start, end in items:
+        best, best_overlap = None, 0.0
+        for turn_start, turn_end, speaker in turns:
+            overlap = max(0.0, min(end, turn_end) - max(start, turn_start))
+            if overlap > best_overlap:
+                best, best_overlap = speaker, overlap
+        expected.append(best)
+    observed_ids = sorted({speaker for speaker, _, _ in items if speaker is not None})
+    expected_ids = sorted({speaker for speaker in expected if speaker is not None})
+    mapping = dict(zip(observed_ids, expected_ids))
+    if len(observed_ids) <= 4 and len(observed_ids) == len(expected_ids):
+        best_score = -1
+        for order in itertools.permutations(expected_ids):
+            candidate = dict(zip(observed_ids, order))
+            hits = sum(
+                1
+                for (speaker, _, _), want in zip(items, expected)
+                if want is not None and candidate.get(speaker) == want
+            )
+            if hits > best_score:
+                best_score, mapping = hits, candidate
+    scored = [(speaker, want) for (speaker, _, _), want in zip(items, expected) if want is not None]
+    matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
+    return matched, len(scored), observed_ids, mapping
 
-scored = [(speaker, want) for (speaker, _, _), want in zip(words, expected) if want is not None]
-matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
-accuracy = matched / len(scored) if scored else 0.0
+
+matched, total, observed_ids, mapping = score(words)
+accuracy = matched / total if total else 0.0
 
 print(
     f"cap {cap}: {len(segments)} segment(s), audio {audio:.2f}s, diarization wall {wall:.2f}s, "
@@ -222,9 +226,35 @@ print(
 )
 print(f"cap {cap}: peak RSS {peak:.0f} MB (streaming-only {baseline:.0f} MB, bundle +{peak - baseline:.0f} MB)")
 print(
-    f"cap {cap}: speaker accuracy {matched}/{len(scored)} words ({accuracy * 100:.1f}%), "
+    f"cap {cap}: speaker accuracy {matched}/{total} words ({accuracy * 100:.1f}%), "
     f"observed ids {observed_ids} -> fixture ids {[mapping[i] for i in observed_ids]}"
 )
+
+# The live layer's windows are pseudo-words over the window's span, so they
+# score against the same turn table.
+live = []
+live_rtf = None
+for line in lines:
+    match = re.search(r"diarization live: ([0-9.]+)s wall [0-9]+ms speaker (\d+|-)", line)
+    if match:
+        speaker = None if match.group(2) == "-" else int(match.group(2))
+        start = float(match.group(1))
+        live.append((speaker, start, start + 1.5))
+    match = re.search(r"diarization live: [0-9]+ window\(s\), audio [0-9.]+s, wall [0-9.]+s, RTF ([0-9.]+)", line)
+    if match:
+        live_rtf = float(match.group(1))
+
+if live:
+    lmatched, ltotal, lobs, lmapping = score(live)
+    lacc = lmatched / ltotal if ltotal else 0.0
+    rtf_text = f"RTF {live_rtf:.3f}, " if live_rtf is not None else ""
+    print(
+        f"cap {cap}: live {len(live)} window(s), {rtf_text}"
+        f"speaker accuracy {lmatched}/{ltotal} ({lacc * 100:.1f}%), "
+        f"observed ids {lobs} -> fixture ids {[lmapping[i] for i in lobs]}"
+    )
+else:
+    print(f"cap {cap}: no live window lines; the live layer did not run")
 PY
 }
 

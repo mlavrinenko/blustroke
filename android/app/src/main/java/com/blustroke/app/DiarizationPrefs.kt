@@ -124,6 +124,18 @@ class DiarizationPrefs(
         prefs.edit().putInt(KEY_CAP, cap.coerceIn(MIN_SPEAKERS, MAX_SPEAKERS)).apply()
     }
 
+    /**
+     * Whether the live provisional layer runs: words in the in-progress
+     * segment get a speaker within a couple of seconds. On by default beside
+     * the mode; off restores the first-release behaviour of colours arriving
+     * one segment late.
+     */
+    fun liveColors(): Boolean = prefs.getBoolean(KEY_LIVE, true)
+
+    fun setLiveColors(live: Boolean) {
+        prefs.edit().putBoolean(KEY_LIVE, live).apply()
+    }
+
     /** The `#RRGGBB` override for speaker [slot] (0-based), or null. */
     fun color(slot: Int): String? {
         require(slot in 0 until MAX_SPEAKERS) { "speaker slot out of range: $slot" }
@@ -158,6 +170,7 @@ class DiarizationPrefs(
     private companion object {
         const val KEY_ENABLED = "diarization_enabled"
         const val KEY_CAP = "diarization_speakers"
+        const val KEY_LIVE = "diarization_live"
         const val KEY_FORMAT = "diarization_format"
         const val KEY_BUNDLE = "diarization_bundle"
 

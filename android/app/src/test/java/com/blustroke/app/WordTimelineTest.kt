@@ -275,4 +275,43 @@ class WordTimelineTest {
 
         assertEquals(listOf(1, 2), timeline?.map { it.speaker })
     }
+
+    @Test
+    fun `live runs colour the in-progress words and the offline pass replaces them`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("HELLO", 0.1f, 0.4f), word("AGAIN", 1.0f, 1.3f)))
+        ledger.addLiveRun(SpeakerRun(0f, 1.5f, 3))
+        assertEquals(listOf(3, 3), ledger.display().map { it.speaker })
+
+        // The provisional labels ride into the committed segment.
+        ledger.commit()
+        assertEquals(listOf(3, 3), ledger.display().map { it.speaker })
+
+        // The accurate pass overwrites them.
+        assertTrue(ledger.label(ledger.lastIndex, listOf(SpeakerRun(0f, 1.5f, 7))))
+        assertEquals(listOf(7, 7), ledger.display().map { it.speaker })
+    }
+
+    @Test
+    fun `a live run does not colour words outside its span`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("FAR", 8f, 8.3f)))
+        ledger.addLiveRun(SpeakerRun(0f, 1.5f, 2))
+
+        assertEquals(listOf<Int?>(null), ledger.display().map { it.speaker })
+    }
+
+    @Test
+    fun `discard and reset drop the live runs`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("ONE", 0f, 1f)))
+        ledger.addLiveRun(SpeakerRun(0f, 1.5f, 2))
+        ledger.discard()
+        assertTrue(ledger.display().isEmpty())
+
+        ledger.setPartial(listOf(word("ONE", 0f, 1f)))
+        ledger.addLiveRun(SpeakerRun(0f, 1.5f, 2))
+        ledger.reset()
+        assertTrue(ledger.display().isEmpty())
+    }
 }

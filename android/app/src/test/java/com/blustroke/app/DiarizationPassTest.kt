@@ -21,11 +21,13 @@ class DiarizationPassTest {
         const val WAIT_SECONDS = 5L
     }
 
-    /** A diarizer whose body the test controls; records what it was asked to do. */
+    /** A diarizer whose bodies the test controls; records what it was asked to do. */
     private class FakeDiarizer(
+        private val provisionalBody: (FloatArray) -> Int? = { null },
         private val body: (FloatArray) -> List<SpeakerRun> = { listOf(SpeakerRun(0f, 1f, 1)) },
     ) : Diarizer {
         val processed = CopyOnWriteArrayList<FloatArray>()
+        val provisionalProcessed = CopyOnWriteArrayList<FloatArray>()
         val resets = AtomicInteger()
         val released = CountDownLatch(1)
 
@@ -39,6 +41,11 @@ class DiarizationPassTest {
             return body(samples)
         }
 
+        override fun provisional(samples: FloatArray): Int? {
+            provisionalProcessed.add(samples)
+            return provisionalBody(samples)
+        }
+
         override fun reset() {
             resets.incrementAndGet()
         }
@@ -46,6 +53,15 @@ class DiarizationPassTest {
         override fun release() {
             released.countDown()
         }
+    }
+
+    /** Feeds [seconds] of speech in tenth-second chunks, as the microphone does. */
+    private fun feed(
+        pass: DiarizationPass,
+        seconds: Int,
+        level: Float = 0.5f,
+    ) {
+        repeat(seconds * 10) { pass.append(FloatArray(SECOND / 10) { level }) }
     }
 
     @Test
@@ -411,6 +427,98 @@ class DiarizationPassTest {
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
             assertEquals(2, calls.get())
             assertEquals(2, delivered.get())
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a live window reaches the diarizer and hands back a run`() {
+        val diarizer = FakeDiarizer(provisionalBody = { 2 })
+        val runs = CopyOnWriteArrayList<SpeakerRun>()
+        val done = CountDownLatch(1)
+        val pass =
+            DiarizationPass(diarizer, clock = { 0L }, liveEnabled = true, onLive = {
+                runs.add(it)
+                done.countDown()
+            })
+        try {
+            feed(pass, seconds = 2)
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(2, runs.first().speaker)
+            assertEquals(0f, runs.first().startSeconds, 1e-4f)
+            assertEquals(1.5f, runs.first().endSeconds, 1e-4f)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `live windows are off unless enabled`() {
+        val diarizer = FakeDiarizer(provisionalBody = { 1 })
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            feed(pass, seconds = 3)
+            Thread.sleep(150)
+
+            assertTrue(diarizer.provisionalProcessed.isEmpty())
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a quiet live window never reaches the diarizer`() {
+        val diarizer = FakeDiarizer(provisionalBody = { 1 })
+        val pass = DiarizationPass(diarizer, clock = { 0L }, liveEnabled = true)
+        try {
+            feed(pass, seconds = 3, level = 0f)
+            Thread.sleep(150)
+
+            assertTrue(diarizer.provisionalProcessed.isEmpty())
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a held live voice never calls back`() {
+        val diarizer = FakeDiarizer(provisionalBody = { null })
+        val called = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L }, liveEnabled = true, onLive = { called.countDown() })
+        try {
+            feed(pass, seconds = 2)
+            Thread.sleep(150)
+
+            assertTrue(diarizer.provisionalProcessed.isNotEmpty())
+            assertTrue(!called.await(100, TimeUnit.MILLISECONDS))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `an invalidated live window never calls back`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer =
+            FakeDiarizer(
+                provisionalBody = {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    1
+                },
+            )
+        val called = CountDownLatch(1)
+        val pass = DiarizationPass(diarizer, clock = { 0L }, liveEnabled = true, onLive = { called.countDown() })
+        try {
+            feed(pass, seconds = 2)
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            pass.invalidate()
+            mayFinish.countDown()
+
+            assertTrue(!called.await(300, TimeUnit.MILLISECONDS))
         } finally {
             pass.close()
         }

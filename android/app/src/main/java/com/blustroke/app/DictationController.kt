@@ -124,6 +124,10 @@ class DictationController(
     var diarizationCap by mutableStateOf(MAX_SPEAKERS)
         private set
 
+    /** Whether the live provisional layer colours the in-progress segment. */
+    var diarizationLive by mutableStateOf(true)
+        private set
+
     var diarizationFormat by mutableStateOf(DiarizationFormat.TEXT)
         private set
 
@@ -318,6 +322,7 @@ class DictationController(
         decoding = prefs.decoding()
         diarizationEnabled = diarizationPrefs.enabled()
         diarizationCap = diarizationPrefs.cap()
+        diarizationLive = diarizationPrefs.liveColors()
         diarizationFormat = diarizationPrefs.format()
         diarizationColors = List(MAX_SPEAKERS) { diarizationPrefs.color(it) }
         sessionKeep = sessionPrefs.keepRecordings()
@@ -536,6 +541,14 @@ class DictationController(
         diarizationPrefs.setCap(next)
         diarizationCap = next
         appendLog("diarization speakers: $next")
+    }
+
+    /** Persists the live provisional layer; the service reads it when a session starts. */
+    fun chooseDiarizationLive(live: Boolean) {
+        if (diarizationPrefs.liveColors() == live) return
+        diarizationPrefs.setLiveColors(live)
+        diarizationLive = live
+        appendLog(if (live) "diarization live colors on" else "diarization live colors off")
     }
 
     /**
@@ -1387,6 +1400,10 @@ class DictationController(
                 }
             }
         val diarizer = probeDiarizer(base)
+        // The live layer runs first, on the fresh book; resetting it after
+        // keeps the segment passes' measurement comparable to the documented one.
+        diarizer?.let { logLiveDiarization(it, samples) }
+        diarizer?.reset()
         try {
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
@@ -1572,6 +1589,57 @@ class DictationController(
                     },
             )
         }
+    }
+
+    /**
+     * Measures the live provisional layer over the whole fixture with the same
+     * 1.5 s window and one-second hop the pass uses: one line per voiced window
+     * with its embedding wall time and speaker, then the aggregate RTF. Called
+     * before the segment passes; the caller resets the book so they start
+     * clean. A quiet window logs `skipped`, so the probe shows how much of the
+     * audio the gate drops.
+     */
+    private fun logLiveDiarization(
+        diarizer: Diarization,
+        samples: FloatArray,
+    ) {
+        if (!diarizationLive) return
+        val windowSamples = (DiarizationPass.LIVE_WINDOW_SECONDS * SherpaSession.SAMPLE_RATE).toInt()
+        val hopSamples = (DiarizationPass.LIVE_HOP_SECONDS * SherpaSession.SAMPLE_RATE).toInt()
+        var start = 0
+        var voiced = 0
+        var wallMs = 0L
+        val speakers = HashMap<Int, Int>()
+        while (start + windowSamples <= samples.size) {
+            val slice = samples.copyOfRange(start, start + windowSamples)
+            val offset = start.toFloat() / SherpaSession.SAMPLE_RATE
+            if (rms(slice) < DiarizationPass.LIVE_MIN_RMS) {
+                appendLog("diarization live: %.2fs skipped (quiet)".format(offset))
+                start += hopSamples
+                continue
+            }
+            val at = SystemClock.elapsedRealtime()
+            val speaker =
+                runCatching { diarizer.provisional(slice) }
+                    .onFailure { appendLog("diarization live: ${reason(it)}") }
+                    .getOrNull()
+            val ms = SystemClock.elapsedRealtime() - at
+            wallMs += ms
+            voiced++
+            speaker?.let { speakers[it] = (speakers[it] ?: 0) + 1 }
+            appendLog("diarization live: %.2fs wall %dms speaker %s".format(offset, ms, speaker?.toString() ?: "-"))
+            start += hopSamples
+        }
+        val audio = voiced * DiarizationPass.LIVE_WINDOW_SECONDS
+        appendLog(
+            "diarization live: %d window(s), audio %.2fs, wall %.2fs, RTF %.3f, speaker(s) %s".format(
+                voiced,
+                audio,
+                wallMs / 1000.0,
+                if (audio > 0) wallMs / 1000.0 / audio else 0.0,
+                speakers.keys.sorted().joinToString(","),
+            ),
+        )
     }
 
     /** One offline pass over a segment: its text, audio seconds and wall ms. */

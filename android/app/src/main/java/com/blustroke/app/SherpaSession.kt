@@ -318,6 +318,19 @@ class SherpaSession private constructor(
     ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null
 
     /**
+     * Colours the in-progress segment from one live provisional run and returns
+     * the whole timeline, so the screen recolors while the words are still
+     * arriving. The run is dropped with the segment at the endpoint, when the
+     * accurate pass takes over. Called on the diarization worker, so [feed] on
+     * the audio thread and this stay synchronized.
+     */
+    @Synchronized
+    fun labelLive(run: SpeakerRun): List<RecognizedWord> {
+        ledger.addLiveRun(run)
+        return ledger.display()
+    }
+
+    /**
      * Relabels every segment from a whole-session pass whose [runs] are on the
      * session clock and returns the whole timeline; null when there is nothing
      * to label. Used by the on-demand re-diarization, which replaces the

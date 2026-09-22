@@ -111,20 +111,41 @@ internal fun dominantSpeaker(runs: List<SpeakerRun>): Int? {
  * overflowing the palette. There is no weak-join band: a voice below the match
  * threshold is a different speaker, not a doubtful version of an existing one.
  *
+ * The same book serves the offline pass through [assign] and the live layer
+ * through [assignProvisional], so a provisional number is the one the accurate
+ * pass goes on to use. The provisional path holds a new voice for
+ * [holdWindows] consecutive windows before it names it, because one live
+ * window can be a turn boundary or a noise burst; an offline pass names it at
+ * once, since pyannote has already segmented it.
+ *
  * Kept pure and free of Android and JNI, so the numbering rules are pinned by
  * JVM tests; the native extractor only supplies the embeddings.
  */
 class SpeakerBook(
     private val cap: Int,
     private val matchThreshold: Float = MATCH_THRESHOLD,
+    private val holdWindows: Int = HOLD_WINDOWS,
 ) {
     companion object {
         /** Cosine similarity at or above which a voice joins a speaker. */
         const val MATCH_THRESHOLD: Float = 0.5f
+
+        /**
+         * Provisional windows a new voice must match before it is named. Two
+         * windows at the live cadence is about two and a half seconds.
+         */
+        const val HOLD_WINDOWS: Int = 2
     }
+
+    /** A new voice waiting out its hold: the running mean and its supports. */
+    private class Pending(
+        val centroid: FloatArray,
+        val count: Int,
+    )
 
     private val centroids = LinkedHashMap<Int, FloatArray>()
     private val counts = HashMap<Int, Int>()
+    private var pending: Pending? = null
 
     /** How many session speakers have been named. */
     val size: Int
@@ -133,10 +154,8 @@ class SpeakerBook(
     /** The session speaker for [embedding], or null for a degenerate vector. */
     fun assign(embedding: FloatArray): Int? {
         val unit = normalize(embedding) ?: return null
-        val best =
-            centroids.entries
-                .map { it.key to cosine(it.value, unit) }
-                .maxByOrNull { it.second }
+        pending = null
+        val best = nearest(unit)
         val speaker =
             when {
                 best == null -> newSpeaker(unit)
@@ -148,11 +167,63 @@ class SpeakerBook(
         return speaker
     }
 
+    /**
+     * The session speaker for one live window, or null while a new voice is
+     * still held. A match to an existing centroid, or the session's first
+     * voice, is named at once; a voice close to the pending candidate is named
+     * once it has [holdWindows] supports, and anything else becomes the next
+     * candidate. Past the cap a stranger folds into its nearest speaker, as the
+     * offline path does, so the palette never overflows.
+     */
+    fun assignProvisional(embedding: FloatArray): Int? {
+        val unit = normalize(embedding) ?: return null
+        val best = nearest(unit)
+        if (best != null && best.second >= matchThreshold) {
+            pending = null
+            absorb(best.first, unit)
+            return best.first
+        }
+        if (centroids.isEmpty()) {
+            // The first voice needs no hold: nothing can be confused with it.
+            pending = null
+            return newSpeaker(unit)
+        }
+        if (centroids.size >= cap) {
+            return best?.first
+        }
+        val candidate = pending
+        if (candidate != null && cosine(candidate.centroid, unit) >= matchThreshold) {
+            val count = candidate.count + 1
+            val mean = mean(candidate.centroid, candidate.count, unit)
+            return if (count >= holdWindows) {
+                pending = null
+                newSpeaker(mean)
+            } else {
+                pending = Pending(mean, count)
+                null
+            }
+        }
+        pending = Pending(unit, 1)
+        return if (holdWindows <= 1) {
+            pending = null
+            newSpeaker(unit)
+        } else {
+            null
+        }
+    }
+
     /** Forgets every speaker; the next voice is Speaker 1 again. */
     fun reset() {
         centroids.clear()
         counts.clear()
+        pending = null
     }
+
+    /** The closest speaker to [unit] and its similarity, or null with none. */
+    private fun nearest(unit: FloatArray): Pair<Int, Float>? =
+        centroids.entries
+            .map { it.key to cosine(it.value, unit) }
+            .maxByOrNull { it.second }
 
     private fun newSpeaker(unit: FloatArray): Int {
         val id = centroids.size + 1
@@ -161,17 +232,41 @@ class SpeakerBook(
         return id
     }
 
+    /** The running mean of [centroid] over [count] supports and [unit]. */
+    private fun mean(
+        centroid: FloatArray,
+        count: Int,
+        unit: FloatArray,
+    ): FloatArray {
+        val next = FloatArray(centroid.size) { (centroid[it] * count + unit[it]) / (count + 1) }
+        return normalize(next) ?: centroid
+    }
+
     /** Folds [unit] into the speaker's running mean. */
     private fun absorb(
         id: Int,
         unit: FloatArray,
     ) {
         val count = counts[id] ?: 1
-        val centroid = centroids.getValue(id)
-        val next = FloatArray(centroid.size) { (centroid[it] * count + unit[it]) / (count + 1) }
-        centroids[id] = normalize(next) ?: centroid
+        centroids[id] = mean(centroids.getValue(id), count, unit)
         counts[id] = count + 1
     }
+}
+
+/**
+ * The root mean square of [samples], the live gate's rough voicing test: a
+ * window below the pass's floor is silence or room tone and never reaches the
+ * embedding extractor.
+ */
+internal fun rms(samples: FloatArray): Float {
+    if (samples.isEmpty()) {
+        return 0f
+    }
+    var sum = 0.0
+    for (sample in samples) {
+        sum += sample.toDouble() * sample
+    }
+    return sqrt(sum / samples.size).toFloat()
 }
 
 private fun cosine(
@@ -296,6 +391,14 @@ class Diarization private constructor(
     }
 
     /**
+     * The provisional speaker of one live window: the same extractor and the
+     * same session book as [process], so a live number is the one the accurate
+     * pass later uses. Null while the window is silent or its voice is still
+     * held.
+     */
+    override fun provisional(samples: FloatArray): Int? = embed(samples)?.let(book::assignProvisional)
+
+    /**
      * Diarizes a whole session with the engine's own global clustering and no
      * session book: the speakers are already session-global, so they are only
      * renumbered by first appearance to keep the colours stable.
@@ -411,6 +514,14 @@ interface Diarizer {
     fun process(samples: FloatArray): List<SpeakerRun>
 
     /**
+     * The provisional speaker of one live window of 16 kHz mono floats, or
+     * null while the window is silent or its voice is still held. The default
+     * suits a fake; the real engine embeds the window through the same session
+     * book as [process].
+     */
+    fun provisional(samples: FloatArray): Int? = null
+
+    /**
      * Labels a whole session of 16 kHz mono floats with the engine's own
      * global clustering, bypassing the session book: the speakers are already
      * session-global and are renumbered by first appearance.
@@ -439,6 +550,13 @@ interface Diarizer {
  * Clear moves the generation, so a pass started before it skips itself before
  * processing and again before calling back. [close] queues the release behind
  * any in-flight process and lets the worker die.
+ *
+ * With [liveEnabled], [append] also feeds a 1.5 s live window to the worker
+ * every second: the window is RMS-gated, embedded through the same session
+ * book and handed to [onLive] as a provisional run, so the in-progress
+ * segment's words get a speaker without a pyannote pass. Live windows replace
+ * one another like the rolling window, so the worker never lags the audio, and
+ * the layer is off by default — dictation then behaves exactly as it did.
  */
 class DiarizationPass internal constructor(
     private val diarizer: Diarizer,
@@ -446,7 +564,22 @@ class DiarizationPass internal constructor(
     private val onLog: (String) -> Unit = {},
     private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
     private val engineFactory: (File, DiarizationBundle, Int) -> Diarizer? = { _, _, _ -> null },
+    private val liveEnabled: Boolean = false,
+    onLive: (SpeakerRun) -> Unit = {},
 ) {
+    /**
+     * Where a live run goes. A warm pass outlives the service instance that
+     * built it, so the current session points this at its own handler instead
+     * of trusting the one frozen at build time.
+     */
+    @Volatile
+    private var liveSink: (SpeakerRun) -> Unit = onLive
+
+    /** Points the live callback at [sink]; called once per session. */
+    fun setLiveSink(sink: (SpeakerRun) -> Unit) {
+        liveSink = sink
+    }
+
     companion object {
         /**
          * Shortest segment worth diarizing. The segmentation model works on
@@ -474,8 +607,28 @@ class DiarizationPass internal constructor(
         const val SESSION_WINDOW_SECONDS = 30f
 
         /**
+         * A live window's length and the hop between windows: long enough for
+         * a usable embedding, short enough that a voice is named within about
+         * two seconds of speech.
+         */
+        const val LIVE_WINDOW_SECONDS = 1.5f
+        const val LIVE_HOP_SECONDS = 1f
+
+        /**
+         * The live gate's voicing floor: a window quieter than this is room
+         * tone and never reaches the extractor. Speech in a normal room sits
+         * well above it.
+         */
+        const val LIVE_MIN_RMS = 0.005f
+
+        /** One live hop in samples. */
+        private val LIVE_HOP_SAMPLES = (LIVE_HOP_SECONDS * SherpaSession.SAMPLE_RATE).toInt()
+
+        /**
          * Builds the native diarizer for [bundle] in [dir], or returns null and
-         * logs when it cannot load: dictation must not depend on it.
+         * logs when it cannot load: dictation must not depend on it. [live]
+         * turns on the provisional layer; the caller points its output with
+         * [setLiveSink].
          */
         fun build(
             dir: File,
@@ -484,16 +637,17 @@ class DiarizationPass internal constructor(
             clock: () -> Long,
             onLog: (String) -> Unit,
             onWarn: (String, Throwable?) -> Unit,
+            live: Boolean = false,
         ): DiarizationPass? {
             val engine =
                 runCatching { Diarization.build(dir, bundle, cap, onLog) }
                     .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
-            return DiarizationPass(engine, clock, onLog, onWarn) { dir, bundle, cap ->
+            return DiarizationPass(engine, clock, onLog, onWarn, { dir, bundle, cap ->
                 runCatching { Diarization.build(dir, bundle, cap, onLog) }
                     .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
                     .getOrNull()
-            }
+            }, live)
         }
     }
 
@@ -523,6 +677,18 @@ class DiarizationPass internal constructor(
     /** True while a worker task drains [pending], so submissions never queue. */
     private val draining = AtomicBoolean(false)
 
+    /** The last [LIVE_WINDOW_SECONDS] of audio feeding the live layer. */
+    private val liveAudio = SessionAudio(LIVE_WINDOW_SECONDS)
+
+    /** Samples appended since the last live window; the hop's pacing. */
+    private var liveSinceHop = 0L
+
+    /** The newest live window waiting for the worker; a later one replaces it. */
+    private val pendingLive = AtomicReference<LiveRequest?>(null)
+
+    /** True while a worker task drains [pendingLive], so live work never queues. */
+    private val drainingLive = AtomicBoolean(false)
+
     private var closed = false
 
     /** One window pass: its audio, its session-clock offset, its generation. */
@@ -531,6 +697,13 @@ class DiarizationPass internal constructor(
         val offset: Float,
         val generation: Int,
         val onRuns: (Float, List<SpeakerRun>) -> Unit,
+    )
+
+    /** One live pass: its window, its session-clock offset, its generation. */
+    private class LiveRequest(
+        val samples: FloatArray,
+        val offset: Float,
+        val generation: Int,
     )
 
     /** Keeps [chunk] for the segment in progress, with the same cap as the pass. */
@@ -545,11 +718,21 @@ class DiarizationPass internal constructor(
         if (WINDOW_SECONDS > 0f) {
             recent.append(chunk)
         }
+        if (liveEnabled) {
+            liveAudio.append(chunk)
+            liveSinceHop += chunk.size
+            if (liveAudio.seconds() >= LIVE_WINDOW_SECONDS && liveSinceHop >= LIVE_HOP_SAMPLES) {
+                liveSinceHop = 0
+                publishLive()
+            }
+        }
     }
 
     /** Forgets the segment in progress without diarizing it. */
     fun drop() {
         segment = ArrayList()
+        liveAudio.clear()
+        liveSinceHop = 0
     }
 
     /**
@@ -560,6 +743,8 @@ class DiarizationPass internal constructor(
     fun invalidate() {
         segment = ArrayList()
         recent.clear()
+        liveAudio.clear()
+        liveSinceHop = 0
         sequence.incrementAndGet()
     }
 
@@ -691,6 +876,66 @@ class DiarizationPass internal constructor(
                 ),
         )
         request.onRuns(request.offset, runs)
+    }
+
+    /**
+     * Snapshots the current live window and schedules it unless it is too
+     * quiet. A window replaces any still waiting, so the worker always embeds
+     * the newest audio and never lags the microphone. Called from [append].
+     */
+    private fun publishLive() {
+        if (closed) {
+            return
+        }
+        val samples = liveAudio.snapshot()
+        if (samples.size < MIN_SAMPLES || rms(samples) < LIVE_MIN_RMS) {
+            return
+        }
+        pendingLive.set(LiveRequest(samples, liveAudio.baseSeconds, sequence.get()))
+        if (drainingLive.compareAndSet(false, true)) {
+            runCatching { worker.execute(::drainLive) }
+                .onFailure {
+                    onWarn("diarization: live submit failed", it)
+                    drainingLive.set(false)
+                }
+        }
+    }
+
+    /** Processes the newest pending live window until none is left; one task only. */
+    private fun drainLive() {
+        while (true) {
+            val request = pendingLive.getAndSet(null)
+            if (request == null) {
+                drainingLive.set(false)
+                if (pendingLive.get() != null && drainingLive.compareAndSet(false, true)) {
+                    continue
+                }
+                return
+            }
+            processLive(request)
+        }
+    }
+
+    /** One live pass: generation-guarded before and after the embedding. */
+    private fun processLive(request: LiveRequest) {
+        if (request.generation != sequence.get()) {
+            return
+        }
+        val started = clock()
+        val speaker =
+            runCatching { diarizer.provisional(request.samples) }
+                .onFailure { onWarn("diarization: live pass failed", it) }
+                .getOrNull() ?: return
+        val elapsed = clock() - started
+        if (request.generation != sequence.get()) {
+            return
+        }
+        val seconds = request.samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+        onLog(
+            "diarization: live %.2fs at %.1fs in %dms (RTF %.2f), speaker %d"
+                .format(seconds, request.offset, elapsed, elapsed / 1000.0 / seconds, speaker),
+        )
+        liveSink(SpeakerRun(request.offset, request.offset + seconds.toFloat(), speaker))
     }
 
     /**

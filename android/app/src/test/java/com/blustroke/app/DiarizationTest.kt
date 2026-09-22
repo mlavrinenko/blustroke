@@ -122,4 +122,67 @@ class DiarizationTest {
         assertEquals(0, book.size)
         assertEquals(1, book.assign(floatArrayOf(0f, 1f)))
     }
+
+    @Test
+    fun `the first provisional voice is named at once`() {
+        val book = SpeakerBook(cap = 8)
+
+        assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
+        assertEquals(1, book.size)
+    }
+
+    @Test
+    fun `a new provisional voice is held until it repeats`() {
+        val book = SpeakerBook(cap = 8)
+        assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
+
+        // Cosine 0.3 to Speaker 1: a stranger, held on its first window.
+        val stranger = floatArrayOf(0.3f, sqrt(1f - 0.3f * 0.3f), 0f)
+        assertNull(book.assignProvisional(stranger))
+        assertEquals(2, book.assignProvisional(stranger))
+        assertEquals(2, book.size)
+    }
+
+    @Test
+    fun `a one-off provisional stranger never opens a speaker`() {
+        val book = SpeakerBook(cap = 8)
+        assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
+        assertNull(book.assignProvisional(floatArrayOf(0f, 1f, 0f)))
+
+        // The next window is the known voice: the held stranger is dropped.
+        assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
+        assertEquals(1, book.size)
+    }
+
+    @Test
+    fun `an offline assign names a held voice and clears the hold`() {
+        val book = SpeakerBook(cap = 8)
+        book.assignProvisional(floatArrayOf(1f, 0f))
+        val stranger = floatArrayOf(0f, 1f)
+        assertNull(book.assignProvisional(stranger))
+
+        // The accurate pass names the stranger itself, so the hold is moot.
+        assertEquals(2, book.assign(stranger))
+        assertEquals(2, book.assignProvisional(stranger))
+        assertEquals(2, book.size)
+    }
+
+    @Test
+    fun `past the cap a provisional stranger folds into its nearest speaker`() {
+        val book = SpeakerBook(cap = 2)
+        assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))
+        assertEquals(2, book.assign(floatArrayOf(0f, 1f, 0f)))
+
+        val stranger = floatArrayOf(0f, 0f, 1f)
+        val assigned = book.assignProvisional(stranger)
+        assertTrue(assigned == 1 || assigned == 2, "assigned $assigned")
+        assertEquals(2, book.size)
+    }
+
+    @Test
+    fun `rms measures a window's level`() {
+        assertEquals(0f, rms(FloatArray(0)))
+        assertEquals(0f, rms(FloatArray(10)))
+        assertEquals(0.5f, rms(FloatArray(10) { 0.5f }), 1e-6f)
+    }
 }

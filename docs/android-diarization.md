@@ -11,8 +11,9 @@ and the overflow menu gains **Copy diarization**, **Save diarization** and
 **Re-diarize…**. The mode is off by default, costs the chosen engine's 27–41 MB
 download and a measured 185–350 MB of extra resident memory (the bundle deltas
 below), and changes nothing when off — no colors, no menu items, no bundle
-loaded. Colors land one segment late, because a segment must end before it can
-be diarized; the words of the in-progress segment stay uncolored.
+loaded. With **Live colours** on (the default), the words still being
+recognized get a provisional colour within about two seconds; off, they stay
+uncoloured until the segment ends.
 
 ## How a segment gets its speakers
 
@@ -37,9 +38,14 @@ speaker when the word falls between runs), so a later pass can recolor the last
 utterances as well as label the newest one. The labels ride the word timeline;
 the second pass rewrites the segment's words and keeps the labels.
 
-Live provisional colors — embedding short windows while speech is still open —
-are a separate, unaccepted task (`tasks/make-speaker-colors-live.typ`); this
-mode is deliberately offline-only.
+Live colours run a second, cheaper layer beside that pass: every second the
+last 1.5 s of speech, RMS-gated so room tone never reaches the extractor, is
+embedded through the same session book and published as a provisional run. A
+new voice is held for two matching windows before it is named, so one noisy
+window cannot open a speaker; a match to a known speaker, or the session's
+first voice, is named at once. The run colours the in-progress words and rides
+into the segment, where the accurate pass overwrites it. The layer shares the
+single worker and its generation guards, so Clear and Undo drop it too.
 
 ## Models
 
@@ -56,11 +62,10 @@ catalog carries four, and **Settings -> Diarization -> Engine** picks one:
   VoxCeleb weights CC-BY-4.0), English, pyannote 3.x's own embedder.
 
 Fetch one like any model — `just android model pyannote-campplus-int8`, then
-`just android push-models`; `just android probe` does not fetch it, because the
-mode is opt-in. The catalog also carries each bundle's engine tuning
-(`threshold`, `match`, `min_duration_on`, `min_duration_off`); the defaults
-apply where a bundle omits them. The measurement pass added one override —
-WeSpeaker's `match 0.75`, its default 0.5 having merged the two Chinese voices.
+`just android push-models`; `just android probe` does not fetch it. Each bundle
+also carries its tuning (`threshold`, `match`, `min_duration_on`,
+`min_duration_off`); the defaults apply where it omits them, and one override
+is measured — WeSpeaker's `match 0.75`, its 0.5 having merged the Chinese voices.
 
 ## Settings and the RAM gate
 
@@ -76,11 +81,9 @@ WeSpeaker's `match 0.75`, its default 0.5 having merged the two Chinese voices.
 - **Colors**: eight slots, each defaulting to a palette checked for WCAG AA
   contrast against the current theme surface; a custom hex below 4.5:1 is
   refused, and **Reset colors** returns to the defaults.
-- **Export format**: `text` (`Speaker 1: …` lines) or `json`, a pretty
-  `blustroke-diarization` document with the sorted `speakers` and per-turn
-  `start`, `end`, `speaker` and `text`. Both use the session clock — seconds
-  from the start of dictation — and both come from one registry, so another
-  format is one entry plus its serializer.
+- **Export format**: `text` (`Speaker 1: …` lines) or `json`, with the sorted
+  `speakers` and per-turn `start`, `end`, `speaker` and `text`. Both sit on the
+  session clock and come from one registry, so another format is one entry.
 
 Copy and Save diarization are disabled until at least one word carries a
 label. **Stop listening** clears the transcript, so export while listening.
@@ -89,17 +92,14 @@ label. **Stop listening** clears the transcript, so export while listening.
 
 The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
 installed engines; running one reads the session's stored `audio.pcm` through
-`SessionStore` and covers the whole recording — the ten-minute RAM buffer is
-gone. The service picks the form from the RAM gate: when the recording's float
-copy fits a quarter of the app's heap class and the engine plus the copy fit
-75% of free memory, one global pass runs with that engine's own clustering;
-otherwise the recording is read in 30 s windows through a fresh engine's
-session book, and the windows' runs are unioned onto the session clock and
-applied through `labelAll`, so every word from the first to the last is
-relabelled. The windowed form holds one window at a time, so its peak does not
-grow with the session; the screen shows a measured fill for it and an
-indeterminate bar for the one pass, and Stop or New session drops the pass at
-the next window.
+`SessionStore` and covers the whole recording. The RAM gate picks the form:
+when the recording's float copy fits a quarter of the app's heap class and the
+engine plus the copy fit 75% of free memory, one global pass runs with that
+engine's own clustering; otherwise the recording is read in 30 s windows
+through a fresh engine's session book, the runs unioned onto the session clock
+and applied through `labelAll`. One window is held at a time, so the peak does
+not grow with the session; the screen shows a measured fill, and Stop or New
+session drops the pass at the next window.
 
 ## Measurement
 
@@ -128,10 +128,12 @@ Spanish voices merged into the English one, 40/85). Every cap 2 run reads 40/85:
 four voices cannot fit two slots, so the score shows the cap folding, not
 quality. The streaming-only baseline measured 348–351 MB on repeat runs (a
 first run after an install can read ~285 MB) and repeated CAM++ runs kept the
-delta within ±3 MB.
+delta within ±3 MB. The live layer over the same fixture (t-one-ru active)
+agreed with the final labels on 33/37 voiced windows (89%) at cap 8 and 16/37
+(43%) at cap 2 — the cap folding again — at RTF 0.035 (0.036 at cap 2), about
+half the segment pass's cost per second of audio and no extra resident model.
 
-The catalog rounds the two cap runs together (`rtf`/`memory`: CAM++ 0.08/185,
-ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210). Reproduce with:
+The catalog rounds the two cap runs (`rtf`/`memory`: CAM++ 0.08/185, ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210); reproduce with:
 
 ```
 just android model pyannote-campplus-int8    # host: fetch a bundle
@@ -144,20 +146,18 @@ DIARIZE_FIXTURE=sample-two-voices-en-ru.wav just android diarize-probe pyannote-
 
 `just android diarize-probe [BUNDLE] [CAP…]` seeds each cap and restores the
 phone's preferences on exit; BUNDLE defaults to the catalog's `default true`
-engine, the fixture to `sample-four-voices.wav`. That fixture (`scripts/say.sh
-four-voices`) is four turns over four TTS voices — English (aiden), Russian
-(ryan), Chinese (vivian), Spanish (serena) — with a `sample-four-voices.turns`
-table; the probe pairs each logged word with the turn its time falls in and
-scores the best mapping of observed speaker ids to the fixture's.
-`DIARIZE_FIXTURE` picks the two-voice en+zh or en+ru fixture instead.
+engine, the fixture to `sample-four-voices.wav` — four turns over four TTS
+voices (English aiden, Russian ryan, Chinese vivian, Spanish serena) with a
+`.turns` table. The probe pairs each logged word with the turn its time falls
+in and scores the best mapping of observed ids to the fixture's;
+`DIARIZE_FIXTURE` picks the two-voice en+zh or en+ru fixture.
 
 ### Re-diarizing a stored session
 
 `just android rediarize-probe [MINUTES] [BUNDLE]` injects a synthetic stored
 session (the fixture repeated, a word every five seconds), drives Sessions ->
-open -> Listen -> Re-diarize… on the attached phone, and prints the form, RTF,
-peak RSS and label coverage. The store it reads — layout, retention and the
-measured write cost — is in
+open -> Listen -> Re-diarize… on the phone, and prints the form, RTF, peak RSS
+and label coverage; the store it reads is in
 [docs/android-sessions.md](android-sessions.md). On the Honor with CAM++:
 
 | run | form | RTF | peak RSS delta | labels |
@@ -165,36 +165,35 @@ measured write cost — is in
 | 12 min | one pass | 0.31 | +276 MB | 144/144 words, speakers 1–2 |
 | 30 min | 30 s windows | 0.32 | +241 MB | 360/361 words, speakers 1–2 |
 
-Both runs label the first and the last words; the 30-minute run's extra word
-is one the live recognizer added from the microphone while listening, not a
-gap. The one pass reuses the engine's global clustering, so its speaker count
-can oversegment a repeated fixture; the windowed form unions runs the session
-book numbered, which is stable across windows but can split a turn at a
-window edge. The pass is also sensitive to the phone's thermal state: after
-an hour of repeated inference the same 12-minute pass measured RTF 0.97, so
-treat 0.30–0.32 as the cool-device figure (a cooled-down re-run measured
-0.30).
+Both runs label the first and last words; the 30-minute run's extra word is one
+the live recognizer added from the microphone while listening, not a gap. The
+one pass reuses the engine's global clustering, so it can oversegment a
+repeated fixture; the windowed form unions runs the session book numbered,
+stable across windows but able to split a turn at a window edge. The pass is
+thermal-sensitive: after an hour of inference the same 12-minute pass measured
+RTF 0.97, so treat 0.30–0.32 as the cool-device figure.
 
-Accuracy here is a fixture contract, not a field guarantee: studio TTS with
-clean turn-taking is the easy case. Two renders of one TTS engine do not
-separate at all, which is why the fixtures use distinct per-language voices.
-The four-voice fixture holds one turn per voice, so it tests that distinct
-voices stay apart; the repeated English turns in the en+zh and en+ru fixtures
+Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
+easy case, and two renders of one engine do not separate at all, which is why
+the fixtures use distinct per-language voices. The four-voice fixture tests
+that distinct voices stay apart; the repeated turns in the two-voice fixtures
 test that one voice keeps its number across segments. Overlapping speech and
 far-field audio are the hard cases and are not yet measured.
 
 ## Limits
 
-- One segment behind: colors cannot appear before the segment ends.
+- Live colours name a brand-new voice after about 2.5 s (two held windows); a
+  known voice, or a match that fills the window, is coloured sooner.
+- A window spanning a turn boundary embeds a mix, so rapid turns can take a
+  wrong provisional colour until the accurate pass corrects it.
+- The live layer costs the measured RTF 0.035 while listening; switch it off
+  to restore the offline-only cost.
 - A later window can recolor words already read; the twenty-second window
   keeps that to the last utterances.
 - The whole-session pass reads the recording as it was when it started, so
   audio the microphone appends during the pass keeps its live labels.
-- An engine is 27–41 MB on disk and adds a measured 185–350 MB resident, and
-  segmentation costs 0.06–0.20x the audio live (0.31–0.32x for a stored-session
-  pass, which builds a second engine); the mode is opt-in for that reason.
+- An engine is 27–41 MB on disk and adds 185–350 MB resident; segmentation
+  costs 0.06–0.20x live (0.31–0.32x for a stored-session pass), hence opt-in.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
   once are attributed to one of them.
-- The speaker book's match threshold is fixture-tuned (0.5 for CAM++,
-  ERes2Net and TitaNet, 0.75 for WeSpeaker); a real field tuning pass is still
-  open.
+- The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.

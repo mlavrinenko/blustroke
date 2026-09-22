@@ -31,10 +31,15 @@ internal object WarmModels {
         val languageTag: String?,
     )
 
-    /** What the diarizer was built from; the cap is baked into its speaker book. */
+    /**
+     * What the diarizer was built from; the cap is baked into its speaker book
+     * and [live] picks whether the provisional layer runs, so toggling either
+     * rebuilds rather than reusing a pass with the old setting.
+     */
     data class DiarizationKey(
         val modelId: String,
         val cap: Int,
+        val live: Boolean,
     )
 
     private val streaming = WarmSlot<SherpaSession> { it.release() }

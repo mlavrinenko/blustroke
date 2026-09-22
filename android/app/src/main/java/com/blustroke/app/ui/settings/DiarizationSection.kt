@@ -133,6 +133,7 @@ fun DiarizationSection(controller: DictationController) {
             } else {
                 EngineList(controller) { confirmDelete = it }
                 SpeakerCapRow(controller)
+                LiveRow(controller)
                 SpeakerColors(controller)
                 FormatPicker(controller)
             }
@@ -316,6 +317,30 @@ private fun SpeakerCapRow(controller: DictationController) {
         ) {
             Text("+", fontSize = 20.sp, color = if (cap < MAX_SPEAKERS) colors.onSurface else colors.outline)
         }
+    }
+}
+
+/**
+ * The live provisional layer: words in the in-progress segment get a speaker
+ * within a couple of seconds. Off restores colours one segment late.
+ */
+@Composable
+private fun LiveRow(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.diarization_live), fontSize = 14.sp)
+            Text(
+                stringResource(R.string.diarization_live_note),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+        Switch(
+            checked = controller.diarizationLive,
+            onCheckedChange = { controller.chooseDiarizationLive(it) },
+        )
     }
 }
 

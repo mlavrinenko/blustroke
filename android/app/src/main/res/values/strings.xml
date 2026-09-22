@@ -92,6 +92,8 @@
     <string name="diarization_delete">Delete diarization models</string>
     <string name="diarization_delete_message">Delete the diarization models from this phone? You can download them again at any time.</string>
     <string name="diarization_speakers">Max speakers</string>
+    <string name="diarization_live">Live colours</string>
+    <string name="diarization_live_note">Colours words while they are still being recognized, then corrects them when the phrase ends.</string>
     <string name="diarization_speaker">Speaker %1$d</string>
     <string name="diarization_colors_note">Colours follow the theme until you change one. A colour below 4.5:1 against the transcript is refused.</string>
     <string name="diarization_colors_reset">Reset colours</string>

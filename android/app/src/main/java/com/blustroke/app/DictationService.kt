@@ -1224,6 +1224,21 @@ class DictationService : Service() {
     }
 
     /**
+     * Colours the in-progress words from one live provisional run, on the
+     * diarization worker; the transcript text is untouched and the accurate
+     * pass replaces these labels when the segment ends. A run that lands after
+     * Stop, or on a session without a recognizer, is dropped.
+     */
+    private fun applyLive(run: SpeakerRun) {
+        if (!listening) {
+            return
+        }
+        val words = sherpa?.labelLive(run) ?: return
+        val display = DictationBus.state.text
+        DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
+    }
+
+    /**
      * Re-diarizes the whole session from its stored recording with the chosen
      * bundle. A session whose copy fits the RAM gate runs as one global pass
      * with the engine's own clustering; a longer one runs in consecutive
@@ -1455,13 +1470,23 @@ class DictationService : Service() {
     private fun buildDiarization(plan: Pair<DiarizationBundle, File>?) {
         diarizationKey = null
         val (bundle, dir) = plan ?: return
-        val key = WarmModels.DiarizationKey(bundle.id, DiarizationPrefs(this).cap())
+        val prefs = DiarizationPrefs(this)
+        val key = WarmModels.DiarizationKey(bundle.id, prefs.cap(), prefs.liveColors())
         diarizationKey = key
         diarization =
             WarmModels.takeDiarization(key)
-                ?: DiarizationPass.build(dir, bundle, key.cap, SystemClock::elapsedRealtime, ::logSession, ::warnSession)
+                ?: DiarizationPass.build(
+                    dir,
+                    bundle,
+                    key.cap,
+                    SystemClock::elapsedRealtime,
+                    ::logSession,
+                    ::warnSession,
+                    key.live,
+                )
+        diarization?.setLiveSink(::applyLive)
         diarization?.reset()
-        diarization?.let { logInfo("diarization: ${bundle.id} enabled, cap ${key.cap}") }
+        diarization?.let { logInfo("diarization: ${bundle.id} enabled, cap ${key.cap}${if (key.live) ", live" else ""}") }
     }
 
     /**

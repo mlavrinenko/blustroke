@@ -87,6 +87,8 @@
     <string name="diarization_delete">删除说话人分离模型</string>
     <string name="diarization_delete_message">从此手机删除说话人分离模型？随时可以重新下载。</string>
     <string name="diarization_speakers">最多说话人</string>
+    <string name="diarization_live">实时颜色</string>
+    <string name="diarization_live_note">在识别过程中为词语着色，短语结束后再校正。</string>
     <string name="diarization_speaker">说话人 %1$d</string>
     <string name="diarization_colors_note">未修改时颜色跟随主题。与文字对比度低于 4.5:1 的颜色会被拒绝。</string>
     <string name="diarization_colors_reset">重置颜色</string>
