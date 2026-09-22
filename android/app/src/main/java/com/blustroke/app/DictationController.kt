@@ -210,6 +210,13 @@ class DictationController(
      */
     private var wavProbe: String? = null
 
+    /**
+     * The `live` extra: run the fixture through the live diarization pass and
+     * log the provisional word labels, instead of the offline re-diarization
+     * probe. This is the end-to-end check for live speaker colours.
+     */
+    private var liveProbe = false
+
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
@@ -277,6 +284,7 @@ class DictationController(
         // Read before `autorun` starts the probe, so it sees the override.
         intent.getStringExtra("twopass")?.let { secondPassProbe = it }
         intent.getStringExtra("wavfile")?.let { wavProbe = it }
+        liveProbe = intent.getBooleanExtra("live", false)
         intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
         intent.getStringExtra("hotwords")?.let { raw ->
             hotwordsProbe =
@@ -1382,6 +1390,10 @@ class DictationController(
         )
         val dir = ModelSelection.modelDir(base, entry.id)
         val session = SherpaSession.build(dir, entry, decoding, hotwords, vocab) { appendLog(it) }
+        if (liveProbe) {
+            runLiveProbe(session, samples, base)
+            return
+        }
         val secondEntry =
             catalog
                 .firstOrNull { it.id == (secondPassProbe ?: prefs.secondPassId()) }
@@ -1504,10 +1516,10 @@ class DictationController(
     }
 
     /**
-     * The probe's diarizer over the catalog bundle, or null when the mode is
-     * off, the bundle is unavailable or its files are not installed.
+     * The catalog bundle and its directory the probe should use, or null when
+     * the mode is off, the catalog has no bundle or its files are missing.
      */
-    private fun probeDiarizer(base: File): Diarization? {
+    private fun probeDiarizationPlan(base: File): Pair<DiarizationBundle, File>? {
         if (!diarizationEnabled) return null
         val bundle =
             diarizationBundle ?: run {
@@ -1530,9 +1542,48 @@ class DictationController(
                 diarizationCap,
             ),
         )
+        return bundle to dir
+    }
+
+    /**
+     * The probe's diarizer over the catalog bundle, or null when the mode is
+     * off, the bundle is unavailable or its files are not installed.
+     */
+    private fun probeDiarizer(base: File): Diarization? {
+        val (bundle, dir) = probeDiarizationPlan(base) ?: return null
         return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog) }
             .onFailure { appendLog("diarization ${bundle.id}: ${reason(it)}") }
             .getOrNull()
+    }
+
+    /**
+     * Runs [LiveProbe] over the fixture: the live-colour end-to-end check. It
+     * owns the session for the run and releases it; the offline probe's
+     * second-pass and diarizer setup is skipped.
+     */
+    private fun runLiveProbe(
+        session: SherpaSession,
+        samples: FloatArray,
+        base: File,
+    ) {
+        try {
+            val (bundle, dir) =
+                probeDiarizationPlan(base) ?: run {
+                    appendLog("live: diarization is off or its engine is missing")
+                    return
+                }
+            LiveProbe.run(
+                session = session,
+                samples = samples,
+                bundle = bundle,
+                dir = dir,
+                cap = diarizationCap,
+                chunkSamples = CHUNK_SAMPLES,
+                log = ::appendLog,
+            )
+        } finally {
+            session.release()
+        }
     }
 
     /**

@@ -235,6 +235,12 @@ probe: sherpa samples models install push-models
 diarize-probe *ARGS:
     scripts/android-diarization-probe.sh {{ ARGS }}
 
+# Synthesize a two-voice (man/woman) fixture, drive the app's live diarization
+# pass over it in real time and score the colours that appeared while speaking
+# and the accurate ones after. Needs the TTS server and a debuggable build.
+live-probe *ARGS:
+    scripts/android-live-probe.sh {{ ARGS }}
+
 # The re-diarization probe injects a stored session instead of playing one, so
 # it needs no fixture playback. MINUTES picks the pass form: a short session
 # fits the one-pass RAM gate, a long one runs in windows. It drives the app

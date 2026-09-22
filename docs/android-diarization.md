@@ -128,10 +128,9 @@ Spanish voices merged into the English one, 40/85). Every cap 2 run reads 40/85:
 four voices cannot fit two slots, so the score shows the cap folding, not
 quality. The streaming-only baseline measured 348–351 MB on repeat runs (a
 first run after an install can read ~285 MB) and repeated CAM++ runs kept the
-delta within ±3 MB. The live layer over the same fixture (t-one-ru active)
-agreed with the final labels on 33/37 voiced windows (89%) at cap 8 and 16/37
-(43%) at cap 2 — the cap folding again — at RTF 0.035 (0.036 at cap 2), about
-half the segment pass's cost per second of audio and no extra resident model.
+delta within ±3 MB. The live layer over the same fixture agreed with the final
+labels on 33/37 voiced windows (89%) at cap 8 and 16/37 (43%) at cap 2, at
+RTF 0.035; a man/woman live-probe run scored 58/62 words (93.5%).
 
 The catalog rounds the two cap runs (`rtf`/`memory`: CAM++ 0.08/185, ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210); reproduce with:
 
@@ -150,7 +149,8 @@ engine, the fixture to `sample-four-voices.wav` — four turns over four TTS
 voices (English aiden, Russian ryan, Chinese vivian, Spanish serena) with a
 `.turns` table. The probe pairs each logged word with the turn its time falls
 in and scores the best mapping of observed ids to the fixture's;
-`DIARIZE_FIXTURE` picks the two-voice en+zh or en+ru fixture.
+`DIARIZE_FIXTURE` picks another fixture; `just android live-probe [BUNDLE] [CAP]`
+synthesizes a man/woman one and drives it through the live pass end to end.
 
 ### Re-diarizing a stored session
 
