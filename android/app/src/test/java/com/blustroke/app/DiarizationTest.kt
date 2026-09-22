@@ -168,6 +168,23 @@ class DiarizationTest {
     }
 
     @Test
+    fun `live windows never pull an existing centroid toward another voice`() {
+        val book = SpeakerBook(cap = 8)
+        assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
+
+        // A turn-boundary window at cosine 0.5 to Speaker 1, twice: absorbing it
+        // would drag the centroid half way to the other voice and fold it in.
+        val boundary = floatArrayOf(0.5f, sqrt(1f - 0.5f * 0.5f), 0f)
+        assertEquals(1, book.assignProvisional(boundary))
+        assertEquals(1, book.assignProvisional(boundary))
+
+        // The other voice must still get its own speaker.
+        val other = floatArrayOf(0f, 1f, 0f)
+        assertNull(book.assignProvisional(other))
+        assertEquals(2, book.assignProvisional(other))
+    }
+
+    @Test
     fun `past the cap a provisional stranger folds into its nearest speaker`() {
         val book = SpeakerBook(cap = 2)
         assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))

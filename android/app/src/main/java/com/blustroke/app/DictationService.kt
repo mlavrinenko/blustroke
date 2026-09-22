@@ -747,6 +747,7 @@ class DictationService : Service() {
                     commandFired = false
                     secondPass?.invalidate()
                     diarization?.reset()
+                    diarization?.setLiveOrigin(session.sessionSeconds())
                     DictationBus.update { it.copy(text = "", words = emptyList()) }
                 }
                 val undo = undoEpoch.get()
@@ -1486,6 +1487,9 @@ class DictationService : Service() {
                 )
         diarization?.setLiveSink(::applyLive)
         diarization?.reset()
+        // The live ring shares the word timeline; a carried restart moved the
+        // session clock past zero, so it starts where the transcript resumes.
+        diarization?.setLiveOrigin(sherpa?.sessionSeconds() ?: 0f)
         diarization?.let { logInfo("diarization: ${bundle.id} enabled, cap ${key.cap}${if (key.live) ", live" else ""}") }
     }
 

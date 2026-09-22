@@ -483,6 +483,37 @@ class DiarizationPassTest {
     }
 
     @Test
+    fun `live runs keep the session clock across a dropped segment`() {
+        val diarizer = FakeDiarizer(provisionalBody = { 1 })
+        val runs = CopyOnWriteArrayList<SpeakerRun>()
+        val done = CountDownLatch(2)
+        val pass =
+            DiarizationPass(
+                diarizer,
+                clock = { 0L },
+                liveEnabled = true,
+                onLive = {
+                    runs.add(it)
+                    if (runs.size <= 2) done.countDown()
+                },
+            )
+        try {
+            // A segment ends with no words (an empty endpoint drops it), then
+            // speech resumes: the live offset must follow the session clock,
+            // not restart at zero.
+            feed(pass, seconds = 2)
+            pass.drop()
+            feed(pass, seconds = 2)
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(0f, runs[0].startSeconds, 1e-3f)
+            assertEquals(1f, runs[1].startSeconds, 1e-3f)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
     fun `a held live voice never calls back`() {
         val diarizer = FakeDiarizer(provisionalBody = { null })
         val called = CountDownLatch(1)

@@ -174,13 +174,17 @@ class SpeakerBook(
      * once it has [holdWindows] supports, and anything else becomes the next
      * candidate. Past the cap a stranger folds into its nearest speaker, as the
      * offline path does, so the palette never overflows.
+     *
+     * A match does not absorb the window: a 1.5 s window on a turn boundary is
+     * a mix of two voices, and folding it into the speaker would drag that
+     * centroid across and merge the voices the accurate pass keeps apart. Only
+     * the offline pass, which embeds whole runs, refines a centroid.
      */
     fun assignProvisional(embedding: FloatArray): Int? {
         val unit = normalize(embedding) ?: return null
         val best = nearest(unit)
         if (best != null && best.second >= matchThreshold) {
             pending = null
-            absorb(best.first, unit)
             return best.first
         }
         if (centroids.isEmpty()) {
@@ -683,6 +687,13 @@ class DiarizationPass internal constructor(
     /** Samples appended since the last live window; the hop's pacing. */
     private var liveSinceHop = 0L
 
+    /**
+     * Where the live ring starts on the session clock; see [setLiveOrigin].
+     * Written before the audio starts and read by the worker.
+     */
+    @Volatile
+    private var liveOrigin = 0f
+
     /** The newest live window waiting for the worker; a later one replaces it. */
     private val pendingLive = AtomicReference<LiveRequest?>(null)
 
@@ -728,33 +739,47 @@ class DiarizationPass internal constructor(
         }
     }
 
-    /** Forgets the segment in progress without diarizing it. */
+    /**
+     * Forgets the segment in progress without diarizing it. The live ring is
+     * kept: its offset follows the session clock, which an empty endpoint does
+     * not move, and clearing it would misplace every later live run.
+     */
     fun drop() {
         segment = ArrayList()
-        liveAudio.clear()
-        liveSinceHop = 0
     }
 
     /**
      * Forgets the segment and makes any in-flight pass stale, for an Undo that
      * removed the words a result would label. The speaker set is kept: the
-     * remaining transcript still uses those numbers.
+     * remaining transcript still uses those numbers, and the session clock
+     * keeps running over the dropped audio, so the live ring is kept too.
      */
     fun invalidate() {
         segment = ArrayList()
         recent.clear()
-        liveAudio.clear()
-        liveSinceHop = 0
         sequence.incrementAndGet()
     }
 
     /**
      * Forgets the segment, drops any in-flight result and forgets the speaker
-     * set, for a Clear: the next words start a new session at Speaker 1.
+     * set, for a Clear: the next words start a new session at Speaker 1, so the
+     * live ring restarts on the session clock's own zero.
      */
     fun reset() {
         invalidate()
+        liveAudio.clear()
+        liveSinceHop = 0
+        liveOrigin = 0f
         runCatching { diarizer.reset() }.onFailure { onWarn("diarization: reset failed", it) }
+    }
+
+    /**
+     * Where the live ring's audio starts on the session clock: zero for a fresh
+     * session, the carried transcript's end for a link-only restart. Set once
+     * per session before the first [append].
+     */
+    fun setLiveOrigin(seconds: Float) {
+        liveOrigin = seconds
     }
 
     /**
@@ -891,7 +916,7 @@ class DiarizationPass internal constructor(
         if (samples.size < MIN_SAMPLES || rms(samples) < LIVE_MIN_RMS) {
             return
         }
-        pendingLive.set(LiveRequest(samples, liveAudio.baseSeconds, sequence.get()))
+        pendingLive.set(LiveRequest(samples, liveOrigin + liveAudio.baseSeconds, sequence.get()))
         if (drainingLive.compareAndSet(false, true)) {
             runCatching { worker.execute(::drainLive) }
                 .onFailure {

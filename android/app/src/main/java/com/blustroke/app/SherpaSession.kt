@@ -346,6 +346,14 @@ class SherpaSession private constructor(
     private fun segmentBase(): Float = clockOrigin + (fedSamples - segmentSamples).toFloat() / SAMPLE_RATE
 
     /**
+     * The session clock now: the origin plus every sample fed since [reset] or
+     * [seed]. The live diarization ring is placed here, so its runs share the
+     * word timeline even after a carried restart moved the origin.
+     */
+    @Synchronized
+    fun sessionSeconds(): Float = clockOrigin + fedSamples.toFloat() / SAMPLE_RATE
+
+    /**
      * The words of one result, moved from the current segment's clock onto the
      * session clock, so the whole ledger shares one timeline.
      */
