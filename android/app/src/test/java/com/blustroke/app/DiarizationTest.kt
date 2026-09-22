@@ -124,16 +124,35 @@ class DiarizationTest {
     }
 
     @Test
-    fun `the first provisional voice is named at once`() {
+    fun `the first provisional voice is held until it repeats`() {
         val book = SpeakerBook(cap = 8)
 
+        assertNull(book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertEquals(1, book.size)
     }
 
     @Test
+    fun `a one-off room-tone window never takes a cap slot`() {
+        val book = SpeakerBook(cap = 2)
+
+        // A quiet pre-speech window is not a voice, even though it passes the
+        // pass's RMS gate and the extractor returns a vector for it.
+        assertNull(book.assignProvisional(floatArrayOf(0f, 1f)))
+        // The first real voice is held, then named Speaker 1.
+        val voice = floatArrayOf(1f, 0f)
+        assertNull(book.assignProvisional(voice))
+        assertEquals(1, book.assignProvisional(voice))
+        // With the cap at two, the second voice still has its own number.
+        val other = floatArrayOf(0f, 0f, 1f)
+        assertNull(book.assignProvisional(other))
+        assertEquals(2, book.assignProvisional(other))
+    }
+
+    @Test
     fun `a new provisional voice is held until it repeats`() {
         val book = SpeakerBook(cap = 8)
+        assertNull(book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
 
         // Cosine 0.3 to Speaker 1: a stranger, held on its first window.
@@ -146,6 +165,7 @@ class DiarizationTest {
     @Test
     fun `a one-off provisional stranger never opens a speaker`() {
         val book = SpeakerBook(cap = 8)
+        assertNull(book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertNull(book.assignProvisional(floatArrayOf(0f, 1f, 0f)))
 
@@ -157,7 +177,7 @@ class DiarizationTest {
     @Test
     fun `an offline assign names a held voice and clears the hold`() {
         val book = SpeakerBook(cap = 8)
-        book.assignProvisional(floatArrayOf(1f, 0f))
+        assertEquals(1, book.assign(floatArrayOf(1f, 0f)))
         val stranger = floatArrayOf(0f, 1f)
         assertNull(book.assignProvisional(stranger))
 
@@ -170,6 +190,7 @@ class DiarizationTest {
     @Test
     fun `live windows never pull an existing centroid toward another voice`() {
         val book = SpeakerBook(cap = 8)
+        assertNull(book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
         assertEquals(1, book.assignProvisional(floatArrayOf(1f, 0f, 0f)))
 
         // A turn-boundary window at cosine 0.5 to Speaker 1, twice: absorbing it

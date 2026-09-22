@@ -172,6 +172,26 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun parse_diarizations_reads_an_optional_vad() {
+        val bundle =
+            ModelCatalog
+                .parseDiarizations(
+                    """
+                    [diarization x]
+                    name X
+                    size 1
+                    memory 1
+                    default true
+                    file segmentation seg.onnx a u
+                    file embedding emb.onnx b v
+                    file vad silero_vad.onnx c w
+                    """.trimIndent(),
+                ).single()
+
+        assertEquals("silero_vad.onnx", bundle.vad?.name)
+    }
+
+    @Test
     fun parse_diarization_rejects_a_bundle_without_both_roles() {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parseDiarizations(

@@ -110,8 +110,9 @@ enum class ModelFamily(
  * The auxiliary files the diarizer loads: a pyannote speaker-segmentation
  * model and a speaker-embedding extractor, plus what they cost and how the
  * engine is tuned. A bundle is not a recognizer: it has no mode and no
- * family. The two roles are the slots the engine names; [segmentation] and
- * [embedding] expose them.
+ * family. The two required roles are the slots the engine names; [segmentation]
+ * and [embedding] expose them, and [vad] is the optional speech gate the live
+ * layer adds.
  *
  * Several bundles may be listed; exactly one carries [isDefault] and is the
  * fallback until the user chooses another. [languages] is advisory, the
@@ -142,9 +143,17 @@ data class DiarizationBundle(
     val embedding: ModelFile
         get() = files.first { it.role == EMBEDDING_ROLE }
 
+    /**
+     * The Silero VAD that gates the live layer, or null when the bundle does
+     * not carry one: live windows then fall back to the RMS floor alone.
+     */
+    val vad: ModelFile?
+        get() = files.firstOrNull { it.role == VAD_ROLE }
+
     companion object {
         const val SEGMENTATION_ROLE: String = "segmentation"
         const val EMBEDDING_ROLE: String = "embedding"
+        const val VAD_ROLE: String = "vad"
 
         /** Clustering cosine distance: smaller cuts more clusters. */
         const val DEFAULT_CLUSTERING: Float = 0.5f

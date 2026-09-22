@@ -6,8 +6,11 @@ import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarizationConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarizationSegment
 import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationPyannoteModelConfig
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractor
 import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
+import com.k2fsa.sherpa.onnx.Vad
+import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -169,10 +172,11 @@ class SpeakerBook(
 
     /**
      * The session speaker for one live window, or null while a new voice is
-     * still held. A match to an existing centroid, or the session's first
-     * voice, is named at once; a voice close to the pending candidate is named
-     * once it has [holdWindows] supports, and anything else becomes the next
-     * candidate. Past the cap a stranger folds into its nearest speaker, as the
+     * still held. A match to an existing centroid is named at once; any other
+     * voice, the session's first included, must repeat on [holdWindows]
+     * consecutive windows before it opens a speaker, so a room-tone window
+     * before the first word cannot take a cap slot and force a real voice to
+     * fold. Past the cap a stranger folds into its nearest speaker, as the
      * offline path does, so the palette never overflows.
      *
      * A match does not absorb the window: a 1.5 s window on a turn boundary is
@@ -186,11 +190,6 @@ class SpeakerBook(
         if (best != null && best.second >= matchThreshold) {
             pending = null
             return best.first
-        }
-        if (centroids.isEmpty()) {
-            // The first voice needs no hold: nothing can be confused with it.
-            pending = null
-            return newSpeaker(unit)
         }
         if (centroids.size >= cap) {
             return best?.first
@@ -306,7 +305,8 @@ private fun normalize(v: FloatArray): FloatArray? {
  * The native diarizer plus the session's speaker book: pyannote segmentation
  * finds a segment's voices, each voice is embedded by the second extractor
  * and matched against the book, and the result is runs on the segment's clock
- * with session-stable speaker numbers.
+ * with session-stable speaker numbers. When the bundle carries a Silero VAD,
+ * the live path only embeds windows it calls speech.
  *
  * The vendored `OfflineSpeakerDiarization` clusters only the audio one call
  * sees, so its speaker indices are local and renumber per segment; the book
@@ -317,6 +317,7 @@ class Diarization private constructor(
     private val extractor: SpeakerEmbeddingExtractor,
     private val book: SpeakerBook,
     private val sampleRate: Int,
+    private val vad: Vad? = null,
     private val onLog: (String) -> Unit = {},
 ) : Diarizer {
     companion object {
@@ -329,7 +330,8 @@ class Diarization private constructor(
         /**
          * Builds the engine from one catalog [bundle]'s directory and tuning.
          * Throws when a model cannot load; the caller decides whether
-         * dictation continues without diarization.
+         * dictation continues without diarization. A VAD that fails to load
+         * only costs the live layer its gate, so it is logged and skipped.
          */
         fun build(
             dir: File,
@@ -366,11 +368,25 @@ class Diarization private constructor(
                 SpeakerEmbeddingExtractor(
                     config = SpeakerEmbeddingExtractorConfig(model = embedding, numThreads = THREADS),
                 )
+            val vad =
+                bundle.vad?.let { file ->
+                    runCatching {
+                        Vad(
+                            config =
+                                VadModelConfig(
+                                    sileroVadModelConfig =
+                                        SileroVadModelConfig(model = File(dir, file.name).absolutePath),
+                                ),
+                        )
+                    }.onFailure { onLog("diarization: VAD ${file.name} failed to load; live RMS gate only") }
+                        .getOrNull()
+                }
             return Diarization(
                 diarizer = diarizer,
                 extractor = extractor,
                 book = SpeakerBook(cap, bundle.matchThreshold),
                 sampleRate = diarizer.sampleRate(),
+                vad = vad,
                 onLog = onLog,
             )
         }
@@ -381,8 +397,12 @@ class Diarization private constructor(
         if (runs.isEmpty()) {
             return emptyList()
         }
+        // The engine's local ids are arbitrary, so the book is fed in time
+        // order: whichever voice speaks first is Speaker 1 here, exactly as it
+        // was for the live layer that numbered the same session.
+        val groups = runs.groupBy { it.speaker }.entries.sortedBy { it.value.minOf { run -> run.start } }
         val named = HashMap<Int, Int?>()
-        for ((local, group) in runs.groupBy { it.speaker }) {
+        for ((local, group) in groups) {
             named[local] = embeddingFor(samples, group)?.let(book::assign)
         }
         onLog(
@@ -397,10 +417,30 @@ class Diarization private constructor(
     /**
      * The provisional speaker of one live window: the same extractor and the
      * same session book as [process], so a live number is the one the accurate
-     * pass later uses. Null while the window is silent or its voice is still
-     * held.
+     * pass later uses. A window the bundle's Silero VAD does not call speech is
+     * dropped before the extractor, and null is returned while the voice is
+     * still held.
      */
-    override fun provisional(samples: FloatArray): Int? = embed(samples)?.let(book::assignProvisional)
+    override fun provisional(samples: FloatArray): Int? {
+        if (!isSpeech(samples)) {
+            return null
+        }
+        return embed(samples)?.let(book::assignProvisional)
+    }
+
+    /**
+     * Whether the live window holds speech. Without a VAD every window that
+     * passed the pass's RMS floor counts as speech, exactly as before the gate.
+     * The detector is stateful, so each window starts it over.
+     */
+    private fun isSpeech(samples: FloatArray): Boolean {
+        val detector = vad ?: return true
+        return runCatching {
+            detector.reset()
+            detector.acceptWaveform(samples)
+            detector.isSpeechDetected()
+        }.getOrDefault(true)
+    }
 
     /** Drops the session's speakers, so Clear starts numbering at Speaker 1. */
     override fun reset() {
@@ -408,6 +448,7 @@ class Diarization private constructor(
     }
 
     override fun release() {
+        runCatching { vad?.release() }
         runCatching { extractor.release() }
         runCatching { diarizer.release() }
     }

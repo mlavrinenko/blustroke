@@ -8,7 +8,7 @@ opt-in diarization mode's design, models, costs and measurement.
 With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
 and the overflow menu gains **Copy diarization**, **Save diarization** and
-**Re-diarize…**. The mode is off by default, costs the chosen engine's 27–41 MB
+**Re-diarize…**. The mode is off by default, costs the chosen engine's 28–42 MB
 download and a measured 185–350 MB of extra resident memory (the bundle deltas
 below), and changes nothing when off — no colors, no menu items, no bundle
 loaded. With **Live colours** on (the default), the words still being
@@ -38,20 +38,21 @@ speaker when the word falls between runs), so a later pass can recolor the last
 utterances as well as label the newest one. The labels ride the word timeline;
 the second pass rewrites the segment's words and keeps the labels.
 
-Live colours run a second, cheaper layer beside that pass: every second the
-last 1.5 s of speech, RMS-gated so room tone never reaches the extractor, is
-embedded through the same session book and published as a provisional run. A
-new voice is held for two matching windows before it is named, so one noisy
-window cannot open a speaker; a match to a known speaker, or the session's
-first voice, is named at once. The run colours the in-progress words and rides
+Live colours run a second, cheaper layer: every second the last 1.5 s of
+speech is embedded through the same session book and published as a provisional
+run. A window counts as speech only after the RMS floor and the bundle's Silero
+VAD, so room tone and a quiet trailing breath never reach the extractor. Any
+new voice, the first included, is held for two matching windows; a match to a
+known speaker is named at once. The run colours the in-progress words and rides
 into the segment, where the accurate pass overwrites it. The layer shares the
-single worker and its generation guards, so Clear and Undo drop it too.
+single worker and its guards, so Clear and Undo drop it too.
 
 ## Models
 
 Every bundle shares pyannote segmentation 3.0 int8 (1.5 MB, MIT; the
-csukuangfj ONNX port) and differs in the speaker-embedding extractor. The
-catalog carries four, and **Settings -> Diarization -> Engine** picks one:
+csukuangfj ONNX port) and a Silero VAD (0.6 MB, MIT) for the live gate, and
+differs in the speaker-embedding extractor. The catalog carries four, and
+**Settings -> Diarization -> Engine** picks one:
 
 - `pyannote-campplus-int8` — CAM++ zh_en advanced (27 MB, Apache-2.0), the
   default: the smallest embedder and the only bilingual one (en + zh).
@@ -132,7 +133,7 @@ quality. The streaming-only baseline measured 348–351 MB on repeat runs (a
 first run after an install can read ~285 MB) and repeated CAM++ runs kept the
 delta within ±3 MB. The live layer over the same fixture agreed with the final
 labels on 33/37 voiced windows (89%) at cap 8 and 16/37 (43%) at cap 2, at
-RTF 0.035; a man/woman live-probe run scored 58/62 words (93.5%).
+RTF 0.035; a man/woman live-probe run scored 57/62 words (91.9%).
 
 The catalog rounds the two cap runs (`rtf`/`memory`: CAM++ 0.08/185, ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210); reproduce with:
 
@@ -175,11 +176,10 @@ hour of inference the same 12-minute pass measured RTF 0.97, so treat 0.30–0.3
 as the cool-device figure.
 
 Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
-easy case, and two renders of one engine do not separate at all, which is why
-the fixtures use distinct per-language voices. The four-voice fixture tests
-that distinct voices stay apart; the repeated turns in the two-voice fixtures
-test that one voice keeps its number across segments. Overlapping speech and
-far-field audio are the hard cases and are not yet measured.
+easy case, and two renders of one engine do not separate at all, hence the
+distinct per-language voices. The four-voice fixture tests that they stay
+apart; the two-voice fixtures that one voice keeps its number across segments.
+Overlapping speech and far-field audio are not yet measured.
 
 ## Limits
 
@@ -193,7 +193,7 @@ far-field audio are the hard cases and are not yet measured.
   keeps that to the last utterances.
 - The whole-session pass reads the recording as it was when it started, so
   audio the microphone appends during the pass keeps its live labels.
-- An engine is 27–41 MB on disk and adds 185–350 MB resident; segmentation
+- An engine is 28–42 MB on disk and adds 185–350 MB resident; segmentation
   costs 0.06–0.20x live (0.31–0.32x for a stored-session pass), hence opt-in.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
   once are attributed to one of them.
