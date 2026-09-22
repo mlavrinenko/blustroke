@@ -4,7 +4,7 @@
   title: "Improve diarization quality and make its engine a choice",
   priority: 8,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(2026, 9, 22),
   links: depends-on(
     "add-diarization-engine-choice.typ",
     "fix-the-speaker-book-and-embedding-aggregation.typ",
