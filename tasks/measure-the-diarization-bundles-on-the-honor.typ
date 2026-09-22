@@ -4,7 +4,11 @@
   title: "Measure the diarization bundles on the Honor",
   priority: 4,
   tags: ("android", "stt", "diarization"),
-  status: accepted(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    22,
+  )[Added the four-voice en/ru/zh/es fixture (sample-four-voices.wav) to say.sh and made it the probe's default. On the Honor with the streaming int8 zipformer and no second pass, every bundle measured at cap 8/2: CAM++ 0.077 RTF +184 MB 85/85, ERes2Net 0.197 +357 MB 85/85, TitaNet 0.065 +320 MB 85/85, WeSpeaker 0.201 +210 MB 85/85 after a per-bundle match 0.75 (its 0.5 default merged the Chinese and Spanish voices, 40/85). Cap 2 folds every engine to 40/85. The catalog carries the rounded rtf/memory and docs/android-diarization.md the table; CAM++ stays the recommended default. WeSpeaker 0.75 also holds 100% on the en+zh and en+ru fixtures.],
   links: related(
     "improve-diarization-quality.typ",
   )[child of the diarization quality umbrella]
