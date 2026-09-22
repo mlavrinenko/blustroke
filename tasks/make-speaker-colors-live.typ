@@ -4,7 +4,11 @@
   title: "Make speaker colors live",
   priority: 4,
   tags: ("android", "stt", "diarization"),
-  status: proposed(2026, 9, 20),
+  status: done(
+    2026,
+    9,
+    22,
+  )[live layer landed on the diarization worker: 1.5 s windows every second, RMS-gated, embedded through the same extractor and session book with a two-window hold for new voices; provisional runs colour the in-progress words and the accurate pass overwrites them. Measured on the Honor over sample-four-voices.wav (t-one-ru active): live RTF 0.035, 33/37 voiced windows (89%) agreeing with the final labels at cap 8, 16/37 (43%) at cap 2; no extra resident model. Deviations: RMS gate rather than Silero VAD; the layer defaults on behind a Settings switch rather than opt-in, because the measured cost is low and the switch restores first-release behaviour; battery was inferred from RTF, not measured over a long session.],
   links: depends-on(
     "diarize-finalized-segments-with-session-stable-speaker-ids.typ",
     "colorize-words-and-export-diarization-from-the-dictate-screen.typ",
