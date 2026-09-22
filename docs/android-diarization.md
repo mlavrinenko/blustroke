@@ -92,13 +92,15 @@ label. **Stop listening** clears the transcript, so export while listening.
 
 The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
 installed engines; running one reads the session's stored `audio.pcm` through
-`SessionStore` and covers the whole recording. The RAM gate picks the form:
-when the recording's float copy fits a quarter of the app's heap class and the
-engine plus the copy fit 75% of free memory, one global pass runs with that
-engine's own clustering; otherwise the recording is read in 30 s windows
-through a fresh engine's session book, the runs unioned onto the session clock
-and applied through `labelAll`. One window is held at a time, so the peak does
-not grow with the session; the screen shows a measured fill, and Stop or New
+`SessionStore` and covers the whole recording. It maps through the same session
+book and cap as the live pass, so a re-diarization colours speakers the way
+dictation did — a cap of two yields at most two speakers. The RAM gate only
+picks the form: when the recording's float copy fits a quarter of the app's
+heap class and the engine plus the copy fit 75% of free memory, one pass
+segments the whole recording; otherwise it is read in 30 s windows through a
+fresh engine's book. Either way the runs land on the session clock and are
+applied through `labelAll`; one window is held at a time, so the peak does not
+grow with the session, the screen shows a measured fill, and Stop or New
 session drops the pass at the next window.
 
 ## Measurement
@@ -166,12 +168,11 @@ and label coverage; the store it reads is in
 | 30 min | 30 s windows | 0.32 | +241 MB | 360/361 words, speakers 1–2 |
 
 Both runs label the first and last words; the 30-minute run's extra word is one
-the live recognizer added from the microphone while listening, not a gap. The
-one pass reuses the engine's global clustering, so it can oversegment a
-repeated fixture; the windowed form unions runs the session book numbered,
-stable across windows but able to split a turn at a window edge. The pass is
-thermal-sensitive: after an hour of inference the same 12-minute pass measured
-RTF 0.97, so treat 0.30–0.32 as the cool-device figure.
+the live recognizer added from the microphone while listening, not a gap. Both
+forms map through the session book, so the cap holds; the windowed form can
+still split a turn at a window edge. The pass is thermal-sensitive: after an
+hour of inference the same 12-minute pass measured RTF 0.97, so treat 0.30–0.32
+as the cool-device figure.
 
 Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
 easy case, and two renders of one engine do not separate at all, which is why

@@ -14,8 +14,10 @@
 # The fixture is generated, never committed (the repository is published) and
 # needs only the TTS server: no sox/ffmpeg, the assembler is Python stdlib.
 # LIVE_FIXTURE names an existing fixture (with its `.turns`) to reuse instead;
-# LIVE_FIXTURE_FORCE=1 regenerates. TTS_MODEL/TTS_MAN_VOICE/TTS_WOMAN_VOICE
-# default to audio.cpp's Qwen3 CustomVoice speakers.
+# LIVE_FIXTURE_FORCE=1 regenerates. The script loads the model into the server
+# before synthesizing, so a cold server is fine; TTS_MODEL_PATH and
+# TTS_MODEL_FAMILY override the load request. TTS_MODEL/TTS_MAN_VOICE/
+# TTS_WOMAN_VOICE default to audio.cpp's Qwen3 CustomVoice speakers.
 #
 # Needs a debuggable build and the diarization bundle on the device:
 # `just android install`, `just android push-models` and `just android model
@@ -38,6 +40,8 @@ catalog=android/app/src/main/assets/model-catalog.txt
 dest=/sdcard/Android/data/$pkg/files
 url=${TTS_URL:-http://faex:8086}
 tts_model=${TTS_MODEL:-qwen3-tts-1.7b-custom}
+tts_model_path=${TTS_MODEL_PATH:-models/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF}
+tts_family=${TTS_MODEL_FAMILY:-qwen3_tts}
 man_voice=${TTS_MAN_VOICE:-aiden}
 woman_voice=${TTS_WOMAN_VOICE:-serena}
 timeout_s=300
@@ -73,10 +77,25 @@ else
 fi
 echo "bundle: $bundle, cap: $cap"
 
+# Loads $tts_model into the server, which starts with no model loaded. The
+# endpoint is idempotent, so a warm server answers `loaded:true` too.
+load_tts_model() {
+    local answer
+    answer=$(curl -sS -m 120 -H 'Content-Type: application/json' \
+        --data-binary "$(jq -n --arg id "$tts_model" --arg path "$tts_model_path" --arg family "$tts_family" \
+            '{id:$id,path:$path,family:$family,task:"tts",mode:"offline"}')" \
+        "$url/v1/models/load") || die "TTS server $url is unreachable"
+    case "$answer" in
+    *'"loaded":true'*) ;;
+    *) die "TTS server could not load $tts_model: $answer" ;;
+    esac
+}
+
 # Two voices, same language, alternating: the hard case for a session book that
 # must keep a man and a woman apart. The texts differ per turn so the
 # recognizer emits words in both.
 generate_fixture() {
+    load_tts_model
     local raw
     raw=$(mktemp -d)
     local man="The quick brown fox jumps over the lazy dog. I will send the report before the meeting starts."

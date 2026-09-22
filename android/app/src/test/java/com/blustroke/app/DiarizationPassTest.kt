@@ -36,11 +36,6 @@ class DiarizationPassTest {
             return body(samples)
         }
 
-        override fun processSession(samples: FloatArray): List<SpeakerRun> {
-            processed.add(samples)
-            return body(samples)
-        }
-
         override fun provisional(samples: FloatArray): Int? {
             provisionalProcessed.add(samples)
             return provisionalBody(samples)
@@ -204,7 +199,7 @@ class DiarizationPassTest {
     }
 
     @Test
-    fun `a session pass builds its own engine, delivers runs and always finishes`() {
+    fun `a session pass runs through the session book, delivers runs and always finishes`() {
         val runs = CopyOnWriteArrayList<List<SpeakerRun>>()
         val done = CountDownLatch(1)
         val built = FakeDiarizer { listOf(SpeakerRun(0f, 2f, 1), SpeakerRun(2f, 4f, 2)) }
@@ -226,6 +221,8 @@ class DiarizationPassTest {
 
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
             assertEquals(listOf(SpeakerRun(0f, 2f, 1), SpeakerRun(2f, 4f, 2)), runs.single())
+            // One pass calls the book-backed process, never a separate global renumber.
+            assertEquals(1, built.processed.size)
             assertTrue(built.released.await(WAIT_SECONDS, TimeUnit.SECONDS))
         } finally {
             pass.close()

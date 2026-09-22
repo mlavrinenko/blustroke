@@ -402,21 +402,6 @@ class Diarization private constructor(
      */
     override fun provisional(samples: FloatArray): Int? = embed(samples)?.let(book::assignProvisional)
 
-    /**
-     * Diarizes a whole session with the engine's own global clustering and no
-     * session book: the speakers are already session-global, so they are only
-     * renumbered by first appearance to keep the colours stable.
-     */
-    override fun processSession(samples: FloatArray): List<SpeakerRun> {
-        val runs = diarizer.process(samples)
-        val order = LinkedHashMap<Int, Int>()
-        for (run in runs) {
-            order.getOrPut(run.speaker) { order.size + 1 }
-        }
-        onLog("diarization: session %d speaker(s)".format(order.size))
-        return runs.map { SpeakerRun(it.start, it.end, order.getValue(it.speaker)) }
-    }
-
     /** Drops the session's speakers, so Clear starts numbering at Speaker 1. */
     override fun reset() {
         book.reset()
@@ -514,7 +499,12 @@ internal fun averageEmbeddings(vectors: List<FloatArray>): FloatArray? {
  * the Android runtime.
  */
 interface Diarizer {
-    /** Labels one whole segment of 16 kHz mono floats with session speakers. */
+    /**
+     * Labels one slice of 16 kHz mono floats with session speakers: a
+     * finalized segment, a rolling window, or a whole stored session. Every
+     * caller maps through the same session book, so the numbering — and the
+     * cap it enforces — is the same wherever the audio came from.
+     */
     fun process(samples: FloatArray): List<SpeakerRun>
 
     /**
@@ -524,13 +514,6 @@ interface Diarizer {
      * book as [process].
      */
     fun provisional(samples: FloatArray): Int? = null
-
-    /**
-     * Labels a whole session of 16 kHz mono floats with the engine's own
-     * global clustering, bypassing the session book: the speakers are already
-     * session-global and are renumbered by first appearance.
-     */
-    fun processSession(samples: FloatArray): List<SpeakerRun>
 
     /** Forgets the session's speakers. Must not race a [process]. */
     fun reset()
@@ -964,11 +947,13 @@ class DiarizationPass internal constructor(
     }
 
     /**
-     * Diarizes a whole session with [bundle] on the worker, building and
-     * releasing an engine for it so the live one is untouched and the chosen
-     * engine's own clustering numbers the speakers. [source] reads the stored
-     * recording there too, so a large copy never blocks the caller; it returns
-     * null when the audio cannot be read. [onRuns] receives runs on the
+     * Diarizes a whole stored session with [bundle] on the worker, building and
+     * releasing an engine for it so the live one is untouched. The engine maps
+     * the audio through its own [SpeakerBook], the same book and cap the live
+     * pass uses, so a re-diarization numbers speakers the way dictation did
+     * rather than trusting the engine's global clustering. [source] reads the
+     * stored recording there too, so a large copy never blocks the caller; it
+     * returns null when the audio cannot be read. [onRuns] receives runs on the
      * session clock; [onDone] always fires so the caller can clear its
      * progress. A generation moved by an Undo or a Clear drops the result.
      */
@@ -1007,7 +992,7 @@ class DiarizationPass internal constructor(
                     val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
                     val started = clock()
                     val runs =
-                        runCatching { engine.processSession(samples) }
+                        runCatching { engine.process(samples) }
                             .onFailure { onWarn("diarization: session pass failed", it) }
                             .getOrNull() ?: return@execute
                     val elapsed = clock() - started
