@@ -4,7 +4,7 @@
   title: "Lower the duplication thresholds to 60",
   priority: 5,
   tags: ("android", "tooling"),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in 3540fa2],
 )
 
 == AS-IS
