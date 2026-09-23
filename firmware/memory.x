@@ -10,8 +10,9 @@
  * bond store (firmware/src/store.rs, STORE_START/STORE_END). LENGTH stops the
  * image at 0xDE000 so the linker can never place code in a page the store
  * erases; the region and those constants are one decision in two files. The
- * dev-profile image currently ends just below 0xD9000, inside the 0xDE000
- * ceiling with about five pages to spare; the release image is far smaller.
+ * dev-profile image nearly fills the region — only a few KiB spare — while
+ * the release image is far smaller; a change that grows the unoptimized
+ * image can overflow it.
  *
  * RAM is the full 256 KiB: the SDC/MPSL path links the controller into the
  * image and reserves its own RAM internally, so there is no SoftDevice region

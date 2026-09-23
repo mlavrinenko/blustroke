@@ -288,7 +288,7 @@ groups:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
       firmware/Cargo.lock: 63d72831f5c6ad8ce8e1224d5773954342d68082332541121fa7dbeb397ef42e
       firmware/Cargo.toml: ec2753ba7065f361c66499209d2fa73631f423535984dc749f25d4b19db9bef0
-      firmware/memory.x: 301b2fe3a8d6d0fa71389ec0a8ba34980227dec6a4d9ee72f7516bbd28f84160
+      firmware/memory.x: a27faabeeb7a08875337071a9a199dfd3dde9cd97b870465562d959660b74942
       firmware/src/bin/ble_only.rs: 18462c18a72a69e14a63c847a6add2c5dc299f4ce6c563cfab1124de59502789
       firmware/src/bin/led_stage.rs: 800d4e604c8466ead66f34c1ef46a3dbd4672800a32afc80612a5baa198976e5
       firmware/src/bisect.rs: 93e8c9bf92701fa833fdd98d1013919b80f9c486b1645b0722cf3fe8c54c17a4
