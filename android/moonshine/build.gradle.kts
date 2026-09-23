@@ -33,4 +33,8 @@ kotlin {
 
 dependencies {
     implementation("ai.moonshine:moonshine-voice:0.1.5")
+
+    // The shared WAV sampler (`WavAudio`) the probe's measurement path calls;
+    // the plain-JVM module both apps share.
+    implementation(project(":proto"))
 }

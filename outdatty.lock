@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: 45a6e2c824ab03669acb1d29f490917550290078f2f6c2ad2339e2af2d180dbb
+      android/README.md: 1c17ca688c1504f8cabf06b0e9c19914decf28a422d29e06e070a28b3583b19e
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
@@ -21,7 +21,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DiarizationExport.kt: a44372e2a41d6d38332428467224615dc7317febc62c1f55d4ceafeb40ded016
       android/app/src/main/java/com/blustroke/app/DiarizationPrefs.kt: f046bb2dd047796ebda264b44fa8c6c862b4da70b15440d00e127777f155f20f
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 059e1b6640215e623440b2dad0b86bef4cb934f39e7691248013d996593651dd
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: 0a89989e74f45f76780afc4a184b2f45245a719a13bb79fde794315fc1c7f645
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: fb4341175c39dc16f81fbf91f083754979bda43c57103571ee7ed1ced7642150
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 10e817d47d102d39b6816848c653e5096a18eea018009583ff9e96a7ec36c079
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: add4fffe4cc714864d7020479e788f79a19a2cd1bf5e12b0993a1a91b273f46a
       android/app/src/main/java/com/blustroke/app/FrameTransport.kt: aa8863d1eb4a1f94e4fd7bdeb41f50dab14a2328f3cd9bc306ce63e06cf1e812
@@ -51,7 +51,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/SessionMetrics.kt: 6242e94df57b3f656d1e331c367139fcdc71201d6fdebc982dde8b5971c0d1d8
       android/app/src/main/java/com/blustroke/app/SessionPrefs.kt: b7dea11e7c4f54d229bd0436e4e54bef7fdf1ad7bbfb8e7dad34aebc53c6eb0a
       android/app/src/main/java/com/blustroke/app/SessionStore.kt: 8e302b117c100ec5797c0d15b815610cc949a0f9113086910f7806879196236c
-      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: 0e91deef7d4afe00a7096819d7f16e46fc63e19867aced4b59274d25cab937ff
+      android/app/src/main/java/com/blustroke/app/SherpaSession.kt: dbd5d19dfc056228bb1c5221c27fd4072cc813dd4970274ff9e08cd9a8dfd8a6
       android/app/src/main/java/com/blustroke/app/StartupTiming.kt: 0aa9a9a630372aa68701838e068176e40317bb2e600ba2de416917f52727796f
       android/app/src/main/java/com/blustroke/app/StoredLayout.kt: c57a48bb0eb53f65e546ae17b1e13296e2feec582b9033eeb8b75c73840fe724
       android/app/src/main/java/com/blustroke/app/WarmModels.kt: 50e98f4f8cc5c075f3f2f49ec86f46292e3ebe7e3b6700d3def71defb8ba30a6
@@ -185,9 +185,9 @@ groups:
       android/gradle/wrapper/gradle-wrapper.properties: 12e15fd105021e2f05d686c0d6a25ebe87f204ff2da743271652cb761f329baf
       android/gradlew: a203ef7cb16fe93f6243321219f87b72518defa4b29bb03b44eb8c8cabc47158
       android/gradlew.bat: 8fe9ba4e1105cbe318557c081a45e8d6a2031d3f36a9aef9f0f93636477fb553
-      android/moonshine/build.gradle.kts: d9b90250812d9b7b9375d5c667d6cbc83a7db0f6c9aeacdfedf071296569957b
+      android/moonshine/build.gradle.kts: eeb7ffd49521170d872b1314d5bb6f4b442fe31521c8a93905c30d6896c44edc
       android/moonshine/src/main/AndroidManifest.xml: 62768ead9fd2fff328e884a1e1f3a8315811de917c0019b19d4bbdb6a19324a3
-      android/moonshine/src/main/java/com/blustroke/moonshine/MainActivity.kt: 77fd7d7323a74b00a649757eb256c65072ae6f93d4ab2c08db072e2f942dc126
+      android/moonshine/src/main/java/com/blustroke/moonshine/MainActivity.kt: fb2ca5a208bc57a62137754aef23f516cb957beb806abc4a1a2da958e16373c0
       android/moonshine/src/main/res/values/colors.xml: 04eeef6b5b49afabc9394048cf796e8fe10d0bd9edabb4a25a8aa84a4c79ec43
       android/moonshine/src/main/res/values/strings.xml: 44eacba2fe6c1aa08774f050822eee36dfdbfd7f2db480aa497cbd26e801fb49
       android/moonshine/src/main/res/values/themes.xml: 7c7df55e1a0b21b82533258bd5e4b6584af05a602a252599b039eaf7944ac5ff
@@ -196,11 +196,13 @@ groups:
       android/proto/src/main/kotlin/com/blustroke/proto/Frame.kt: 28969fbb7f2c3183d06b1b4431e6bae0e4cb2e25b6846f14370945d00ebd20e9
       android/proto/src/main/kotlin/com/blustroke/proto/Layout.kt: e1ffa0f3c6c39cf4c07bce3b5a852278e2f0a40e1aa012487ce51f34636df7cb
       android/proto/src/main/kotlin/com/blustroke/proto/Layouts.kt: 41fdccc895ca0fba9d01d87e8014003ccbd62339f809fc934092f69dea8efdc6
+      android/proto/src/main/kotlin/com/blustroke/proto/WavAudio.kt: c30c2bf2a87ace3ff8b69a135e2dbb80c01a31ee7df8eedef706626b1c2ee87c
       android/proto/src/main/resources/layouts.txt: 5c9d55f70ba3f1d718491c1b3f55cecec593c6284b02bd749857e4fd4ab62bc5
       android/proto/src/test/kotlin/com/blustroke/proto/DiffTest.kt: 52dffda81af3ffbb1df8923c668029fe06db6abc40a4346125c82a51badff281
       android/proto/src/test/kotlin/com/blustroke/proto/GoldenVectorsTest.kt: 45d341b86fb6d6cb9e635c024cd54873ed5682ddca55027fe05dec6c5dbcafa7
       android/proto/src/test/kotlin/com/blustroke/proto/LayoutTest.kt: e10025074752d0c7d4fba0441b3531b44140d27826ddb757929457b2757b6fe0
       android/proto/src/test/kotlin/com/blustroke/proto/LayoutsTest.kt: 5362ed66ef983c3b3f1101864650dc4365ceff73dd1d89e2268271556ed8c51b
+      android/proto/src/test/kotlin/com/blustroke/proto/WavAudioTest.kt: 64b31a1dbcc32ac12a32bf2aa981b83ab3dc26195461fb54572c6153bac64182
       android/settings.gradle.kts: cf4c63dcb1c6ea41e9b05e5262341a5c9fb72cc74acfce2b386e125b9bce0da6
       android/third_party/moonshine/README.md: 8f3f6d5b6149e3f2355b6ee168fd502f5dfa497f130c6dd48cd13460d1d3e55a
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
@@ -228,8 +230,8 @@ groups:
       .just/device.just: 56b60d3cc3688688b6e7badac13d887218b35960b643eccc3efcc47ea348a0a1
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
-      .mmz/config.yaml: a22c0f0259459bbdbe29cce9ee3e101aa9f45f79aea76bae3e265d5bb22627aa
-      Justfile: adca03ee34459fdf4a0f71045b22534872adaf45cacb5cba96276b6327fe8ad9
+      .mmz/config.yaml: 6b6672d6eb637b3b18f930b066e39d799648cf53a552fa0be99948dd86c466bc
+      Justfile: fb3d77e3b69c38486e88a7c2c33f93e2c382a61004e2bbb28bbefc06c721d1ff
       flake.nix: b39fffd3c3163713b3e78445e4ddc754cfb59907a9224d834d3409268d1fef11
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 19b159baaba235db7e01886896d068953bdda36e77001428b033ff8f84c12cd4
@@ -272,7 +274,7 @@ groups:
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
-      CONTRIBUTING.md: 59625ead28ce199d25fde348ff52dcd2e43c84fb35ae75f4677e2160091e9cd3
+      CONTRIBUTING.md: 775dba4e55bda0cb4441e19770c2699a77e02e20b95a8a3d4e0e4c007f4df281
       docs/development.md: 15a3aafa72fbb43c1f35f1bca262def4327284d2b5aac0dc2b4205cb7b5a34e7
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
@@ -292,7 +294,7 @@ groups:
       firmware/src/store.rs: 7b4b3f6f25621562a592eb946602c473472e4da8189037d3516019e52ac2d12d
     dependents:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
-      CONTRIBUTING.md: 59625ead28ce199d25fde348ff52dcd2e43c84fb35ae75f4677e2160091e9cd3
+      CONTRIBUTING.md: 775dba4e55bda0cb4441e19770c2699a77e02e20b95a8a3d4e0e4c007f4df281
       docs/firmware.md: 36cf1567f8f12f876aa21951068c1f93bbdb3d9f117660f7b5d2d38fd8056ca1
   gate-scripts:
     source:

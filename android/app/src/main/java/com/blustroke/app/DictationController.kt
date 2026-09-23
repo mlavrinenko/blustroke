@@ -17,6 +17,7 @@ import com.blustroke.app.ui.sessions.SessionsState
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
+import com.blustroke.proto.WavAudio
 import java.io.File
 import kotlin.math.min
 

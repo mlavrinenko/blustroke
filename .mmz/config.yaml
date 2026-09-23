@@ -215,12 +215,14 @@ commands:
     tags: [gate]
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
-  # jscpd scans `src/` and `tests/` for duplicated Rust blocks (>=70 tokens).
-  # The `-k 70` threshold is recipe-defined (the root Justfile), so an edit
-  # there re-runs this via gates-meta.
+  # jscpd scans the Rust workspace (>=70 tokens) and the Kotlin app tree
+  # ('--skip-comments', >=150 tokens, the vendored sherpa API and Gradle build
+  # output ignored). Both thresholds are recipe-defined (the root Justfile), so
+  # an edit there re-runs this via gates-meta; the Kotlin roots are under
+  # `android`, so its scope busts the rule too.
   - name: just check-dry
     tags: [gate]
-    inputs: [rust, gates-meta]
+    inputs: [rust, android, gates-meta]
 
   # `just privacy-check` greps every tracked text file for device identifiers
   # and fails on any tracked audio container. Unlike the file-set arms above it

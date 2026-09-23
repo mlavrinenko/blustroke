@@ -140,10 +140,10 @@ worth knowing:
 
 ## Copy-Paste Gate
 
-`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over `src/`,
-`tests/` and `proto/src/` and fails on any duplicated Rust block of >=70 tokens. Fix a
-finding by extracting a shared helper — never by shuffling tokens until the
-detector loses the scent.
+`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over the Rust
+workspace (>=70 tokens) and Kotlin under `android/` (>=150 non-comment tokens,
+the vendored sherpa API and build output ignored). Fix a finding by extracting
+a shared helper — never by shuffling tokens until the detector loses the scent.
 
 ## Dependency Audits
 

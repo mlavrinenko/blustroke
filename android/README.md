@@ -15,7 +15,7 @@ because both engines bundle a `libonnxruntime.so`.
 - `proto` is not a probe: it is a plain `kotlin("jvm")` module mirroring the Rust
   `proto` crate's frame codec, layout tables and diff engine, so the phone can
   build wire frames and plan non-US strokes. It carries no Android plugin and no
-  SDK dependency;
+  SDK dependency; the shared `WavAudio` sampler lives here too.
   `just android test` runs its JVM tests, which read `../proto/testdata/vectors.txt`,
   the same golden corpus as the Rust suite.
 

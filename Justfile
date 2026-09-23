@@ -162,17 +162,31 @@ eject PCT='90':
 check-file-size:
     linecop
 
-# Copy-paste gate: fail on any duplicated Rust block across the workspace.
-# jscpd (the Rust port, packaged via qahq in flake.nix) fails on any duplicated
-# block of >=70 tokens, naming both spans. Fix a finding by extracting a shared
-# helper — never by shuffling tokens until the detector loses the scent.
+# Copy-paste gate: fail on any duplicated block across the workspace. jscpd
+# (the Rust port, packaged via qahq in flake.nix) names both spans; fix a
+# finding by extracting a shared helper — never by shuffling tokens until the
+# detector loses the scent.
+#
+# Rust keeps `-k 70`. Kotlin runs with `--skip-comments` (KDoc is not code)
+# and `-k 150`, chosen against the current tree: the shared Compose import
+# blocks repeat up to ~130 tokens and are not duplicates to act on, while the
+# only real block below 150 was the WavAudio pair this gate drove into
+# `:proto`. Kotlin roots: `android/app/src/{main,test}/java`,
+# `android/proto/src/{main,test}/kotlin`, `android/moonshine/src/main/java`.
+# The vendored `**/com/k2fsa/sherpa/onnx/**` API (a verbatim upstream copy)
+# and Gradle build output are ignored, so the check stays about our code.
 #
 # `--exit-code 1` is spelled with its value: bare `--exit-code` would swallow
 # the following path argument as its optional code.
 
-# Fail on duplicated Rust blocks across the workspace.
+# Fail on duplicated Rust and Kotlin blocks across the workspace.
 check-dry:
     jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
+    jscpd --no-tips --skip-comments -k 150 -f kotlin --exit-code 1 \
+        -i '**/com/k2fsa/sherpa/onnx/**' -i '**/build/**' \
+        android/app/src/main/java android/app/src/test/java \
+        android/proto/src/main/kotlin android/proto/src/test/kotlin \
+        android/moonshine/src/main/java
 
 # Privacy gate: fail on a tracked recording or a tracked text file carrying a
 # live Bluetooth address, ADB/USB serial, or Nordic device id. The scan and its
