@@ -44,7 +44,9 @@ the pins and their rationale: ROADMAP.md.
    and advertising is about to start. If the seed is still failing 12 s in, the
    red channel pulses (three 300 ms pulses per retry) while the probe retries.
 5. `just fw release --features stage-blink` replaces the blip with the
-   diagnostic ladder: green 1-3 after embassy init / MPSL init / the SDC build,
+   diagnostic ladder: a fast green double-pulse once the LED is up (stage 0,
+   busy-waited so it needs no timer — if only it blinks, the time driver is
+   dead), then green 1-3 after embassy init / MPSL init / the SDC build,
    green 4-5 around the bond-store read, red 1 entering the GATT loop, red 2
    after the seed; 150 ms pulses with a 1.2 s gap between groups. A production
    image carries none of it.

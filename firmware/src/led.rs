@@ -2,10 +2,12 @@
 //!
 //! LD1 green (`P0.06`) marks the boot: a short, fast blip once the radio is
 //! seeded and about to advertise, and — behind `stage-blink` — the numbered
-//! stage marks. LD2 blue (`P0.12`) is the pairing window and stays with
-//! `button_task`. The red channel (`P0.08`) is unused in production and pulses
-//! slowly whenever the seed wait is overdue, or as ladder marks behind the
-//! feature.
+//! stage marks. The first of those, stage 0, is a fast busy-waited double
+//! pulse: it needs no timer, so if only it blinks the time driver is dead.
+//! The marks after it are timer-driven and slow. LD2 blue (`P0.12`) is the
+//! pairing window and stays with `button_task`. The red channel (`P0.08`) is
+//! unused in production and pulses slowly whenever the seed wait is overdue,
+//! or as ladder marks behind the feature.
 //!
 //! Green has two users: `button_task` plays the clear confirmation and the
 //! GATT loop raises the seed blip, so both drive it through the [`Green`]
@@ -67,8 +69,19 @@ mod timing {
     pub(super) const STAGE_ON_MS: u64 = 150;
     #[cfg(feature = "stage-blink")]
     pub(super) const STAGE_OFF_MS: u64 = 250;
+    /// Stage 0's busy-waited pulse: faster than the numbered marks, so a
+    /// glance cannot read it as green 1 or 2.
+    #[cfg(feature = "stage-blink")]
+    pub(super) const STAGE_ZERO_ON_MS: u32 = 40;
+    #[cfg(feature = "stage-blink")]
+    pub(super) const STAGE_ZERO_OFF_MS: u32 = 60;
     #[cfg(feature = "stage-blink")]
     pub(super) const STAGE_GROUP_GAP_MS: u64 = 1_200;
+
+    /// The nRF52840 core runs at 64 MHz once `embassy_nrf::init` has taken the
+    /// high-frequency clock; stage 0's busy wait counts in cycles.
+    #[cfg(feature = "stage-blink")]
+    pub(super) const CORE_CYCLES_PER_MS: u32 = 64_000;
 }
 
 fn set(green: &Green, level: Level) {
@@ -105,6 +118,22 @@ pub(crate) async fn stuck_seed(red: &mut Output<'static>) {
         Timer::after_millis(timing::STUCK_ON_MS).await;
         red.set_level(Level::High);
         Timer::after_millis(timing::STUCK_OFF_MS).await;
+    }
+}
+
+/// Stage 0: a fast green double-pulse waited out in a busy loop, so it shows
+/// even when the time driver or its interrupts never come up. Its fast shape
+/// keeps it from being read as the slow numbered green 1-5 (`stage-blink`
+/// builds only).
+#[cfg(feature = "stage-blink")]
+pub fn stage_zero(green: &Green) {
+    let on = timing::STAGE_ZERO_ON_MS * timing::CORE_CYCLES_PER_MS;
+    let off = timing::STAGE_ZERO_OFF_MS * timing::CORE_CYCLES_PER_MS;
+    for _ in 0..2 {
+        set(green, Level::Low);
+        cortex_m::asm::delay(on);
+        set(green, Level::High);
+        cortex_m::asm::delay(off);
     }
 }
 

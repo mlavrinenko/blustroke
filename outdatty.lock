@@ -287,22 +287,22 @@ groups:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
       firmware/Cargo.lock: 63d72831f5c6ad8ce8e1224d5773954342d68082332541121fa7dbeb397ef42e
-      firmware/Cargo.toml: ec2753ba7065f361c66499209d2fa73631f423535984dc749f25d4b19db9bef0
+      firmware/Cargo.toml: 349061128ba5f20882aefe5b962ff4d8d6bf5f6f4a801ce6db156a24e9884636
       firmware/memory.x: a27faabeeb7a08875337071a9a199dfd3dde9cd97b870465562d959660b74942
       firmware/src/ble/frames.rs: 6605a21e7a2fa9f8ce728cfd0cb4777802d5695c0e5be476303399ffe5de7185
       firmware/src/ble/gatt.rs: f3e4a47fb4e45a272a180948da327e7c87cff1d9f3f8c7d21ecddc63c1112cda
       firmware/src/ble/mod.rs: bd0440ac773938fa1d16e37b8be85fc84152fcf3c9443d2015e7361364d4b8b9
       firmware/src/ble/pairing.rs: 5a3989831e2ee3fbaa8bdd0d6ce72e8577d7e8df45eab003d95b067f20ba5f4c
       firmware/src/bringup.rs: 213b2901cc2bac36ba1c9d629b94b2b8ca42720a54ebee5c4e383edea1e3850a
-      firmware/src/gate.rs: 41bab1667600e46d16df5c84382333a91615341e9893751929a16474439ca72d
-      firmware/src/led.rs: e4521ff72ad9f687d1547eef802d98444fa5e061aa0bd62d9836837253e53ade
+      firmware/src/gate.rs: 08431f8fd8fdfb7b9578f50b5dc14b627f6df068841ef11271390e44e88267ee
+      firmware/src/led.rs: 8b99e48831d3730a553874af35950c8c036809b5600a97533e3c0adffd93d8f4
       firmware/src/lib.rs: 67610a0bbd45a30fb20e27d924cb7e12f25e9c1bf097cbc7e2337b5278e81e77
       firmware/src/main.rs: 6f5beb1c23cb659b80c6669f6f9c61da2ab3e33d536b17aad1c06029114452c8
       firmware/src/store.rs: 94f463ab827186beedcf3ae0dbb2252868292cce3d669bcfbb7a82ebe098b81a
     dependents:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       CONTRIBUTING.md: cf05987ebc8ca371c189fc710a8d6dc73b37c70b5880ed3b47df8ce3c5e909f9
-      docs/firmware.md: 36cf1567f8f12f876aa21951068c1f93bbdb3d9f117660f7b5d2d38fd8056ca1
+      docs/firmware.md: db490aab5321b96e81ab9215f1971668263687db0dc301317f80136025f7f2eb
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d

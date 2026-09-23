@@ -90,6 +90,10 @@ pub async fn run(spawner: Spawner) {
     // is shared between the boot blip and the SW1 task.
     let green = led::green(Output::new(board.green, Level::High, OutputDrive::Standard));
     let red = Output::new(board.red, Level::High, OutputDrive::Standard);
+    // Stage 0, busy-waited before any timer: the LED and the CPU are up even
+    // if the time driver never is.
+    #[cfg(feature = "stage-blink")]
+    led::stage_zero(green);
     #[cfg(feature = "stage-blink")]
     led::stage_green(green, 1).await;
 
