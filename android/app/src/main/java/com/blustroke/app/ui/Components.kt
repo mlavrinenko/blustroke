@@ -2,14 +2,20 @@ package com.blustroke.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -105,4 +111,79 @@ fun InfoHint(
             },
         )
     }
+}
+
+/**
+ * The trailing overflow menu: a more-vert icon opening [content], which
+ * receives a `dismiss` to close the menu from an item's onClick.
+ */
+@Composable
+fun OverflowMenu(
+    tint: Color = LocalBlustrokeColors.current.onSurfaceVariant,
+    content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.common_more),
+                tint = tint,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            content { open = false }
+        }
+    }
+}
+
+/** The Edit/Delete pair trailing a settings row; Delete is error-coloured. */
+@Composable
+fun EditDeleteButtons(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.action_edit))
+    }
+    TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.action_delete), color = colors.error)
+    }
+}
+
+/**
+ * The Save/Cancel pair closing an inline editor: [saveLabel] carries the add
+ * form's "Add" or the edit form's "Save", and [onSave] runs its validation.
+ */
+@Composable
+fun EditorButtons(
+    saveLabel: String,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onSave, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(saveLabel)
+        }
+        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.action_cancel))
+        }
+    }
+}
+
+/** Toggles one left-hand modifier bit. */
+@Composable
+fun ModifierToggleChip(
+    label: String,
+    bit: Int,
+    current: Int,
+    onChange: (Int) -> Unit,
+) {
+    FilterChip(
+        selected = current and bit != 0,
+        onClick = { onChange(current xor bit) },
+        label = { Text(label) },
+        modifier = Modifier.heightIn(min = 48.dp),
+    )
 }

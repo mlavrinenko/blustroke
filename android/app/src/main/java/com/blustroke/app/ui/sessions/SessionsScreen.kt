@@ -1,7 +1,6 @@
 package com.blustroke.app.ui.sessions
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,15 +9,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +37,7 @@ import com.blustroke.app.R
 import com.blustroke.app.SessionMeta
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.dictate.audioLive
 import java.time.ZoneId
 import java.util.Locale
@@ -142,8 +137,9 @@ fun SessionsScreen(
     }
 
     deleting?.let { meta ->
-        DeleteSessionDialog(
-            title = sessionTitle(meta, locale, zone),
+        DeleteConfirmDialog(
+            title = stringResource(R.string.sessions_delete_title),
+            message = stringResource(R.string.sessions_delete_message, sessionTitle(meta, locale, zone)),
             onDismiss = { deleting = null },
             onConfirm = {
                 controller.deleteSession(meta.id)
@@ -153,8 +149,14 @@ fun SessionsScreen(
     }
 
     if (deletingAll) {
-        DeleteAllSessionsDialog(
-            count = state.sessions.size,
+        DeleteConfirmDialog(
+            title = stringResource(R.string.sessions_delete_all_title),
+            message =
+                pluralStringResource(
+                    R.plurals.sessions_delete_all_message,
+                    state.sessions.size,
+                    state.sessions.size,
+                ),
             onDismiss = { deletingAll = false },
             onConfirm = {
                 controller.deleteAllSessions()
@@ -178,7 +180,6 @@ private fun SessionRow(
     onDelete: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    var menu by remember { mutableStateOf(false) }
     val engine = sessionEngine(meta.settings?.engine, engines) ?: stringResource(R.string.common_none)
     val date = sessionDate(meta.startedMillis, locale, zone)
     val duration = sessionDuration(meta.seconds)
@@ -229,40 +230,31 @@ private fun SessionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.common_more),
-                        tint = colors.onSurfaceVariant,
-                    )
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_open)) },
-                        enabled = !live,
-                        onClick = {
-                            menu = false
-                            onOpen()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sessions_rename)) },
-                        enabled = !live,
-                        onClick = {
-                            menu = false
-                            onRename()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        enabled = !live,
-                        onClick = {
-                            menu = false
-                            onDelete()
-                        },
-                    )
-                }
+            OverflowMenu { dismiss ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_open)) },
+                    enabled = !live,
+                    onClick = {
+                        dismiss()
+                        onOpen()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sessions_rename)) },
+                    enabled = !live,
+                    onClick = {
+                        dismiss()
+                        onRename()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_delete)) },
+                    enabled = !live,
+                    onClick = {
+                        dismiss()
+                        onDelete()
+                    },
+                )
             }
         }
     }
@@ -310,46 +302,23 @@ private fun RenameSessionDialog(
     )
 }
 
-/** Confirms the one destructive action; the recording leaves the phone. */
-@Composable
-private fun DeleteSessionDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    val colors = LocalBlustrokeColors.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sessions_delete_title)) },
-        text = { Text(stringResource(R.string.sessions_delete_message, title)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_delete), color = colors.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
-}
-
 /**
- * Confirms clearing the whole store. The count is named in the message and the
- * destructive button is the error-colored one; Cancel is the safe default.
+ * Confirms a destructive session action: Delete is the error-coloured button
+ * and Cancel the safe default. The caller names the session (or the count) in
+ * [message].
  */
 @Composable
-private fun DeleteAllSessionsDialog(
-    count: Int,
+private fun DeleteConfirmDialog(
+    title: String,
+    message: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sessions_delete_all_title)) },
-        text = { Text(pluralStringResource(R.plurals.sessions_delete_all_message, count, count)) },
+        title = { Text(title) },
+        text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_delete), color = colors.error)

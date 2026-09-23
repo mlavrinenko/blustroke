@@ -59,13 +59,6 @@ class SecondPass internal constructor(
         private const val MIN_SAMPLES = SherpaSession.SAMPLE_RATE / 10
 
         /**
-         * Most audio chunks one segment may buffer. The endpoint rule closes a
-         * segment at ten seconds, so this is that plus a margin; a stuck
-         * endpoint drops the oldest audio rather than growing without bound.
-         */
-        private const val MAX_SEGMENT_CHUNKS = 120
-
-        /**
          * Builds the offline recognizer for one 2-pass catalog [entry], or
          * returns null and logs when the model cannot load: dictation must not
          * depend on the second pass. [languageHint] is the active device's
@@ -96,22 +89,16 @@ class SecondPass internal constructor(
     private val sequence = AtomicInteger(0)
 
     /** The audio of the segment in progress, kept only for the second pass. */
-    private var segment = ArrayList<FloatArray>()
+    private val segment = SegmentBuffer()
 
     private var closed = false
 
-    /**
-     * Keeps [chunk] for the segment in progress. The cap is the endpoint rule
-     * with margin, so a stuck endpoint cannot grow the buffer without bound.
-     */
+    /** Keeps [chunk] for the segment in progress. */
     fun append(chunk: FloatArray) {
         if (closed) {
             return
         }
         segment.add(chunk)
-        if (segment.size > MAX_SEGMENT_CHUNKS) {
-            segment.removeAt(0)
-        }
     }
 
     /**
@@ -119,7 +106,7 @@ class SecondPass internal constructor(
      * whose draft is already final: a pass must never span two utterances.
      */
     fun drop() {
-        segment = ArrayList()
+        segment.clear()
     }
 
     /**
@@ -127,7 +114,7 @@ class SecondPass internal constructor(
      * Undo drops a result the host no longer has a draft to rewrite.
      */
     fun invalidate() {
-        segment = ArrayList()
+        segment.clear()
         sequence.incrementAndGet()
     }
 
@@ -141,7 +128,7 @@ class SecondPass internal constructor(
         if (closed) {
             return
         }
-        val samples = drain()
+        val samples = segment.drain()
         if (samples.size < MIN_SAMPLES) {
             onLog("2pass: segment too short; draft kept")
             return
@@ -181,18 +168,5 @@ class SecondPass internal constructor(
         invalidate()
         runCatching { worker.execute { decoder.release() } }
         worker.shutdown()
-    }
-
-    /** Takes the buffered segment's samples, leaving an empty buffer. */
-    private fun drain(): FloatArray {
-        val chunks = segment
-        segment = ArrayList()
-        val samples = FloatArray(chunks.sumOf { it.size })
-        var at = 0
-        for (chunk in chunks) {
-            chunk.copyInto(samples, at)
-            at += chunk.size
-        }
-        return samples
     }
 }

@@ -1430,6 +1430,25 @@ class DictationController(
             // the diarizer's segment-relative runs are moved onto.
             var tailWords: List<RecognizedWord> = emptyList()
             var tailBase = 0f
+
+            /**
+             * Runs the optional passes over one drained segment. An offline
+             * pass counts its audio and wall time and appends its text; the
+             * diarizer logs against the words current at the call, so the
+             * tail after the loop is labelled even without an endpoint.
+             */
+            fun runPasses(audio: List<FloatArray>) {
+                if (offline != null) {
+                    val pass = transcribeSegment(offline, audio)
+                    if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
+                        passAudioSec += pass.seconds
+                        passWallMs += pass.wallMs
+                        appendSegment(revised, pass.text)
+                    }
+                }
+                diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
+            }
+
             var i = 0
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
@@ -1443,16 +1462,7 @@ class DictationController(
                 tailWords = recognition.segmentWords
                 tailBase = recognition.segmentBaseSeconds
                 if (recognition.endpoint) {
-                    val audio = drainSegments(segment)
-                    if (offline != null) {
-                        val pass = transcribeSegment(offline, audio)
-                        if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
-                            passAudioSec += pass.seconds
-                            passWallMs += pass.wallMs
-                            appendSegment(revised, pass.text)
-                        }
-                    }
-                    diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
+                    runPasses(drainSegments(segment))
                     tailWords = emptyList()
                 }
             }
@@ -1462,16 +1472,7 @@ class DictationController(
             if (offline != null || diarizer != null) {
                 // The tail after the last endpoint: the streaming model was
                 // flushed over it, so the offline pass sees it too.
-                val audio = drainSegments(segment)
-                if (offline != null) {
-                    val pass = transcribeSegment(offline, audio)
-                    if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
-                        passAudioSec += pass.seconds
-                        passWallMs += pass.wallMs
-                        appendSegment(revised, pass.text)
-                    }
-                }
-                diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
+                runPasses(drainSegments(segment))
             }
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE

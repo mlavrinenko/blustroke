@@ -20,6 +20,22 @@ class DiarizationTest {
         speaker: Int,
     ) = SpeakerRun(start, end, speaker)
 
+    /**
+     * Fills a capped book with two voices, then assigns a stranger through
+     * [assign] and asserts it folds into one of them instead of minting a
+     * third speaker.
+     */
+    private fun assertStrangerFolds(assign: (SpeakerBook, FloatArray) -> Int?) {
+        val book = SpeakerBook(cap = 2)
+        assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))
+        assertEquals(2, book.assign(floatArrayOf(0f, 1f, 0f)))
+
+        val stranger = floatArrayOf(0f, 0f, 1f)
+        val assigned = assign(book, stranger)
+        assertTrue(assigned == 1 || assigned == 2, "assigned $assigned")
+        assertEquals(2, book.size)
+    }
+
     @Test
     fun `a word takes the speaker of its largest overlap`() {
         val runs = listOf(run(0f, 2f, 1), run(2f, 3f, 2))
@@ -113,14 +129,7 @@ class DiarizationTest {
 
     @Test
     fun `past the cap a stranger matches its nearest speaker`() {
-        val book = SpeakerBook(cap = 2)
-        assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))
-        assertEquals(2, book.assign(floatArrayOf(0f, 1f, 0f)))
-
-        val stranger = floatArrayOf(0f, 0f, 1f)
-        val assigned = book.assign(stranger)
-        assertTrue(assigned == 1 || assigned == 2, "assigned $assigned")
-        assertEquals(2, book.size)
+        assertStrangerFolds { book, stranger -> book.assign(stranger) }
     }
 
     @Test
@@ -216,14 +225,7 @@ class DiarizationTest {
 
     @Test
     fun `past the cap a provisional stranger folds into its nearest speaker`() {
-        val book = SpeakerBook(cap = 2)
-        assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))
-        assertEquals(2, book.assign(floatArrayOf(0f, 1f, 0f)))
-
-        val stranger = floatArrayOf(0f, 0f, 1f)
-        val assigned = book.assignProvisional(stranger)
-        assertTrue(assigned == 1 || assigned == 2, "assigned $assigned")
-        assertEquals(2, book.size)
+        assertStrangerFolds { book, stranger -> book.assignProvisional(stranger) }
     }
 
     @Test

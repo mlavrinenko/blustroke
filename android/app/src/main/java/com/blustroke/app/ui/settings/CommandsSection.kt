@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -36,7 +35,10 @@ import com.blustroke.app.CommandError
 import com.blustroke.app.CommandStep
 import com.blustroke.app.R
 import com.blustroke.app.descriptionRes
+import com.blustroke.app.ui.EditDeleteButtons
+import com.blustroke.app.ui.EditorButtons
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.ModifierToggleChip
 import com.blustroke.app.ui.keys.KeyRegistry
 import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.app.ui.keys.RegistryKey
@@ -188,12 +190,7 @@ private fun CommandRow(
             Text(command.trigger, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Text(summary, color = colors.onSurfaceVariant, fontSize = 12.sp)
         }
-        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_edit))
-        }
-        TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_delete), color = colors.error)
-        }
+        EditDeleteButtons(onEdit = onEdit, onDelete = onDelete)
     }
 }
 
@@ -296,28 +293,22 @@ private fun CommandEditor(
             Text(stringResource(R.string.commands_add_step))
         }
         refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    val steps =
-                        drafts.map {
-                            CommandStep(it.keyId, it.modifiers, it.pauseText.toLongOrNull() ?: 0L)
-                        }
-                    refusal =
-                        if (drafts.any { it.keyId.isEmpty() }) {
-                            CommandError.UNKNOWN_KEY
-                        } else {
-                            onSave(trigger, steps, usePreWord, usePostWord)
-                        }
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
-            }
-            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
+        EditorButtons(
+            saveLabel = stringResource(if (initial == null) R.string.action_add else R.string.action_save),
+            onSave = {
+                val steps =
+                    drafts.map {
+                        CommandStep(it.keyId, it.modifiers, it.pauseText.toLongOrNull() ?: 0L)
+                    }
+                refusal =
+                    if (drafts.any { it.keyId.isEmpty() }) {
+                        CommandError.UNKNOWN_KEY
+                    } else {
+                        onSave(trigger, steps, usePreWord, usePostWord)
+                    }
+            },
+            onCancel = onCancel,
+        )
         Text(
             stringResource(R.string.commands_pause_note),
             color = colors.onSurfaceVariant,
@@ -391,13 +382,13 @@ private fun StepEditor(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToggleChip("Ctrl", Mods.CTRL.bits, draft.modifiers) {
+            ModifierToggleChip("Ctrl", Mods.CTRL.bits, draft.modifiers) {
                 onChange(draft.copy(modifiers = it))
             }
-            ToggleChip("Shift", Mods.SHIFT.bits, draft.modifiers) {
+            ModifierToggleChip("Shift", Mods.SHIFT.bits, draft.modifiers) {
                 onChange(draft.copy(modifiers = it))
             }
-            ToggleChip("Alt", Mods.ALT.bits, draft.modifiers) {
+            ModifierToggleChip("Alt", Mods.ALT.bits, draft.modifiers) {
                 onChange(draft.copy(modifiers = it))
             }
         }
@@ -412,22 +403,6 @@ private fun StepEditor(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-}
-
-/** Toggles one left-hand modifier bit. */
-@Composable
-private fun ToggleChip(
-    label: String,
-    bit: Int,
-    current: Int,
-    onChange: (Int) -> Unit,
-) {
-    FilterChip(
-        selected = current and bit != 0,
-        onClick = { onChange(current xor bit) },
-        label = { Text(label) },
-        modifier = Modifier.heightIn(min = 48.dp),
-    )
 }
 
 /** The default new step: the first registry key with its own modifiers. */

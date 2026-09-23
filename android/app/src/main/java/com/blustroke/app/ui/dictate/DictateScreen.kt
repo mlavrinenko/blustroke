@@ -35,16 +35,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -90,6 +85,7 @@ import com.blustroke.app.RecognizedWord
 import com.blustroke.app.chordSupported
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.SpeakerPalette
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.keys.KeybarState
@@ -417,7 +413,6 @@ private fun ControlsRow(
     onUnload: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    var menu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -425,81 +420,72 @@ private fun ControlsRow(
     ) {
         StatusChip(chip, live, onChip, Modifier.weight(1f))
         ListenButton(verb, listenEnabled(modelReady), starting, onListen)
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.common_more),
-                    tint = colors.onSurface,
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        OverflowMenu(tint = colors.onSurface) { dismiss ->
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.copy_transcript)) },
+                enabled = transcriptNotEmpty,
+                onClick = {
+                    dismiss()
+                    onCopy()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.save_transcript)) },
+                enabled = transcriptNotEmpty,
+                onClick = {
+                    dismiss()
+                    onSave()
+                },
+            )
+            if (diarization) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.copy_transcript)) },
-                    enabled = transcriptNotEmpty,
+                    text = { Text(stringResource(R.string.copy_diarization)) },
+                    enabled = diarizationLabels,
                     onClick = {
-                        menu = false
-                        onCopy()
+                        dismiss()
+                        onCopyDiarization()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.save_transcript)) },
-                    enabled = transcriptNotEmpty,
+                    text = { Text(stringResource(R.string.save_diarization)) },
+                    enabled = diarizationLabels,
                     onClick = {
-                        menu = false
-                        onSave()
-                    },
-                )
-                if (diarization) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.copy_diarization)) },
-                        enabled = diarizationLabels,
-                        onClick = {
-                            menu = false
-                            onCopyDiarization()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.save_diarization)) },
-                        enabled = diarizationLabels,
-                        onClick = {
-                            menu = false
-                            onSaveDiarization()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.rediarize)) },
-                        enabled = reDiarizable,
-                        onClick = {
-                            menu = false
-                            onReDiarize()
-                        },
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sessions_new)) },
-                    onClick = {
-                        menu = false
-                        onNewSession()
+                        dismiss()
+                        onSaveDiarization()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.undo_phrase)) },
-                    enabled = transcriptNotEmpty,
+                    text = { Text(stringResource(R.string.rediarize)) },
+                    enabled = reDiarizable,
                     onClick = {
-                        menu = false
-                        onUndo()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.unload_model)) },
-                    enabled = unloadable,
-                    onClick = {
-                        menu = false
-                        onUnload()
+                        dismiss()
+                        onReDiarize()
                     },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sessions_new)) },
+                onClick = {
+                    dismiss()
+                    onNewSession()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.undo_phrase)) },
+                enabled = transcriptNotEmpty,
+                onClick = {
+                    dismiss()
+                    onUndo()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.unload_model)) },
+                enabled = unloadable,
+                onClick = {
+                    dismiss()
+                    onUnload()
+                },
+            )
         }
     }
 }

@@ -2,22 +2,16 @@ package com.blustroke.app.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +35,7 @@ import com.blustroke.app.deviceLanguages
 import com.blustroke.app.deviceSummary
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.devices.DeviceEditorSheet
 
@@ -191,7 +186,6 @@ private fun DeviceRow(
     onDelete: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    var menu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -213,31 +207,22 @@ private fun DeviceRow(
                 Text(stringResource(R.string.action_use))
             }
         }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.common_more),
-                    tint = colors.onSurfaceVariant,
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        OverflowMenu { dismiss ->
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_copy)) },
+                onClick = {
+                    dismiss()
+                    onDuplicate()
+                },
+            )
+            if (!lastDevice) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_copy)) },
+                    text = { Text(stringResource(R.string.action_delete), color = colors.error) },
                     onClick = {
-                        menu = false
-                        onDuplicate()
+                        dismiss()
+                        onDelete()
                     },
                 )
-                if (!lastDevice) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete), color = colors.error) },
-                        onClick = {
-                            menu = false
-                            onDelete()
-                        },
-                    )
-                }
             }
         }
     }

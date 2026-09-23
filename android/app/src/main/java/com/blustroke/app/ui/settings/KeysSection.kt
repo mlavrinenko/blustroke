@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
+import com.blustroke.app.ui.EditDeleteButtons
+import com.blustroke.app.ui.EditorButtons
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.ModifierToggleChip
 import com.blustroke.app.ui.keys.DEFAULT_REGISTRY_KEYS
 import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.app.ui.keys.KeyRegistryError
@@ -141,12 +142,7 @@ private fun CustomKeyRow(
             Text(entry.label, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Text(entry.chordDescription(), color = colors.onSurfaceVariant, fontSize = 12.sp)
         }
-        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_edit))
-        }
-        TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_delete), color = colors.error)
-        }
+        EditDeleteButtons(onEdit = onEdit, onDelete = onDelete)
     }
 }
 
@@ -192,52 +188,30 @@ private fun KeyEditor(
         )
         Text(stringResource(R.string.keys_modifiers), color = colors.onSurfaceVariant, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModifierChip("Ctrl", Mods.CTRL.bits, modifiers) { modifiers = it }
-            ModifierChip("Shift", Mods.SHIFT.bits, modifiers) { modifiers = it }
-            ModifierChip("Alt", Mods.ALT.bits, modifiers) { modifiers = it }
+            ModifierToggleChip("Ctrl", Mods.CTRL.bits, modifiers) { modifiers = it }
+            ModifierToggleChip("Shift", Mods.SHIFT.bits, modifiers) { modifiers = it }
+            ModifierToggleChip("Alt", Mods.ALT.bits, modifiers) { modifiers = it }
         }
         refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = {
-                    val parsed = usage.toIntOrNull(16)
-                    refusal =
-                        if (parsed == null) {
-                            KeyRegistryError.USAGE_OUT_OF_RANGE
-                        } else {
-                            onSave(label, parsed, modifiers)
-                        }
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
-            }
-            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
+        EditorButtons(
+            saveLabel = stringResource(if (initial == null) R.string.action_add else R.string.action_save),
+            onSave = {
+                val parsed = usage.toIntOrNull(16)
+                refusal =
+                    if (parsed == null) {
+                        KeyRegistryError.USAGE_OUT_OF_RANGE
+                    } else {
+                        onSave(label, parsed, modifiers)
+                    }
+            },
+            onCancel = onCancel,
+        )
         Text(
             stringResource(R.string.keys_usage_note),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )
     }
-}
-
-/** One toggle for a left-hand modifier bit. */
-@Composable
-private fun ModifierChip(
-    label: String,
-    bit: Int,
-    current: Int,
-    onChange: (Int) -> Unit,
-) {
-    FilterChip(
-        selected = current and bit != 0,
-        onClick = { onChange(current xor bit) },
-        label = { Text(label) },
-        modifier = Modifier.heightIn(min = 48.dp),
-    )
 }
 
 private fun Char.isHexDigit(): Boolean = isDigit() || this in 'a'..'f' || this in 'A'..'F'

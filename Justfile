@@ -167,14 +167,15 @@ check-file-size:
 # finding by extracting a shared helper — never by shuffling tokens until the
 # detector loses the scent.
 #
-# Rust keeps `-k 70`. Kotlin runs with `--skip-comments` (KDoc is not code)
-# and `-k 150`, chosen against the current tree: the shared Compose import
-# blocks repeat up to ~130 tokens and are not duplicates to act on, while the
-# only real block below 150 was the WavAudio pair this gate drove into
-# `:proto`. Kotlin roots: `android/app/src/{main,test}/java`,
-# `android/proto/src/{main,test}/kotlin`, `android/moonshine/src/main/java`.
-# The vendored `**/com/k2fsa/sherpa/onnx/**` API (a verbatim upstream copy)
-# and Gradle build output are ignored, so the check stays about our code.
+# Rust and Kotlin share the 70-token bar. Kotlin also runs with
+# `--skip-comments` (KDoc is not code) and ignores import lines:
+# `--ignore-pattern '(?m)^\s*import\b.*$'`. Shared Compose import blocks
+# repeat up to ~130 tokens, but an import cannot be deduplicated, and at 70
+# without the exclusion they bury the real findings. Kotlin roots:
+# `android/app/src/{main,test}/java`, `android/proto/src/{main,test}/kotlin`,
+# `android/moonshine/src/main/java`. The vendored `**/com/k2fsa/sherpa/onnx/**`
+# API (a verbatim upstream copy) and Gradle build output are ignored, so the
+# check stays about our code.
 #
 # `--exit-code 1` is spelled with its value: bare `--exit-code` would swallow
 # the following path argument as its optional code.
@@ -187,9 +188,10 @@ check-dry: check-dry-firmware check-dry-app
 check-dry-firmware:
     jscpd --no-tips -k 70 -f rust --exit-code 1 -r xcode src tests proto/src
 
-# Fail on duplicated Kotlin code blocks.
+# Fail on duplicated Kotlin code blocks (>=70 tokens, imports ignored).
 check-dry-app:
-    jscpd --no-tips --skip-comments -k 150 -f kotlin --exit-code 1 -r xcode \
+    jscpd --no-tips --skip-comments -k 70 -f kotlin --exit-code 1 -r xcode \
+        --ignore-pattern '(?m)^\s*import\b.*$' \
         -i '**/com/k2fsa/sherpa/onnx/**' -i '**/build/**' \
         android/app/src/main/java android/app/src/test/java \
         android/proto/src/main/kotlin android/proto/src/test/kotlin \

@@ -215,11 +215,12 @@ commands:
     tags: [gate]
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
-  # jscpd scans the Rust workspace (>=70 tokens) and the Kotlin app tree
-  # ('--skip-comments', >=150 tokens, the vendored sherpa API and Gradle build
-  # output ignored). Both thresholds are recipe-defined (the root Justfile), so
-  # an edit there re-runs this via gates-meta; the Kotlin roots are under
-  # `android`, so its scope busts the rule too.
+  # jscpd scans the Rust workspace and the Kotlin app tree at >=70 tokens.
+  # Kotlin also skips comments and import lines (an import cannot be
+  # deduplicated) and ignores the vendored sherpa API and Gradle build output.
+  # The threshold and the import exclusion are recipe-defined (the root
+  # Justfile), so an edit there re-runs this via gates-meta; the Kotlin roots
+  # are under `android`, so its scope busts the rule too.
   - name: just check-dry
     tags: [gate]
     inputs: [rust, android, gates-meta]

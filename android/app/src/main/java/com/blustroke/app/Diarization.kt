@@ -624,9 +624,6 @@ class DiarizationPass internal constructor(
          */
         private const val MIN_SAMPLES = SherpaSession.SAMPLE_RATE / 2
 
-        /** The endpoint rule plus margin, as the second pass caps its buffer. */
-        private const val MAX_SEGMENT_CHUNKS = 120
-
         /**
          * The rolling window's length: the last twenty seconds of audio feed
          * each endpoint's pass, so a quiet or short turn borrows its
@@ -699,7 +696,7 @@ class DiarizationPass internal constructor(
     private val sequence = AtomicInteger(0)
 
     /** The audio of the segment in progress, kept while the mode is on. */
-    private var segment = ArrayList<FloatArray>()
+    private val segment = SegmentBuffer()
 
     /**
      * The last [WINDOW_SECONDS] of audio, the context a window pass sees; the
@@ -749,15 +746,12 @@ class DiarizationPass internal constructor(
         val generation: Int,
     )
 
-    /** Keeps [chunk] for the segment in progress, with the same cap as the pass. */
+    /** Keeps [chunk] for the segment in progress. */
     fun append(chunk: FloatArray) {
         if (closed) {
             return
         }
         segment.add(chunk)
-        if (segment.size > MAX_SEGMENT_CHUNKS) {
-            segment.removeAt(0)
-        }
         if (WINDOW_SECONDS > 0f) {
             recent.append(chunk)
         }
@@ -777,7 +771,7 @@ class DiarizationPass internal constructor(
      * not move, and clearing it would misplace every later live run.
      */
     fun drop() {
-        segment = ArrayList()
+        segment.clear()
     }
 
     /**
@@ -787,7 +781,7 @@ class DiarizationPass internal constructor(
      * keeps running over the dropped audio, so the live ring is kept too.
      */
     fun invalidate() {
-        segment = ArrayList()
+        segment.clear()
         recent.clear()
         sequence.incrementAndGet()
     }
@@ -829,7 +823,7 @@ class DiarizationPass internal constructor(
         if (closed) {
             return
         }
-        val samples = drain()
+        val samples = segment.drain()
         if (samples.size < MIN_SAMPLES) {
             onLog("diarization: segment too short; words kept unlabelled")
             return
@@ -879,7 +873,7 @@ class DiarizationPass internal constructor(
             return false
         }
         // The window replaces the segment pass, so its buffer is not needed.
-        drain()
+        segment.drain()
         pending.set(WindowRequest(samples, recent.baseSeconds, sequence.get(), onRuns))
         if (draining.compareAndSet(false, true)) {
             runCatching { worker.execute(::drainWindows) }
@@ -1179,18 +1173,5 @@ class DiarizationPass internal constructor(
         invalidate()
         runCatching { worker.execute { diarizer.release() } }
         worker.shutdown()
-    }
-
-    /** Takes the buffered segment's samples, leaving an empty buffer. */
-    private fun drain(): FloatArray {
-        val chunks = segment
-        segment = ArrayList()
-        val samples = FloatArray(chunks.sumOf { it.size })
-        var at = 0
-        for (chunk in chunks) {
-            chunk.copyInto(samples, at)
-            at += chunk.size
-        }
-        return samples
     }
 }

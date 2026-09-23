@@ -12,6 +12,15 @@ import kotlin.test.assertTrue
  * snapshot's times must still be placeable on the session clock.
  */
 class SessionAudioTest {
+    /** A 4 Hz buffer holding three four-sample chunks, past its 2 s cap. */
+    private fun cappedAudio(): SessionAudio =
+        SessionAudio(maxSeconds = 2f, sampleRate = 4)
+            .apply {
+                append(floatArrayOf(1f, 2f, 3f, 4f))
+                append(floatArrayOf(5f, 6f, 7f, 8f))
+                append(floatArrayOf(9f, 10f, 11f, 12f))
+            }
+
     @Test
     fun `a snapshot returns the appended audio in order`() {
         val audio = SessionAudio(maxSeconds = 2f, sampleRate = 4)
@@ -26,11 +35,7 @@ class SessionAudioTest {
 
     @Test
     fun `the bound drops the oldest audio and advances the base`() {
-        val audio = SessionAudio(maxSeconds = 2f, sampleRate = 4)
-
-        audio.append(floatArrayOf(1f, 2f, 3f, 4f))
-        audio.append(floatArrayOf(5f, 6f, 7f, 8f))
-        audio.append(floatArrayOf(9f, 10f, 11f, 12f))
+        val audio = cappedAudio()
 
         assertEquals(2f, audio.seconds())
         assertEquals(1f, audio.baseSeconds)
@@ -50,11 +55,7 @@ class SessionAudioTest {
 
     @Test
     fun `clear releases the audio and restarts the clock`() {
-        val audio = SessionAudio(maxSeconds = 2f, sampleRate = 4)
-
-        audio.append(floatArrayOf(1f, 2f, 3f, 4f))
-        audio.append(floatArrayOf(5f, 6f, 7f, 8f))
-        audio.append(floatArrayOf(9f, 10f, 11f, 12f))
+        val audio = cappedAudio()
         audio.clear()
 
         assertTrue(audio.isEmpty())
