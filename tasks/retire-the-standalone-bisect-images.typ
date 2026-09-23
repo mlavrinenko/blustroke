@@ -4,7 +4,7 @@
   title: "Retire the standalone bisect images",
   priority: 5,
   tags: ("firmware",),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in 7c305c4],
 )
 
 == AS-IS
