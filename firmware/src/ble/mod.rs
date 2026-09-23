@@ -30,14 +30,17 @@ use crate::led::{self, Leds};
 use crate::store::BondStore;
 
 use frames::FrameReceiver;
-use gatt::{BondClear, Server, gatt_events_task};
-use pairing::{advertise, button_task, load_bond, store_bond, wait_for_seeded};
+use gatt::{BondClear, gatt_events_task};
+use pairing::{button_task, load_bond, store_bond, wait_for_seeded};
+
+pub(crate) use gatt::Server;
+pub(crate) use pairing::advertise;
 
 mod frames;
 mod gatt;
 mod pairing;
 
-pub(crate) use frames::{KeyboardCommand, KeyboardReceiver, keyboard_receiver};
+pub use frames::{KeyboardCommand, KeyboardReceiver, keyboard_receiver};
 
 /// How often SW1 is sampled; also the debounce quantum for the window and the
 /// long-press timer.
@@ -52,13 +55,13 @@ const RETRY_MS: u64 = 500;
 /// The board pins the BLE half drives: SW1, the pairing-window LED and the
 /// shared status LEDs. One struct keeps [`run`] under the too-many-arguments
 /// lint and names each role once.
-pub(crate) struct Controls {
+pub struct Controls {
     /// SW1 (`P1.06`), active low with an internal pull-up.
-    pub(crate) button: Input<'static>,
+    pub button: Input<'static>,
     /// LD2 blue (`P0.12`), the pairing-window indicator.
-    pub(crate) blue: Output<'static>,
+    pub blue: Output<'static>,
     /// The green boot/clear LED and the red seed-wait LED.
-    pub(crate) leds: Leds,
+    pub leds: Leds,
 }
 
 /// Drives the host stack's runner forever, retrying on a non-fatal error.
@@ -123,7 +126,7 @@ async fn run_gatt<C: Controller>(
 
 /// Runs the whole BLE half: the host runner, the advertising/GATT loop and the
 /// SW1 pairing window. Only a panic can end it.
-pub(crate) async fn run<C: Controller>(
+pub async fn run<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
     runner: Runner<'_, C, DefaultPacketPool>,

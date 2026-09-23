@@ -49,13 +49,13 @@ impl<'a> PostcardValue<'a> for StoredBond {}
 /// Owns the flash map. Its methods take `&self` and share one async mutex:
 /// the GATT task saves a new bond while the SW1 task erases one, and the two
 /// can run at the same time.
-pub(crate) struct BondStore {
+pub struct BondStore {
     storage: Mutex<CriticalSectionRawMutex, MapStorage<u8, Flash<'static>, BondCache>>,
 }
 
 impl BondStore {
     /// Wraps the taken flash in the bond map over the reserved pages.
-    pub(crate) fn new(flash: Flash<'static>) -> Self {
+    pub fn new(flash: Flash<'static>) -> Self {
         Self {
             storage: Mutex::new(MapStorage::new(
                 flash,

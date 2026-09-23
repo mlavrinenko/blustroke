@@ -140,10 +140,10 @@ worth knowing:
 
 ## Copy-Paste Gate
 
-`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over Rust and
-Kotlin at >=60 tokens. Kotlin skips comments and import lines (an import cannot
-be deduplicated) and ignores the vendored sherpa API and build output. Fix a
-finding by extracting a shared helper; never shuffle tokens to lose the scent.
+`just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over every
+Rust tree (`src`, `tests`, `proto/src`, `firmware/src`) and the Kotlin app at
+>=60 tokens. Kotlin skips comments and imports and ignores the vendored sherpa
+API and build output. Extract a helper; never shuffle tokens to lose the scent.
 
 ## Dependency Audits
 

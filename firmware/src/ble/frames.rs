@@ -20,7 +20,7 @@ const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
 /// queue as the strokes, so it cannot overtake a plan already being typed and
 /// a disconnect's safety release lands after the strokes it must follow.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum KeyboardCommand {
+pub enum KeyboardCommand {
     /// Type one planned stroke.
     Stroke(Stroke),
     /// Write an all-zero boot report, releasing every key.
@@ -30,10 +30,10 @@ pub(crate) enum KeyboardCommand {
 static STROKES: Channel<CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE> = Channel::new();
 
 /// The receiving half of the command queue, owned by the USB keyboard task.
-pub(crate) type KeyboardReceiver =
+pub type KeyboardReceiver =
     Receiver<'static, CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE>;
 
-pub(crate) fn keyboard_receiver() -> KeyboardReceiver {
+pub fn keyboard_receiver() -> KeyboardReceiver {
     STROKES.receiver()
 }
 

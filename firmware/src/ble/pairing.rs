@@ -147,7 +147,7 @@ pub(super) async fn button_task<C: Controller>(
 /// Advertises the gate's name and service UUID, then waits for a central to
 /// connect. The name goes in the scan response because a 128-bit UUID plus the
 /// flags already spend most of the 31-byte advertisement payload.
-pub(super) async fn advertise<'values, 'server, C: Controller>(
+pub(crate) async fn advertise<'values, 'server, C: Controller>(
     peripheral: &mut Peripheral<'values, C, DefaultPacketPool>,
     server: &'server Server<'values>,
 ) -> Result<GattConnection<'values, 'server, DefaultPacketPool>, BleHostError<C::Error>> {

@@ -167,10 +167,11 @@ check-file-size:
 # finding by extracting a shared helper — never by shuffling tokens until the
 # detector loses the scent.
 #
-# Rust and Kotlin share the 70-token bar. Kotlin also runs with
-# `--skip-comments` (KDoc is not code) and ignores import lines:
+# Rust and Kotlin share the 60-token bar. The Rust arm spans both Rust trees,
+# the host workspace and the dongle's separate `firmware/` workspace. Kotlin
+# also runs with `--skip-comments` (KDoc is not code) and ignores import lines:
 # `--ignore-pattern '(?m)^\s*import\b.*$'`. Shared Compose import blocks
-# repeat up to ~130 tokens, but an import cannot be deduplicated, and at 70
+# repeat up to ~130 tokens, but an import cannot be deduplicated, and at 60
 # without the exclusion they bury the real findings. Kotlin roots:
 # `android/app/src/{main,test}/java`, `android/proto/src/{main,test}/kotlin`,
 # `android/moonshine/src/main/java`. The vendored `**/com/k2fsa/sherpa/onnx/**`
@@ -182,11 +183,11 @@ check-file-size:
 
 # Fail on duplicated Rust and Kotlin code blocks across the workspace.
 [parallel]
-check-dry: check-dry-firmware check-dry-app
+check-dry: check-dry-rust check-dry-app
 
-# Fail on duplicated Rust code blocks (>=60 tokens).
-check-dry-firmware:
-    jscpd --no-tips -k 60 -f rust --exit-code 1 -r xcode src tests proto/src
+# Fail on duplicated Rust code blocks across both Rust trees (>=60 tokens).
+check-dry-rust:
+    jscpd --no-tips -k 60 -f rust --exit-code 1 -r xcode src tests proto/src firmware/src
 
 # Fail on duplicated Kotlin code blocks (>=60 tokens, imports ignored).
 check-dry-app:

@@ -27,21 +27,21 @@ use static_cell::StaticCell;
 /// clear confirmation. The `RefCell` is the safe mutable access the blocking
 /// mutex documents: each borrow covers one `set_level` and nothing awaits
 /// while it is held.
-pub(crate) type Green = Mutex<CriticalSectionRawMutex, RefCell<Output<'static>>>;
+pub type Green = Mutex<CriticalSectionRawMutex, RefCell<Output<'static>>>;
 
 /// Takes ownership of the green pin in the one cell both of its users borrow.
 /// Called once, before either user exists.
-pub(crate) fn green(output: Output<'static>) -> &'static Green {
+pub fn green(output: Output<'static>) -> &'static Green {
     static GREEN: StaticCell<Green> = StaticCell::new();
     GREEN.init(Green::new(RefCell::new(output)))
 }
 
 /// The LED pins the boot path and the BLE half drive.
-pub(crate) struct Leds {
+pub struct Leds {
     /// Green (`P0.06`), the boot indication and the clear confirmation.
-    pub(crate) green: &'static Green,
+    pub green: &'static Green,
     /// Red (`P0.08`), the seed-wait warning and the ladder's red 1-2.
-    pub(crate) red: Output<'static>,
+    pub red: Output<'static>,
 }
 
 /// Every blink timing in one place, chosen at compile time.
@@ -110,7 +110,7 @@ pub(crate) async fn stuck_seed(red: &mut Output<'static>) {
 
 /// A numbered stage mark in green (`stage-blink` builds only).
 #[cfg(feature = "stage-blink")]
-pub(crate) async fn stage_green(green: &Green, count: u8) {
+pub async fn stage_green(green: &Green, count: u8) {
     for _ in 0..count {
         set(green, Level::Low);
         Timer::after_millis(timing::STAGE_ON_MS).await;
@@ -132,6 +132,6 @@ pub(crate) async fn stage_red(red: &mut Output<'static>, count: u8) {
 
 /// The longer pause that separates two stage groups (`stage-blink` only).
 #[cfg(feature = "stage-blink")]
-pub(crate) async fn stage_gap() {
+pub async fn stage_gap() {
     Timer::after_millis(timing::STAGE_GROUP_GAP_MS).await;
 }

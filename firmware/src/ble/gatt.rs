@@ -25,7 +25,7 @@ use super::frames::{FrameReceiver, release_all};
 use super::pairing::{clear_bond, has_bond, store_bond};
 
 #[gatt_server]
-pub(super) struct Server {
+pub(crate) struct Server {
     proto: ProtoService,
 }
 
