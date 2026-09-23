@@ -1,12 +1,9 @@
-//! Radio bring-up shared by the gate image and the diagnostic bisect images:
-//! the interrupt bindings, MPSL, the SoftDevice Controller, the trouble host
-//! stack and the fault handlers every image needs.
+//! The gate image's radio bring-up: the interrupt bindings, MPSL, the
+//! SoftDevice Controller, the trouble host stack and the fault handlers the
+//! image needs.
 //!
-//! The images differ only in the details this module parameterizes: the gate
-//! image takes MPSL `with_timeslots` (the bond store writes flash in a
-//! timeslot) and drives USB, while the bisect images take plain MPSL and stop
-//! at advertising. `USBD` is bound for the gate image's driver; the bisect
-//! images never construct one, so their binding is inert.
+//! MPSL is taken `with_timeslots` (the bond store writes flash in a timeslot)
+//! and `USBD` is bound for the USB driver.
 
 use bt_hci::param::BdAddr;
 use embassy_executor::Spawner;
@@ -94,25 +91,9 @@ pub fn lfclk_config() -> mpsl::raw::mpsl_clock_lfclk_cfg_t {
     }
 }
 
-/// Initializes MPSL without timeslot support and starts its task. The bisect
-/// images use this: they have no bond store and write no flash.
-pub fn mpsl_plain(
-    spawner: Spawner,
-    p: mpsl::Peripherals<'static>,
-) -> &'static MultiprotocolServiceLayer<'static> {
-    static MPSL: StaticCell<MultiprotocolServiceLayer> = StaticCell::new();
-    let mpsl = MPSL.init(
-        mpsl::MultiprotocolServiceLayer::new(p, Irqs, lfclk_config())
-            .expect("MPSL clock configuration is valid"),
-    );
-    spawn(spawner, mpsl);
-    mpsl
-}
-
-/// Initializes MPSL with one timeslot session and starts its task. The gate
-/// image uses this: bond-store flash writes are scheduled through an MPSL
-/// timeslot, so the SoftDevice Controller keeps running while a page is
-/// erased or written.
+/// Initializes MPSL with one timeslot session and starts its task: bond-store
+/// flash writes are scheduled through an MPSL timeslot, so the SoftDevice
+/// Controller keeps running while a page is erased or written.
 pub fn mpsl_timeslotted(
     spawner: Spawner,
     p: mpsl::Peripherals<'static>,

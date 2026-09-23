@@ -1,14 +1,12 @@
-//! Shared firmware code. The gate image (`main.rs`) and the diagnostic bisect
-//! images (`bin/ble_only.rs`, `bin/led_stage.rs`) are thin binaries over these
-//! modules, so a change to the radio path lands once.
+//! Shared firmware code. The gate image (`main.rs`) is a thin entry point over
+//! these modules, so a change to the radio path lands once.
 //!
 //! [`ble`] is the gate's BLE half, [`led`] the status-LED patterns, [`store`]
-//! the bond journal, [`bringup`] the MPSL/SDC/trouble bring-up and the fault
-//! handlers, and [`bisect`] the diagnostic images' shared body.
+//! the bond journal, and [`bringup`] the MPSL/SDC/trouble bring-up and the
+//! fault handlers.
 
 #![no_std]
 
-pub mod bisect;
 pub mod ble;
 pub mod bringup;
 pub mod gate;
