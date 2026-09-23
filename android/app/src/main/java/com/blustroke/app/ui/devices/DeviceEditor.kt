@@ -2,21 +2,16 @@ package com.blustroke.app.ui.devices
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +32,7 @@ import com.blustroke.app.LayoutCatalog
 import com.blustroke.app.R
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.SheetScaffold
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.isChordKey
@@ -50,7 +46,6 @@ import com.blustroke.proto.isChordKey
  * The Models screen opens the same sheet with a prefill seed when a model
  * needs a device, so the activation flow and the Devices section cannot drift.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeviceEditorSheet(
     initial: Device?,
@@ -92,149 +87,135 @@ fun DeviceEditorSheet(
         refusal = null
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceContainer,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                stringResource(if (initial == null) R.string.devices_new_title else R.string.devices_edit_title),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+    SheetScaffold(onDismiss = onDismiss, spacing = 8.dp) {
+        Text(
+            stringResource(if (initial == null) R.string.devices_new_title else R.string.devices_edit_title),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    refusal = null
-                },
-                label = { Text(stringResource(R.string.devices_name)) },
-                singleLine = true,
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                refusal = null
+            },
+            label = { Text(stringResource(R.string.devices_name)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        FieldLabel(
+            label = stringResource(R.string.devices_host_os),
+            hint = stringResource(R.string.devices_host_os_note),
+        )
+        ChipRow {
+            for (choice in HostOs.entries) {
+                FilterChip(
+                    selected = os == choice,
+                    onClick = {
+                        os = choice
+                        refusal = null
+                    },
+                    label = { Text(choice.label) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+
+        FieldLabel(
+            label = stringResource(R.string.devices_host_layouts),
+            hint = stringResource(R.string.devices_host_layouts_note),
+        )
+        chosenLayouts.forEachIndexed { index, id ->
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-            )
-
-            FieldLabel(
-                label = stringResource(R.string.devices_host_os),
-                hint = stringResource(R.string.devices_host_os_note),
-            )
-            ChipRow {
-                for (choice in HostOs.entries) {
-                    FilterChip(
-                        selected = os == choice,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(layouts.name(id), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                TextButton(
+                    enabled = index > 0,
+                    onClick = { moveLayout(index, -1) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.action_up))
+                }
+                TextButton(
+                    enabled = index < chosenLayouts.lastIndex,
+                    onClick = { moveLayout(index, 1) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.action_down))
+                }
+                if (chosenLayouts.size > 1) {
+                    TextButton(
                         onClick = {
-                            os = choice
+                            chosenLayouts = chosenLayouts.filterIndexed { i, _ -> i != index }
                             refusal = null
                         },
-                        label = { Text(choice.label) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.action_remove), color = colors.error)
+                    }
+                }
+            }
+        }
+        val addableLayouts = layouts.all.filterNot { it.id in chosenLayouts }
+        if (addableLayouts.isNotEmpty()) {
+            ChipRow {
+                for (choice in addableLayouts) {
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            chosenLayouts = chosenLayouts + choice.id
+                            refusal = null
+                        },
+                        label = { Text(choice.name) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
             }
+        }
 
-            FieldLabel(
-                label = stringResource(R.string.devices_host_layouts),
-                hint = stringResource(R.string.devices_host_layouts_note),
+        FieldLabel(
+            label = stringResource(R.string.devices_switch_hotkey),
+            hint = stringResource(R.string.devices_chord_note),
+        )
+        SwitchChordEditor(
+            chordMods = chordMods,
+            keyHex = chordKey,
+            onMods = {
+                chordMods = it
+                refusal = null
+            },
+            onKey = {
+                chordKey = it
+                refusal = null
+            },
+        )
+        if (chosenLayouts.size > 1 && switchChordFrom(chordMods, chordKey) == null) {
+            Text(
+                stringResource(R.string.devices_switch_required),
+                color = colors.error,
+                fontSize = 12.sp,
             )
-            chosenLayouts.forEachIndexed { index, id ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(layouts.name(id), fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    TextButton(
-                        enabled = index > 0,
-                        onClick = { moveLayout(index, -1) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.action_up))
-                    }
-                    TextButton(
-                        enabled = index < chosenLayouts.lastIndex,
-                        onClick = { moveLayout(index, 1) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.action_down))
-                    }
-                    if (chosenLayouts.size > 1) {
-                        TextButton(
-                            onClick = {
-                                chosenLayouts = chosenLayouts.filterIndexed { i, _ -> i != index }
-                                refusal = null
-                            },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.action_remove), color = colors.error)
-                        }
-                    }
-                }
-            }
-            val addableLayouts = layouts.all.filterNot { it.id in chosenLayouts }
-            if (addableLayouts.isNotEmpty()) {
-                ChipRow {
-                    for (choice in addableLayouts) {
-                        FilterChip(
-                            selected = false,
-                            onClick = {
-                                chosenLayouts = chosenLayouts + choice.id
-                                refusal = null
-                            },
-                            label = { Text(choice.name) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-            }
+        }
 
-            FieldLabel(
-                label = stringResource(R.string.devices_switch_hotkey),
-                hint = stringResource(R.string.devices_chord_note),
-            )
-            SwitchChordEditor(
-                chordMods = chordMods,
-                keyHex = chordKey,
-                onMods = {
-                    chordMods = it
-                    refusal = null
+        refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    val error = onSave(name, chosenLayouts, os, switchChordFrom(chordMods, chordKey))
+                    if (error == null) onDismiss() else refusal = error
                 },
-                onKey = {
-                    chordKey = it
-                    refusal = null
-                },
-            )
-            if (chosenLayouts.size > 1 && switchChordFrom(chordMods, chordKey) == null) {
-                Text(
-                    stringResource(R.string.devices_switch_required),
-                    color = colors.error,
-                    fontSize = 12.sp,
-                )
+                enabled = chosenLayouts.size <= 1 || switchChordFrom(chordMods, chordKey) != null,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
             }
-
-            refusal?.let { Text(stringResource(it.descriptionRes), color = colors.error, fontSize = 12.sp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        val error = onSave(name, chosenLayouts, os, switchChordFrom(chordMods, chordKey))
-                        if (error == null) onDismiss() else refusal = error
-                    },
-                    enabled = chosenLayouts.size <= 1 || switchChordFrom(chordMods, chordKey) != null,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save))
-                }
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
             }
         }
     }

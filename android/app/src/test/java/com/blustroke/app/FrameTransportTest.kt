@@ -689,6 +689,19 @@ class FrameTransportTest {
         return i
     }
 
+    /** A session over the Russian and US layouts, switching with [chord]. */
+    private fun switchingSession(
+        sender: FrameRecorder,
+        chord: SwitchChord = SwitchChord(Mods.GUI, 0x2c),
+    ): LinkSession =
+        LinkSession(
+            sender,
+            { true },
+            layouts = listOf(RussianFixture, UsEnglish),
+            switchChord = chord,
+            protocolVersion = { 2 },
+        )
+
     @Test
     fun `a new modifier bit is refused by an old dongle`() {
         val sender = FrameRecorder()
@@ -720,14 +733,7 @@ class FrameTransportTest {
     @Test
     fun `a mixed segment is planned across the layouts with one switch`() {
         val sender = FrameRecorder()
-        val session =
-            LinkSession(
-                sender,
-                { true },
-                layouts = listOf(RussianFixture, UsEnglish),
-                switchChord = SwitchChord(Mods.GUI, 0x2c),
-                protocolVersion = { 2 },
-            )
+        val session = switchingSession(sender)
         session.start()
         session.update("привет Blustroke")
 
@@ -740,14 +746,7 @@ class FrameTransportTest {
     @Test
     fun `the layout tracker crosses segments and switches back`() {
         val sender = FrameRecorder()
-        val session =
-            LinkSession(
-                sender,
-                { true },
-                layouts = listOf(RussianFixture, UsEnglish),
-                switchChord = SwitchChord(Mods.GUI, 0x2c),
-                protocolVersion = { 2 },
-            )
+        val session = switchingSession(sender)
         session.start()
         session.update("привет Blustroke")
         assertEquals(1, sender.frames.count { it == Frame.Key(Mods.GUI, 0x2c) })
@@ -764,14 +763,7 @@ class FrameTransportTest {
     @Test
     fun `the layout switch chord is the session's, not a constant`() {
         val sender = FrameRecorder()
-        val session =
-            LinkSession(
-                sender,
-                { true },
-                layouts = listOf(RussianFixture, UsEnglish),
-                switchChord = SwitchChord(Mods.ALT, 0x2c),
-                protocolVersion = { 2 },
-            )
+        val session = switchingSession(sender, SwitchChord(Mods.ALT, 0x2c))
         session.start()
         session.update("аB")
 

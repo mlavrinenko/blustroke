@@ -3,24 +3,30 @@ package com.blustroke.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
@@ -78,6 +85,37 @@ fun SectionTitle(
         letterSpacing = 0.9.sp,
         modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
     )
+}
+
+/**
+ * The bottom sheet the device screens open: a [spacing]-gapped scrollable
+ * column with the app's sheet padding, so their chrome cannot drift.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SheetScaffold(
+    onDismiss: () -> Unit,
+    spacing: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceContainer,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            content()
+        }
+    }
 }
 
 /**
@@ -169,6 +207,20 @@ fun EditorButtons(
         TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.action_cancel))
         }
+    }
+}
+
+/** The section's Add button: opens its inline editor below the list. */
+@Composable
+fun AddButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
+    ) {
+        Text(label)
     }
 }
 

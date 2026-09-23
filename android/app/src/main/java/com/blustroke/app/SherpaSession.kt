@@ -101,14 +101,7 @@ class SherpaSession private constructor(
             hotwordVocab: File? = null,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
-            val byRole = entry.files.associateBy { it.role }
-
-            fun path(role: String): String {
-                val file = byRole[role] ?: error("model catalog has no $role entry")
-                val onDevice = File(modelDir, file.name)
-                require(onDevice.isFile) { "missing model file: ${file.name}" }
-                return onDevice.absolutePath
-            }
+            val files = ModelFiles(modelDir, entry)
             val vocabulary = entry.hotwordVocabulary
             // A cjkchar vocabulary carries no file: the encoder splits phrases
             // into characters, so only a bpe-style unit needs the asset.
@@ -125,7 +118,7 @@ class SherpaSession private constructor(
                             entry.family,
                             modelingUnit = if (bias) vocabulary?.modelingUnit.orEmpty() else "",
                             bpeVocab = if (bias) hotwordVocab?.absolutePath.orEmpty() else "",
-                            path = ::path,
+                            path = files::get,
                         ),
                     endpointConfig =
                         EndpointConfig(

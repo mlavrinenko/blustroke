@@ -215,7 +215,7 @@ commands:
     tags: [gate]
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
 
-  # jscpd scans the Rust workspace and the Kotlin app tree at >=70 tokens.
+  # jscpd scans the Rust workspace and the Kotlin app tree at >=60 tokens.
   # Kotlin also skips comments and import lines (an import cannot be
   # deduplicated) and ignores the vendored sherpa API and Gradle build output.
   # The threshold and the import exclusion are recipe-defined (the root

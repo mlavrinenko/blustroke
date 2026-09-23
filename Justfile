@@ -184,13 +184,13 @@ check-file-size:
 [parallel]
 check-dry: check-dry-firmware check-dry-app
 
-# Fail on duplicated Rust code blocks.
+# Fail on duplicated Rust code blocks (>=60 tokens).
 check-dry-firmware:
-    jscpd --no-tips -k 70 -f rust --exit-code 1 -r xcode src tests proto/src
+    jscpd --no-tips -k 60 -f rust --exit-code 1 -r xcode src tests proto/src
 
-# Fail on duplicated Kotlin code blocks (>=70 tokens, imports ignored).
+# Fail on duplicated Kotlin code blocks (>=60 tokens, imports ignored).
 check-dry-app:
-    jscpd --no-tips --skip-comments -k 70 -f kotlin --exit-code 1 -r xcode \
+    jscpd --no-tips --skip-comments -k 60 -f kotlin --exit-code 1 -r xcode \
         --ignore-pattern '(?m)^\s*import\b.*$' \
         -i '**/com/k2fsa/sherpa/onnx/**' -i '**/build/**' \
         android/app/src/main/java android/app/src/test/java \

@@ -1,20 +1,14 @@
 package com.blustroke.app.ui.models
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +32,7 @@ import com.blustroke.app.R
 import com.blustroke.app.deviceSummary
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.SheetScaffold
 
 /**
  * Activating a model asks which device it runs for: full fits first, the rest
@@ -45,7 +40,6 @@ import com.blustroke.app.ui.LocalBlustrokeColors
  * editor prefilled. Choosing a dimmed device asks again, so a partial model is
  * never used silently.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicePickerSheet(
     entry: ModelEntry,
@@ -56,50 +50,35 @@ fun DevicePickerSheet(
     onNewDevice: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalBlustrokeColors.current
     var warn by remember { mutableStateOf<DeviceMatch?>(null) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceContainer,
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    SheetScaffold(onDismiss = onDismiss, spacing = 4.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.models_use_with, entry.name),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            InfoHint(
+                title = stringResource(R.string.models_use_with, entry.name),
+                body = stringResource(R.string.models_use_with_note),
+            )
+        }
+        for (match in matches) {
+            DevicePickRow(
+                match = match,
+                languages = languages,
+                layouts = layouts,
+                onClick = {
+                    if (match.fit == DeviceFit.FULL) onPick(match.device) else warn = match
+                },
+            )
+        }
+        TextButton(
+            onClick = onNewDevice,
+            modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.models_use_with, entry.name),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                InfoHint(
-                    title = stringResource(R.string.models_use_with, entry.name),
-                    body = stringResource(R.string.models_use_with_note),
-                )
-            }
-            for (match in matches) {
-                DevicePickRow(
-                    match = match,
-                    languages = languages,
-                    layouts = layouts,
-                    onClick = {
-                        if (match.fit == DeviceFit.FULL) onPick(match.device) else warn = match
-                    },
-                )
-            }
-            TextButton(
-                onClick = onNewDevice,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.models_device_new))
-            }
+            Text(stringResource(R.string.models_device_new))
         }
     }
 

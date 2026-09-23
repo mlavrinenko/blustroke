@@ -43,18 +43,11 @@ class OfflineSession private constructor(
             onLog: (String) -> Unit = {},
         ): OfflineSession {
             require(entry.mode == ModelMode.TWO_PASS) { "${entry.id} is not a 2-pass entry" }
-            val byRole = entry.files.associateBy { it.role }
-
-            fun path(role: String): String {
-                val file = byRole[role] ?: error("model catalog has no $role entry")
-                val onDevice = File(modelDir, file.name)
-                require(onDevice.isFile) { "missing model file: ${file.name}" }
-                return onDevice.absolutePath
-            }
+            val files = ModelFiles(modelDir, entry)
             val config =
                 OfflineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
-                    modelConfig = offlineModelConfig(entry, languageHint, ::path),
+                    modelConfig = offlineModelConfig(entry, languageHint, files::get),
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OfflineRecognizer(config = config)

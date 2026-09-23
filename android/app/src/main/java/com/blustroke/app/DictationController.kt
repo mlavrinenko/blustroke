@@ -17,6 +17,7 @@ import com.blustroke.app.ui.sessions.SessionsState
 import com.blustroke.proto.ENTER
 import com.blustroke.proto.Frame
 import com.blustroke.proto.Mods
+import com.blustroke.proto.ProcessMetrics
 import com.blustroke.proto.WavAudio
 import java.io.File
 import kotlin.math.min
@@ -1493,9 +1494,10 @@ class DictationController(
                     timeline,
                 ),
             )
+            val realtime = if (wallSec > 0) audioSec / wallSec else 0.0
             appendLog(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
-                    .format(audioSec, wallSec, rtf, if (wallSec > 0) audioSec / wallSec else 0.0, peakRssKb() / 1024.0, display),
+                    .format(audioSec, wallSec, rtf, realtime, ProcessMetrics.peakRssKb() / 1024.0, display),
             )
             if (offline != null) {
                 val passRtf = if (passAudioSec > 0) passWallMs / 1000.0 / passAudioSec else 0.0
@@ -1505,7 +1507,7 @@ class DictationController(
                             secondEntry?.id.orEmpty(),
                             passWallMs / 1000.0,
                             passRtf,
-                            peakRssKb() / 1024.0,
+                            ProcessMetrics.peakRssKb() / 1024.0,
                             CaseNormalizer.normalize(revised.toString().trim()),
                         ),
                 )
@@ -1621,7 +1623,7 @@ class DictationController(
                 seconds,
                 wallMs,
                 rtf,
-                peakRssKb() / 1024.0,
+                ProcessMetrics.peakRssKb() / 1024.0,
                 runs.size,
                 runs
                     .map { it.speaker }
@@ -1735,16 +1737,6 @@ class DictationController(
         if (transcript.isNotEmpty()) transcript.append(' ')
         transcript.append(text)
     }
-
-    private fun peakRssKb(): Long =
-        runCatching {
-            File("/proc/self/status")
-                .readLines()
-                .firstOrNull { it.startsWith("VmHWM:") }
-                ?.split(Regex("\\s+"))
-                ?.getOrNull(1)
-                ?.toLongOrNull() ?: 0L
-        }.getOrDefault(0L)
 
     fun appendLog(line: String) {
         Log.i(TAG, line)

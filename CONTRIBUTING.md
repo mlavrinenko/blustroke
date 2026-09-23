@@ -141,7 +141,7 @@ worth knowing:
 ## Copy-Paste Gate
 
 `just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over Rust and
-Kotlin at >=70 tokens. Kotlin skips comments and import lines (an import cannot
+Kotlin at >=60 tokens. Kotlin skips comments and import lines (an import cannot
 be deduplicated) and ignores the vendored sherpa API and build output. Fix a
 finding by extracting a shared helper; never shuffle tokens to lose the scent.
 

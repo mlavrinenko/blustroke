@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +34,7 @@ import com.blustroke.app.CommandError
 import com.blustroke.app.CommandStep
 import com.blustroke.app.R
 import com.blustroke.app.descriptionRes
+import com.blustroke.app.ui.AddButton
 import com.blustroke.app.ui.EditDeleteButtons
 import com.blustroke.app.ui.EditorButtons
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -160,12 +160,7 @@ fun CommandsSection(
                     },
                 )
             } else {
-                Button(
-                    onClick = { adding = true },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
-                ) {
-                    Text(stringResource(R.string.commands_add))
-                }
+                AddButton(stringResource(R.string.commands_add)) { adding = true }
             }
         }
     }

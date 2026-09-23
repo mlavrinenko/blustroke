@@ -16,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.blustroke.proto.ProcessMetrics
 import com.blustroke.proto.WavAudio
 import java.io.File
 import kotlin.math.min
@@ -242,7 +243,7 @@ class MainActivity : Activity() {
             val rtf = if (audioSec > 0) wallSec / audioSec else 0.0
             val realtime = if (wallSec > 0) audioSec / wallSec else 0.0
             val latency = if (latencyCount > 0) latencySumMs / latencyCount else 0.0
-            val peakMb = peakRssKb() / 1024.0
+            val peakMb = ProcessMetrics.peakRssKb() / 1024.0
             val text = (committed + " " + partial).trim()
             return (
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) " +
@@ -363,14 +364,4 @@ class MainActivity : Activity() {
             metricsView.text = if (existing.isEmpty()) line else "$existing\n$line"
         }
     }
-
-    private fun peakRssKb(): Long =
-        runCatching {
-            File("/proc/self/status")
-                .readLines()
-                .firstOrNull { it.startsWith("VmHWM:") }
-                ?.split(Regex("\\s+"))
-                ?.getOrNull(1)
-                ?.toLongOrNull() ?: 0L
-        }.getOrDefault(0L)
 }

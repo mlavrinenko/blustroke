@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
+import com.blustroke.app.ui.AddButton
 import com.blustroke.app.ui.EditDeleteButtons
 import com.blustroke.app.ui.EditorButtons
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -115,12 +114,7 @@ fun KeysSection(controller: KeyRegistryController) {
                     },
                 )
             } else {
-                Button(
-                    onClick = { adding = true },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(top = 6.dp),
-                ) {
-                    Text(stringResource(R.string.keys_add))
-                }
+                AddButton(stringResource(R.string.keys_add)) { adding = true }
             }
         }
     }
