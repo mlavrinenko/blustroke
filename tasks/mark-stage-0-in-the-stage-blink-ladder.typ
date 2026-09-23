@@ -4,7 +4,7 @@
   title: "Mark stage 0 in the stage-blink ladder",
   priority: 5,
   tags: ("firmware",),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in cbe7202],
 )
 
 == AS-IS
