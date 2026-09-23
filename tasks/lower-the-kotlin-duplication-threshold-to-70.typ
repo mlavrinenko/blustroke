@@ -4,7 +4,7 @@
   title: "Lower the Kotlin duplication threshold to 70",
   priority: 5,
   tags: ("android", "tooling"),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in fbe1988],
 )
 
 == AS-IS
