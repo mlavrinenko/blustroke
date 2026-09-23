@@ -179,15 +179,22 @@ check-file-size:
 # `--exit-code 1` is spelled with its value: bare `--exit-code` would swallow
 # the following path argument as its optional code.
 
-# Fail on duplicated Rust and Kotlin blocks across the workspace.
-check-dry:
-    jscpd --no-tips -k 70 -f rust --exit-code 1 src tests proto/src
-    jscpd --no-tips --skip-comments -k 150 -f kotlin --exit-code 1 \
+# Fail on duplicated Rust and Kotlin code blocks across the workspace.
+[parallel]
+check-dry: check-dry-firmware check-dry-app
+
+# Fail on duplicated Rust code blocks.
+check-dry-firmware:
+    jscpd --no-tips -k 70 -f rust --exit-code 1 -r xcode src tests proto/src
+
+# Fail on duplicated Kotlin code blocks.
+check-dry-app:
+    jscpd --no-tips --skip-comments -k 150 -f kotlin --exit-code 1 -r xcode \
         -i '**/com/k2fsa/sherpa/onnx/**' -i '**/build/**' \
         android/app/src/main/java android/app/src/test/java \
         android/proto/src/main/kotlin android/proto/src/test/kotlin \
         android/moonshine/src/main/java
-
+        
 # Privacy gate: fail on a tracked recording or a tracked text file carrying a
 # live Bluetooth address, ADB/USB serial, or Nordic device id. The scan and its
 # allowlist of obvious synthetic values live in scripts/privacy-check.sh; the

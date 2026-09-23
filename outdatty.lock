@@ -231,7 +231,7 @@ groups:
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: 6b6672d6eb637b3b18f930b066e39d799648cf53a552fa0be99948dd86c466bc
-      Justfile: fb3d77e3b69c38486e88a7c2c33f93e2c382a61004e2bbb28bbefc06c721d1ff
+      Justfile: 00e842df9ae2d01a123c7755595e01d5cdb05a4a051d416d2cf37c09cb2f4efc
       flake.nix: b39fffd3c3163713b3e78445e4ddc754cfb59907a9224d834d3409268d1fef11
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 19b159baaba235db7e01886896d068953bdda36e77001428b033ff8f84c12cd4
