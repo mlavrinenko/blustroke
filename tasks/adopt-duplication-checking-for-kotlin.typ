@@ -4,7 +4,7 @@
   title: "Adopt duplication checking for Kotlin",
   priority: 5,
   tags: ("android", "tooling"),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in fcce8e9],
 )
 
 == AS-IS
