@@ -4,7 +4,7 @@
   title: "Gate the firmware tree in the duplication check",
   priority: 5,
   tags: ("firmware", "tooling"),
-  status: proposed(2026, 9, 23),
+  status: done(2026, 9, 23)[landed in 0b53cee],
 )
 
 == AS-IS
