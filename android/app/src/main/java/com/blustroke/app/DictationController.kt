@@ -621,6 +621,11 @@ class DictationController(
             return
         }
         sessionStore.rename(id, name.trim().ifEmpty { null })
+        if (SessionCursor.current() == id) {
+            DictationBus.update {
+                it.copy(session = it.session?.copy(name = name.trim().ifEmpty { null }))
+            }
+        }
         refreshSessions()
         appendLog("session: renamed $id")
     }
@@ -637,7 +642,7 @@ class DictationController(
         sessionStore.delete(id)
         if (SessionCursor.current() == id) {
             SessionCursor.clear()
-            DictationBus.update { it.copy(text = "", words = emptyList()) }
+            DictationBus.update { it.copy(text = "", words = emptyList(), session = null) }
         }
         sessionState = sessionState.deleted(id)
         appendLog("session: deleted $id")
@@ -655,7 +660,7 @@ class DictationController(
         }
         sessionStore.clear()
         SessionCursor.clear()
-        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        DictationBus.update { it.copy(text = "", words = emptyList(), session = null) }
         sessionState = sessionState.cleared()
         appendLog("sessions: deleted all")
     }

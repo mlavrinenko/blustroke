@@ -100,6 +100,7 @@
     <string name="sessions_note">Каждая сессия Listen записывается в хранилище приложения на этом телефоне, чтобы её можно было открыть позже и передиаризировать другим движком. Записи никогда не покидают телефон; при выключенном параметре ничего не записывается.</string>
     <string name="sessions_empty">Записей пока нет. Если запись включена, каждая сессия Listen появится здесь.</string>
     <string name="sessions_new">Новая сессия</string>
+    <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а экран очистится.</string>
     <string name="sessions_delete_all">Удалить все</string>
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DiarizationBundle
@@ -83,6 +87,7 @@ import com.blustroke.app.LinkState
 import com.blustroke.app.ModelPhase
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SessionRef
 import com.blustroke.app.chordSupported
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -100,8 +105,11 @@ import com.blustroke.app.ui.settings.PairingSteps
 import com.blustroke.app.ui.text
 import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZoneId
 
 /**
  * Dictate: one controls row (dongle pill, Listen, one overflow menu) over a
@@ -114,6 +122,7 @@ import kotlinx.coroutines.launch
 fun DictateScreen(
     controller: DictationController,
     onOpenModels: () -> Unit,
+    onOpenSessions: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     val state = controller.dictation
@@ -151,6 +160,7 @@ fun DictateScreen(
     var showSheet by remember { mutableStateOf(false) }
     var showReDiarize by remember { mutableStateOf(false) }
     var showPair by remember { mutableStateOf(false) }
+    var showNewConfirm by remember { mutableStateOf(false) }
     // The Pair card is done the moment the dongle reports a live bond.
     LaunchedEffect(state.link) {
         if (state.link is LinkState.Linked) showPair = false
@@ -188,6 +198,16 @@ fun DictateScreen(
             )
         }
 
+        state.session?.takeIf { sessionLineVisible(state) }?.let { ref ->
+            SessionLine(
+                ref = ref,
+                phase = state.phase,
+                onOpenSessions = onOpenSessions,
+                onNewConfirm = { showNewConfirm = true },
+                onNew = { controller.newSession() },
+            )
+        }
+
         ControlsRow(
             pill = pill,
             verb = verb,
@@ -210,7 +230,6 @@ fun DictateScreen(
             },
             onPillLong = { showSheet = true },
             onListen = { controller.toggleListen() },
-            onNewSession = { controller.newSession() },
             onUndo = {
                 if (controller.undoTranscript()) {
                     val note = if (linked) R.string.undo_phrase_note else R.string.undo_phrase_no_link
@@ -293,6 +312,133 @@ fun DictateScreen(
             onDismiss = { showPair = false },
         )
     }
+
+    if (showNewConfirm) {
+        AlertDialog(
+            onDismissRequest = { showNewConfirm = false },
+            title = { Text(stringResource(R.string.sessions_new)) },
+            text = { Text(stringResource(R.string.sessions_new_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showNewConfirm = false
+                        controller.newSession()
+                    },
+                ) {
+                    Text(stringResource(R.string.sessions_new))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** How long New must be held before it skips the confirm. */
+private const val NEW_HOLD_MS = 1000L
+
+/**
+ * The session line directly over the controls: a dot filled while the mic is
+ * live and hollow while paused, the session's identity and advancing age, and
+ * New. Tapping the identity opens Sessions; New confirms on a tap and resets on
+ * a one-second hold. A press dragged off the control cancels, so a near-miss
+ * never resets the session.
+ */
+@Composable
+private fun SessionLine(
+    ref: SessionRef,
+    phase: DictationBus.Phase,
+    onOpenSessions: () -> Unit,
+    onNewConfirm: () -> Unit,
+    onNew: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = remember { ZoneId.systemDefault() }
+    val now = rememberSessionNow()
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onOpenSessions)
+                    .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SessionDot(sessionDotFilled(phase), colors.primary)
+            Text(
+                text = "${sessionIdentity(ref, locale, zone)} · ${sessionAge(ref, now)}",
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Text(
+            text = stringResource(R.string.sessions_new),
+            color = colors.primary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onPress = {
+                                when (withTimeoutOrNull(NEW_HOLD_MS) { tryAwaitRelease() }) {
+                                    null -> onNew()
+                                    true -> onNewConfirm()
+                                    false -> Unit
+                                }
+                            },
+                        )
+                    }.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/** The session dot: solid while live, a ring while paused. */
+@Composable
+private fun SessionDot(
+    filled: Boolean,
+    color: Color,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .then(
+                    if (filled) {
+                        Modifier.background(color, CircleShape)
+                    } else {
+                        Modifier.border(1.5.dp, color, CircleShape)
+                    },
+                ),
+    )
+}
+
+/** Ticks once a second while the line is composed, so the age keeps advancing. */
+@Composable
+private fun rememberSessionNow(): Long {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    return now
 }
 
 /**
@@ -489,7 +635,6 @@ private fun ControlsRow(
     onPillTap: () -> Unit,
     onPillLong: () -> Unit,
     onListen: () -> Unit,
-    onNewSession: () -> Unit,
     onUndo: () -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
@@ -549,13 +694,6 @@ private fun ControlsRow(
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.sessions_new)) },
-                onClick = {
-                    dismiss()
-                    onNewSession()
-                },
-            )
             DropdownMenuItem(
                 text = { Text(stringResource(undoLabel)) },
                 enabled = undoTappable,

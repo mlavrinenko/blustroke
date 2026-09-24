@@ -370,11 +370,13 @@ class DictationService : Service() {
         startedAtMs = SystemClock.elapsedRealtime()
         startForegroundCompat(getString(R.string.notification_starting))
         val base = resumeCarry(carry)
+        val session = startSessionRef()
         DictationBus.update {
             it.copy(
                 phase = DictationBus.Phase.STARTING,
                 text = base.transcript,
                 words = base.words,
+                session = session,
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = STARTUP_FILL_FLOOR,
@@ -408,6 +410,21 @@ class DictationService : Service() {
             liveWords = state.words,
             stored = stored,
         )
+    }
+
+    /**
+     * The session identity a start publishes. An opened or already-recorded
+     * session's meta wins, so a pause and resume keep its id, name and start;
+     * a paused screen with recordings off keeps the ref it already showed;
+     * anything else starts the wall clock now.
+     */
+    private fun startSessionRef(): SessionRef {
+        val id = SessionCursor.current()
+        val meta = id?.let { sessionStore().meta(it) }
+        if (meta != null) return SessionRef(meta.id, meta.name, meta.startedMillis)
+        val live = DictationBus.state
+        return live.session?.takeIf { live.phase == DictationBus.Phase.PAUSED }
+            ?: SessionRef(null, null, System.currentTimeMillis())
     }
 
     /**
@@ -509,6 +526,7 @@ class DictationService : Service() {
                     phase = if (paused) DictationBus.Phase.PAUSED else DictationBus.Phase.IDLE,
                     text = if (clearText) "" else it.text,
                     words = if (clearText) emptyList() else it.words,
+                    session = if (clearText) null else it.session,
                     message = "",
                     metrics = DictationBus.Metrics(),
                     startingProgress = null,
@@ -610,6 +628,7 @@ class DictationService : Service() {
                 phase = if (listening) it.phase else DictationBus.Phase.IDLE,
                 text = "",
                 words = emptyList(),
+                session = null,
             )
         }
         val handler = sender
@@ -1026,6 +1045,10 @@ class DictationService : Service() {
         }
         sessionStore = store
         sessionWriter = writer
+        SessionCursor.open(writer.meta.id)
+        DictationBus.update {
+            it.copy(session = SessionRef(writer.meta.id, writer.meta.name, writer.meta.startedMillis))
+        }
         logInfo(if (opened != null) "session: continuing ${writer.meta.id}" else "session: recording to ${writer.meta.id}")
     }
 
@@ -1102,7 +1125,13 @@ class DictationService : Service() {
             return
         }
         SessionCursor.open(id)
-        DictationBus.update { it.copy(text = meta.text, words = meta.words) }
+        DictationBus.update {
+            it.copy(
+                text = meta.text,
+                words = meta.words,
+                session = SessionRef(meta.id, meta.name, meta.startedMillis),
+            )
+        }
         logInfo("session: opened $id (%.1fs, %d words)".format(meta.seconds, meta.words.size))
     }
 

@@ -8,6 +8,7 @@ import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SessionRef
 import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
@@ -329,5 +331,43 @@ class DictateStateTest {
             "blustroke-diarization-20260919-1430.json",
             diarizationFileName(at, DiarizationFormat.JSON, zone),
         )
+    }
+
+    @Test
+    fun `the session line hides until a session has spoken`() {
+        val ref = SessionRef("session-1", null, 1_000L)
+        assertFalse(sessionLineVisible(DictationBus.State()))
+        assertFalse(sessionLineVisible(DictationBus.State(session = ref)))
+        assertTrue(sessionLineVisible(DictationBus.State(session = ref, text = "hello")))
+        assertFalse(sessionLineVisible(DictationBus.State(text = "hello")))
+    }
+
+    @Test
+    fun `the session dot is filled while live and hollow while paused`() {
+        assertTrue(sessionDotFilled(DictationBus.Phase.STARTING))
+        assertTrue(sessionDotFilled(DictationBus.Phase.LISTENING))
+        assertFalse(sessionDotFilled(DictationBus.Phase.PAUSED))
+        assertFalse(sessionDotFilled(DictationBus.Phase.IDLE))
+        assertFalse(sessionDotFilled(DictationBus.Phase.ERROR))
+    }
+
+    @Test
+    fun `the session identity prefers the stored name and dates the rest`() {
+        val at = Instant.parse("2026-09-19T14:30:00Z").toEpochMilli()
+        val zone = ZoneId.of("UTC")
+        assertEquals("Meeting", sessionIdentity(SessionRef("id", "Meeting", at), Locale.US, zone))
+
+        val dated = sessionIdentity(SessionRef("id", null, at), Locale.US, zone)
+        assertTrue(dated.isNotEmpty())
+        assertEquals(dated, sessionIdentity(SessionRef("id", "  ", at), Locale.US, zone))
+    }
+
+    @Test
+    fun `the session age advances while paused and never goes negative`() {
+        val at = Instant.parse("2026-09-19T14:30:00Z").toEpochMilli()
+        val ref = SessionRef("id", null, at)
+        assertEquals("0:05", sessionAge(ref, at + 5_000))
+        assertEquals("1:00", sessionAge(ref, at + 60_000))
+        assertEquals("0:00", sessionAge(ref, at - 1_000))
     }
 }

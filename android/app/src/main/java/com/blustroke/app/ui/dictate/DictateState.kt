@@ -11,12 +11,16 @@ import com.blustroke.app.LinkState
 import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SessionRef
 import com.blustroke.app.WordTimeline
 import com.blustroke.app.chordSupported
 import com.blustroke.app.ui.UiText
+import com.blustroke.app.ui.sessions.sessionDate
+import com.blustroke.app.ui.sessions.sessionDuration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // The pure Dictate-screen state model: the dongle pill's link noun, the Listen
 // verb, the follow-bottom decision, the Delete last phrase rule, the copy
@@ -196,6 +200,34 @@ fun listenVerb(phase: DictationBus.Phase): ListenVerb =
 
 /** Whether the mic and recognizer are live (or coming up). */
 fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING
+
+/**
+ * Whether the session line belongs on screen: a session exists on the bus and
+ * has materialized. Starting the service alone is not enough — the first
+ * recognized word (later, a first send) is what turns it into a session.
+ */
+fun sessionLineVisible(state: DictationBus.State): Boolean = state.session != null && state.text.isNotEmpty()
+
+/** The session dot is filled while the mic is live and hollow while paused. */
+fun sessionDotFilled(phase: DictationBus.Phase): Boolean = audioLive(phase)
+
+/** The session line's identity: the stored name, or the recording date. */
+fun sessionIdentity(
+    ref: SessionRef,
+    locale: Locale,
+    zone: ZoneId,
+): String = ref.name?.takeIf { it.isNotBlank() } ?: sessionDate(ref.startedMillis, locale, zone)
+
+/**
+ * The session's age as the compact clock the Sessions rows use. It counts the
+ * wall clock, not the recorded length, so it keeps advancing while the mic is
+ * paused; a clock that moved backwards clamps to zero rather than reading
+ * negative.
+ */
+fun sessionAge(
+    ref: SessionRef,
+    now: Long,
+): String = sessionDuration((now - ref.startedMillis).coerceAtLeast(0L) / 1000f)
 
 /**
  * Whether the Listen control paints the starting progress wash. Only the

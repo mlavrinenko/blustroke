@@ -5,6 +5,18 @@ import android.os.Looper
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
+ * The session the transcript belongs to, published by [DictationService]. It
+ * survives the service a pause takes down, so the screen can still name the
+ * session and show its age. [id] is null with recordings off; [name] is null
+ * for an unnamed session, which the screen then dates.
+ */
+data class SessionRef(
+    val id: String?,
+    val name: String?,
+    val startedMillis: Long,
+)
+
+/**
  * Observable dictation state shared by [DictationService] and the screen.
  *
  * Updates are posted to the main thread and listeners are invoked there, so a
@@ -56,6 +68,11 @@ object DictationBus {
          */
         val words: List<RecognizedWord> = emptyList(),
         val link: LinkState = LinkState.Idle,
+        /**
+         * The session the transcript belongs to, or null before one starts.
+         * The line over the controls names it and shows its age.
+         */
+        val session: SessionRef? = null,
         val message: String = "",
         val metrics: Metrics = Metrics(),
         /**

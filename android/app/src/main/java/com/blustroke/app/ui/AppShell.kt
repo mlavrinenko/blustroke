@@ -93,10 +93,25 @@ fun BlustrokeApp(
                         .padding(padding),
             ) {
                 when (destination) {
-                    Destination.DICTATE -> DictateScreen(controller, onOpenModels = { destination = Destination.MODELS })
-                    Destination.SESSIONS -> SessionsScreen(controller, onGoDictate = { destination = Destination.DICTATE })
-                    Destination.MODELS -> ModelsScreen(controller)
-                    Destination.SETTINGS -> SettingsScreen(controller, theme)
+                    Destination.DICTATE -> {
+                        DictateScreen(
+                            controller,
+                            onOpenModels = { destination = Destination.MODELS },
+                            onOpenSessions = { destination = Destination.SESSIONS },
+                        )
+                    }
+
+                    Destination.SESSIONS -> {
+                        SessionsScreen(controller, onGoDictate = { destination = Destination.DICTATE })
+                    }
+
+                    Destination.MODELS -> {
+                        ModelsScreen(controller)
+                    }
+
+                    Destination.SETTINGS -> {
+                        SettingsScreen(controller, theme)
+                    }
                 }
             }
         }

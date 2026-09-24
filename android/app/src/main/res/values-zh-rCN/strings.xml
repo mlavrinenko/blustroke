@@ -100,6 +100,7 @@
     <string name="sessions_note">每次聆听会话都会写入本机应用存储，之后可以重新打开并用其他引擎重新分离说话人。录音不会离开本机；关闭后不会写入任何内容。</string>
     <string name="sessions_empty">还没有会话。开启录音后，每次聆听会话都会列在这里。</string>
     <string name="sessions_new">新建会话</string>
+    <string name="sessions_new_confirm">开始新会话？当前录音将保存，屏幕会清空。</string>
     <string name="sessions_delete_all">全部删除</string>
     <string name="sessions_current">当前</string>
     <string name="sessions_rename">重命名</string>

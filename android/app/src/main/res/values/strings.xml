@@ -105,6 +105,7 @@
     <string name="sessions_note">Every Listen session is written to this phone\'s app storage, so you can reopen it later and re-diarize it with another engine. Recordings never leave the phone; turning this off writes nothing.</string>
     <string name="sessions_empty">No sessions recorded yet. With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
+    <string name="sessions_new_confirm">Start a new session? The current recording is saved and the screen clears.</string>
     <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>
