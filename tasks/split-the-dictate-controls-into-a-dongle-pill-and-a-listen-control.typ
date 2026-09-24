@@ -4,7 +4,11 @@
   title: "Split the Dictate controls into a dongle pill and a Listen control",
   priority: 8,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in bf93600; pill tap/pair/undo unit-tested, device check pending on the Honor],
   links: depends-on(
     "hold-one-dongle-link-outside-the-dictation-session.typ",
     "pause-and-resume-dictation-inside-one-session.typ",
