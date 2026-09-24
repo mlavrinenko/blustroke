@@ -87,9 +87,12 @@ import com.blustroke.app.LinkState
 import com.blustroke.app.ModelPhase
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SendEvent
+import com.blustroke.app.SendOutcome
 import com.blustroke.app.SessionRef
 import com.blustroke.app.chordSupported
 import com.blustroke.app.missingLanguages
+import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.SpeakerPalette
@@ -177,6 +180,7 @@ fun DictateScreen(
             Transcript(
                 text = state.text,
                 words = state.words,
+                sends = state.sends,
                 palette = speakerColors,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -1014,14 +1018,16 @@ private fun PulseRing(color: Color) {
  * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
  * shows the jump pill, which reports the words added since unless none were.
  * A Clear resets the follow and the count through [onTranscriptText], so the
- * pill cannot linger over an empty transcript. With a speaker palette the
- * text is rebuilt from the word timeline so every labelled word takes its
- * speaker's colour; an empty palette keeps it one plain string.
+ * pill cannot linger over an empty transcript. Recognized words and sends are
+ * interleaved for display only: each send is a badge at its clock position,
+ * while the stored text and the diarization export stay word-only. With a
+ * speaker palette each labelled word takes its speaker's colour.
  */
 @Composable
 private fun Transcript(
     text: String,
     words: List<RecognizedWord>,
+    sends: List<SendEvent>,
     palette: List<Color>,
     modifier: Modifier = Modifier,
 ) {
@@ -1030,7 +1036,11 @@ private fun Transcript(
     val bufferPx = with(LocalDensity.current) { FOLLOW_BUFFER_PX.dp.roundToPx() }
     val scope = rememberCoroutineScope()
     var follow by rememberSaveable { mutableStateOf(TranscriptFollow()) }
-    val annotated = remember(text, words, palette) { colorizedTranscript(text, words, palette) }
+    val display = remember(text, words, sends) { interleaveTranscript(text, words, sends) }
+    val annotated =
+        remember(display, palette, colors) {
+            annotatedTranscript(display, palette) { outcome -> badgeColors(outcome, colors) }
+        }
 
     LaunchedEffect(scroll, bufferPx) {
         snapshotFlow { scroll.maxValue - scroll.value }
@@ -1038,8 +1048,8 @@ private fun Transcript(
             .collect { distance -> follow = onTranscriptScroll(follow, distance, bufferPx) }
     }
 
-    LaunchedEffect(text, scroll.maxValue) {
-        val next = onTranscriptText(follow, text)
+    LaunchedEffect(display.text, scroll.maxValue) {
+        val next = onTranscriptText(follow, display.text)
         follow = next
         if (next.following) {
             scroll.scrollTo(scroll.maxValue)
@@ -1048,8 +1058,8 @@ private fun Transcript(
 
     Box(modifier = modifier) {
         Text(
-            text = if (text.isEmpty()) AnnotatedString("…") else annotated,
-            color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
+            text = if (display.text.isEmpty()) AnnotatedString("…") else annotated,
+            color = if (display.text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
             fontSize = 24.sp,
             modifier =
                 Modifier
@@ -1070,6 +1080,17 @@ private fun Transcript(
         }
     }
 }
+
+/** The send badge's fill and glyph tint: sent is calm, failed and no-link warn. */
+private fun badgeColors(
+    outcome: SendOutcome,
+    colors: BlustrokeColors,
+): SendBadge =
+    when (outcome) {
+        SendOutcome.SENT -> SendBadge(colors.secondaryContainer, colors.onSecondaryContainer)
+        SendOutcome.FAILED -> SendBadge(colors.error, colors.onError)
+        SendOutcome.NO_LINK -> SendBadge(colors.warning, colors.onWarning)
+    }
 
 /**
  * The pill that resumes the follow and, when words arrived while reading,

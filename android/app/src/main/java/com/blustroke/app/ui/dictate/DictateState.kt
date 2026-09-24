@@ -3,6 +3,7 @@ package com.blustroke.app.ui.dictate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import com.blustroke.app.DiarizationExport
 import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
@@ -11,6 +12,8 @@ import com.blustroke.app.LinkState
 import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SendEvent
+import com.blustroke.app.SendOutcome
 import com.blustroke.app.SessionRef
 import com.blustroke.app.WordTimeline
 import com.blustroke.app.chordSupported
@@ -204,9 +207,9 @@ fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.
 /**
  * Whether the session line belongs on screen: a session exists on the bus and
  * has materialized. Starting the service alone is not enough — the first
- * recognized word (later, a first send) is what turns it into a session.
+ * recognized word or sent key is what turns it into a session.
  */
-fun sessionLineVisible(state: DictationBus.State): Boolean = state.session != null && state.text.isNotEmpty()
+fun sessionLineVisible(state: DictationBus.State): Boolean = state.session != null && (state.text.isNotEmpty() || state.sends.isNotEmpty())
 
 /** The session dot is filled while the mic is live and hollow while paused. */
 fun sessionDotFilled(phase: DictationBus.Phase): Boolean = audioLive(phase)
@@ -397,28 +400,140 @@ fun diarizationFileName(
 /** Whether any word carries a speaker, i.e. the diarization controls have something to export. */
 fun hasSpeakerLabels(words: List<RecognizedWord>): Boolean = words.any { it.speaker != null }
 
+/** The keyboard glyph that prefixes every send badge. */
+const val SEND_GLYPH: String = "⌨"
+
+/** One styled run of the transcript display, in character offsets. */
+sealed interface TranscriptSpan {
+    val start: Int
+    val end: Int
+}
+
+/** A run of recognized words; [speaker] colours it when known. */
+data class SpeechSpan(
+    override val start: Int,
+    override val end: Int,
+    val speaker: Int?,
+) : TranscriptSpan
+
+/** A sent keystroke; [outcome] tints its badge. */
+data class SendSpan(
+    override val start: Int,
+    override val end: Int,
+    val outcome: SendOutcome,
+) : TranscriptSpan
+
+/**
+ * The transcript as displayed: the word-only [text] with one
+ * [SEND_GLYPH]-prefixed badge spliced in for each send at its clock position.
+ * [spans] are in ascending [TranscriptSpan.start] order. Copy, Save and the
+ * diarization export read the bus's `text`, never this.
+ */
+data class TranscriptDisplay(
+    val text: String,
+    val spans: List<TranscriptSpan>,
+)
+
+/** The send badge's resolved colours: the fill behind it and the glyph's tint. */
+data class SendBadge(
+    val background: Color,
+    val tint: Color,
+)
+
+/**
+ * Splices [sends] into the word-only [text] at their clock positions. A send
+ * goes before the first word that starts at or after it, or after the last
+ * word; sends are ordered by clock, the ledger's array order breaking a tie.
+ * The words keep their display characters and separators — so the result is
+ * [text] itself when there are no sends — and each word keeps its speaker.
+ */
+fun interleaveTranscript(
+    text: String,
+    words: List<RecognizedWord>,
+    sends: List<SendEvent>,
+): TranscriptDisplay {
+    val kept = words.filter { it.text.isNotEmpty() }
+    val ranges = WordTimeline.wordRanges(kept, text)
+    val covered = kept.take(ranges.size)
+    val ordered = sends.withIndex().sortedWith(compareBy({ it.value.at }, { it.index })).map { it.value }
+    val buckets = List(covered.size + 1) { mutableListOf<SendEvent>() }
+    for (event in ordered) {
+        buckets[covered.count { it.startSeconds < event.at }].add(event)
+    }
+
+    val builder = StringBuilder()
+    val spans = mutableListOf<TranscriptSpan>()
+    var lastEnd = 0
+    for (position in 0..covered.size) {
+        val events = buckets[position]
+        val range = ranges.getOrNull(position)
+        if (range != null) {
+            // Keep the original text between words, so punctuation and CJK
+            // spacing survive; a badge replaces that gap with its own spaces.
+            if (position == 0) {
+                builder.append(text, 0, range.first)
+            } else if (events.isEmpty()) {
+                builder.append(text, lastEnd, range.first)
+            }
+        }
+        for (event in events) {
+            if (builder.isNotEmpty() && !builder.last().isWhitespace()) {
+                builder.append(' ')
+            }
+            val start = builder.length
+            builder.append(SEND_GLYPH).append(' ').append(event.label)
+            spans.add(SendSpan(start, builder.length, event.outcome))
+        }
+        if (range == null) {
+            break
+        }
+        if (events.isNotEmpty() && builder.isNotEmpty() && !builder.last().isWhitespace()) {
+            builder.append(' ')
+        }
+        val start = builder.length
+        builder.append(text, range.first, range.last + 1)
+        spans.add(SpeechSpan(start, builder.length, covered[position].speaker))
+        lastEnd = range.last + 1
+    }
+    if (covered.isNotEmpty()) {
+        builder.append(text, lastEnd, text.length)
+    }
+    return TranscriptDisplay(builder.toString(), spans)
+}
+
 /**
  * The transcript as an [AnnotatedString]: each word whose speaker is known
  * takes that speaker's palette colour, cycling the palette from its first
- * slot, while unlabelled words and the spaces between them keep the default
- * colour the caller passes. The offsets come from [WordTimeline.wordRanges],
- * so they follow the displayed case and spacing exactly.
+ * slot, and each send badge gets its fill and tint from [badge]. Unlabelled
+ * words, separators and anything else keep the default colour.
  */
-fun colorizedTranscript(
-    text: String,
-    words: List<RecognizedWord>,
+fun annotatedTranscript(
+    display: TranscriptDisplay,
     palette: List<Color>,
+    badge: (SendOutcome) -> SendBadge,
 ): AnnotatedString {
-    if (text.isEmpty() || palette.isEmpty()) {
-        return AnnotatedString(text)
-    }
-    val builder = AnnotatedString.Builder(text)
-    val kept = words.filter { it.text.isNotEmpty() }
-    val ranges = WordTimeline.wordRanges(kept, text)
-    for (index in ranges.indices) {
-        val speaker = kept[index].speaker ?: continue
-        val color = palette[(speaker - 1).mod(palette.size)]
-        builder.addStyle(SpanStyle(color = color), ranges[index].first, ranges[index].last + 1)
+    val builder = AnnotatedString.Builder(display.text)
+    for (span in display.spans) {
+        when (span) {
+            is SpeechSpan -> {
+                val speaker = span.speaker ?: continue
+                if (palette.isEmpty()) continue
+                builder.addStyle(
+                    SpanStyle(color = palette[(speaker - 1).mod(palette.size)]),
+                    span.start,
+                    span.end,
+                )
+            }
+
+            is SendSpan -> {
+                val colors = badge(span.outcome)
+                builder.addStyle(
+                    SpanStyle(background = colors.background, color = colors.tint, fontWeight = FontWeight.Bold),
+                    span.start,
+                    span.end,
+                )
+            }
+        }
     }
     return builder.toAnnotatedString()
 }

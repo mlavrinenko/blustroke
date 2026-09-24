@@ -8,6 +8,8 @@ import com.blustroke.app.PAIRING_WINDOW_MS
 import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
 import com.blustroke.app.RecognizedWord
+import com.blustroke.app.SendEvent
+import com.blustroke.app.SendOutcome
 import com.blustroke.app.SessionRef
 import com.blustroke.app.ui.UiText
 import org.junit.Assert.assertEquals
@@ -18,6 +20,19 @@ import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+
+private val SEND_BADGE = SendBadge(Color(0xFF332211), Color.White)
+
+/** Two speakers and a send between them, the shape both styling tests need. */
+private fun speakerDisplay(outcome: SendOutcome = SendOutcome.SENT): TranscriptDisplay =
+    interleaveTranscript(
+        "Hello there",
+        listOf(
+            RecognizedWord("HELLO", 0f, 1f, speaker = 1),
+            RecognizedWord("THERE", 2f, 3f, speaker = 2),
+        ),
+        listOf(SendEvent(1.5f, "Enter", outcome)),
+    )
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
@@ -286,7 +301,8 @@ class DictateStateTest {
                 RecognizedWord("SOON", 3f, 3.5f, speaker = null),
             )
 
-        val annotated = colorizedTranscript("Hello there bye soon", words, listOf(Color.Red, Color.Green))
+        val display = interleaveTranscript("Hello there bye soon", words, emptyList())
+        val annotated = annotatedTranscript(display, listOf(Color.Red, Color.Green)) { SEND_BADGE }
 
         assertEquals("Hello there bye soon", annotated.text)
         assertEquals(
@@ -303,12 +319,116 @@ class DictateStateTest {
     fun `colouring cycles the palette and needs words`() {
         val words = listOf(RecognizedWord("ONE", 0f, 1f, speaker = 3))
 
+        val one = interleaveTranscript("One", words, emptyList())
         assertEquals(
             listOf(Color.Red),
-            colorizedTranscript("One", words, listOf(Color.Red, Color.Green)).spanStyles.map { it.item.color },
+            annotatedTranscript(one, listOf(Color.Red, Color.Green)) { SEND_BADGE }.spanStyles.map { it.item.color },
         )
-        assertTrue(colorizedTranscript("One", words, emptyList()).spanStyles.isEmpty())
-        assertTrue(colorizedTranscript("", emptyList(), listOf(Color.Red)).spanStyles.isEmpty())
+        assertTrue(annotatedTranscript(one, emptyList()) { SEND_BADGE }.spanStyles.isEmpty())
+        val empty = interleaveTranscript("", emptyList(), emptyList())
+        assertTrue(annotatedTranscript(empty, listOf(Color.Red)) { SEND_BADGE }.spanStyles.isEmpty())
+    }
+
+    @Test
+    fun `a send before the first word leads the display`() {
+        val words = listOf(RecognizedWord("HELLO", 1f, 2f))
+        val display = interleaveTranscript("Hello", words, listOf(SendEvent(0f, "Enter", SendOutcome.SENT)))
+
+        assertEquals("$SEND_GLYPH Enter Hello", display.text)
+        assertEquals(
+            listOf("$SEND_GLYPH Enter", "Hello"),
+            display.spans.map { display.text.substring(it.start, it.end) },
+        )
+    }
+
+    @Test
+    fun `a send between two words sits at its clock`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f), RecognizedWord("THERE", 1f, 2f))
+        val display = interleaveTranscript("Hello there", words, listOf(SendEvent(0.5f, "Tab", SendOutcome.SENT)))
+
+        assertEquals("Hello $SEND_GLYPH Tab there", display.text)
+    }
+
+    @Test
+    fun `a send after the last word trails the display`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f))
+        val display = interleaveTranscript("Hello", words, listOf(SendEvent(5f, "Enter", SendOutcome.SENT)))
+
+        assertEquals("Hello $SEND_GLYPH Enter", display.text)
+    }
+
+    @Test
+    fun `several sends in one gap keep clock then array order`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f), RecognizedWord("THERE", 2f, 3f))
+        val sends =
+            listOf(
+                SendEvent(1.5f, "B", SendOutcome.SENT),
+                SendEvent(1.5f, "A", SendOutcome.SENT),
+            )
+
+        assertEquals(
+            "Hello $SEND_GLYPH B $SEND_GLYPH A there",
+            interleaveTranscript("Hello there", words, sends).text,
+        )
+    }
+
+    @Test
+    fun `sends order by clock before the ledger order`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f), RecognizedWord("THERE", 3f, 4f))
+        val sends =
+            listOf(
+                SendEvent(2f, "late", SendOutcome.SENT),
+                SendEvent(1f, "early", SendOutcome.SENT),
+            )
+
+        assertEquals(
+            "Hello $SEND_GLYPH early $SEND_GLYPH late there",
+            interleaveTranscript("Hello there", words, sends).text,
+        )
+    }
+
+    @Test
+    fun `a send between words keeps each speaker span`() {
+        val display = speakerDisplay()
+
+        val speech = display.spans.filterIsInstance<SpeechSpan>()
+        assertEquals(listOf(1, 2), speech.map { it.speaker })
+        assertEquals(listOf("Hello", "there"), speech.map { display.text.substring(it.start, it.end) })
+    }
+
+    @Test
+    fun `a send with no words still renders a badge`() {
+        val display = interleaveTranscript("", emptyList(), listOf(SendEvent(0f, "Enter", SendOutcome.NO_LINK)))
+
+        assertEquals("$SEND_GLYPH Enter", display.text)
+        assertTrue(display.spans.single() is SendSpan)
+    }
+
+    @Test
+    fun `no sends leaves the stored text untouched`() {
+        val words =
+            listOf(
+                RecognizedWord("HELLO", 0f, 1f),
+                RecognizedWord(",", 1f, 1.1f),
+                RecognizedWord("WORLD", 1.1f, 2f),
+            )
+
+        assertEquals("Hello, world", interleaveTranscript("Hello, world", words, emptyList()).text)
+    }
+
+    @Test
+    fun `send badges take their own style while words keep their colour`() {
+        val display = speakerDisplay(SendOutcome.FAILED)
+        val annotated = annotatedTranscript(display, listOf(Color.Red, Color.Green)) { SEND_BADGE }
+
+        assertEquals(display.text, annotated.text)
+        val badge = annotated.spanStyles.single { it.item.background == SEND_BADGE.background }
+        assertEquals("$SEND_GLYPH Enter", annotated.text.substring(badge.start, badge.end))
+        assertEquals(SEND_BADGE.tint, badge.item.color)
+        assertEquals(
+            listOf(Color.Red, Color.Green),
+            annotated.spanStyles.filter { it.item.background == Color.Unspecified }.map { it.item.color },
+        )
     }
 
     @Test
@@ -340,6 +460,11 @@ class DictateStateTest {
         assertFalse(sessionLineVisible(DictationBus.State(session = ref)))
         assertTrue(sessionLineVisible(DictationBus.State(session = ref, text = "hello")))
         assertFalse(sessionLineVisible(DictationBus.State(text = "hello")))
+        assertTrue(
+            sessionLineVisible(
+                DictationBus.State(session = ref, sends = listOf(SendEvent(0f, "Enter", SendOutcome.SENT))),
+            ),
+        )
     }
 
     @Test
