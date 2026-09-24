@@ -4,7 +4,11 @@
   title: "Give the Dictate screen an explicit session line",
   priority: 7,
   tags: ("android", "ui", "sessions"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in 2de45bf; device render check pending on the Honor],
   links: depends-on("pause-and-resume-dictation-inside-one-session.typ"),
 )
 
