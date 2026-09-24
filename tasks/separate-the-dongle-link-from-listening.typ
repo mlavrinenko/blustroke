@@ -4,7 +4,11 @@
   title: "Separate the dongle link from listening",
   priority: 8,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[Honor-verified: pill off/on × mic off/on, one session across pause/link, sends badges with word-only copy, unlinked commands drop and record],
   links: related(
     "hold-one-dongle-link-outside-the-dictation-session.typ",
   )[children]
