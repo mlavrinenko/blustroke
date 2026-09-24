@@ -122,7 +122,7 @@ alone.
 
 Open the Moonshine app and tap **Start WAV** for the deterministic sample, or
 **Start mic** (which requests `RECORD_AUDIO`); the blustroke screen's **Listen**
-toggle below runs live dictation. Every run logs one line under the
+control below runs live dictation. Every run logs one line under the
 `BlustrokeProbe` tag:
 
 ```
@@ -176,7 +176,7 @@ counts as `0`; `>= 1` chords, `>= 3` Forget, `>= 4` pairing.
 ## Dictation service
 
 `DictationService` runs the microphone and recognizer as a `microphone`
-foreground service behind a persistent Stop notification (requesting
+foreground service behind a persistent Pause notification (requesting
 `RECORD_AUDIO` and, from API 33, `POST_NOTIFICATIONS`). Sending is per segment,
 not per transcript: the recognizer closes an utterance on trailing silence or
 after `SherpaSession.MAX_SEGMENT_SECONDS` (10 s), and the service types that
@@ -193,25 +193,24 @@ With **Settings -> Diarization** on, the segment audio is also diarized and
 the Dictate words take a per-speaker color, with **Copy/Save diarization** and
 **Re-diarize…** (engine picker) in the menu; models, gate and measured cost
 are in [docs/android-diarization.md](../docs/android-diarization.md).
-**Stop listening** releases the mic and every dongle key, keeping the built
-recognizer and second pass warm (`WarmModels`): Listen again on the same model
-skips the load, another model releases the old pair first, and the overflow's
-**Unload model** frees it by hand. The menu also carries **Copy**,
-**Save**, **New session** and **Delete last phrase**. New session saves the
-open recording, resets the recognizer and sends `ReleaseAll` + `Reset` over
-the live link, so the dongle's shadow clears and no key stays held while
-host text is untouched — `Reset` clears only the dongle's shadow; dictation
-continues in a fresh recording and stored transcripts stay append-only. Delete last phrase removes the current phrase: the
-dongle backspaces the segment it typed, the recognizer discards it and the
-transcript drops it, while earlier text is kept; a failed delete is logged
-and leaves the phrase intact. Every destination's brand row names the active
-device after an `@`, the model pair on a smaller line below it.
+**Pause** releases the mic and every dongle key, keeping the link, the
+recognizer warm (`WarmModels`), the transcript, words, sends and session
+binding on screen; **Resume** appends to the same recording. **Unload model**
+frees a warm model by hand. Delete last phrase is local-first: while listening
+it always drops the phrase from the app and only a live link backspaces the
+host; with no link it says the host keeps its copy, and while paused it is
+disabled with a reason. The dongle pill taps to connect or disconnect and
+long-presses the metrics sheet; neither it nor Listen starts, ends or resets a
+session. New comes only from the session line over the controls: a tap asks, a
+one-second hold resets, and it saves the open recording and sends `ReleaseAll`
++ `Reset` over the live link, clearing the dongle's shadow while host text is untouched.
 
 While the service keeps running, a link drop resends the current segment when
-the link returns; the dongle's shadow survives a RAM drop, not a reboot. A
-keeper holds the link across Listen, so Start/Stop and an idle chord share one
-connection; Reconnect rebuilds only the link, and a segment begun link-down
-stays transcript-only. A **New session** or device or model switch starts fresh.
+the link returns; the dongle's shadow survives a RAM drop, not a reboot. One
+keeper holds the link across Listen, so Listen/Pause and an idle chord share
+one connection; Reconnect rebuilds only the link. A segment begun link-down
+stays transcript-only even if a later link-on lands inside it — typing starts
+with the next segment. A device or model switch starts fresh.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -223,21 +222,22 @@ network needs no adb (`INTERNET` is the only added permission).
 `just android push-models` remains the development path. `--ez autolisten true`
 starts the service from launch once the model is ready, and **Start WAV** keeps
 the deterministic measurement path. The Dictate screen is a Compose page with
-the status chip, a fixed-width Listen button whose Starting verb fills against
-the learned start duration (`StartupTiming`), one overflow menu holding Copy,
-Save, New session, Undo and Unload, the follow/jump transcript, the metrics sheet and the
-keycap toolbar: a scrollable Enter/Tab/Shift/Ctrl/Caps
-row with sticky Shift and Ctrl (tap for the next key, double-tap to keep on),
-Caps sending the host toggle `0x39` behind a best-effort CAPS ON badge, and an
-`i` button whose tooltip, on hold, opens an edit mode (reorder, add, remove;
-the set persists). The add list offers every registry entry, so a custom
-Settings -> Keys key joins the bar, its fixed modifiers folded into the sticky
-bits; an off-default usage needs a reflash (`just fw flash`), and the registry
-still gates the send. Each configured text command is also a labelled,
-secondary-tinted keycap: tapping it plays the command's steps with no trigger
-text and without touching the dictation shadow, kept in the persisted order as
-an `@command-N` reference dropped at load when the command was deleted. Sends
-go through the service's sender thread while listening, else the shared link.
+the dongle pill and a fixed-width Listen control whose Starting verb fills
+against the learned start duration (`StartupTiming`), the session line over
+them, the follow/jump transcript, the metrics sheet and the keycap toolbar: a
+scrollable Enter/Tab/Shift/Ctrl/Caps row with sticky Shift and Ctrl (tap for
+the next key, double-tap to keep on), Caps sending the host toggle `0x39`
+behind a best-effort CAPS ON badge, and an `i` button whose hold opens an edit
+mode (reorder, add, remove; the set persists) offering every registry entry,
+so a custom Settings -> Keys key joins the bar and an off-default usage needs
+a reflash (`just fw flash`). Each configured text command is a labelled,
+secondary-tinted keycap that plays its steps with no trigger text as an
+`@command-N` reference, dropped at load when the command was deleted. Every
+keycap, chord and command records a `SendEvent(at, label, outcome)` — SENT,
+FAILED or NO_LINK — drawn as a badge at its clock while Copy, Save and the
+export read the words alone. With no link a send is refused (toast and log),
+never queued; a spoken command consumes its trigger, drops its steps and
+records the drop; the brand row names the active device after an `@`.
 
 ## Device checks (maintainer)
 

@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   android-build:
     source:
-      android/README.md: ffd7434f02ff6c77df1526b1093dc8e3fc0f82d8da3eccc8b8b10ac3e2340c78
+      android/README.md: a7b33a0fd9e52229f5fea36b390e6c2e3c6cbd4940538e6b80a8710727cc40b6
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
       android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
@@ -224,7 +224,7 @@ groups:
       ROADMAP.md: 404b86844e38d69a56f652ed14b308ceaeabd5390a4d092ee16d06e9cadc2e1c
       docs/android-accuracy.md: 22021e874c29997d87d3023e26d8fb07de73601cce1fee54c059d048f625a485
       docs/android-diarization.md: 4e886031eee10e0941149bd6fae53606adc7292dae30e844455c6825a5f42f5e
-      docs/android-sessions.md: 2a9bf43aa63880c0f673921c17755a49f09ba056f3d5893c78af2c5d1cb37564
+      docs/android-sessions.md: ffe35955e34b64d6071425fb6ae6f3d55059653603b070094ab838daf3f1cdde
       docs/android-two-pass.md: 3db9c7bd057de30e82773e8420cad296bd072c8a09d6feee9ce263deeaa69d2d
   cli-docs:
     source:
