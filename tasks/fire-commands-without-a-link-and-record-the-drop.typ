@@ -4,7 +4,11 @@
   title: "Fire commands without a link and record the drop",
   priority: 7,
   tags: ("android", "stt"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in 4983bfc; device check pending on the Honor],
   links: depends-on("record-sent-keystrokes-in-the-session-timeline.typ"),
 )
 
