@@ -4,7 +4,11 @@
   title: "Document and verify the split controls",
   priority: 6,
   tags: ("android", "tooling"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[docs in ce71149; four-combination Honor pass and umbrella close pending the device],
   links: depends-on(
     "hold-one-dongle-link-outside-the-dictation-session.typ",
     "pause-and-resume-dictation-inside-one-session.typ",
