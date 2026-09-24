@@ -1,8 +1,10 @@
 # The phone on the desk, driven from the shell: tap, long-press, swipe, type,
 # screenshot, and read the UI hierarchy. Every recipe talks to the single
 # device `adb` reports, so a second attached device is an adb error rather
-# than a wrong tap. Coordinates are raw pixels; read them from `just device
-# ui`, which prints the tap point for every labelled node.
+# than a wrong tap. `net-up` moves adbd onto the Wi-Fi link so the cable can
+# come out, `net-down` puts it back on USB. Coordinates are raw pixels; read
+# them from `just device ui`, which prints the tap point for every labelled
+# node.
 
 set shell := ["bash", "-eo", "pipefail", "-c"]
 set quiet := true
@@ -19,6 +21,18 @@ screens := "var/screens"
 # Show the attached devices and whether each is authorized.
 devices:
     adb devices -l
+
+# Leave adbd listening on the LAN so the cable can come out. The address is
+# read from the USB link, or taken from $BLUSTROKE_DEVICE_IP (e.g. the
+# gitignored .env) when the phone's Wi-Fi is off.
+
+# Restart adbd listening over Wi-Fi and connect.
+net-up:
+    scripts/device-net.sh up
+
+# Restart adbd listening on USB, closing the Wi-Fi listener.
+net-down:
+    scripts/device-net.sh down
 
 # Start the app.
 start:
