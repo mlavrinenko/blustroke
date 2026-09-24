@@ -26,11 +26,15 @@ devices:
 # read from the USB link, or taken from $BLUSTROKE_DEVICE_IP (e.g. the
 # gitignored .env) when the phone's Wi-Fi is off.
 
+# net-up needs the cable once; after it, the phone can be unplugged.
+
 # Restart adbd listening over Wi-Fi and connect.
 net-up:
     scripts/device-net.sh up
 
-# Restart adbd listening on USB, closing the Wi-Fi listener.
+# net-down leaves the phone USB-only: only the cable reopens Wi-Fi adb.
+
+# Close the Wi-Fi listener, restarting adbd on USB.
 net-down:
     scripts/device-net.sh down
 

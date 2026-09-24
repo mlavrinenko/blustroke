@@ -239,7 +239,7 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .just/android.just: 0e010c13f751fbfe366a88103863a59df2c71e572ceb7e0d42dd1ec842a39714
-      .just/device.just: 18ce03da4d931cc198f09ebcc1890ff8d7694f854d50c7348917fd00fd1a6274
+      .just/device.just: 9e58dec5b611fd090be14c3481e9907fb1db00aeccef0fcfcac0ea1656485f22
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: 3fa33510cf79ea9890bda4db0c158685e3920b19604085b8a3cafda8ba4500fa
@@ -264,7 +264,7 @@ groups:
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: d1f641c0bf0fdb68a0ba216d005e9b57952715ed6dab19beddbabf8d10879615
-      scripts/device-net.sh: 4b0372a3019bfd202180dace8025755f1665fdf728d4b7fe3a5098e57f5f8c3f
+      scripts/device-net.sh: 0f4683c3b259ad5616b6ab0eabc2e510c65ad5da12cc4a6e1feafe643bd70e18
       scripts/device-ui.py: b09328d3c90f7fc2c699bb0a09f007e73a55d1e4ad8e8e71d2ba6c46743e7ee9
       scripts/dongle-bond.sh: 27bbecfc9aec5c0de16e871dc7c0b774a39d9ce359f49a1025207458f575d2a9
       scripts/dongle-chord-check.sh: 0ccc444ed2b0a65bbf452f95733c7d89a1d9aeaf1c64c7ddb6e3079788b6e355
@@ -333,7 +333,7 @@ groups:
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: d1f641c0bf0fdb68a0ba216d005e9b57952715ed6dab19beddbabf8d10879615
-      scripts/device-net.sh: 4b0372a3019bfd202180dace8025755f1665fdf728d4b7fe3a5098e57f5f8c3f
+      scripts/device-net.sh: 0f4683c3b259ad5616b6ab0eabc2e510c65ad5da12cc4a6e1feafe643bd70e18
       scripts/device-ui.py: b09328d3c90f7fc2c699bb0a09f007e73a55d1e4ad8e8e71d2ba6c46743e7ee9
       scripts/dongle-bond.sh: 27bbecfc9aec5c0de16e871dc7c0b774a39d9ce359f49a1025207458f575d2a9
       scripts/dongle-chord-check.sh: 0ccc444ed2b0a65bbf452f95733c7d89a1d9aeaf1c64c7ddb6e3079788b6e355
