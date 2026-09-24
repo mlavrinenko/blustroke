@@ -4,7 +4,11 @@
   title: "Draw sends into the transcript timeline",
   priority: 7,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in 0805fc1; device render check pending on the Honor],
   links: depends-on("record-sent-keystrokes-in-the-session-timeline.typ"),
 )
 
