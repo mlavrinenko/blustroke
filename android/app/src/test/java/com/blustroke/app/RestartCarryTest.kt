@@ -54,6 +54,68 @@ class RestartCarryTest {
     }
 
     @Test
+    fun `an explicit carry beats the paused screen`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f))
+        val carry =
+            RestartCarry.resume(
+                explicit = RestartCarry("restart", words, continues = true),
+                paused = true,
+                liveText = "on screen",
+                liveWords = emptyList(),
+                stored = RestartCarry("stored", emptyList(), continues = true),
+            )
+
+        assertEquals("restart", carry.transcript)
+        assertEquals(words, carry.words)
+    }
+
+    @Test
+    fun `a paused screen seeds before the stored meta`() {
+        val words = listOf(RecognizedWord("HELLO", 0f, 1f))
+        val carry =
+            RestartCarry.resume(
+                explicit = RestartCarry.FRESH,
+                paused = true,
+                liveText = "on screen",
+                liveWords = words,
+                stored = RestartCarry("stored", emptyList(), continues = true),
+            )
+
+        assertEquals("on screen", carry.transcript)
+        assertEquals(words, carry.words)
+        assertTrue(carry.continues)
+    }
+
+    @Test
+    fun `a cold start seeds from the stored meta`() {
+        val stored = RestartCarry("stored", emptyList(), continues = true)
+        val carry =
+            RestartCarry.resume(
+                explicit = RestartCarry.FRESH,
+                paused = false,
+                liveText = "on screen",
+                liveWords = emptyList(),
+                stored = stored,
+            )
+
+        assertEquals(stored, carry)
+    }
+
+    @Test
+    fun `a fresh start with nothing stored stays fresh`() {
+        val carry =
+            RestartCarry.resume(
+                explicit = RestartCarry.FRESH,
+                paused = false,
+                liveText = "",
+                liveWords = emptyList(),
+                stored = null,
+            )
+
+        assertEquals(RestartCarry.FRESH, carry)
+    }
+
+    @Test
     fun `fresh is the empty non-continuing default`() {
         assertEquals("", RestartCarry.FRESH.transcript)
         assertTrue(RestartCarry.FRESH.words.isEmpty())

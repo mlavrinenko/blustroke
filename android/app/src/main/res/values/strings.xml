@@ -4,7 +4,6 @@
     <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
-    <string name="stop">Stop</string>
     <string name="channel_dictation">Dictation</string>
     <string name="notification_starting">Starting…</string>
     <string name="notification_listening">Listening</string>
@@ -239,9 +238,9 @@
     <string name="chip_old_firmware">Old firmware</string>
     <string name="chip_no_model">No model</string>
     <string name="listen">Listen</string>
-    <string name="listening">Listening</string>
+    <string name="pause">Pause</string>
     <string name="listen_starting">Starting</string>
-    <string name="listen_paused">Paused</string>
+    <string name="resume">Resume</string>
 
     <!-- The status sheet's lower-case link and bond words. -->
     <string name="link_word_no_dongle">no dongle</string>

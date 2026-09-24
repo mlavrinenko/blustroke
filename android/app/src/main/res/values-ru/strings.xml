@@ -4,7 +4,6 @@
     <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
-    <string name="stop">Стоп</string>
     <string name="channel_dictation">Диктовка</string>
     <string name="notification_starting">Запуск…</string>
     <string name="notification_listening">Слушаю</string>
@@ -230,9 +229,9 @@
     <string name="chip_old_firmware">Старая прошивка</string>
     <string name="chip_no_model">Нет модели</string>
     <string name="listen">Слушать</string>
-    <string name="listening">Слушаю</string>
+    <string name="pause">Пауза</string>
     <string name="listen_starting">Запуск</string>
-    <string name="listen_paused">Пауза</string>
+    <string name="resume">Продолжить</string>
 
     <string name="link_word_no_dongle">нет донгла</string>
     <string name="link_state_offline">Нет подключения</string>

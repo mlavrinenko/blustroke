@@ -854,7 +854,7 @@ class DictationController(
         val phase = dictation.phase
         if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
             activity.startService(
-                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_STOP),
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_PAUSE),
             )
             return
         }

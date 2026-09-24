@@ -152,20 +152,24 @@ fun chipLabel(noun: ChipNoun): Int =
         ChipNoun.NO_MODEL -> R.string.chip_no_model
     }
 
-/** The Listen control's user-facing word. */
+/**
+ * The Listen control's user-facing word. It is the action, not the state:
+ * Listen starts, Pause releases the mic, Resume takes it back.
+ */
 fun listenLabel(verb: ListenVerb): Int =
     when (verb) {
         ListenVerb.LISTEN -> R.string.listen
-        ListenVerb.LISTENING -> R.string.listening
+        ListenVerb.LISTENING -> R.string.pause
         ListenVerb.STARTING -> R.string.listen_starting
-        ListenVerb.PAUSED -> R.string.listen_paused
+        ListenVerb.PAUSED -> R.string.resume
     }
 
-/** Maps the session phase to the Listen verb; [ListenVerb.PAUSED] is reserved. */
+/** Maps the session phase to the Listen control's verb. */
 fun listenVerb(phase: DictationBus.Phase): ListenVerb =
     when (phase) {
         DictationBus.Phase.LISTENING -> ListenVerb.LISTENING
         DictationBus.Phase.STARTING -> ListenVerb.STARTING
+        DictationBus.Phase.PAUSED -> ListenVerb.PAUSED
         DictationBus.Phase.IDLE, DictationBus.Phase.ERROR -> ListenVerb.LISTEN
     }
 

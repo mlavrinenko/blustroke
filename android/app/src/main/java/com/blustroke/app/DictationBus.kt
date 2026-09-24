@@ -23,6 +23,14 @@ object DictationBus {
         /** Microphone and recognizer are running. */
         LISTENING,
 
+        /**
+         * The mic is released but the session lives on: the link, the
+         * transcript, the words and the recording binding stay on screen, and
+         * only New resets. The service may be gone; Resume restarts it and
+         * appends to the same recording.
+         */
+        PAUSED,
+
         /** The service failed to start (e.g. missing model). */
         ERROR,
     }
@@ -129,5 +137,26 @@ data class RestartCarry(
             display: String,
             words: List<RecognizedWord> = emptyList(),
         ): RestartCarry = if (carryTranscript) RestartCarry(display, words, continues = true) else FRESH
+
+        /**
+         * The base a start seeds from: an explicit carry first, then the
+         * paused screen's live transcript, then the stored session. A pause
+         * keeps the bus text exactly as the user saw it, so it beats the last
+         * saved meta; a cold start has no live text and reads the store. The
+         * choice is pure so the JVM tests pin it without the service.
+         */
+        fun resume(
+            explicit: RestartCarry,
+            paused: Boolean,
+            liveText: String,
+            liveWords: List<RecognizedWord> = emptyList(),
+            stored: RestartCarry? = null,
+        ): RestartCarry =
+            when {
+                explicit.transcript.isNotEmpty() -> explicit
+                paused && liveText.isNotEmpty() -> RestartCarry(liveText, liveWords, continues = true)
+                stored != null -> stored
+                else -> explicit
+            }
     }
 }

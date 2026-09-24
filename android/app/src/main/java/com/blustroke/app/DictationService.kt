@@ -57,7 +57,13 @@ class DictationService : Service() {
         const val TAG = "BlustrokeService"
 
         const val ACTION_START = "com.blustroke.app.action.START"
-        const val ACTION_STOP = "com.blustroke.app.action.STOP"
+
+        /**
+         * Releases the mic and the held keys but keeps the session: the link,
+         * the transcript, the words and the recording binding stay on screen,
+         * and only New resets. Resume is [ACTION_START].
+         */
+        const val ACTION_PAUSE = "com.blustroke.app.action.PAUSE"
 
         /**
          * Rebuilds a live session in place: the worker and the recognizer are
@@ -275,8 +281,8 @@ class DictationService : Service() {
         startId: Int,
     ): Int {
         when (intent?.action) {
-            ACTION_STOP -> {
-                stopListening()
+            ACTION_PAUSE -> {
+                pauseListening()
             }
 
             ACTION_RESTART -> {
@@ -375,40 +381,64 @@ class DictationService : Service() {
      * transcript and timeline seed the recognizer and the recording is
      * appended, so Listen continues the session instead of starting over. An
      * explicit carry (a link-only restart) already holds the live text and
-     * wins over the stored copy.
+     * wins; a paused screen holds the text the user saw, so it beats the last
+     * saved meta.
      */
     private fun resumeCarry(carry: RestartCarry): RestartCarry {
-        if (carry.transcript.isNotEmpty()) return carry
-        val id = SessionCursor.current() ?: return carry
-        val meta = sessionStore().meta(id) ?: return carry
-        return RestartCarry(meta.text, meta.words, continues = true)
+        val stored =
+            SessionCursor.current()?.let { id ->
+                sessionStore().meta(id)?.let { RestartCarry(it.text, it.words, continues = true) }
+            }
+        val state = DictationBus.state
+        return RestartCarry.resume(
+            explicit = carry,
+            paused = state.phase == DictationBus.Phase.PAUSED,
+            liveText = state.text,
+            liveWords = state.words,
+            stored = stored,
+        )
     }
 
+    /**
+     * Pauses the session: releases the mic and the typing session (which drops
+     * every held key) but keeps the link, the transcript, the words and the
+     * recording binding, then removes the notification. The recording is
+     * closed and the recognizer held warm, so Resume appends to the same
+     * session on the same clock. The service may be gone while paused; Resume
+     * starts it again.
+     */
+    private fun pauseListening() {
+        if (!listening) {
+            // A pause that arrives after the worker already died must settle
+            // the live-shaped state, or the screen stays on Listen with the
+            // transcript still shown. A terminal error is left alone.
+            settle(paused = true, clearText = false, onlyWhenLive = true)
+            return
+        }
+        releaseSession()
+        settle(paused = true, clearText = false)
+    }
+
+    /**
+     * Stops the session: releases everything and clears the screen. Used for
+     * teardown (a destroyed service, a forgotten bond), not for the Listen
+     * control, which pauses.
+     */
     private fun stopListening() {
         if (!listening) {
             // A stop that arrives after the worker already died must still
             // clear a listening-shaped state, or the screen stays on Listen
             // and every later stop is a no-op. A terminal state (an error) is
             // left alone.
-            DictationBus.update {
-                if (it.phase == DictationBus.Phase.LISTENING || it.phase == DictationBus.Phase.STARTING) {
-                    it.copy(
-                        phase = DictationBus.Phase.IDLE,
-                        text = "",
-                        message = "",
-                        metrics = DictationBus.Metrics(),
-                        startingProgress = null,
-                        diarizing = false,
-                        diarizeProgress = null,
-                    )
-                } else {
-                    it
-                }
-            }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            settle(paused = false, clearText = true, onlyWhenLive = true)
             return
         }
+        releaseSession()
+        settle(paused = false, clearText = true)
+    }
+
+    /** Releases the mic, the worker, the typing session and the sender. */
+    private fun releaseSession() {
         listening = false
         runCatching { record?.stop() }
         worker?.join(3_000)
@@ -425,16 +455,34 @@ class DictationService : Service() {
         senderThread?.quitSafely()
         senderThread = null
         sender = null
+    }
+
+    /**
+     * Publishes the state a release ends in and takes the service down. Pause
+     * keeps the on-screen text; a stop clears it. [onlyWhenLive] leaves a
+     * terminal state alone rather than overwriting an error.
+     */
+    private fun settle(
+        paused: Boolean,
+        clearText: Boolean,
+        onlyWhenLive: Boolean = false,
+    ) {
         DictationBus.update {
-            it.copy(
-                phase = DictationBus.Phase.IDLE,
-                text = "",
-                message = "",
-                metrics = DictationBus.Metrics(),
-                startingProgress = null,
-                diarizing = false,
-                diarizeProgress = null,
-            )
+            val live = it.phase == DictationBus.Phase.LISTENING || it.phase == DictationBus.Phase.STARTING
+            if (onlyWhenLive && !live) {
+                it
+            } else {
+                it.copy(
+                    phase = if (paused) DictationBus.Phase.PAUSED else DictationBus.Phase.IDLE,
+                    text = if (clearText) "" else it.text,
+                    words = if (clearText) emptyList() else it.words,
+                    message = "",
+                    metrics = DictationBus.Metrics(),
+                    startingProgress = null,
+                    diarizing = false,
+                    diarizeProgress = null,
+                )
+            }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -522,7 +570,15 @@ class DictationService : Service() {
      */
     private fun resetTranscript() {
         clearEpoch.incrementAndGet()
-        DictationBus.update { it.copy(text = "", words = emptyList()) }
+        // New from a paused screen resets to Listen: the session binding is
+        // gone, so the next start is a fresh one, not a resume.
+        DictationBus.update {
+            it.copy(
+                phase = if (listening) it.phase else DictationBus.Phase.IDLE,
+                text = "",
+                words = emptyList(),
+            )
+        }
         val handler = sender
         if (handler == null) {
             if (!listening) stopSelf()
@@ -704,6 +760,12 @@ class DictationService : Service() {
                 openSessionRecording()
             } finally {
                 poller.interrupt()
+            }
+            // A pause during Starting releases the mic before the load ended;
+            // the session must not come up behind it. The finally still holds
+            // the warm recognizer and closes the recording.
+            if (!listening) {
+                return
             }
             DictationBus.update {
                 it.copy(phase = DictationBus.Phase.LISTENING, startingProgress = null)
@@ -1680,19 +1742,19 @@ class DictationService : Service() {
                 Intent(this, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        val stop =
+        val pause =
             PendingIntent.getService(
                 this,
                 1,
-                Intent(this, DictationService::class.java).setAction(ACTION_STOP),
+                Intent(this, DictationService::class.java).setAction(ACTION_PAUSE),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        val stopAction =
+        val pauseAction =
             Notification.Action
                 .Builder(
                     Icon.createWithResource(this, R.drawable.ic_mic),
-                    getString(R.string.stop),
-                    stop,
+                    getString(R.string.pause),
+                    pause,
                 ).build()
         return Notification
             .Builder(this, CHANNEL_ID)
@@ -1702,7 +1764,7 @@ class DictationService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
-            .addAction(stopAction)
+            .addAction(pauseAction)
             .build()
     }
 

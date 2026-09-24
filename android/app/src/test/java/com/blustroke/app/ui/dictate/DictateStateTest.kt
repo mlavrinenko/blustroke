@@ -123,7 +123,14 @@ class DictateStateTest {
         assertEquals(ListenVerb.LISTENING, listenVerb(DictationBus.Phase.LISTENING))
         assertEquals(ListenVerb.STARTING, listenVerb(DictationBus.Phase.STARTING))
         assertEquals(ListenVerb.LISTEN, listenVerb(DictationBus.Phase.IDLE))
+        assertEquals(ListenVerb.PAUSED, listenVerb(DictationBus.Phase.PAUSED))
         assertEquals(ListenVerb.LISTEN, listenVerb(DictationBus.Phase.ERROR))
+    }
+
+    @Test
+    fun `the live verb pauses and the paused verb resumes`() {
+        assertEquals(R.string.pause, listenLabel(ListenVerb.LISTENING))
+        assertEquals(R.string.resume, listenLabel(ListenVerb.PAUSED))
     }
 
     @Test
@@ -148,6 +155,7 @@ class DictateStateTest {
         assertTrue(audioLive(DictationBus.Phase.STARTING))
         assertTrue(audioLive(DictationBus.Phase.LISTENING))
         assertFalse(audioLive(DictationBus.Phase.IDLE))
+        assertFalse(audioLive(DictationBus.Phase.PAUSED))
         assertFalse(audioLive(DictationBus.Phase.ERROR))
     }
 

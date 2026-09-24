@@ -4,7 +4,6 @@
     <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
-    <string name="stop">停止</string>
     <string name="channel_dictation">听写</string>
     <string name="notification_starting">正在启动…</string>
     <string name="notification_listening">正在聆听</string>
@@ -227,9 +226,9 @@
     <string name="chip_old_firmware">固件过旧</string>
     <string name="chip_no_model">无模型</string>
     <string name="listen">聆听</string>
-    <string name="listening">正在聆听</string>
+    <string name="pause">暂停</string>
     <string name="listen_starting">正在启动</string>
-    <string name="listen_paused">已暂停</string>
+    <string name="resume">继续</string>
 
     <string name="link_word_no_dongle">无接收器</string>
     <string name="link_state_offline">未连接</string>
