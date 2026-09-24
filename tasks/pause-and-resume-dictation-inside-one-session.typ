@@ -4,7 +4,11 @@
   title: "Pause and resume dictation inside one session",
   priority: 8,
   tags: ("android", "sessions"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in 9e2cec1; device pause/resume check pending on the Honor],
   links: depends-on("hold-one-dongle-link-outside-the-dictation-session.typ"),
 )
 
