@@ -1701,7 +1701,7 @@ class DictationService : Service() {
         val session =
             ensureSession() ?: run {
                 logWarn("command ${command.id} dropped: link is not ready")
-                recordSend(command.trigger, SendOutcome.NO_LINK)
+                recordSend(command.trigger, commandOutcome(reached = false, sent = 0))
                 return
             }
         val steps = planSteps(command, registryPrefs.load())
@@ -1713,7 +1713,7 @@ class DictationService : Service() {
                 onError = { message, t -> logWarn("command ${command.id}: $message", t) },
                 active = { listening },
             )
-        recordSend(command.trigger, if (sent > 0) SendOutcome.SENT else SendOutcome.FAILED)
+        recordSend(command.trigger, commandOutcome(reached = true, sent = sent))
     }
 
     /**

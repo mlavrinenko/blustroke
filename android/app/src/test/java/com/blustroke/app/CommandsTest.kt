@@ -366,6 +366,13 @@ class CommandsTest {
     }
 
     @Test
+    fun `a command with no link records a not-sent outcome`() {
+        assertEquals(SendOutcome.NO_LINK, commandOutcome(reached = false, sent = 0))
+        assertEquals(SendOutcome.SENT, commandOutcome(reached = true, sent = 1))
+        assertEquals(SendOutcome.FAILED, commandOutcome(reached = true, sent = 0))
+    }
+
+    @Test
     fun `validate refuses an empty or damaged trigger`() {
         assertEquals(
             CommandError.EMPTY_TRIGGER,

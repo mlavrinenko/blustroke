@@ -268,6 +268,22 @@ fun planSteps(
     }
 
 /**
+ * The outcome a command's play records. A command with no live session never
+ * reached the dongle, so its trigger is [SendOutcome.NO_LINK]; with a session,
+ * one accepted chord is [SendOutcome.SENT] and none is [SendOutcome.FAILED].
+ * Pure, so the JVM tests pin the selection without the service.
+ */
+fun commandOutcome(
+    reached: Boolean,
+    sent: Int,
+): SendOutcome =
+    when {
+        !reached -> SendOutcome.NO_LINK
+        sent > 0 -> SendOutcome.SENT
+        else -> SendOutcome.FAILED
+    }
+
+/**
  * Plays [steps] through [session] in order — one atomic `0x05` chord each, its
  * pause after it — until the plan ends or [active] turns false, so a dictation
  * stop abandons the rest. The chord frame never touches the dongle's typing
