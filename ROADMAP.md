@@ -219,9 +219,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`, user flashing moves off the repo in
    `tasks/ship-firmware-updates-without-the-repo.typ`, and host-side undo is
    `tasks/undo-the-last-phrase-on-the-host.typ`. The link handoff has landed:
-   starting dictation closes the screen's GATT link before the service scans,
-   and a closed link ignores its late callbacks, so one owner holds the radio
-   at a time; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
+   a process-scoped `DongleKeeper` owns the one GATT link, so Listen neither
+   scans nor closes it and an idle chord shares the radio; a link-on never
+   retypes a segment that began down; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
    carries the device verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): the
    2-pass accuracy mode landed (`tasks/add-a-two-pass-stt-mode.typ`): the

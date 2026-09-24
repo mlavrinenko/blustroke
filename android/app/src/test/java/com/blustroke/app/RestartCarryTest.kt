@@ -8,8 +8,8 @@ import org.junit.Test
 /** Pins the restart decision the service makes without an Android runtime. */
 class RestartCarryTest {
     @Test
-    fun `a link restart carries the transcript`() {
-        val carry = RestartCarry.of(freshLink = true, display = "hello world")
+    fun `a carry restart carries the transcript`() {
+        val carry = RestartCarry.of(carryTranscript = true, display = "hello world")
 
         assertTrue(carry.continues)
         assertEquals("hello world", carry.transcript)
@@ -17,7 +17,7 @@ class RestartCarryTest {
 
     @Test
     fun `a device or model switch starts fresh`() {
-        val carry = RestartCarry.of(freshLink = false, display = "hello world")
+        val carry = RestartCarry.of(carryTranscript = false, display = "hello world")
 
         assertFalse(carry.continues)
         assertEquals("", carry.transcript)
@@ -25,16 +25,16 @@ class RestartCarryTest {
 
     @Test
     fun `an empty display carries nothing to seed`() {
-        val carry = RestartCarry.of(freshLink = true, display = "")
+        val carry = RestartCarry.of(carryTranscript = true, display = "")
 
         assertTrue(carry.continues)
         assertEquals("", carry.transcript)
     }
 
     @Test
-    fun `a link restart carries the word timeline`() {
+    fun `a carry restart carries the word timeline`() {
         val words = listOf(RecognizedWord("HELLO", 0f, 1f))
-        val carry = RestartCarry.of(freshLink = true, display = "hello world", words = words)
+        val carry = RestartCarry.of(carryTranscript = true, display = "hello world", words = words)
 
         assertTrue(carry.continues)
         assertEquals(words, carry.words)
@@ -44,7 +44,7 @@ class RestartCarryTest {
     fun `a device or model switch drops the word timeline`() {
         val carry =
             RestartCarry.of(
-                freshLink = false,
+                carryTranscript = false,
                 display = "hello world",
                 words = listOf(RecognizedWord("HELLO", 0f, 1f)),
             )

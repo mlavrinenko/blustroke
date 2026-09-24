@@ -237,7 +237,6 @@ class DictationController(
             .map { it.id }
             .toSet()
 
-    private var link: DongleLink? = null
     private var pendingAction: (() -> Unit)? = null
 
     /** One pairing attempt at a time; a second tap would race the first's bond. */
@@ -878,11 +877,6 @@ class DictationController(
         liveLayoutSignature = devices.active?.layoutSignature()
         liveModelId = active?.id
         liveSecondPassId = secondPass?.id
-        // The service owns the radio while dictating. Close the screen's link
-        // first: the dongle advertises only while unconnected, so a link held
-        // here keeps the service's own scan from ever finding it.
-        link?.close()
-        link = null
         activity.startForegroundService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
         )
@@ -900,43 +894,27 @@ class DictationController(
     }
 
     /**
-     * Drops the current link and connects again. While the service is dictating
-     * it is restarted, so its link is rebuilt; otherwise the screen's own link
-     * is closed and re-scanned. Failures stay in the link state, never thrown.
+     * Drops the shared link and connects again. It no longer restarts the
+     * service or rebuilds the recognizer, and behaves the same whether or not
+     * Listen is live. Failures stay in the link state, never thrown.
      */
     fun reconnect() {
         appendLog("reconnect requested")
-        val phase = dictation.phase
-        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
-            activity.startForegroundService(
-                Intent(activity, DictationService::class.java)
-                    .setAction(DictationService.ACTION_RESTART)
-                    .putExtra(DictationService.EXTRA_FRESH_LINK, true),
-            )
-            return
-        }
         Thread {
-            link?.close()
-            link = null
-            if (!screenLink().connect()) {
+            DongleKeeper.disconnect()
+            if (!DongleKeeper.connect(activity)) {
                 appendLog("reconnect failed")
             }
         }.start()
     }
 
     /**
-     * Scans and pairs. While the service is dictating it is restarted, which
-     * rebuilds the service link; otherwise the screen's own link runs the
-     * dongle-driven SW1 flow before it returns, so the button alone completes
-     * the bond. The link never calls `createBond()`.
+     * Scans and pairs. The shared link runs the dongle-driven SW1 flow before
+     * it returns, so the button alone completes the bond; no service restart.
+     * The link never calls `createBond()`.
      */
     fun pair() {
         appendLog("pairing: scanning for the dongle")
-        val phase = dictation.phase
-        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
-            reconnect()
-            return
-        }
         if (pairing) {
             appendLog("pairing is already running; keep SW1 held")
             return
@@ -944,7 +922,7 @@ class DictationController(
         pairing = true
         Thread {
             try {
-                if (!screenLink().pair()) {
+                if (!DongleKeeper.link(activity).pair()) {
                     appendLog("pairing failed; hold SW1 and retry")
                 }
             } finally {
@@ -960,7 +938,7 @@ class DictationController(
      */
     fun cancelPairing() {
         appendLog("pairing cancelled")
-        val current = link ?: return
+        val current = DongleKeeper.current() ?: return
         Thread { current.cancelPairing() }.start()
     }
 
@@ -1003,8 +981,8 @@ class DictationController(
     private fun forgetDirect() {
         appendLog("forgetting the dongle")
         Thread {
-            val current = screenLink()
-            if (current.isLinked() || current.connect()) {
+            val current = DongleKeeper.link(activity)
+            if (DongleKeeper.connect(activity)) {
                 runCatching { current.clearBond() }
                     .onSuccess { outcome ->
                         when (outcome) {
@@ -1021,11 +999,10 @@ class DictationController(
                             }
                         }
                     }.onFailure { appendLog("clearing the dongle bond failed: ${reason(it)}") }
-                current.close()
             } else {
                 appendLog("dongle not reachable; its bond was not cleared")
             }
-            link = null
+            DongleKeeper.disconnect()
             openBluetoothSettings()
         }.start()
     }
@@ -1086,11 +1063,11 @@ class DictationController(
             return
         }
         Thread {
-            val current = screenLink()
-            if (!current.connect()) {
+            if (!DongleKeeper.connect(activity)) {
                 appendLog("send $name failed: no link")
                 return@Thread
             }
+            val current = DongleKeeper.link(activity)
             runCatching { current.send(Frame.Key(mods, scancode)) }
                 .onSuccess { appendLog("sent $name") }
                 .onFailure { appendLog("send $name failed: ${it.message}") }
@@ -1136,11 +1113,11 @@ class DictationController(
             return
         }
         Thread {
-            val current = screenLink()
-            if (!current.connect()) {
+            if (!DongleKeeper.connect(activity)) {
                 appendLog("command ${command.id} failed: no link")
                 return@Thread
             }
+            val current = DongleKeeper.link(activity)
             val session =
                 LinkSession(
                     current,
@@ -1220,11 +1197,11 @@ class DictationController(
 
     private fun doConnectAndSend(text: String) {
         Thread {
-            val current = screenLink()
-            if (!current.connect()) {
+            if (!DongleKeeper.connect(activity)) {
                 appendLog("selftest: connect failed")
                 return@Thread
             }
+            val current = DongleKeeper.link(activity)
             runCatching { current.send(Frame.Text(text)) }
                 .onSuccess { appendLog("selftest: sent one fixed snapshot") }
                 .onFailure { appendLog("selftest: send failed: ${reason(it)}") }
@@ -1256,11 +1233,11 @@ class DictationController(
             return
         }
         Thread {
-            val current = screenLink()
-            if (!current.connect()) {
+            if (!DongleKeeper.connect(activity)) {
                 appendLog("sendcommand: no link")
                 return@Thread
             }
+            val current = DongleKeeper.link(activity)
             val session =
                 LinkSession(
                     current,
@@ -1286,21 +1263,6 @@ class DictationController(
             }.onFailure { appendLog("sendcommand failed: ${reason(it)}") }
         }.start()
     }
-
-    /**
-     * The screen's own link for a chord or selftest while the service is not
-     * listening. It feeds [DictationBus] too, so the version it reads reaches
-     * the chord controls and the compatibility line.
-     */
-    private fun screenLink(): DongleLink =
-        link ?: DongleLink(
-            activity,
-            { state ->
-                appendLog("link: $state")
-                DictationBus.update { it.copy(link = state) }
-            },
-            { message -> appendLog(message) },
-        ).also { link = it }
 
     // --- WAV probe (measurement path) -------------------------------------
 

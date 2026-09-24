@@ -105,10 +105,10 @@ object DictationBus {
 
 /**
  * What a session restart carries across. A device or model switch starts a
- * new transcript; a link-only reconnect continues the one on screen, so the
- * words recognized while the link was down do not vanish and the host is not
- * retyped. [words] is the timeline that belongs to [transcript]. The decision
- * is pure so the JVM tests pin it without the service.
+ * new transcript; a recognizer-only rebuild (a decoding or hotword change)
+ * continues the one on screen, so the host is not retyped. [words] is the
+ * timeline that belongs to [transcript]. The decision is pure so the JVM tests
+ * pin it without the service.
  */
 data class RestartCarry(
     val transcript: String,
@@ -120,14 +120,14 @@ data class RestartCarry(
         val FRESH = RestartCarry("", continues = false)
 
         /**
-         * The carry for a restart of [freshLink]: [display] and its [words]
-         * survive a link-only reconnect, and are dropped for a device or model
-         * switch.
+         * The carry for a restart of [carryTranscript]: [display] and its
+         * [words] survive a recognizer-only rebuild, and are dropped for a
+         * device or model switch.
          */
         fun of(
-            freshLink: Boolean,
+            carryTranscript: Boolean,
             display: String,
             words: List<RecognizedWord> = emptyList(),
-        ): RestartCarry = if (freshLink) RestartCarry(display, words, continues = true) else FRESH
+        ): RestartCarry = if (carryTranscript) RestartCarry(display, words, continues = true) else FRESH
     }
 }

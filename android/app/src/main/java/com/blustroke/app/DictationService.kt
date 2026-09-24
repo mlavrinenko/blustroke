@@ -61,15 +61,13 @@ class DictationService : Service() {
 
         /**
          * Rebuilds a live session in place: the worker and the recognizer are
-         * replaced so a device switch reloads the model and the host layout,
-         * while the dongle link is kept unless [EXTRA_FRESH_LINK] asks for a
-         * reconnect. [EXTRA_CARRY] continues the on-screen transcript across a
+         * replaced so a device switch reloads the model and the host layout.
+         * [EXTRA_CARRY] continues the on-screen transcript across a
          * recognizer-only rebuild (a decoding change) without touching the
          * link, where a device or model switch starts a fresh one. One intent,
          * so no stop/start race.
          */
         const val ACTION_RESTART = "com.blustroke.app.action.RESTART"
-        const val EXTRA_FRESH_LINK = "fresh_link"
         const val EXTRA_CARRY = "carry_transcript"
 
         /** Sends one registry chord through the live link, instead of typing. */
@@ -124,13 +122,6 @@ class DictationService : Service() {
     private var senderThread: HandlerThread? = null
     private var sender: Handler? = null
 
-    /**
-     * Bumped on every session start and stop. A dongle connect that outlives
-     * its session is stamped with the epoch it began under, so its result can
-     * never publish a link state for the session that replaced it.
-     */
-    private val sessionEpoch = AtomicInteger(0)
-
     /** The registry the send path checks; read fresh so an edit is never stale. */
     private val registryPrefs by lazy { KeyRegistryPrefs(this) }
 
@@ -148,10 +139,15 @@ class DictationService : Service() {
     private var startedAtMs: Long = 0L
 
     @Volatile
-    private var link: DongleLink? = null
-
-    @Volatile
     private var linkSession: LinkSession? = null
+
+    /**
+     * The link [linkSession] was built for. An explicit reconnect builds a new
+     * [DongleLink], and the old session's sender would write into the closed
+     * one, so the session is rebuilt with the link object it belongs to.
+     */
+    @Volatile
+    private var linkSessionLink: DongleLink? = null
 
     /**
      * The layout [linkSession] was built with. A session created before the
@@ -208,16 +204,32 @@ class DictationService : Service() {
     private var latestSegment = ""
 
     /**
-     * One closed segment waiting to be typed: its text and whether the link
-     * should keep the typed draft open for a second-pass rewrite.
+     * One closed segment waiting to be typed: its text, whether the link
+     * should keep the typed draft open for a second-pass rewrite, and whether
+     * the segment is eligible to be typed at all.
      */
     private class Finalized(
         val text: String,
         val hold: Boolean,
+        val eligible: Boolean,
     )
 
     /** Segments the recognizer already closed, waiting to be typed and reset. */
     private val finalizedSegments = ConcurrentLinkedQueue<Finalized>()
+
+    /** Fixes each segment's typing eligibility when the segment starts. */
+    private val segmentGate = SegmentGate()
+
+    /**
+     * Reacts to the keeper's link while a session is live: a link that arrives
+     * catches the current segment up, a drop invalidates the typing session so
+     * a return heals it. The keeper is the only publisher; this only reacts.
+     */
+    private val linkListener: (LinkState) -> Unit = { state ->
+        if (listening) {
+            if (state is LinkState.Linked) scheduleSend() else linkSession?.invalidate()
+        }
+    }
 
     /**
      * Whether a text command fired in the current segment. A second pass would
@@ -254,6 +266,7 @@ class DictationService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        DongleKeeper.addListener(linkListener)
     }
 
     override fun onStartCommand(
@@ -267,10 +280,7 @@ class DictationService : Service() {
             }
 
             ACTION_RESTART -> {
-                restartListening(
-                    intent.getBooleanExtra(EXTRA_FRESH_LINK, false),
-                    intent.getBooleanExtra(EXTRA_CARRY, false),
-                )
+                restartListening(intent.getBooleanExtra(EXTRA_CARRY, false))
             }
 
             ACTION_NEW_SESSION -> {
@@ -313,6 +323,7 @@ class DictationService : Service() {
     }
 
     override fun onDestroy() {
+        DongleKeeper.removeListener(linkListener)
         stopListening()
         super.onDestroy()
     }
@@ -336,6 +347,9 @@ class DictationService : Service() {
         }
         listening = true
         commandState = CommandState()
+        latestSegment = ""
+        finalizedSegments.clear()
+        segmentGate.reset()
         startedAtMs = SystemClock.elapsedRealtime()
         startForegroundCompat(getString(R.string.notification_starting))
         val base = resumeCarry(carry)
@@ -353,8 +367,7 @@ class DictationService : Service() {
         val thread = HandlerThread("blustroke-sender").also { it.start() }
         senderThread = thread
         sender = Handler(thread.looper)
-        val epoch = sessionEpoch.incrementAndGet()
-        worker = Thread { runSession(base, epoch) }.also { it.start() }
+        worker = Thread { runSession(base) }.also { it.start() }
     }
 
     /**
@@ -372,9 +385,6 @@ class DictationService : Service() {
     }
 
     private fun stopListening() {
-        // Any connect attempt still in flight belongs to the session this stop
-        // is ending; the bump keeps it from publishing after the stop.
-        sessionEpoch.incrementAndGet()
         if (!listening) {
             // A stop that arrives after the worker already died must still
             // clear a listening-shaped state, or the screen stays on Listen
@@ -385,7 +395,6 @@ class DictationService : Service() {
                     it.copy(
                         phase = DictationBus.Phase.IDLE,
                         text = "",
-                        link = LinkState.Idle,
                         message = "",
                         metrics = DictationBus.Metrics(),
                         startingProgress = null,
@@ -409,11 +418,10 @@ class DictationService : Service() {
             runCatching { session.stop() }
         }
         linkSession = null
+        linkSessionLink = null
         linkSessionLayouts = null
         sessionStarted = false
         commandState = CommandState()
-        link?.close()
-        link = null
         senderThread?.quitSafely()
         senderThread = null
         sender = null
@@ -421,7 +429,6 @@ class DictationService : Service() {
             it.copy(
                 phase = DictationBus.Phase.IDLE,
                 text = "",
-                link = LinkState.Idle,
                 message = "",
                 metrics = DictationBus.Metrics(),
                 startingProgress = null,
@@ -437,30 +444,22 @@ class DictationService : Service() {
      * Rebuilds a live session without going through stop/start: the reader and
      * the sender are replaced, and the recognizer and typing session are
      * rebuilt by the new worker, so a device switch picks up its model and
-     * host layout. The dongle link is kept (a switch is not a reconnect)
-     * unless [freshLink] asks for one; an idle service just starts.
+     * host layout. An idle service just starts.
      *
-     * A link-only restart ([freshLink]) carries the on-screen transcript into
-     * the rebuilt recognizer and drops the segment queues, so the user sees the
-     * same session and the host is not retyped. A device or model switch
-     * starts a fresh transcript; [carryTranscript] asks for the carry without
-     * the link reconnect, which is what a decoding change needs.
+     * A carry continues the on-screen transcript into the rebuilt recognizer
+     * and drops the segment queues, so the user sees the same session and the
+     * host is not retyped. A device or model switch starts a fresh transcript;
+     * [carryTranscript] asks for the carry, which is what a decoding change
+     * needs.
      */
-    private fun restartListening(
-        freshLink: Boolean,
-        carryTranscript: Boolean = false,
-    ) {
+    private fun restartListening(carryTranscript: Boolean = false) {
         if (!listening) {
-            if (freshLink) {
-                link?.close()
-                link = null
-            }
             startListening()
             return
         }
-        // A link-only reconnect continues the transcript on screen; a device
-        // or model switch starts fresh. Capture it while the display is live.
-        val carry = RestartCarry.of(freshLink || carryTranscript, DictationBus.state.text, DictationBus.state.words)
+        // A carry continues the transcript on screen; a device or model switch
+        // starts fresh. Capture it while the display is live.
+        val carry = RestartCarry.of(carryTranscript, DictationBus.state.text, DictationBus.state.words)
         listening = false
         runCatching { record?.stop() }
         val reader = worker
@@ -476,6 +475,7 @@ class DictationService : Service() {
             runCatching { session.stop() }
         }
         linkSession = null
+        linkSessionLink = null
         linkSessionLayouts = null
         sessionStarted = false
         commandState = CommandState()
@@ -484,10 +484,7 @@ class DictationService : Service() {
         // them anyway.
         latestSegment = ""
         finalizedSegments.clear()
-        if (freshLink) {
-            link?.close()
-            link = null
-        }
+        segmentGate.reset()
         senderThread?.quitSafely()
         senderThread = null
         sender = null
@@ -534,6 +531,7 @@ class DictationService : Service() {
         handler.post {
             latestSegment = ""
             finalizedSegments.clear()
+            segmentGate.reset()
             commandState = CommandState()
             val current = ensureSession()
             if (current == null) {
@@ -562,7 +560,7 @@ class DictationService : Service() {
             return
         }
         handler.post {
-            val current = link
+            val current = DongleKeeper.current()
             if (current == null || !current.isLinked()) {
                 logWarn("forget: link is not ready; the dongle's bond was not cleared")
             } else {
@@ -575,6 +573,7 @@ class DictationService : Service() {
                         }
                     }.onFailure { logWarn("clearing the dongle bond failed", it) }
             }
+            DongleKeeper.disconnect()
             Handler(Looper.getMainLooper()).post { stopListening() }
         }
     }
@@ -617,6 +616,7 @@ class DictationService : Service() {
             commandState = CommandState()
             latestSegment = ""
             finalizedSegments.clear()
+            segmentGate.reset()
             undoEpoch.incrementAndGet()
             DictationBus.update {
                 val text = it.text.removeSuffix(phrase)
@@ -627,10 +627,7 @@ class DictationService : Service() {
 
     // --- worker -----------------------------------------------------------
 
-    private fun runSession(
-        carry: RestartCarry,
-        epoch: Int,
-    ) {
+    private fun runSession(carry: RestartCarry) {
         var crashed = false
         try {
             val base = getExternalFilesDir(null) ?: filesDir
@@ -661,11 +658,6 @@ class DictationService : Service() {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            // The dongle hunt and the recognizer build are independent: the
-            // scan runs on its own thread so the mic and the transcript never
-            // wait it out, and a link that answers later types the segment
-            // that is current then.
-            startLink(epoch)
             // The second pass is best-effort and resolves before the build, so
             // the learned duration is keyed by both models.
             val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
@@ -743,6 +735,7 @@ class DictationService : Service() {
                     session.reset()
                     latestSegment = ""
                     finalizedSegments.clear()
+                    segmentGate.reset()
                     commandState = CommandState()
                     commandFired = false
                     secondPass?.invalidate()
@@ -759,6 +752,7 @@ class DictationService : Service() {
                     session.discardSegment()
                     latestSegment = ""
                     finalizedSegments.clear()
+                    segmentGate.reset()
                     commandState = CommandState()
                     commandFired = false
                     secondPass?.invalidate()
@@ -1007,64 +1001,6 @@ class DictationService : Service() {
         logInfo("session: opened $id (%.1fs, %d words)".format(meta.seconds, meta.words.size))
     }
 
-    /**
-     * Hunts the dongle on its own thread, stamped with the session's [epoch].
-     * The recognizer build and the microphone must never wait out a scan:
-     * without a dongle dictation still recognizes, and with one the link's
-     * Linked state makes the sender catch up on the current segment.
-     */
-    private fun startLink(epoch: Int) {
-        if (epoch != sessionEpoch.get()) {
-            return
-        }
-        Thread({ connectLink(epoch) }, "blustroke-link").start()
-    }
-
-    private fun connectLink(epoch: Int) {
-        val existing = link
-        if (existing != null && existing.isLinked()) {
-            // A restart keeps the dongle link: only the recognizer and the
-            // typing session change with a device.
-            return
-        }
-        existing?.close()
-        val current =
-            DongleLink(
-                this,
-                { state -> onLinkState(epoch, state) },
-                { message -> logInfo(message) },
-            )
-        link = current
-        current.connect()
-        if (epoch != sessionEpoch.get()) {
-            // A stop or restart landed while the scan ran; this link belongs
-            // to a session that is gone, and must not stay open.
-            current.close()
-            if (link === current) {
-                link = null
-            }
-        }
-    }
-
-    private fun onLinkState(
-        epoch: Int,
-        state: LinkState,
-    ) {
-        // A link from a stopped or replaced session must not publish.
-        if (epoch != sessionEpoch.get() || !listening) {
-            return
-        }
-        DictationBus.update { it.copy(link = state) }
-        if (state is LinkState.Linked) {
-            // A late or restored link should catch up with the current segment.
-            scheduleSend()
-        } else {
-            // The dongle releases held keys on its own when the link drops;
-            // forget the current segment so a reconnect resends it.
-            linkSession?.invalidate()
-        }
-    }
-
     private fun openRecorder(): AudioRecord? {
         val minBuffer =
             AudioRecord.getMinBufferSize(
@@ -1114,6 +1050,7 @@ class DictationService : Service() {
     private fun publishRecognition(recognition: Recognition): Published {
         val tick = commandState.tick(commandPrefs.load(), recognition.segment)
         commandState = tick.state
+        segmentGate.observe(tick.segment, DongleKeeper.current()?.isLinked() == true)
         latestSegment = tick.segment
         if (tick.match != null) {
             commandFired = true
@@ -1121,8 +1058,11 @@ class DictationService : Service() {
         var hold = false
         if (recognition.endpoint) {
             if (tick.segment.isNotEmpty()) {
-                hold = secondPass != null && !commandFired
-                finalizedSegments.add(Finalized(tick.segment, hold))
+                val eligible = segmentGate.close()
+                hold = eligible && secondPass != null && !commandFired
+                finalizedSegments.add(Finalized(tick.segment, hold, eligible))
+            } else {
+                segmentGate.close()
             }
             latestSegment = ""
             commandState = CommandState()
@@ -1610,6 +1550,8 @@ class DictationService : Service() {
 
     private fun drain() {
         sendPending.set(false)
+        // A segment that began while the link was down is transcript-only.
+        finalizedSegments.removeAll { !it.eligible }
         runCatching {
             val session = ensureSession() ?: return
             while (true) {
@@ -1617,7 +1559,7 @@ class DictationService : Service() {
                 session.update(entry.text)
                 if (entry.hold) session.holdRevision() else session.commit()
             }
-            session.update(latestSegment)
+            if (segmentGate.eligible()) session.update(latestSegment)
         }.onFailure { logWarn("segment send failed", it) }
     }
 
@@ -1652,19 +1594,21 @@ class DictationService : Service() {
     }
 
     private fun ensureSession(): LinkSession? {
-        val current = link ?: return null
+        val current = DongleKeeper.current() ?: return null
         if (!current.isLinked()) {
             return null
         }
         var session = linkSession
-        if (session != null && linkSessionLayouts !== layouts) {
-            // The session predates the current layouts (it can be built from
-            // the link callback before the worker resolves the device); rebuild
-            // it rather than type the wrong tables' strokes.
+        if (session != null && (linkSessionLink !== current || linkSessionLayouts !== layouts)) {
+            // The session predates the current link or layouts (it can be
+            // built from the link callback before the worker resolves the
+            // device); rebuild it rather than write into a closed link or type
+            // the wrong tables' strokes.
             runCatching { session.stop() }
             session = null
             linkSession = null
             sessionStarted = false
+            linkSessionLink = null
             linkSessionLayouts = null
         }
         if (session == null) {
@@ -1679,6 +1623,7 @@ class DictationService : Service() {
                     dongleIndex,
                 )
             linkSession = session
+            linkSessionLink = current
             linkSessionLayouts = layouts
         }
         if (!sessionStarted) {
@@ -1764,11 +1709,8 @@ class DictationService : Service() {
     private fun fail(message: String) {
         logError(message)
         listening = false
-        // The link belongs to the failed session: release the radio with it,
-        // and stamp out a scan that is still in flight.
-        sessionEpoch.incrementAndGet()
-        link?.close()
-        link = null
+        // The link is the keeper's, not the session's, so a failure leaves it
+        // for the next session.
         DictationBus.update {
             it.copy(phase = DictationBus.Phase.ERROR, message = message, startingProgress = null)
         }

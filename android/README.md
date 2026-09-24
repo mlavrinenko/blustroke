@@ -208,10 +208,10 @@ and leaves the phrase intact. Every destination's brand row names the active
 device after an `@`, the model pair on a smaller line below it.
 
 While the service keeps running, a link drop resends the current segment when
-the link returns; the dongle's shadow survives a RAM drop, not a reboot.
-**Reconnect** rebuilds the link and recognizer without losing the transcript:
-the text is re-seeded as committed and the queues dropped, so the host is not
-retyped. A **New session**, or a device or model switch, starts a fresh transcript.
+the link returns; the dongle's shadow survives a RAM drop, not a reboot. A
+keeper holds the link across Listen, so Start/Stop and an idle chord share one
+connection; Reconnect rebuilds only the link, and a segment begun link-down
+stays transcript-only. A **New session** or device or model switch starts fresh.
 
 On launch the app verifies every catalog entry by sha256, one entry per
 `getExternalFilesDir(null)/models/<id>` directory. Downloading fetches the
@@ -237,7 +237,7 @@ still gates the send. Each configured text command is also a labelled,
 secondary-tinted keycap: tapping it plays the command's steps with no trigger
 text and without touching the dictation shadow, kept in the persisted order as
 an `@command-N` reference dropped at load when the command was deleted. Sends
-go through the service's live link while listening, else the screen's own.
+go through the service's sender thread while listening, else the shared link.
 
 ## Device checks (maintainer)
 
