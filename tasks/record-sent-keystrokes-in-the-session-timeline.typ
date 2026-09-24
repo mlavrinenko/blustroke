@@ -4,7 +4,11 @@
   title: "Record sent keystrokes in the session timeline",
   priority: 8,
   tags: ("android", "sessions"),
-  status: accepted(2026, 9, 23),
+  status: done(
+    2026,
+    9,
+    24,
+  )[landed in cc63d4d; device check pending on the Honor],
   links: depends-on("pause-and-resume-dictation-inside-one-session.typ"),
 )
 
