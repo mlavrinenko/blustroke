@@ -18,14 +18,18 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-// The pure Dictate-screen state model: link/model health to the chip's noun,
-// session phase to the Listen verb, the follow-bottom decision, the copy
+// The pure Dictate-screen state model: the dongle pill's link noun, the Listen
+// verb, the follow-bottom decision, the Delete last phrase rule, the copy
 // confirmation rule, the save names and the colouring of the transcript. No
 // Android framework or composition types, so the JVM tests pin the precedence
 // the screen renders without Robolectric.
 
-/** The chip is a link/health noun only, never the action verb. */
-enum class ChipNoun { LINKED, SEARCHING, NO_DONGLE, NO_LINK, OLD_FIRMWARE, NO_MODEL }
+/**
+ * The dongle pill is the link control: its noun never carries model readiness
+ * (Listen does) and never the action verb. It is also the chip the pairing
+ * card borrows.
+ */
+enum class ChipNoun { LINKED, SEARCHING, NO_DONGLE, NO_LINK, PAIR_NEEDED, OLD_FIRMWARE }
 
 /** The dot's shape, paired with a glyph so state is never colour alone. */
 enum class ChipShape { ROUND, SQUARE, TRIANGLE }
@@ -53,14 +57,13 @@ data class ChipState(
 )
 
 /**
- * Maps the link and model readiness to the prototype's chip precedence: no
- * dongle, searching, a failed link, old firmware, a missing model, then linked.
- * Only the two healthy nouns pulse, and only while audio is live.
+ * Maps the link to the pill's precedence: no dongle, searching, a failed or
+ * pairing link, old firmware, then linked. Model readiness is deliberately not
+ * here — it gates Listen alone, so the pill never changes with the mic. Only
+ * searching pulses: a pulse means work in progress, and the steady linked pill
+ * no longer rides the dictation clock.
  */
-fun chipState(
-    link: LinkState,
-    modelReady: Boolean,
-): ChipState =
+fun chipState(link: LinkState): ChipState =
     when (link) {
         LinkState.Idle -> {
             ChipState(
@@ -82,7 +85,16 @@ fun chipState(
             )
         }
 
-        is LinkState.NeedsPairing,
+        is LinkState.NeedsPairing -> {
+            ChipState(
+                ChipNoun.PAIR_NEEDED,
+                ChipShape.TRIANGLE,
+                ChipGlyph.BANG,
+                ChipTone.WARNING,
+                pulses = false,
+            )
+        }
+
         LinkState.AwaitingWindow,
         is LinkState.Pairing,
         is LinkState.Failed,
@@ -97,36 +109,22 @@ fun chipState(
         }
 
         is LinkState.Linked -> {
-            when {
-                !chordSupported(link.protocolVersion) -> {
-                    ChipState(
-                        ChipNoun.OLD_FIRMWARE,
-                        ChipShape.TRIANGLE,
-                        ChipGlyph.BANG,
-                        ChipTone.WARNING,
-                        pulses = false,
-                    )
-                }
-
-                !modelReady -> {
-                    ChipState(
-                        ChipNoun.NO_MODEL,
-                        ChipShape.TRIANGLE,
-                        ChipGlyph.BANG,
-                        ChipTone.WARNING,
-                        pulses = false,
-                    )
-                }
-
-                else -> {
-                    ChipState(
-                        ChipNoun.LINKED,
-                        ChipShape.ROUND,
-                        ChipGlyph.CHECK,
-                        ChipTone.SUCCESS,
-                        pulses = true,
-                    )
-                }
+            if (!chordSupported(link.protocolVersion)) {
+                ChipState(
+                    ChipNoun.OLD_FIRMWARE,
+                    ChipShape.TRIANGLE,
+                    ChipGlyph.BANG,
+                    ChipTone.WARNING,
+                    pulses = false,
+                )
+            } else {
+                ChipState(
+                    ChipNoun.LINKED,
+                    ChipShape.ROUND,
+                    ChipGlyph.CHECK,
+                    ChipTone.SUCCESS,
+                    pulses = false,
+                )
             }
         }
     }
@@ -136,7 +134,30 @@ fun chipState(
  * card shows exactly what the link reports; "No dongle" only covers the idle
  * link before anything was tried.
  */
-fun pairingNoun(link: LinkState): ChipNoun = chipState(link, modelReady = true).noun
+fun pairingNoun(link: LinkState): ChipNoun = chipState(link).noun
+
+/** What a tap on the dongle pill does, fixed by the link state. */
+enum class PillTap { CONNECT, DISCONNECT, PAIR, NONE }
+
+/**
+ * The pill's one gesture: off and failed connect, a lit pill disconnects, an
+ * unpaired dongle opens the Pair card, and a scan or running pair is left
+ * alone. A long press, not a tap, opens the metrics sheet.
+ */
+fun pillTap(link: LinkState): PillTap =
+    when (link) {
+        LinkState.Idle, is LinkState.Failed -> PillTap.CONNECT
+
+        is LinkState.Linked -> PillTap.DISCONNECT
+
+        is LinkState.NeedsPairing -> PillTap.PAIR
+
+        LinkState.Scanning,
+        LinkState.Connecting,
+        LinkState.AwaitingWindow,
+        is LinkState.Pairing,
+        -> PillTap.NONE
+    }
 
 /** The Listen control is the verb: it never repeats the chip's noun. */
 enum class ListenVerb { LISTEN, LISTENING, STARTING, PAUSED }
@@ -148,8 +169,8 @@ fun chipLabel(noun: ChipNoun): Int =
         ChipNoun.SEARCHING -> R.string.chip_searching
         ChipNoun.NO_DONGLE -> R.string.chip_no_dongle
         ChipNoun.NO_LINK -> R.string.chip_no_link
+        ChipNoun.PAIR_NEEDED -> R.string.chip_pair_needed
         ChipNoun.OLD_FIRMWARE -> R.string.chip_old_firmware
-        ChipNoun.NO_MODEL -> R.string.chip_no_model
     }
 
 /**
@@ -205,6 +226,39 @@ fun unloadEnabled(
     phase: DictationBus.Phase,
     modelHeld: Boolean,
 ): Boolean = modelHeld && !audioLive(phase)
+
+/**
+ * How Delete last phrase behaves. It is local-first: while listening it always
+ * drops the phrase from the app, and only a live link also backspaces the
+ * host; with no link the host keeps its copy. Paused or idle it does nothing,
+ * because no segment is being tracked.
+ */
+enum class UndoMode { HOST_AND_LOCAL, LOCAL_ONLY, DISABLED }
+
+/** The Delete rule for the current phase and link. */
+fun undoMode(
+    phase: DictationBus.Phase,
+    linked: Boolean,
+): UndoMode =
+    when (phase) {
+        DictationBus.Phase.LISTENING, DictationBus.Phase.STARTING -> {
+            if (linked) UndoMode.HOST_AND_LOCAL else UndoMode.LOCAL_ONLY
+        }
+
+        else -> {
+            UndoMode.DISABLED
+        }
+    }
+
+/** Whether the Delete last phrase row is tappable. */
+fun undoEnabled(
+    phase: DictationBus.Phase,
+    linked: Boolean,
+): Boolean = undoMode(phase, linked) != UndoMode.DISABLED
+
+/** The Delete row's label: the paused reason when it cannot act. */
+fun undoLabel(phase: DictationBus.Phase): Int =
+    if (phase == DictationBus.Phase.PAUSED) R.string.undo_phrase_paused else R.string.undo_phrase
 
 /** The transcript follows the bottom while the user is within this buffer. */
 const val FOLLOW_BUFFER_PX: Int = 150

@@ -223,8 +223,8 @@
     <string name="chip_searching">搜索中</string>
     <string name="chip_no_dongle">无接收器</string>
     <string name="chip_no_link">无连接</string>
+    <string name="chip_pair_needed">需要配对</string>
     <string name="chip_old_firmware">固件过旧</string>
-    <string name="chip_no_model">无模型</string>
     <string name="listen">聆听</string>
     <string name="pause">暂停</string>
     <string name="listen_starting">正在启动</string>
@@ -287,6 +287,9 @@
     <string name="rediarize_running">正在重新分离说话人…</string>
     <string name="undo_phrase">删除上一句</string>
     <string name="undo_phrase_note">已删除上一句。电脑上较早的文本会保留。</string>
+    <string name="undo_phrase_no_link">已删除上一句。无连接，电脑上的副本会保留。</string>
+    <string name="undo_phrase_paused">删除上一句（已暂停）</string>
+    <string name="send_no_link">没有加密狗连接；未发送任何内容。</string>
     <string name="unload_model">卸载模型</string>
 
     <string name="keybar_caps_on">大写锁定</string>

@@ -18,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +94,9 @@ import com.blustroke.app.ui.keys.KeycapPrefs
 import com.blustroke.app.ui.keys.KeycapToolbar
 import com.blustroke.app.ui.keys.keybarCatalog
 import com.blustroke.app.ui.keys.stopEditing
+import com.blustroke.app.ui.settings.OldFirmwareWarning
+import com.blustroke.app.ui.settings.PairingProgressRow
+import com.blustroke.app.ui.settings.PairingSteps
 import com.blustroke.app.ui.text
 import com.blustroke.proto.CAPS_LOCK
 import com.blustroke.proto.Mods
@@ -100,10 +104,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Dictate: one controls row (status chip, Listen, one overflow menu) over a
+ * Dictate: one controls row (dongle pill, Listen, one overflow menu) over a
  * full-height transcript that sticks to the bottom while the user is there,
- * plus the model-readiness gate and the firmware warning. Tapping the chip
- * opens the live metrics sheet. The keycap toolbar is a separate task.
+ * plus the model-readiness gate and the firmware warning. The pill taps to
+ * connect or disconnect and long-presses for the live metrics sheet; an
+ * unpaired dongle opens the Pair card. The keycap toolbar is a separate task.
  */
 @Composable
 fun DictateScreen(
@@ -112,10 +117,12 @@ fun DictateScreen(
 ) {
     val colors = LocalBlustrokeColors.current
     val state = controller.dictation
+    val linked = state.link is LinkState.Linked
     val modelReady = controller.modelPhase == ModelPhase.READY
-    val chip = chipState(state.link, modelReady)
+    val pill = chipState(state.link)
     val verb = listenVerb(state.phase)
-    val live = audioLive(state.phase)
+    val undoTappable = undoEnabled(state.phase, linked) && state.text.isNotEmpty()
+    val undoVerb = undoLabel(state.phase)
     val unloadable = unloadEnabled(state.phase, state.modelHeld)
     val missing = missingLanguages(controller.devices.active, controller.active, controller.layouts)
     val context = LocalContext.current
@@ -143,6 +150,11 @@ fun DictateScreen(
         }
     var showSheet by remember { mutableStateOf(false) }
     var showReDiarize by remember { mutableStateOf(false) }
+    var showPair by remember { mutableStateOf(false) }
+    // The Pair card is done the moment the dongle reports a live bond.
+    LaunchedEffect(state.link) {
+        if (state.link is LinkState.Linked) showPair = false
+    }
     val registry = controller.keyRegistry.registry
     val commands = controller.commands.store.commands
     val catalog = remember(registry, commands) { keybarCatalog(registry, commands) }
@@ -177,22 +189,32 @@ fun DictateScreen(
         }
 
         ControlsRow(
-            chip = chip,
+            pill = pill,
             verb = verb,
-            live = live,
             modelReady = modelReady,
             starting = state.startingProgress,
             transcriptNotEmpty = state.text.isNotEmpty(),
+            undoTappable = undoTappable,
+            undoLabel = undoVerb,
             unloadable = unloadable,
             diarization = diarization,
             diarizationLabels = speakerLabels,
             reDiarizable = state.words.isNotEmpty() && !diarizing,
-            onChip = { showSheet = true },
+            onPillTap = {
+                when (pillTap(state.link)) {
+                    PillTap.CONNECT -> controller.connectDongle()
+                    PillTap.DISCONNECT -> controller.disconnectDongle()
+                    PillTap.PAIR -> showPair = true
+                    PillTap.NONE -> Unit
+                }
+            },
+            onPillLong = { showSheet = true },
             onListen = { controller.toggleListen() },
             onNewSession = { controller.newSession() },
             onUndo = {
                 if (controller.undoTranscript()) {
-                    Toast.makeText(context, R.string.undo_phrase_note, Toast.LENGTH_SHORT).show()
+                    val note = if (linked) R.string.undo_phrase_note else R.string.undo_phrase_no_link
+                    Toast.makeText(context, note, Toast.LENGTH_SHORT).show()
                 }
             },
             onCopy = { copyTranscript(context, clipboard, controller) },
@@ -214,7 +236,7 @@ fun DictateScreen(
             )
         }
 
-        if (missing.isNotEmpty()) {
+        if (missing.isNotEmpty() && linked) {
             ModelMismatchWarning(
                 model = controller.active?.name.orEmpty(),
                 missing = missing,
@@ -261,6 +283,67 @@ fun DictateScreen(
             onDismiss = { showReDiarize = false },
         )
     }
+
+    if (showPair) {
+        PairDialog(
+            link = state.link,
+            pairing = controller.pairingInFlight,
+            onPair = { controller.pair() },
+            onCancelPairing = { controller.cancelPairing() },
+            onDismiss = { showPair = false },
+        )
+    }
+}
+
+/**
+ * The Pair card, opened inline from a pill tap on an unpaired dongle: the same
+ * SW1 steps as Settings and the first-run overlay, the dongle's live pair
+ * progress with its window, and the one button that starts the flow. It closes
+ * itself once the dongle reports a live bond.
+ */
+@Composable
+private fun PairDialog(
+    link: LinkState,
+    pairing: Boolean,
+    onPair: () -> Unit,
+    onCancelPairing: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val progress = pairingProgress(link)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pairing_title)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.pairing_blurb),
+                    color = LocalBlustrokeColors.current.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+                PairingSteps(modifier = Modifier.padding(top = 10.dp))
+                OldFirmwareWarning(link, Modifier.padding(top = 10.dp))
+                if (progress != null) {
+                    PairingProgressRow(
+                        progress = progress,
+                        link = link,
+                        onCancel = onCancelPairing,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onPair, enabled = progress == null && !pairing) {
+                Text(stringResource(R.string.pairing_pair_now))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 /**
@@ -382,26 +465,29 @@ private const val STARTING_WASH_PERIOD_MS = 1100
 private const val STARTING_FILL_STEP_MS = 250
 
 /**
- * The controls row: the status chip takes the room the icon buttons used to
+ * The controls row: the dongle pill takes the room the icon buttons used to
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
- * undo live in one overflow menu instead of three invisible gestures. With
- * diarization on, the menu carries its export beside the plain transcript's,
- * enabled once a word has a speaker, and the on-demand re-diarization, enabled
- * once there are words to relabel.
+ * undo live in one overflow menu instead of three invisible gestures. The pill
+ * connects on a tap and opens its metrics on a long press; Listen is gated by
+ * the model, the pill never is. With diarization on, the menu carries its
+ * export beside the plain transcript's, enabled once a word has a speaker, and
+ * the on-demand re-diarization, enabled once there are words to relabel.
  */
 @Composable
 private fun ControlsRow(
-    chip: ChipState,
+    pill: ChipState,
     verb: ListenVerb,
-    live: Boolean,
     modelReady: Boolean,
     starting: Float?,
     transcriptNotEmpty: Boolean,
+    undoTappable: Boolean,
+    undoLabel: Int,
     unloadable: Boolean,
     diarization: Boolean,
     diarizationLabels: Boolean,
     reDiarizable: Boolean,
-    onChip: () -> Unit,
+    onPillTap: () -> Unit,
+    onPillLong: () -> Unit,
     onListen: () -> Unit,
     onNewSession: () -> Unit,
     onUndo: () -> Unit,
@@ -418,7 +504,7 @@ private fun ControlsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        StatusChip(chip, live, onChip, Modifier.weight(1f))
+        StatusChip(pill, onPillTap, onPillLong, Modifier.weight(1f))
         ListenButton(verb, listenEnabled(modelReady), starting, onListen)
         OverflowMenu(tint = colors.onSurface) { dismiss ->
             DropdownMenuItem(
@@ -471,8 +557,8 @@ private fun ControlsRow(
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.undo_phrase)) },
-                enabled = transcriptNotEmpty,
+                text = { Text(stringResource(undoLabel)) },
+                enabled = undoTappable,
                 onClick = {
                     dismiss()
                     onUndo()
@@ -671,12 +757,17 @@ private fun saveDiarization(
         ).show()
 }
 
-/** The status chip: a pressable noun with a dot that pulses while audio lives. */
+/**
+ * The dongle pill: a pressable link noun with a dot that pulses while a scan
+ * runs. A tap connects, disconnects or opens the Pair card; a long press opens
+ * the metrics sheet. It is independent of the mic, so it never reads the
+ * session phase.
+ */
 @Composable
 private fun StatusChip(
     state: ChipState,
-    live: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -686,12 +777,12 @@ private fun StatusChip(
             modifier
                 .clip(RoundedCornerShape(999.dp))
                 .background(colors.surfaceContainer)
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        StatusDot(state, live, color)
+        StatusDot(state, color)
         Text(
             text = stringResource(chipLabel(state.noun)),
             color = colors.onSurface,
@@ -702,16 +793,15 @@ private fun StatusChip(
     }
 }
 
-/** The chip's dot: a shape, a glyph, and a pulse ring only while listening. */
+/** The pill's dot: a shape and a glyph, plus a pulse ring while a scan runs. */
 @Composable
 private fun StatusDot(
     state: ChipState,
-    live: Boolean,
     color: Color,
 ) {
     val colors = LocalBlustrokeColors.current
     Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-        if (state.pulses && live) {
+        if (state.pulses) {
             PulseRing(color)
         }
         when (state.shape) {
@@ -754,7 +844,7 @@ private fun StatusDot(
     }
 }
 
-/** A single expanding ring, drawn only when the chip is live. */
+/** A single expanding ring, drawn while a scan runs. */
 @Composable
 private fun PulseRing(color: Color) {
     val transition = rememberInfiniteTransition(label = "chip-pulse")

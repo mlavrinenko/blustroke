@@ -44,31 +44,32 @@ class DictateStateTest {
     }
 
     @Test
-    fun `chip precedence runs no-dongle searching link firmware model linked`() {
-        assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle, modelReady = true).noun)
-        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Scanning, modelReady = true).noun)
-        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Connecting, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing(), modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed(UiText(R.string.link_error_no_dongle)), modelReady = true).noun)
-        assertEquals(
-            ChipNoun.OLD_FIRMWARE,
-            chipState(LinkState.Linked(protocolVersion = 0), modelReady = true).noun,
-        )
-        assertEquals(
-            ChipNoun.NO_MODEL,
-            chipState(LinkState.Linked(protocolVersion = 1), modelReady = false).noun,
-        )
-        assertEquals(
-            ChipNoun.LINKED,
-            chipState(LinkState.Linked(protocolVersion = 1), modelReady = true).noun,
-        )
+    fun `chip precedence runs no-dongle searching link firmware linked`() {
+        assertEquals(ChipNoun.NO_DONGLE, chipState(LinkState.Idle).noun)
+        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Scanning).noun)
+        assertEquals(ChipNoun.SEARCHING, chipState(LinkState.Connecting).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing()).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Failed(UiText(R.string.link_error_no_dongle))).noun)
+        assertEquals(ChipNoun.OLD_FIRMWARE, chipState(LinkState.Linked(protocolVersion = 0)).noun)
+        assertEquals(ChipNoun.LINKED, chipState(LinkState.Linked(protocolVersion = 1)).noun)
+    }
+
+    @Test
+    fun `the pill tap follows the link state`() {
+        assertEquals(PillTap.CONNECT, pillTap(LinkState.Idle))
+        assertEquals(PillTap.CONNECT, pillTap(LinkState.Failed(UiText(R.string.link_error_timeout))))
+        assertEquals(PillTap.DISCONNECT, pillTap(LinkState.Linked(4)))
+        assertEquals(PillTap.PAIR, pillTap(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
+        assertEquals(PillTap.NONE, pillTap(LinkState.Scanning))
+        assertEquals(PillTap.NONE, pillTap(LinkState.AwaitingWindow))
+        assertEquals(PillTap.NONE, pillTap(LinkState.Pairing()))
     }
 
     @Test
     fun `the pairing card shows the dongle's own state`() {
         assertEquals(ChipNoun.NO_DONGLE, pairingNoun(LinkState.Idle))
         assertEquals(ChipNoun.LINKED, pairingNoun(LinkState.Linked(4)))
-        assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
+        assertEquals(ChipNoun.PAIR_NEEDED, pairingNoun(LinkState.NeedsPairing(PairingStatus.UNBONDED, 4)))
         assertEquals(ChipNoun.NO_LINK, pairingNoun(LinkState.Failed(UiText(R.string.link_error_timeout))))
     }
 
@@ -83,32 +84,48 @@ class DictateStateTest {
 
     @Test
     fun `the pair flow reads as no link while it runs`() {
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.NeedsPairing(PairingStatus.FOREIGN, 4), modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.AwaitingWindow, modelReady = true).noun)
-        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing(), modelReady = true).noun)
+        assertEquals(ChipNoun.PAIR_NEEDED, chipState(LinkState.NeedsPairing(PairingStatus.FOREIGN, 4)).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.AwaitingWindow).noun)
+        assertEquals(ChipNoun.NO_LINK, chipState(LinkState.Pairing()).noun)
         assertEquals(R.string.link_word_no_link, linkWord(LinkState.AwaitingWindow))
         assertEquals(R.string.link_word_no_link, linkWord(LinkState.Pairing()))
     }
 
     @Test
-    fun `only healthy nouns pulse`() {
-        assertTrue(chipState(LinkState.Linked(1), modelReady = true).pulses)
-        assertTrue(chipState(LinkState.Scanning, modelReady = true).pulses)
-        assertFalse(chipState(LinkState.Idle, modelReady = true).pulses)
-        assertFalse(chipState(LinkState.Linked(0), modelReady = true).pulses)
-        assertFalse(chipState(LinkState.Linked(1), modelReady = false).pulses)
+    fun `only searching pulses`() {
+        assertTrue(chipState(LinkState.Scanning).pulses)
+        assertTrue(chipState(LinkState.Connecting).pulses)
+        assertFalse(chipState(LinkState.Linked(1)).pulses)
+        assertFalse(chipState(LinkState.Idle).pulses)
+        assertFalse(chipState(LinkState.Linked(0)).pulses)
     }
 
     @Test
     fun `warning and error nouns use the triangle and bang`() {
-        val old = chipState(LinkState.Linked(0), modelReady = true)
+        val old = chipState(LinkState.Linked(0))
         assertEquals(ChipShape.TRIANGLE, old.shape)
         assertEquals(ChipGlyph.BANG, old.glyph)
         assertEquals(ChipTone.WARNING, old.tone)
-        val linked = chipState(LinkState.Linked(1), modelReady = true)
+        val linked = chipState(LinkState.Linked(1))
         assertEquals(ChipShape.ROUND, linked.shape)
         assertEquals(ChipGlyph.CHECK, linked.glyph)
         assertEquals(ChipTone.SUCCESS, linked.tone)
+    }
+
+    @Test
+    fun `delete last phrase is host-and-local, local or disabled`() {
+        assertEquals(UndoMode.HOST_AND_LOCAL, undoMode(DictationBus.Phase.LISTENING, linked = true))
+        assertEquals(UndoMode.LOCAL_ONLY, undoMode(DictationBus.Phase.LISTENING, linked = false))
+        assertEquals(UndoMode.DISABLED, undoMode(DictationBus.Phase.PAUSED, linked = true))
+        assertEquals(UndoMode.DISABLED, undoMode(DictationBus.Phase.IDLE, linked = true))
+        assertTrue(undoEnabled(DictationBus.Phase.LISTENING, linked = false))
+        assertFalse(undoEnabled(DictationBus.Phase.PAUSED, linked = true))
+    }
+
+    @Test
+    fun `the paused delete row carries its reason`() {
+        assertEquals(R.string.undo_phrase_paused, undoLabel(DictationBus.Phase.PAUSED))
+        assertEquals(R.string.undo_phrase, undoLabel(DictationBus.Phase.LISTENING))
     }
 
     @Test

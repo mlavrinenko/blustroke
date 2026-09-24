@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -893,6 +894,47 @@ class DictationController(
         )
     }
 
+    // --- dongle pill ------------------------------------------------------
+
+    /**
+     * The pill's off or failed tap: request Bluetooth, then scan and connect
+     * the one shared link. Listen and Stop never touch the link, so this is
+     * the only path that opens it.
+     */
+    fun connectDongle() {
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { connectDongle() }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        appendLog("linking the dongle")
+        Thread {
+            if (!DongleKeeper.connect(activity)) {
+                appendLog("link failed")
+            }
+        }.start()
+    }
+
+    /**
+     * The pill's lit tap: drop the link. While the mic is live the service owns
+     * the sender, so it releases any held keys on the sender thread before
+     * closing; otherwise the keeper closes directly. No session state moves:
+     * the mic, the transcript and the recording stay where they were.
+     */
+    fun disconnectDongle() {
+        appendLog("dropping the dongle link")
+        val phase = dictation.phase
+        if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_DISCONNECT),
+            )
+            return
+        }
+        DongleKeeper.disconnect()
+    }
+
     /**
      * Drops the shared link and connects again. It no longer restarts the
      * service or rebuilds the recognizer, and behaves the same whether or not
@@ -1023,9 +1065,11 @@ class DictationController(
     // --- chord send -------------------------------------------------------
 
     /**
-     * Sends one chord the registry knows. While the service is listening it
-     * goes through the service's live link; otherwise the screen connects its
-     * own. Any failure is a logged line, never a crash.
+     * Sends one chord the registry knows. With no link it refuses outright —
+     * one log line and one toast, never a scan and never a queue. While the
+     * service is listening the write goes through its sender; otherwise the
+     * screen writes the current link directly. Any failure is a logged line,
+     * never a crash.
      */
     fun sendChord(
         name: String,
@@ -1034,6 +1078,10 @@ class DictationController(
     ) {
         if (!keyRegistry.registry.containsUsage(scancode)) {
             appendLog("refusing $name: not in the key registry")
+            return
+        }
+        if (!linkLive()) {
+            refuseSend(name)
             return
         }
         val phase = dictation.phase
@@ -1055,23 +1103,25 @@ class DictationController(
         mods: Mods,
         scancode: Int,
     ) {
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { sendChordDirect(name, mods, scancode) }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
+        val current = DongleKeeper.current()
         Thread {
-            if (!DongleKeeper.connect(activity)) {
+            if (current == null || !current.isLinked()) {
                 appendLog("send $name failed: no link")
                 return@Thread
             }
-            val current = DongleKeeper.link(activity)
             runCatching { current.send(Frame.Key(mods, scancode)) }
                 .onSuccess { appendLog("sent $name") }
                 .onFailure { appendLog("send $name failed: ${it.message}") }
         }.start()
+    }
+
+    /** Whether the one shared link is open for writes right now. */
+    private fun linkLive(): Boolean = DongleKeeper.current()?.isLinked() == true
+
+    /** Refuses a send with no link: one log line and one toast, no queue. */
+    private fun refuseSend(what: String) {
+        appendLog("refusing $what: no link")
+        Toast.makeText(activity, R.string.send_no_link, Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -1091,6 +1141,10 @@ class DictationController(
             appendLog("command $id dropped: it is disabled")
             return
         }
+        if (!linkLive()) {
+            refuseSend("command $id")
+            return
+        }
         val phase = dictation.phase
         if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
             activity.startService(
@@ -1105,19 +1159,16 @@ class DictationController(
     }
 
     private fun sendCommandDirect(command: Command) {
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { sendCommandDirect(command) }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
+        val current =
+            DongleKeeper.current() ?: run {
+                appendLog("command ${command.id} failed: no link")
+                return
+            }
         Thread {
-            if (!DongleKeeper.connect(activity)) {
+            if (!current.isLinked()) {
                 appendLog("command ${command.id} failed: no link")
                 return@Thread
             }
-            val current = DongleKeeper.link(activity)
             val session =
                 LinkSession(
                     current,
@@ -1136,11 +1187,11 @@ class DictationController(
     }
 
     /**
-     * Deletes the current phrase from the host and the app transcript, leaving
-     * earlier text alone. Only a live service tracks a current segment, so
-     * while idle there is nothing to delete. The service backspaces the host
-     * and drops the segment, so the next utterance starts at the boundary.
-     * Returns whether a delete was dispatched, for the caller's feedback.
+     * Deletes the current phrase, leaving earlier text alone. The service is
+     * local-first: it always drops the phrase from the transcript, and only a
+     * live link also backspaces the host. Only a live service tracks a current
+     * segment, so paused or idle there is nothing to delete. Returns whether a
+     * delete was dispatched, for the caller's feedback.
      */
     fun undoTranscript(): Boolean {
         val phase = dictation.phase

@@ -226,8 +226,8 @@
     <string name="chip_searching">Поиск</string>
     <string name="chip_no_dongle">Нет донгла</string>
     <string name="chip_no_link">Нет связи</string>
+    <string name="chip_pair_needed">Нужно сопряжение</string>
     <string name="chip_old_firmware">Старая прошивка</string>
-    <string name="chip_no_model">Нет модели</string>
     <string name="listen">Слушать</string>
     <string name="pause">Пауза</string>
     <string name="listen_starting">Запуск</string>
@@ -290,6 +290,9 @@
     <string name="rediarize_running">Передиаризация…</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>
     <string name="undo_phrase_note">Последняя фраза удалена. Более ранний текст на ПК сохранён.</string>
+    <string name="undo_phrase_no_link">Последняя фраза удалена. Связи нет, поэтому копия на ПК сохранена.</string>
+    <string name="undo_phrase_paused">Удалить последнюю фразу (на паузе)</string>
+    <string name="send_no_link">Нет связи с донглом; ничего не отправлено.</string>
     <string name="unload_model">Выгрузить модель</string>
 
     <string name="keybar_caps_on">CAPS ON</string>

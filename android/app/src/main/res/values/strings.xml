@@ -235,8 +235,8 @@
     <string name="chip_searching">Searching</string>
     <string name="chip_no_dongle">No dongle</string>
     <string name="chip_no_link">No link</string>
+    <string name="chip_pair_needed">Pair needed</string>
     <string name="chip_old_firmware">Old firmware</string>
-    <string name="chip_no_model">No model</string>
     <string name="listen">Listen</string>
     <string name="pause">Pause</string>
     <string name="listen_starting">Starting</string>
@@ -303,6 +303,9 @@
     <string name="rediarize_running">Re-diarizing…</string>
     <string name="undo_phrase">Delete last phrase</string>
     <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
+    <string name="undo_phrase_no_link">Deleted the last phrase. No link, so the PC keeps its copy.</string>
+    <string name="undo_phrase_paused">Delete last phrase (paused)</string>
+    <string name="send_no_link">No dongle link; nothing was sent.</string>
     <string name="unload_model">Unload model</string>
 
     <!-- Keycap toolbar. -->

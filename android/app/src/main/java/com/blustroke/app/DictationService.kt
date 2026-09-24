@@ -66,6 +66,13 @@ class DictationService : Service() {
         const val ACTION_PAUSE = "com.blustroke.app.action.PAUSE"
 
         /**
+         * The dongle pill's disconnect while listening: releases every held key
+         * on the sender thread, then closes the shared link. The session keeps
+         * running without typing, so the mic and the transcript stay put.
+         */
+        const val ACTION_DISCONNECT = "com.blustroke.app.action.DISCONNECT"
+
+        /**
          * Rebuilds a live session in place: the worker and the recognizer are
          * replaced so a device switch reloads the model and the host layout.
          * [EXTRA_CARRY] continues the on-screen transcript across a
@@ -285,6 +292,10 @@ class DictationService : Service() {
                 pauseListening()
             }
 
+            ACTION_DISCONNECT -> {
+                disconnectLink()
+            }
+
             ACTION_RESTART -> {
                 restartListening(intent.getBooleanExtra(EXTRA_CARRY, false))
             }
@@ -417,6 +428,28 @@ class DictationService : Service() {
         }
         releaseSession()
         settle(paused = true, clearText = false)
+    }
+
+    /**
+     * The pill's disconnect while the mic is live: releases every key the
+     * dongle holds on the sender, forgets the typing session and closes the
+     * shared link. The mic and the recognizer are untouched, so dictation
+     * carries on transcript-only until the next link-on.
+     */
+    private fun disconnectLink() {
+        val handler = sender
+        if (handler == null) {
+            DongleKeeper.disconnect()
+            return
+        }
+        handler.post {
+            linkSession?.let { runCatching { it.stop() } }
+            linkSession = null
+            linkSessionLink = null
+            linkSessionLayouts = null
+            sessionStarted = false
+            DongleKeeper.disconnect()
+        }
     }
 
     /**
@@ -637,15 +670,17 @@ class DictationService : Service() {
     // --- undo -------------------------------------------------------------
 
     /**
-     * Deletes the current phrase on the host, leaving earlier finalized text
-     * alone, and drops it from the app. The sender types nothing while a delete
-     * is queued, so the dongle's shadow holds exactly [latestSegment]: the
-     * dongle backspaces it and the link resets to the boundary. The worker is
-     * then told, through [undoEpoch], to discard that segment so the next
-     * utterance starts clean instead of retyping it, and the transcript loses
-     * the phrase tail. A failed delete is logged and leaves the phrase and the
-     * shadow untouched, so the next snapshot re-syncs rather than the app
-     * believing a text the host may not hold.
+     * Deletes the current phrase, leaving earlier finalized text alone. It is
+     * local-first: the transcript always loses the phrase tail, and only a live
+     * link also backspaces the host. The sender types nothing while a delete is
+     * queued, so the dongle's shadow holds exactly [latestSegment]: a live link
+     * backspaces it and resets to the boundary, while a missing one drops the
+     * typing session so a later link-on opens with a Reset and leaves the
+     * host's copy untouched. Either way the worker is told, through
+     * [undoEpoch], to discard that segment so the next utterance starts clean.
+     * A failed host delete is logged and leaves the phrase and the shadow
+     * untouched, so the next snapshot re-syncs rather than the app believing a
+     * text the host may not hold.
      */
     private fun undoPhrase() {
         val handler = sender
@@ -660,14 +695,22 @@ class DictationService : Service() {
                 return@post
             }
             val current = ensureSession()
-            if (current == null) {
-                logWarn("undo: link is not ready")
-                return@post
-            }
-            val deleted = runCatching { current.deleteSegment() }
-            if (deleted.isFailure) {
-                logWarn("undo failed", deleted.exceptionOrNull())
-                return@post
+            if (current != null) {
+                val deleted = runCatching { current.deleteSegment() }
+                if (deleted.isFailure) {
+                    logWarn("undo failed", deleted.exceptionOrNull())
+                    return@post
+                }
+            } else {
+                // No link to backspace the host, so drop the phrase here and let
+                // the host keep its copy. Forgetting the typing session makes
+                // the next link-on open with a Reset, not a diff against the
+                // deleted phrase that would erase that copy after all.
+                logWarn("undo: no link; the host keeps its copy")
+                linkSession = null
+                linkSessionLink = null
+                linkSessionLayouts = null
+                sessionStarted = false
             }
             commandState = CommandState()
             latestSegment = ""
