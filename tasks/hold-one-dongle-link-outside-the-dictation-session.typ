@@ -4,7 +4,7 @@
   title: "Hold one dongle link outside the dictation session",
   priority: 7,
   tags: ("android", "ble"),
-  status: accepted(2026, 9, 23),
+  status: done(2026, 9, 24)[landed in e77cd78; verified on the Honor],
 )
 
 == AS-IS
