@@ -2,8 +2,11 @@ package com.blustroke.app
 
 import java.util.Locale
 
-/** The session sidecar's format version; only this one is written and read. */
-internal const val SESSION_META_VERSION = 1
+/**
+ * The session sidecar's format version. Version 2 adds the `sends` array;
+ * version 1 stays readable and is rewritten as 2 on the next save.
+ */
+internal const val SESSION_META_VERSION = 2
 
 /**
  * The settings a session was recorded under, snapshotted into its meta so a
@@ -51,23 +54,42 @@ internal object SessionJson {
                 .append("}")
         }
         out.append(if (meta.words.isEmpty()) "],\n" else "\n  ],\n")
+        out.append("  \"sends\": [")
+        for ((index, send) in meta.sends.withIndex()) {
+            out.append(if (index == 0) "\n" else ",\n")
+            out
+                .append("    {\"at\": ")
+                .append(seconds(send.at))
+                .append(", \"label\": ")
+                .append(quoted(send.label))
+                .append(", \"outcome\": ")
+                .append(quoted(send.outcome.name))
+                .append("}")
+        }
+        out.append(if (meta.sends.isEmpty()) "],\n" else "\n  ],\n")
         out.append("  \"settings\": ")
         out.append(settings(meta.settings))
         out.append("\n}\n")
         return out.toString()
     }
 
-    /** The meta [text] holds, or null when it is not a version 1 document. */
+    /** The meta [text] holds, or null when it is not a readable session document. */
     fun decode(text: String): SessionMeta? {
         val root = runCatching { JsonReader(text).parse() }.getOrNull() as? Map<*, *> ?: return null
         return runCatching {
             val version = (root["version"] as? Double)?.toInt() ?: SESSION_META_VERSION
-            require(version == SESSION_META_VERSION) { "unsupported version" }
+            require(version in 1..SESSION_META_VERSION) { "unsupported version" }
             val words =
                 root["words"]
                     ?.let { list ->
                         (list as? List<*> ?: throw IllegalArgumentException("words is not a list"))
                             .map { word(it) ?: throw IllegalArgumentException("malformed word") }
+                    }.orEmpty()
+            val sends =
+                root["sends"]
+                    ?.let { list ->
+                        (list as? List<*> ?: throw IllegalArgumentException("sends is not a list"))
+                            .map { send(it) ?: throw IllegalArgumentException("malformed send") }
                     }.orEmpty()
             val snapshot =
                 root["settings"]?.let { value ->
@@ -85,6 +107,7 @@ internal object SessionJson {
                 words = words,
                 settings = snapshot,
                 name = optionalString(root, "name"),
+                sends = sends,
             )
         }.getOrNull()
     }
@@ -96,6 +119,14 @@ internal object SessionJson {
         val end = (map["end"] as? Double)?.toFloat() ?: return null
         val speaker = map["speaker"]?.let { it as? Double ?: return null }?.toInt()
         return RecognizedWord(wordText, start, end, speaker)
+    }
+
+    private fun send(value: Any?): SendEvent? {
+        val map = value as? Map<*, *> ?: return null
+        val at = (map["at"] as? Double)?.toFloat() ?: return null
+        val label = map["label"] as? String ?: return null
+        val outcome = (map["outcome"] as? String)?.let { name -> SendOutcome.entries.firstOrNull { it.name == name } } ?: return null
+        return SendEvent(at, label, outcome)
     }
 
     private fun settings(map: Map<*, *>): SessionSettings? {

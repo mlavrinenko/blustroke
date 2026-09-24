@@ -18,6 +18,8 @@ internal data class SessionMeta(
     var text: String = "",
     /** The word timeline behind [text], speakers included. */
     var words: List<RecognizedWord> = emptyList(),
+    /** The keystrokes sent during the session, in call order. */
+    var sends: List<SendEvent> = emptyList(),
     /** The choices the session ran under, or null before the first save. */
     var settings: SessionSettings? = null,
     /** The user's display name, or null to show the recording date. */
@@ -218,19 +220,21 @@ internal class SessionWriter internal constructor(
     }
 
     /**
-     * Saves the transcript, its words and the settings snapshot into the meta.
-     * Called at each endpoint and on Stop, so a session that never gets one is
-     * still readable with whatever it had.
+     * Saves the transcript, its words, the sent keystrokes and the settings
+     * snapshot into the meta. Called at each endpoint and on Stop, so a session
+     * that never gets one is still readable with whatever it had.
      */
     @Synchronized
     fun record(
         text: String,
         words: List<RecognizedWord>,
         settings: SessionSettings?,
+        sends: List<SendEvent> = emptyList(),
     ) {
         meta.text = text
         meta.words = words
         meta.settings = settings
+        meta.sends = sends
         writeMeta(dir, meta)
     }
 

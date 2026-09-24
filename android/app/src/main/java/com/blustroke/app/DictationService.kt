@@ -30,6 +30,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.max
 
 /**
@@ -87,6 +88,16 @@ class DictationService : Service() {
         const val ACTION_SEND_KEY = "com.blustroke.app.action.SEND_KEY"
         const val EXTRA_MODS = "mods"
         const val EXTRA_SCANCODE = "scancode"
+
+        /** The chord's display label, for the session's send timeline. */
+        const val EXTRA_SEND_LABEL = "send_label"
+
+        /**
+         * Records one refused send as NO_LINK on the listening phase's ledger.
+         * The screen refuses a send with no link before dispatching it, but it
+         * must not write the meta while the service is the live writer.
+         */
+        const val ACTION_SEND_REFUSED = "com.blustroke.app.action.SEND_REFUSED"
 
         /** Plays one configured command's steps through the live link, no text. */
         const val ACTION_SEND_COMMAND = "com.blustroke.app.action.SEND_COMMAND"
@@ -184,6 +195,13 @@ class DictationService : Service() {
 
     /** The session being written, open from Listen to Stop. */
     private var sessionWriter: SessionWriter? = null
+
+    /**
+     * The listening phase's send ledger, appended on the sender thread and
+     * published to [DictationBus]. Seeded from the bus on start so a resumed
+     * session keeps the sends a pause left there.
+     */
+    private val sends = AtomicReference<List<SendEvent>>(emptyList())
 
     /** The key [sherpa] was built or taken under; the warm hold's identity. */
     private var streamingKey: WarmModels.StreamingKey? = null
@@ -316,6 +334,10 @@ class DictationService : Service() {
                 sendChord(intent)
             }
 
+            ACTION_SEND_REFUSED -> {
+                recordRefusedSend(intent)
+            }
+
             ACTION_SEND_COMMAND -> {
                 sendCommand(intent)
             }
@@ -369,6 +391,9 @@ class DictationService : Service() {
         segmentGate.reset()
         startedAtMs = SystemClock.elapsedRealtime()
         startForegroundCompat(getString(R.string.notification_starting))
+        // A resumed session keeps the sends a pause left on the bus; a fresh
+        // one starts empty.
+        sends.set(DictationBus.state.sends)
         val base = resumeCarry(carry)
         val session = startSessionRef()
         DictationBus.update {
@@ -522,10 +547,15 @@ class DictationService : Service() {
             if (onlyWhenLive && !live) {
                 it
             } else {
+                if (clearText) {
+                    sends.set(emptyList())
+                }
                 it.copy(
                     phase = if (paused) DictationBus.Phase.PAUSED else DictationBus.Phase.IDLE,
                     text = if (clearText) "" else it.text,
                     words = if (clearText) emptyList() else it.words,
+                    sends = if (clearText) emptyList() else it.sends,
+                    sessionSeconds = if (clearText) 0f else it.sessionSeconds,
                     session = if (clearText) null else it.session,
                     message = "",
                     metrics = DictationBus.Metrics(),
@@ -621,6 +651,7 @@ class DictationService : Service() {
      */
     private fun resetTranscript() {
         clearEpoch.incrementAndGet()
+        sends.set(emptyList())
         // New from a paused screen resets to Listen: the session binding is
         // gone, so the next start is a fresh one, not a resume.
         DictationBus.update {
@@ -628,6 +659,8 @@ class DictationService : Service() {
                 phase = if (listening) it.phase else DictationBus.Phase.IDLE,
                 text = "",
                 words = emptyList(),
+                sends = emptyList(),
+                sessionSeconds = 0f,
                 session = null,
             )
         }
@@ -919,10 +952,12 @@ class DictationService : Service() {
                             }
                         }
                     }
+                    val clock = session.sessionSeconds()
                     DictationBus.update {
                         it.copy(
                             text = published.display,
                             words = published.words,
+                            sessionSeconds = clock,
                             metrics = metrics.snapshot(feedEnd),
                         )
                     }
@@ -1075,7 +1110,7 @@ class DictationService : Service() {
         sessionStore = null
         writer?.let {
             val state = DictationBus.state
-            it.record(state.text, state.words, sessionSettings())
+            it.record(state.text, state.words, sessionSettings(), sends.get())
             it.close()
             logInfo("session: recorded %.1fs to ${it.meta.id}".format(it.seconds()))
         }
@@ -1089,7 +1124,7 @@ class DictationService : Service() {
     private fun saveSessionMeta(words: List<RecognizedWord>? = null) {
         val writer = sessionWriter ?: return
         val state = DictationBus.state
-        writer.record(state.text, words ?: state.words, sessionSettings())
+        writer.record(state.text, words ?: state.words, sessionSettings(), sends.get())
     }
 
     /** The choices a session is recorded under, snapshotted into its meta. */
@@ -1125,10 +1160,16 @@ class DictationService : Service() {
             return
         }
         SessionCursor.open(id)
+        sends.set(meta.sends)
+        // The clock a new send is stamped with resumes past the stored words,
+        // where a continued recording's recognizer also starts.
+        val clock = meta.words.maxOfOrNull { it.endSeconds } ?: meta.sends.lastOrNull()?.at ?: 0f
         DictationBus.update {
             it.copy(
                 text = meta.text,
                 words = meta.words,
+                sends = meta.sends,
+                sessionSeconds = clock,
                 session = SessionRef(meta.id, meta.name, meta.startedMillis),
             )
         }
@@ -1660,16 +1701,46 @@ class DictationService : Service() {
         val session =
             ensureSession() ?: run {
                 logWarn("command ${command.id} dropped: link is not ready")
+                recordSend(command.trigger, SendOutcome.NO_LINK)
                 return
             }
         val steps = planSteps(command, registryPrefs.load())
         logInfo("command ${command.id}: playing ${steps.size} step(s)")
-        playSteps(
-            session = session,
-            steps = steps,
-            onError = { message, t -> logWarn("command ${command.id}: $message", t) },
-            active = { listening },
-        )
+        val sent =
+            playSteps(
+                session = session,
+                steps = steps,
+                onError = { message, t -> logWarn("command ${command.id}: $message", t) },
+                active = { listening },
+            )
+        recordSend(command.trigger, if (sent > 0) SendOutcome.SENT else SendOutcome.FAILED)
+    }
+
+    /**
+     * Appends one send to the session timeline at the live clock, publishes it
+     * and saves the open meta. Called on the sender thread, the phase's one
+     * writer, so the meta stays atomic.
+     */
+    private fun recordSend(
+        label: String,
+        outcome: SendOutcome,
+    ) {
+        val clock = sherpa?.sessionSeconds() ?: DictationBus.state.sessionSeconds
+        val next = SendTimeline.append(sends.get(), clock, label, outcome)
+        sends.set(next)
+        DictationBus.update { it.copy(sends = next, sessionSeconds = clock) }
+        saveSessionMeta()
+    }
+
+    /** Records the screen's refused keycap or command as NO_LINK, in order. */
+    private fun recordRefusedSend(intent: Intent) {
+        val label = intent.getStringExtra(EXTRA_SEND_LABEL) ?: return
+        val handler = sender
+        if (handler == null) {
+            recordSend(label, SendOutcome.NO_LINK)
+        } else {
+            handler.post { recordSend(label, SendOutcome.NO_LINK) }
+        }
     }
 
     private fun scheduleSend() {
@@ -1706,6 +1777,7 @@ class DictationService : Service() {
     private fun sendChord(intent: Intent) {
         val bits = intent.getIntExtra(EXTRA_MODS, 0)
         val scancode = intent.getIntExtra(EXTRA_SCANCODE, -1)
+        val label = intent.getStringExtra(EXTRA_SEND_LABEL) ?: "chord"
         val mods = Mods.fromBits(bits)
         if (!registryPrefs.load().containsUsage(scancode)) {
             logWarn("chord refused: mods=$bits scancode=$scancode")
@@ -1717,13 +1789,18 @@ class DictationService : Service() {
                 return
             }
         handler.post {
-            val session =
-                ensureSession() ?: run {
-                    logWarn("chord dropped: link is not ready")
-                    return@post
-                }
+            val session = ensureSession()
+            if (session == null) {
+                logWarn("chord dropped: link is not ready")
+                recordSend(label, SendOutcome.NO_LINK)
+                return@post
+            }
             runCatching { session.sendChord(mods, scancode) }
-                .onFailure { logWarn("chord send failed", it) }
+                .onSuccess { accepted -> recordSend(label, if (accepted) SendOutcome.SENT else SendOutcome.FAILED) }
+                .onFailure {
+                    logWarn("chord send failed", it)
+                    recordSend(label, SendOutcome.FAILED)
+                }
         }
     }
 

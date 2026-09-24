@@ -22,12 +22,20 @@ One directory per session under `filesDir/sessions/<id>/`:
 - `audio.pcm` — the captured audio as headerless little-endian 16-bit mono PCM
   at 16 kHz, appended chunk by chunk through a buffered stream (`SessionWriter`),
   so a session of any length costs a fixed block of memory.
-- `meta.json` — the sidecar (`SessionJson`, format version 1), written by hand
+- `meta.json` — the sidecar (`SessionJson`, format version 2), written by hand
   because the module ships no JSON library: `id`, `name`, `started` (epoch
   millis), `sampleRate`, `samples`, the transcript `text`, the `words` array
-  (`text`, `start`, `end`, `speaker`) and the `settings` snapshot the session
-  ran under (`model`, `secondPass`, `engine`, `cap`, `format`). A meta that
-  does not parse is skipped when the store is listed, not guessed at.
+  (`text`, `start`, `end`, `speaker`), the `sends` array (`at`, `label`,
+  `outcome`) and the `settings` snapshot the session ran under (`model`,
+  `secondPass`, `engine`, `cap`, `format`). A `send` records one keystroke the
+  session typed at the words' session clock, or that it could not: the outcome
+  is `SENT`, `FAILED` or `NO_LINK`. Version 1 files stay readable — they read
+  as an empty `sends` — and are rewritten as version 2 on the next save. A meta
+  that does not parse is skipped when the store is listed, not guessed at.
+
+A session can also exist with no audio at all: a keycap or command sent before
+Listen opens or continues the store and writes only sends and text, so the
+empty `audio.pcm` is a valid session and the row shows `0:00`.
 
 The id is `session-<startedMillis>`, with a `-2`, `-3` … suffix so two sessions
 in the same millisecond never collide. `SessionStore.list()` returns sessions

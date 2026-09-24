@@ -67,6 +67,16 @@ object DictationBus {
          * none. Consumers match against [text] case-insensitively.
          */
         val words: List<RecognizedWord> = emptyList(),
+        /**
+         * The keystrokes sent in this session, in call order; the meta's
+         * `sends` array. A send with no link still lands here as NO_LINK.
+         */
+        val sends: List<SendEvent> = emptyList(),
+        /**
+         * The words' session clock, as the service last fed it. A send is
+         * stamped with it; a pause freezes it.
+         */
+        val sessionSeconds: Float = 0f,
         val link: LinkState = LinkState.Idle,
         /**
          * The session the transcript belongs to, or null before one starts.
@@ -116,14 +126,24 @@ object DictationBus {
         listeners.remove(listener)
     }
 
-    /** Applies [block] to the state on the main thread and notifies listeners. */
+    /**
+     * Applies [block] to the state and notifies listeners. Called on the main
+     * thread it runs inline, so a caller can append and read back a list — the
+     * send ledger — without racing its own post; called off it, it posts.
+     */
     fun update(block: (State) -> State) {
-        main.post {
-            val next = block(state)
-            state = next
-            for (listener in listeners) {
-                listener(next)
-            }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            apply(block)
+        } else {
+            main.post { apply(block) }
+        }
+    }
+
+    private fun apply(block: (State) -> State) {
+        val next = block(state)
+        state = next
+        for (listener in listeners) {
+            listener(next)
         }
     }
 }

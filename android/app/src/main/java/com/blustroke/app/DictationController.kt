@@ -642,7 +642,7 @@ class DictationController(
         sessionStore.delete(id)
         if (SessionCursor.current() == id) {
             SessionCursor.clear()
-            DictationBus.update { it.copy(text = "", words = emptyList(), session = null) }
+            DictationBus.update { it.copy(text = "", words = emptyList(), sends = emptyList(), session = null) }
         }
         sessionState = sessionState.deleted(id)
         appendLog("session: deleted $id")
@@ -660,7 +660,7 @@ class DictationController(
         }
         sessionStore.clear()
         SessionCursor.clear()
-        DictationBus.update { it.copy(text = "", words = emptyList(), session = null) }
+        DictationBus.update { it.copy(text = "", words = emptyList(), sends = emptyList(), session = null) }
         sessionState = sessionState.cleared()
         appendLog("sessions: deleted all")
     }
@@ -1086,7 +1086,7 @@ class DictationController(
             return
         }
         if (!linkLive()) {
-            refuseSend(name)
+            refuseSend(name, name)
             return
         }
         val phase = dictation.phase
@@ -1095,7 +1095,8 @@ class DictationController(
                 Intent(activity, DictationService::class.java)
                     .setAction(DictationService.ACTION_SEND_KEY)
                     .putExtra(DictationService.EXTRA_MODS, mods.bits)
-                    .putExtra(DictationService.EXTRA_SCANCODE, scancode),
+                    .putExtra(DictationService.EXTRA_SCANCODE, scancode)
+                    .putExtra(DictationService.EXTRA_SEND_LABEL, name),
             )
             appendLog("send: $name")
             return
@@ -1112,21 +1113,89 @@ class DictationController(
         Thread {
             if (current == null || !current.isLinked()) {
                 appendLog("send $name failed: no link")
+                recordPausedSend(name, SendOutcome.NO_LINK)
                 return@Thread
             }
             runCatching { current.send(Frame.Key(mods, scancode)) }
-                .onSuccess { appendLog("sent $name") }
-                .onFailure { appendLog("send $name failed: ${it.message}") }
+                .onSuccess {
+                    appendLog("sent $name")
+                    recordPausedSend(name, SendOutcome.SENT)
+                }.onFailure {
+                    appendLog("send $name failed: ${it.message}")
+                    recordPausedSend(name, SendOutcome.FAILED)
+                }
         }.start()
     }
 
     /** Whether the one shared link is open for writes right now. */
     private fun linkLive(): Boolean = DongleKeeper.current()?.isLinked() == true
 
-    /** Refuses a send with no link: one log line and one toast, no queue. */
-    private fun refuseSend(what: String) {
+    /**
+     * Refuses a send with no link: one log line, one toast and one NO_LINK
+     * event, never a queue. [label] is what the timeline shows; [what] is the
+     * log wording, which for a command is its id and never its trigger.
+     */
+    private fun refuseSend(
+        label: String,
+        what: String,
+    ) {
         appendLog("refusing $what: no link")
         Toast.makeText(activity, R.string.send_no_link, Toast.LENGTH_SHORT).show()
+        if (audioLive(dictation.phase)) {
+            // The service owns the ledger while it listens; record there so the
+            // controller never writes the meta behind the live writer.
+            activity.startService(
+                Intent(activity, DictationService::class.java)
+                    .setAction(DictationService.ACTION_SEND_REFUSED)
+                    .putExtra(DictationService.EXTRA_SEND_LABEL, label),
+            )
+        } else {
+            recordPausedSend(label, SendOutcome.NO_LINK)
+        }
+    }
+
+    /**
+     * Appends one send to the session timeline while the service is down and,
+     * with recordings on, writes the same list to the open — or a freshly
+     * materialized — stored session, so a send with Listen off survives the
+     * process. The bus is the live ledger; this phase's one writer is here.
+     */
+    private fun recordPausedSend(
+        label: String,
+        outcome: SendOutcome,
+    ) {
+        activity.runOnUiThread {
+            val state = DictationBus.state
+            val next = SendTimeline.append(state.sends, state.sessionSeconds, label, outcome)
+            DictationBus.update { it.copy(sends = next) }
+            persistSends(next)
+        }
+    }
+
+    /** Writes [sends] to the current stored session, opening or creating one. */
+    private fun persistSends(sends: List<SendEvent>) {
+        if (!sessionKeep) return
+        val store = sessionStore
+        val cursor = SessionCursor.current()
+        val opened = cursor?.let { store.open(it) }
+        if (cursor != null && opened == null) {
+            SessionCursor.clear()
+            appendLog("session: $cursor is gone; recording a new one")
+        }
+        val writer =
+            (opened ?: store.create()) ?: run {
+                appendLog("session: cannot record the send")
+                return
+            }
+        val state = DictationBus.state
+        writer.record(state.text, state.words, writer.meta.settings, sends)
+        if (opened == null) {
+            SessionCursor.open(writer.meta.id)
+            DictationBus.update {
+                it.copy(session = SessionRef(writer.meta.id, writer.meta.name, writer.meta.startedMillis))
+            }
+        }
+        writer.close()
     }
 
     /**
@@ -1147,7 +1216,7 @@ class DictationController(
             return
         }
         if (!linkLive()) {
-            refuseSend("command $id")
+            refuseSend(command.trigger, "command $id")
             return
         }
         val phase = dictation.phase
@@ -1167,11 +1236,13 @@ class DictationController(
         val current =
             DongleKeeper.current() ?: run {
                 appendLog("command ${command.id} failed: no link")
+                recordPausedSend(command.trigger, SendOutcome.NO_LINK)
                 return
             }
         Thread {
             if (!current.isLinked()) {
                 appendLog("command ${command.id} failed: no link")
+                recordPausedSend(command.trigger, SendOutcome.NO_LINK)
                 return@Thread
             }
             val session =
@@ -1183,11 +1254,16 @@ class DictationController(
                 )
             runCatching {
                 session.start()
-                playSteps(session, planSteps(command, keyRegistry.registry))
+                val sent = playSteps(session, planSteps(command, keyRegistry.registry))
                 session.stop()
-            }.onSuccess {
+                sent
+            }.onSuccess { sent ->
                 appendLog("command ${command.id}: done")
-            }.onFailure { appendLog("command ${command.id} failed: ${reason(it)}") }
+                recordPausedSend(command.trigger, if (sent > 0) SendOutcome.SENT else SendOutcome.FAILED)
+            }.onFailure {
+                appendLog("command ${command.id} failed: ${reason(it)}")
+                recordPausedSend(command.trigger, SendOutcome.FAILED)
+            }
         }.start()
     }
 

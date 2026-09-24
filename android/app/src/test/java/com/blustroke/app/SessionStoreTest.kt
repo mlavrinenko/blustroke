@@ -200,15 +200,93 @@ class SessionStoreTest {
     @Test
     fun `a damaged sidecar is refused`() {
         assertEquals(null, SessionJson.decode("{not json"))
-        assertEquals(null, SessionJson.decode("{\"version\": 2, \"id\": \"x\", \"started\": 1}"))
+        assertEquals(null, SessionJson.decode("{\"version\": 3, \"id\": \"x\", \"started\": 1}"))
         assertEquals(
             null,
             SessionJson.decode("{\"version\": 1, \"id\": \"x\", \"started\": 1, \"words\": [{\"text\": 3}]}"),
+        )
+        assertEquals(
+            null,
+            SessionJson.decode(
+                "{\"version\": 2, \"id\": \"x\", \"started\": 1, \"sends\": [{\"at\": \"soon\"}]}",
+            ),
         )
 
         assertTrue(File(root, "damaged").mkdirs())
         File(File(root, "damaged"), SessionStore.META).writeText("{\"version\": 1, \"id\": \"x\"")
         assertTrue(store().list().isEmpty())
+    }
+
+    @Test
+    fun `a session round-trips its sends`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+        val sends =
+            listOf(
+                SendEvent(1.5f, "Enter", SendOutcome.SENT),
+                SendEvent(1.5f, "Ctrl+Enter", SendOutcome.NO_LINK),
+                SendEvent(3f, "Tab", SendOutcome.FAILED),
+            )
+
+        writer.record("", emptyList(), null, sends)
+        writer.close()
+
+        val meta = assertNotNull(store().meta(writer.meta.id))
+        assertEquals(sends, meta.sends)
+        assertEquals("", meta.text)
+        assertEquals(0f, meta.seconds)
+    }
+
+    @Test
+    fun `a version 1 sidecar opens with no sends`() {
+        val v1 =
+            "{\"version\": 1, \"id\": \"old\", \"started\": 5, \"sampleRate\": 16000, " +
+                "\"samples\": 16000, \"text\": \"hello\", \"words\": [], \"settings\": null}"
+
+        val meta = assertNotNull(SessionJson.decode(v1))
+
+        assertEquals("old", meta.id)
+        assertEquals("hello", meta.text)
+        assertTrue(meta.sends.isEmpty())
+    }
+
+    @Test
+    fun `a version 2 sidecar decodes its sends`() {
+        val v2 =
+            "{\"version\": 2, \"id\": \"new\", \"started\": 5, \"sampleRate\": 16000, " +
+                "\"samples\": 0, \"text\": \"\", \"words\": [], \"sends\": " +
+                "[{\"at\": 1.500, \"label\": \"Enter\", \"outcome\": \"SENT\"}], \"settings\": null}"
+
+        val meta = assertNotNull(SessionJson.decode(v2))
+
+        assertEquals(listOf(SendEvent(1.5f, "Enter", SendOutcome.SENT)), meta.sends)
+    }
+
+    @Test
+    fun `a sends-only session exists without audio`() {
+        val writer = assertNotNull(store().create(startedMillis = 1_000L))
+        writer.record("", emptyList(), null, listOf(SendEvent(0f, "Enter", SendOutcome.SENT)))
+        writer.close()
+
+        val meta = assertNotNull(store().meta(writer.meta.id))
+        assertEquals(0L, meta.samples)
+        assertEquals(listOf("Enter"), meta.sends.map { it.label })
+        assertContentEquals(floatArrayOf(), assertNotNull(store().readAudio(writer.meta.id)))
+        assertEquals(listOf(writer.meta.id), store().list().map { it.id })
+    }
+
+    @Test
+    fun `reopening a session keeps its earlier sends`() {
+        val first = assertNotNull(store().create(startedMillis = 1_000L))
+        first.record("", emptyList(), null, listOf(SendEvent(0f, "Enter", SendOutcome.SENT)))
+        first.close()
+
+        val second = assertNotNull(store().open(first.meta.id))
+        val sends = second.meta.sends + SendEvent(2f, "Tab", SendOutcome.SENT)
+        second.record("", emptyList(), second.meta.settings, sends)
+        second.close()
+
+        val meta = assertNotNull(store().meta(first.meta.id))
+        assertEquals(listOf("Enter", "Tab"), meta.sends.map { it.label })
     }
 
     @Test
