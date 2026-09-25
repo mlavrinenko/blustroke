@@ -468,6 +468,77 @@ class DictateStateTest {
     }
 
     @Test
+    fun `close is offered exactly while the session line is`() {
+        val ref = SessionRef("session-1", null, 1_000L)
+        assertFalse(closeOffered(DictationBus.State()))
+        assertFalse(closeOffered(DictationBus.State(session = ref)))
+        assertTrue(closeOffered(DictationBus.State(session = ref, text = "hello")))
+        assertTrue(
+            closeOffered(
+                DictationBus.State(session = ref, sends = listOf(SendEvent(0f, "Enter", SendOutcome.SENT))),
+            ),
+        )
+    }
+
+    @Test
+    fun `close stops the mic only while it is live`() {
+        assertTrue(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.STARTING)))
+        assertTrue(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.LISTENING)))
+        assertFalse(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.PAUSED)))
+        assertFalse(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.IDLE)))
+        assertFalse(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.ERROR)))
+    }
+
+    @Test
+    fun `close clears the session and everything it put on screen`() {
+        val state =
+            DictationBus.State(
+                phase = DictationBus.Phase.PAUSED,
+                text = "hello there",
+                words = listOf(RecognizedWord("HELLO", 0f, 1f, speaker = 1)),
+                sends = listOf(SendEvent(0f, "Enter", SendOutcome.SENT)),
+                sessionSeconds = 4.5f,
+                link = LinkState.Linked(protocolVersion = 4),
+                session = SessionRef("session-1", "Meeting", 1_000L),
+                message = "note",
+                metrics = DictationBus.Metrics(rtf = 1.0, peakRssMb = 512.0),
+                startingProgress = 0.5f,
+                modelHeld = true,
+                diarizing = true,
+                diarizeProgress = 0.25f,
+            )
+
+        val closed = clearedByClose(state)
+
+        assertEquals(DictationBus.Phase.IDLE, closed.phase)
+        assertEquals("", closed.text)
+        assertTrue(closed.words.isEmpty())
+        assertTrue(closed.sends.isEmpty())
+        assertEquals(0f, closed.sessionSeconds)
+        assertNull(closed.session)
+        assertEquals("", closed.message)
+        assertEquals(DictationBus.Metrics(), closed.metrics)
+        assertNull(closed.startingProgress)
+        assertFalse(closed.diarizing)
+        assertNull(closed.diarizeProgress)
+        // Close leaves the link and a held model alone.
+        assertEquals(state.link, closed.link)
+        assertTrue(closed.modelHeld)
+    }
+
+    @Test
+    fun `close from a live or failed session still lands cold`() {
+        assertEquals(
+            DictationBus.Phase.IDLE,
+            clearedByClose(DictationBus.State(phase = DictationBus.Phase.LISTENING)).phase,
+        )
+        assertEquals(
+            DictationBus.Phase.IDLE,
+            clearedByClose(DictationBus.State(phase = DictationBus.Phase.ERROR)).phase,
+        )
+    }
+
+    @Test
     fun `the session dot is filled while live and hollow while paused`() {
         assertTrue(sessionDotFilled(DictationBus.Phase.STARTING))
         assertTrue(sessionDotFilled(DictationBus.Phase.LISTENING))

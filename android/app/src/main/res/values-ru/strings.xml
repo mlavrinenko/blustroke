@@ -101,6 +101,8 @@
     <string name="sessions_empty">Записей пока нет. Если запись включена, каждая сессия Listen появится здесь.</string>
     <string name="sessions_new">Новая сессия</string>
     <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а экран очистится.</string>
+    <string name="sessions_close">Закрыть сессию</string>
+    <string name="sessions_close_confirm">Закрыть эту сессию? Запись сохранится, а экран очистится; если идёт прослушивание, оно остановится.</string>
     <string name="sessions_delete_all">Удалить все</string>
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>

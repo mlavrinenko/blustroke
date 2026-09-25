@@ -34,6 +34,9 @@ internal data class SessionsState(
     /** New session: the list stays, nothing is current. */
     fun startedNew(): SessionsState = copy(currentId = null)
 
+    /** Close session: the list stays, nothing is current. */
+    fun closed(): SessionsState = copy(currentId = null)
+
     /** Deletes [id] from the list; deleting the current one unbinds it. */
     fun deleted(id: String): SessionsState = copy(sessions = sessions.filterNot { it.id == id }, currentId = currentId.takeIf { it != id })
 

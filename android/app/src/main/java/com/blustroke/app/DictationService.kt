@@ -21,6 +21,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.blustroke.app.ui.dictate.clearedByClose
 import com.blustroke.app.ui.keys.KeyRegistryPrefs
 import com.blustroke.proto.Layout
 import com.blustroke.proto.Mods
@@ -105,6 +106,13 @@ class DictationService : Service() {
 
         /** Starts a fresh session; a live one is finished and saved first. */
         const val ACTION_NEW_SESSION = "com.blustroke.app.action.NEW_SESSION"
+
+        /**
+         * Ends the current session without starting another: the open
+         * recording is saved, the screen clears cold and the stored binding
+         * drops. The link is untouched; the mic goes only when it was live.
+         */
+        const val ACTION_CLOSE_SESSION = "com.blustroke.app.action.CLOSE_SESSION"
 
         /** Clears the dongle's stored bond through the live link, then stops. */
         const val ACTION_FORGET = "com.blustroke.app.action.FORGET"
@@ -320,6 +328,10 @@ class DictationService : Service() {
 
             ACTION_NEW_SESSION -> {
                 newSession()
+            }
+
+            ACTION_CLOSE_SESSION -> {
+                closeSession()
             }
 
             ACTION_UNDO -> {
@@ -544,25 +556,26 @@ class DictationService : Service() {
     ) {
         DictationBus.update {
             val live = it.phase == DictationBus.Phase.LISTENING || it.phase == DictationBus.Phase.STARTING
-            if (onlyWhenLive && !live) {
-                it
-            } else {
-                if (clearText) {
-                    sends.set(emptyList())
+            when {
+                onlyWhenLive && !live -> {
+                    it
                 }
-                it.copy(
-                    phase = if (paused) DictationBus.Phase.PAUSED else DictationBus.Phase.IDLE,
-                    text = if (clearText) "" else it.text,
-                    words = if (clearText) emptyList() else it.words,
-                    sends = if (clearText) emptyList() else it.sends,
-                    sessionSeconds = if (clearText) 0f else it.sessionSeconds,
-                    session = if (clearText) null else it.session,
-                    message = "",
-                    metrics = DictationBus.Metrics(),
-                    startingProgress = null,
-                    diarizing = false,
-                    diarizeProgress = null,
-                )
+
+                clearText -> {
+                    sends.set(emptyList())
+                    clearedByClose(it)
+                }
+
+                else -> {
+                    it.copy(
+                        phase = if (paused) DictationBus.Phase.PAUSED else DictationBus.Phase.IDLE,
+                        message = "",
+                        metrics = DictationBus.Metrics(),
+                        startingProgress = null,
+                        diarizing = false,
+                        diarizeProgress = null,
+                    )
+                }
             }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -620,7 +633,7 @@ class DictationService : Service() {
         startListening(carry)
     }
 
-    // --- new session ------------------------------------------------------
+    // --- new and close session --------------------------------------------
 
     /**
      * Starts a fresh session. A live recording is finished and saved first —
@@ -638,6 +651,21 @@ class DictationService : Service() {
         if (listening) {
             openSessionRecording()
         }
+    }
+
+    /**
+     * Ends the current session: a live one goes through the normal stop, which
+     * saves the open recording and releases the mic, then the stored binding
+     * drops and the screen settles cold. The link is never touched; a paused
+     * or idle screen only needed this clear.
+     */
+    private fun closeSession() {
+        if (listening) {
+            stopListening()
+        } else {
+            settle(paused = false, clearText = true)
+        }
+        SessionCursor.clear()
     }
 
     /**

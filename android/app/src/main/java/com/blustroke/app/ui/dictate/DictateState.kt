@@ -211,6 +211,39 @@ fun audioLive(phase: DictationBus.Phase): Boolean = phase == DictationBus.Phase.
  */
 fun sessionLineVisible(state: DictationBus.State): Boolean = state.session != null && (state.text.isNotEmpty() || state.sends.isNotEmpty())
 
+/**
+ * Whether the session line's Close action is offered: exactly while the line
+ * is. Closing needs a session to end, and the line is where its action lives.
+ */
+fun closeOffered(state: DictationBus.State): Boolean = sessionLineVisible(state)
+
+/**
+ * Whether Close takes the mic down first. A live mic and recognizer are
+ * released and the open recording saved before the screen clears; a paused,
+ * idle or failed session only clears, so Close is always safe to tap.
+ */
+fun closeStopsMic(state: DictationBus.State): Boolean = audioLive(state.phase)
+
+/**
+ * The state Close leaves on the bus: cold, with nothing of the session left —
+ * transcript, words, sends, clock, session line and any in-flight pass or
+ * error message all go. The link and a held model are not Close's to touch.
+ */
+fun clearedByClose(state: DictationBus.State): DictationBus.State =
+    state.copy(
+        phase = DictationBus.Phase.IDLE,
+        text = "",
+        words = emptyList(),
+        sends = emptyList(),
+        sessionSeconds = 0f,
+        session = null,
+        message = "",
+        metrics = DictationBus.Metrics(),
+        startingProgress = null,
+        diarizing = false,
+        diarizeProgress = null,
+    )
+
 /** The session dot is filled while the mic is live and hollow while paused. */
 fun sessionDotFilled(phase: DictationBus.Phase): Boolean = audioLive(phase)
 

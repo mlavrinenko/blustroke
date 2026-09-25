@@ -189,9 +189,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    transducer; the higher-accuracy option is its fp32 encoder. The screen is now
    a Compose shell: a four-destination bottom bar (Dictate/Sessions/Models/
    Settings) over one token file for dark/light/custom; the Dictate screen
-   carries the status chip, Listen, New session, Copy, the follow/jump
-   transcript, the metrics sheet and the keycap toolbar; New session restarts
-   the session without touching host text, and every Listen session is recorded
+   carries the status chip, Listen, New/Close session, Copy, the follow/jump
+   transcript, the metrics sheet and the keycap toolbar; New restarts and Close
+   ends the session without touching host text, and every Listen session is recorded
    to app-private storage for reopening and full re-diarization
    (docs/android-sessions.md); Models followed; Settings holds the key registry
    and the keybar editor offers every entry. Text commands followed: a Settings

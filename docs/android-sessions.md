@@ -46,7 +46,7 @@ in the same millisecond never collide. `SessionStore.list()` returns sessions
 newest first. The store is plain file I/O, so the JVM tests pin the round-trip,
 ordering and deletion without a device.
 
-## Open, continue, New session and Delete all
+## Open, continue, New and Close session, Delete all
 
 The Sessions tab lists the store, newest first; each row shows the display name
 (or the recording date), the length and the diarization engine it ran under.
@@ -54,11 +54,14 @@ Tapping a row opens it into Dictate — its stored transcript becomes the base
 and it is marked **Current**; the next Listen appends to the same `audio.pcm`
 and continues the same transcript, so a reopened-and-continued session stays
 one file and one transcript. **New session** drops that binding; the next
-Listen records a fresh session. **Delete all** beside it clears every session
-directory behind a confirm that names how many recordings leave, and drops the
-binding too, so the next Listen records fresh. A New session pressed during a
-live session saves the open recording and continues dictation into the next
-one, so stored transcripts are append-only.
+Listen records a fresh session. **Close session** sits beside it on the Dictate
+session line: it saves the open recording, clears the screen and drops the
+binding, leaving the link alone and releasing the mic only when it was live, so
+a paused or opened session closes safely. **Delete all** beside it clears every
+session directory behind a confirm that names how many recordings leave, and
+drops the binding too, so the next Listen records fresh. A New session pressed
+during a live session saves the open recording and continues dictation into the
+next one, so stored transcripts are append-only.
 
 The binding lives in `SessionCursor`, process-local: it outlives the service
 (Stop destroys that) but not the process, so a relaunched app starts fresh

@@ -3,12 +3,15 @@
 # `just android screens`: boot a headless x86_64 AVD, install the debug APK,
 # walk the four bottom-bar destinations and capture one PNG each into
 # var/screens/. With diarization seeded on it also captures the Dictate
-# overflow with its export items and the Settings diarization section. It then
-# proves the brand bar's model line: a tap on the default entry's line captures
-# the tooltip (model-tip.png), and after seeding a long live-plus-2-pass pair
-# through run-as it captures the same tap with the line ellipsized and the x2
-# badge showing (model-tip-x2.png). Review evidence, not a gate: it needs
-# /dev/kvm and the first run pays for the AVD and its boot snapshot.
+# overflow with its export items and the Settings diarization section; a
+# refused keycap send materializes a session so the session line's New/Close
+# icons, their 48 dp targets and their confirms are captured and checked. It
+# then proves the brand bar's model line: a tap on the default entry's line
+# captures the tooltip (model-tip.png), and after seeding a long
+# live-plus-2-pass pair through run-as it captures the same tap with the line
+# ellipsized and the x2 badge showing (model-tip-x2.png). Review evidence, not
+# a gate: it needs /dev/kvm and the first run pays for the AVD and its boot
+# snapshot.
 #
 # All emulator state stays inside the checkout's gitignored var/: the AVD, its
 # `screens` snapshot and boot stamp under var/android, the PNGs and the
@@ -52,6 +55,8 @@ probe_y=2200
 # pixel_6 profile. Two lines are 126 px; a taller node than this means the
 # line wrapped.
 model_line_max_px=90
+# Material's minimum touch target, 48 dp at the pinned profile's 2.625 density.
+touch_target_min_px=126
 
 [ -f "$apk" ] || {
     echo "android-screens: $apk is missing; run \`just android build\` first" >&2
@@ -284,10 +289,13 @@ wait_for_focus() {
 # "centre-x centre-y width height" on one line; empty when none carries it.
 # Exact, not contains: the Dictate screen's model-missing warning embeds the
 # model name, and a contains match would pick that paragraph up instead of the
-# header line. The description arm finds the unlabelled overflow icon.
+# header line. The description arm finds the unlabelled overflow icon. With $2
+# `clickable`, the bounds are the nearest clickable ancestor's, so a touch
+# target is measured at the button and not the inner glyph that carries the
+# content description.
 find_node() {
     [ -n "$1" ] || return 0
-    python3 - "$tmpdir/window.xml" "$1" <<'PY'
+    python3 - "$tmpdir/window.xml" "$1" "${2:-}" <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -296,12 +304,19 @@ try:
     root = ET.parse(sys.argv[1]).getroot()
 except (ET.ParseError, OSError):
     sys.exit(0)
-want = sys.argv[2]
+want, climb = sys.argv[2], sys.argv[3] == "clickable"
 bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+parents = {child: parent for parent in root.iter("node") for child in parent}
 for node in root.iter("node"):
     if want not in (node.get("text", ""), node.get("content-desc", "")):
         continue
-    match = bounds.match(node.get("bounds", ""))
+    target = node
+    if climb:
+        while target is not None and target.get("clickable") != "true":
+            target = parents.get(target)
+        if target is None:
+            target = node
+    match = bounds.match(target.get("bounds", ""))
     if match:
         x1, y1, x2, y2 = (int(part) for part in match.groups())
         print((x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1)
@@ -603,6 +618,59 @@ sleep 0.3
 shot dictate-diarization-menu
 adb_ shell input keyevent KEYCODE_BACK >/dev/null
 sleep 0.3
+
+# A refused keycap send materializes a session with a NO_LINK badge, so the
+# session line renders with no model and no link. Both actions must carry
+# their content description and keep Material's 48 dp touch target.
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the session line" >&2
+    exit 1
+}
+found=$(find_node "Enter")
+[ -n "$found" ] || {
+    echo "android-screens: the Enter keycap is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+# Let the refusal toast fade; it sits over the keybar and would enter the shot.
+sleep 2.5
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy after the refused send" >&2
+    exit 1
+}
+shot dictate-session-line
+for action in "New session" "Close session"; do
+    # Each pass starts from the app's own window, not the last dialog's dump.
+    dump_hierarchy || {
+        echo "android-screens: cannot dump the hierarchy for the \"$action\" action" >&2
+        exit 1
+    }
+    found=$(find_node "$action" clickable)
+    [ -n "$found" ] || {
+        echo "android-screens: the \"$action\" action is not on screen" >&2
+        exit 1
+    }
+    read -r x y w h <<<"$found"
+    [ "$w" -ge "$touch_target_min_px" ] && [ "$h" -ge "$touch_target_min_px" ] || {
+        echo "android-screens: \"$action\" is ${w}x${h}px, under the 48 dp touch target" >&2
+        exit 1
+    }
+    # The action asks before it discards; Cancel is the way out.
+    adb_ shell input tap "$x" "$y" >/dev/null
+    sleep 0.4
+    dump_hierarchy || {
+        echo "android-screens: cannot dump the hierarchy for the \"$action\" confirm" >&2
+        exit 1
+    }
+    [ -n "$(find_node "Cancel")" ] || {
+        echo "android-screens: the \"$action\" confirm is not on screen" >&2
+        exit 1
+    }
+    shot "dictate-$(printf '%s' "$action" | tr '[:upper:] ' '[:lower:]-')"
+    adb_ shell input keyevent KEYCODE_BACK >/dev/null
+    sleep 0.3
+done
 
 # The Settings section in its enabled state: the switch on, the bundle's
 # download row and the cap and colour controls.

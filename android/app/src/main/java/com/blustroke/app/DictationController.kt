@@ -13,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.blustroke.app.ui.dictate.audioLive
+import com.blustroke.app.ui.dictate.clearedByClose
+import com.blustroke.app.ui.dictate.closeStopsMic
 import com.blustroke.app.ui.keys.KeyRegistryController
 import com.blustroke.app.ui.sessions.SessionsState
 import com.blustroke.proto.ENTER
@@ -609,6 +611,25 @@ class DictationController(
         )
         sessionState = sessionState.startedNew()
         appendLog("session: new")
+    }
+
+    /**
+     * Ends the current session: a live recording is finished and saved by the
+     * service, the binding drops and the screen clears cold. A paused or idle
+     * session has no mic to release, so its clear runs here; either way the
+     * link is untouched.
+     */
+    internal fun closeSession() {
+        if (closeStopsMic(dictation)) {
+            activity.startService(
+                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_CLOSE_SESSION),
+            )
+        } else {
+            DictationBus.update(::clearedByClose)
+            SessionCursor.clear()
+        }
+        sessionState = sessionState.closed()
+        appendLog("session: closed")
     }
 
     /** Persists a display name on [id]; an empty name restores the date label. */

@@ -101,7 +101,7 @@ heap class and the engine plus the copy fit 75% of free memory, one pass
 segments the whole recording; otherwise it is read in 30 s windows through a
 fresh engine's book. Either way the runs land on the session clock and are
 applied through `labelAll`; one window is held at a time, so the peak does not
-grow with the session, the screen shows a measured fill, and Stop or New
+grow with the session, the screen shows a measured fill, and Stop, Close or New
 session drops the pass at the next window.
 
 ## Measurement

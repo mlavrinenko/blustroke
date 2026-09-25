@@ -101,6 +101,8 @@
     <string name="sessions_empty">还没有会话。开启录音后，每次聆听会话都会列在这里。</string>
     <string name="sessions_new">新建会话</string>
     <string name="sessions_new_confirm">开始新会话？当前录音将保存，屏幕会清空。</string>
+    <string name="sessions_close">关闭会话</string>
+    <string name="sessions_close_confirm">关闭此会话？录音将保存，屏幕会清空；若正在聆听将停止。</string>
     <string name="sessions_delete_all">全部删除</string>
     <string name="sessions_current">当前</string>
     <string name="sessions_rename">重命名</string>

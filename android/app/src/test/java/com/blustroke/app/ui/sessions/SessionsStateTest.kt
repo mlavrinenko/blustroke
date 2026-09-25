@@ -70,6 +70,16 @@ class SessionsStateTest {
     }
 
     @Test
+    fun `closing a session keeps the list and drops the current id`() {
+        val state = SessionsState(sessions = listOf(meta("a"), meta("b")), currentId = "a")
+
+        val after = state.closed()
+
+        assertNull(after.currentId)
+        assertEquals(listOf("a", "b"), after.sessions.map { it.id })
+    }
+
+    @Test
     fun `deleting the current session unbinds it`() {
         val state = SessionsState(sessions = listOf(meta("a"), meta("b")), currentId = "a")
 

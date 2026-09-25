@@ -19,7 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,11 +36,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -64,7 +68,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -111,7 +114,6 @@ import com.blustroke.proto.Mods
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 
 /**
@@ -163,7 +165,7 @@ fun DictateScreen(
     var showSheet by remember { mutableStateOf(false) }
     var showReDiarize by remember { mutableStateOf(false) }
     var showPair by remember { mutableStateOf(false) }
-    var showNewConfirm by remember { mutableStateOf(false) }
+    var sessionConfirm by remember { mutableStateOf<SessionAction?>(null) }
     // The Pair card is done the moment the dongle reports a live bond.
     LaunchedEffect(state.link) {
         if (state.link is LinkState.Linked) showPair = false
@@ -202,13 +204,13 @@ fun DictateScreen(
             )
         }
 
-        state.session?.takeIf { sessionLineVisible(state) }?.let { ref ->
+        state.session?.takeIf { closeOffered(state) }?.let { ref ->
             SessionLine(
                 ref = ref,
                 phase = state.phase,
                 onOpenSessions = onOpenSessions,
-                onNewConfirm = { showNewConfirm = true },
-                onNew = { controller.newSession() },
+                onNew = { sessionConfirm = SessionAction.NEW },
+                onClose = { sessionConfirm = SessionAction.CLOSE },
             )
         }
 
@@ -317,47 +319,64 @@ fun DictateScreen(
         )
     }
 
-    if (showNewConfirm) {
-        AlertDialog(
-            onDismissRequest = { showNewConfirm = false },
-            title = { Text(stringResource(R.string.sessions_new)) },
-            text = { Text(stringResource(R.string.sessions_new_confirm)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showNewConfirm = false
-                        controller.newSession()
-                    },
-                ) {
-                    Text(stringResource(R.string.sessions_new))
+    sessionConfirm?.let { action ->
+        SessionConfirmDialog(
+            action = action,
+            onConfirm = {
+                sessionConfirm = null
+                when (action) {
+                    SessionAction.NEW -> controller.newSession()
+                    SessionAction.CLOSE -> controller.closeSession()
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showNewConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { sessionConfirm = null },
         )
     }
 }
 
-/** How long New must be held before it skips the confirm. */
-private const val NEW_HOLD_MS = 1000L
+/** The session line's actions; each asks before it discards. */
+private enum class SessionAction { NEW, CLOSE }
+
+/** The confirm both session-line actions share: nothing discards before it. */
+@Composable
+private fun SessionConfirmDialog(
+    action: SessionAction,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val title = if (action == SessionAction.NEW) R.string.sessions_new else R.string.sessions_close
+    val message = if (action == SessionAction.NEW) R.string.sessions_new_confirm else R.string.sessions_close_confirm
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(title))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
 
 /**
  * The session line directly over the controls: a dot filled while the mic is
  * live and hollow while paused, the session's identity and advancing age, and
- * New. Tapping the identity opens Sessions; New confirms on a tap and resets on
- * a one-second hold. A press dragged off the control cancels, so a near-miss
- * never resets the session.
+ * the two icon actions — New session and Close session, each with a content
+ * description and a confirm. Tapping the identity opens Sessions. The icons
+ * are [IconButton]s, so each keeps its 48 dp touch target.
  */
 @Composable
 private fun SessionLine(
     ref: SessionRef,
     phase: DictationBus.Phase,
     onOpenSessions: () -> Unit,
-    onNewConfirm: () -> Unit,
     onNew: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -388,26 +407,20 @@ private fun SessionLine(
                 modifier = Modifier.weight(1f),
             )
         }
-        Text(
-            text = stringResource(R.string.sessions_new),
-            color = colors.primary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier =
-                Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                when (withTimeoutOrNull(NEW_HOLD_MS) { tryAwaitRelease() }) {
-                                    null -> onNew()
-                                    true -> onNewConfirm()
-                                    false -> Unit
-                                }
-                            },
-                        )
-                    }.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        IconButton(onClick = onNew) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.sessions_new),
+                tint = colors.primary,
+            )
+        }
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.sessions_close),
+                tint = colors.primary,
+            )
+        }
     }
 }
 

@@ -106,6 +106,8 @@
     <string name="sessions_empty">No sessions recorded yet. With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
     <string name="sessions_new_confirm">Start a new session? The current recording is saved and the screen clears.</string>
+    <string name="sessions_close">Close session</string>
+    <string name="sessions_close_confirm">Close this session? The recording is saved and the screen clears; listening stops if it is on.</string>
     <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>
