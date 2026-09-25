@@ -4,7 +4,11 @@
   title: "Add a Close action beside New on the session row",
   priority: 6,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 24),
+  status: done(
+    2026,
+    9,
+    25,
+  )[Honor: New/Close confirms, 48 dp icons, live Close saved 23.2 s and stopped the mic; close rules JVM-pinned; screens renders the line],
 )
 
 == AS-IS
