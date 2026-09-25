@@ -129,6 +129,29 @@ class SessionsStateTest {
     }
 
     @Test
+    fun `a pick resolves to the listed row and its position`() {
+        val sessions = listOf(meta("a"), meta("b"), meta("c"))
+
+        assertEquals(SessionPick("b", 1), sessionPick(sessions, "b"))
+    }
+
+    @Test
+    fun `a direct open picks nothing`() {
+        assertNull(sessionPick(listOf(meta("a")), null))
+    }
+
+    @Test
+    fun `a pick whose session is not listed resolves to nothing`() {
+        assertNull(sessionPick(listOf(meta("a")), "gone"))
+        assertNull(sessionPick(emptyList(), "a"))
+    }
+
+    @Test
+    fun `the highlight window is a few seconds`() {
+        assertTrue(PICK_HIGHLIGHT_MILLIS in 1_000L..10_000L)
+    }
+
+    @Test
     fun `the title prefers the name and falls back to the date`() {
         val zone = ZoneId.of("UTC")
 

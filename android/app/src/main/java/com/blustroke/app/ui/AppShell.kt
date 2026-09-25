@@ -64,10 +64,18 @@ fun BlustrokeApp(
     theme: ThemeController,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.DICTATE) }
+    // The session Dictate's line picked; only a Sessions open carries it, and
+    // any other destination drops it so a later return cannot re-flash it.
+    var pickedSession by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val pairingPrefs = remember { PairingPrefs(context) }
     var showPairing by rememberSaveable { mutableStateOf(!pairingPrefs.shown()) }
     val link = controller.dictation.link
+
+    fun open(next: Destination) {
+        if (next != Destination.SESSIONS) pickedSession = null
+        destination = next
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -78,7 +86,7 @@ fun BlustrokeApp(
                     for (item in Destination.entries) {
                         NavigationBarItem(
                             selected = destination == item,
-                            onClick = { destination = item },
+                            onClick = { open(item) },
                             icon = { Icon(item.icon, contentDescription = stringResource(item.labelRes)) },
                             label = { Text(stringResource(item.labelRes)) },
                         )
@@ -96,13 +104,20 @@ fun BlustrokeApp(
                     Destination.DICTATE -> {
                         DictateScreen(
                             controller,
-                            onOpenModels = { destination = Destination.MODELS },
-                            onOpenSessions = { destination = Destination.SESSIONS },
+                            onOpenModels = { open(Destination.MODELS) },
+                            onOpenSessions = { id ->
+                                pickedSession = id
+                                destination = Destination.SESSIONS
+                            },
                         )
                     }
 
                     Destination.SESSIONS -> {
-                        SessionsScreen(controller, onGoDictate = { destination = Destination.DICTATE })
+                        SessionsScreen(
+                            controller,
+                            pickedId = pickedSession,
+                            onGoDictate = { open(Destination.DICTATE) },
+                        )
                     }
 
                     Destination.MODELS -> {

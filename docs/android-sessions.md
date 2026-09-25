@@ -50,10 +50,14 @@ ordering and deletion without a device.
 
 The Sessions tab lists the store, newest first; each row shows the display name
 (or the recording date), the length and the diarization engine it ran under.
-Tapping a row opens it into Dictate — its stored transcript becomes the base
-and it is marked **Current**; the next Listen appends to the same `audio.pcm`
-and continues the same transcript, so a reopened-and-continued session stays
-one file and one transcript. **New session** drops that binding; the next
+Opening the tab from the Dictate session line carries that session's id: its row
+scrolls into view and takes a temporary highlight, which fades back after a few
+seconds or on the first scroll, so a long list does not bury where the user came
+from. A direct open of the tab highlights nothing. Tapping a row opens it into
+Dictate — its stored transcript becomes the base and it is marked **Current**;
+the next Listen appends to the same `audio.pcm` and continues the same
+transcript, so a reopened-and-continued session stays one file and one
+transcript. **New session** drops that binding; the next
 Listen records a fresh session. **Close session** sits beside it on the Dictate
 session line: it saves the open recording, clears the screen and drops the
 binding, leaving the link alone and releasing the mic only when it was live, so

@@ -44,6 +44,30 @@ internal data class SessionsState(
     fun cleared(): SessionsState = SessionsState()
 }
 
+/** How long the row picked from Dictate stays lit before it fades back. */
+internal const val PICK_HIGHLIGHT_MILLIS = 3_000L
+
+/** The picked row: the id to light and its position in the loaded list. */
+internal data class SessionPick(
+    val id: String,
+    val index: Int,
+)
+
+/**
+ * Resolves the pick carried from Dictate's session line against the loaded
+ * store: the row to scroll to and light, or null for a direct open and for a
+ * pick whose session is not listed. The screen holds it lit for
+ * [PICK_HIGHLIGHT_MILLIS], then clears it.
+ */
+internal fun sessionPick(
+    sessions: List<SessionMeta>,
+    pickedId: String?,
+): SessionPick? {
+    val id = pickedId ?: return null
+    val index = sessions.indexOfFirst { it.id == id }
+    return if (index >= 0) SessionPick(id, index) else null
+}
+
 /** The row's title: the user's name, or the date and time it was recorded. */
 internal fun sessionTitle(
     meta: SessionMeta,

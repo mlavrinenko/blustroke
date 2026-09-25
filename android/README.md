@@ -201,9 +201,9 @@ it always drops the phrase from the app and only a live link backspaces the
 host; with no link it says the host keeps its copy, and while paused it is
 disabled with a reason. The dongle pill taps to connect or disconnect and
 long-presses the metrics sheet; neither it nor Listen starts, ends or resets a
-session. The session line over the controls carries two confirmed icons: New saves
-the recording, sends `ReleaseAll` + `Reset` over the live link and continues fresh;
-Close saves, stops only a live mic, clears the screen and drops the binding, link untouched.
+session. Its line names the session and taps into Sessions with that row briefly
+highlighted; New saves the recording, sends `ReleaseAll` + `Reset` over the live
+link and continues fresh, Close saves, stops only a live mic, clears the screen and drops the binding, link untouched.
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot. One

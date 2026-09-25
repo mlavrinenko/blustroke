@@ -127,7 +127,7 @@ import java.time.ZoneId
 fun DictateScreen(
     controller: DictationController,
     onOpenModels: () -> Unit,
-    onOpenSessions: () -> Unit,
+    onOpenSessions: (String?) -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
     val state = controller.dictation
@@ -208,7 +208,7 @@ fun DictateScreen(
             SessionLine(
                 ref = ref,
                 phase = state.phase,
-                onOpenSessions = onOpenSessions,
+                onOpenSessions = { onOpenSessions(ref.id) },
                 onNew = { sessionConfirm = SessionAction.NEW },
                 onClose = { sessionConfirm = SessionAction.CLOSE },
             )

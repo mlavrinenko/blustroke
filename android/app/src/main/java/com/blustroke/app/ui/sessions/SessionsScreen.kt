@@ -1,5 +1,8 @@
 package com.blustroke.app.ui.sessions
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +43,7 @@ import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.dictate.audioLive
+import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.util.Locale
 
@@ -49,11 +54,14 @@ import java.util.Locale
  * the next Listen records a fresh session, and Delete all clears the store
  * behind a count-naming confirm. Every action is refused while a live session
  * is being recorded, because the service owns the transcript and the
- * recording then.
+ * recording then. A [pickedId] carried in from Dictate's session line scrolls
+ * that row into view and lights it for [PICK_HIGHLIGHT_MILLIS]; a direct open
+ * passes null and lights nothing.
  */
 @Composable
 fun SessionsScreen(
     controller: DictationController,
+    pickedId: String?,
     onGoDictate: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -64,8 +72,36 @@ fun SessionsScreen(
     var renaming by remember { mutableStateOf<SessionMeta?>(null) }
     var deleting by remember { mutableStateOf<SessionMeta?>(null) }
     var deletingAll by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val pick = sessionPick(state.sessions, pickedId)
+    var highlightId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { controller.refreshSessions() }
+
+    // The pick is the effect's key, so a recomposition keeps the countdown
+    // running instead of restarting it; a newer pick re-arms it, and the
+    // caller clearing the pick (leaving the tab) lights nothing.
+    LaunchedEffect(pickedId) {
+        highlightId = pickedId
+        if (pickedId != null) {
+            delay(PICK_HIGHLIGHT_MILLIS)
+            highlightId = null
+        }
+    }
+
+    // A drag is the one interaction that neither leaves the tab nor opens a
+    // dialog, so it is what fades a still-lit row early.
+    val dragging by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) {
+        if (dragging) highlightId = null
+    }
+
+    // Once the store loads and the picked row exists, bring it into view. An
+    // instant jump, not an animated one: a pick near the end of a long store
+    // would otherwise scroll through every row.
+    LaunchedEffect(pick) {
+        pick?.let { listState.scrollToItem(it.index) }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
         Row(
@@ -105,11 +141,12 @@ fun SessionsScreen(
             )
             return@Column
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             items(state.sessions, key = { it.id }) { meta ->
                 SessionRow(
                     meta = meta,
                     current = state.currentId == meta.id,
+                    highlighted = highlightId == meta.id,
                     live = live,
                     locale = locale,
                     zone = zone,
@@ -166,11 +203,19 @@ fun SessionsScreen(
     }
 }
 
-/** One stored session: its title, its length and engine, and its row menu. */
+/** The picked row's fade between the primary container tint and its normal one. */
+private const val HIGHLIGHT_FADE_MILLIS = 400
+
+/**
+ * One stored session: its title, its length and engine, and its row menu. A
+ * [highlighted] row — the one Dictate's session line opened — takes the primary
+ * container tint and fades back from it.
+ */
 @Composable
 private fun SessionRow(
     meta: SessionMeta,
     current: Boolean,
+    highlighted: Boolean,
     live: Boolean,
     locale: Locale,
     zone: ZoneId,
@@ -180,6 +225,11 @@ private fun SessionRow(
     onDelete: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
+    val container by animateColorAsState(
+        targetValue = if (highlighted) colors.primaryContainer else colors.surfaceContainer,
+        animationSpec = tween(HIGHLIGHT_FADE_MILLIS),
+        label = "session-highlight",
+    )
     val engine = sessionEngine(meta.settings?.engine, engines) ?: stringResource(R.string.common_none)
     val date = sessionDate(meta.startedMillis, locale, zone)
     val duration = sessionDuration(meta.seconds)
@@ -193,7 +243,7 @@ private fun SessionRow(
         onClick = onOpen,
         enabled = !live,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = container),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
