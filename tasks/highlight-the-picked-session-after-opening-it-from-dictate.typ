@@ -4,7 +4,11 @@
   title: "Highlight the picked session after opening it from Dictate",
   priority: 5,
   tags: ("android", "ui"),
-  status: accepted(2026, 9, 24),
+  status: done(
+    2026,
+    9,
+    25,
+  )[Honor: the pick scrolls into view and lights for ~3 s, fades early on drag, direct open lights nothing; JVM pins the pick; just android screens still renders every destination],
 )
 
 == AS-IS
