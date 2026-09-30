@@ -36,8 +36,9 @@ removed, and one recognizer stays warm.
 
 + Collapse `ModelChoice` to one id; migrate stored preferences and session
   JSON.
-+ Build the engine by family in the service; add the offline path with VAD or
-  cap segmentation and a serial decode queue that types results in order.
++ Build the engine by family in the service; give the offline path silero VAD
+  boundaries (the pinned 0.6 MB model the diarizer already runs) or the
+  configured cap, and a serial decode queue that types results in order.
 + Update the models screen, brand bar, dictation header and the diarization
   RSS estimate to one model; delete `SecondPass`.
 + Update ROADMAP.md, retire docs/android-two-pass.md, and update

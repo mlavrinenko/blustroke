@@ -28,6 +28,9 @@ whole utterance), so an offline engine can be given more context per decode.
 + Pass it into the endpoint config and the segment buffer, dropping the
   duplicated constant.
 + Add the Settings control and state the latency trade in its help.
++ When the cap fires, move the cut to the quietest point in a short search
+  window before it, so a word is not split across two decodes; pin the rule
+  with a test.
 
 
 == Acceptance
@@ -58,4 +61,5 @@ whole utterance), so an offline engine can be given more context per decode.
 
 == Risks
 
-- none
+- A hard cut can split a word across two decodes, and each half decodes badly;
+  the quiet-point rule reduces but cannot remove that.
