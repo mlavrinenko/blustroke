@@ -1,0 +1,61 @@
+#import "@local/mindtape:0.2.0": *
+
+#show: task.with(
+  title: "Make the maximum segment length configurable",
+  priority: 5,
+  tags: ("android", "stt"),
+  status: proposed(2026, 9, 30),
+)
+
+== AS-IS
+
+`SherpaSession` sets endpoint rule3 to `MAX_SEGMENT_SECONDS`, so an utterance
+is cut at ten seconds even without silence, and `SegmentBuffer` mirrors that
+cap with `MAX_SEGMENT_CHUNKS`; both are constants, so an offline decode can
+never see more than ten seconds of context.
+
+
+== TO-BE
+
+One stored value drives both the endpoint cap and the buffer, exposed in
+Settings next to the model choice (for example 10, 20, 30 seconds or the
+whole utterance), so an offline engine can be given more context per decode.
+
+
+== Plan
+
++ Put the cap behind a small preference store with bounds tests.
++ Pass it into the endpoint config and the segment buffer, dropping the
+  duplicated constant.
++ Add the Settings control and state the latency trade in its help.
+
+
+== Acceptance
+
++ A cap above ten seconds keeps a pause-free utterance in one segment and one
+  offline decode.
++ The default stays ten seconds, and `just android check` is green.
+
+
+== Compatibility
+
+- The value is new; nothing else reads it. A stored session records the cap it
+  ran under, so an old session stays interpretable.
+
+
+== Non-goals
+
+- Re-segmenting long pauses with a VAD.
+
+
+== Files
+
+- android/app/src/main/java/com/blustroke/app/SherpaSession.kt
+- android/app/src/main/java/com/blustroke/app/SegmentBuffer.kt
+- android/app/src/main/java/com/blustroke/app/DictationService.kt
+- android/app/src/main/java/com/blustroke/app/ui/settings/
+
+
+== Risks
+
+- none
