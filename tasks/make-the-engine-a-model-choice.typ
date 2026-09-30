@@ -38,12 +38,18 @@ latency once the model has run, the catalog reference before that.
 
 == Plan
 
-+ Record measured latency per model on this phone and show it in the picker.
-+ Add the Qwen3-ASR offline family and its tokenizer directory.
-+ Make the maximum segment length configurable.
-+ Drop the second pass and let any model dictate.
-+ Batch-transcribe a stored session with an offline model.
-+ Add Qwen3-ASR-1.7B as an offline catalog entry.
++ Record measured latency per model on this phone and show it in the picker
+  (`tasks/record-measured-rtf-per-model-on-this-phone.typ`).
++ Add the Qwen3-ASR offline family and its tokenizer directory
+  (`tasks/add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ`).
++ Make the maximum segment length configurable
+  (`tasks/make-the-maximum-segment-length-configurable.typ`).
++ Drop the second pass and let any model dictate
+  (`tasks/drop-the-second-pass-and-let-any-model-dictate.typ`).
++ Batch-transcribe a stored session with an offline model
+  (`tasks/transcribe-a-stored-session-in-one-batch.typ`).
++ Add Qwen3-ASR-1.7B as an offline catalog entry
+  (`tasks/add-qwen3-asr-1-7b-as-an-offline-catalog-entry.typ`).
 
 
 == Acceptance
@@ -52,6 +58,26 @@ latency once the model has run, the catalog reference before that.
 + A streaming engine dictates live exactly as today; an offline engine types
   each segment when its decode returns.
 + The models screen shows a measured latency once the model has run once.
+
+
+== Decisions
+
+- One engine: the selected catalog entry. Its family decides the mode; there is
+  no second model.
+- An offline engine types each window's text the moment its decode returns, in
+  order. The queue is never dropped; when the model is slower than real time
+  the text trails the speech.
+- No special handling for a moved host caret: the dongle already owns the text
+  region and the snapshot diff heals it, in both modes.
+- Boundaries come from the pinned silero VAD (the diarizer already runs it) or
+  the configured cap; a cap cut prefers the quietest point over a mid-word cut.
+- Latency is the phone's own, measured on the model's first run and shown from
+  then on; the catalog `rtf` is a labelled reference until then, with no
+  calibration clip.
+- Qwen3-ASR is offline-only: 0.6B first, 1.7B as an opt-in entry for phones
+  with the memory.
+- Out of scope: streaming partials from offline models, cloud recognition, and
+  hotwords for offline models.
 
 
 == Non-goals

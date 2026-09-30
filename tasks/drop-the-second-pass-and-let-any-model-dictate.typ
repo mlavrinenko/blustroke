@@ -42,7 +42,7 @@ removed, and one recognizer stays warm.
 + Update the models screen, brand bar, dictation header and the diarization
   RSS estimate to one model; delete `SecondPass`.
 + Update ROADMAP.md, retire docs/android-two-pass.md, and update
-  android/README.md.
+  android/README.md and docs/android-accuracy.md.
 
 
 == Acceptance
@@ -78,6 +78,7 @@ removed, and one recognizer stays warm.
 - android/app/src/test/java/com/blustroke/app/
 - android/README.md
 - docs/android-two-pass.md
+- docs/android-accuracy.md
 - ROADMAP.md
 
 
