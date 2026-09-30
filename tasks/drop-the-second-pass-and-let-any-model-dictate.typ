@@ -50,6 +50,8 @@ removed, and one recognizer stays warm.
 + Selecting an offline model makes it the engine; the sample's text reaches
   the host when the decode returns.
 + A streaming model still dictates live, unchanged.
++ A fixture crossing several VAD windows decodes without losing or duplicating
+  a boundary word when the windows are joined.
 + No second-pass reference remains outside the migration.
 + `just check`, `just android check` and `just fix-check` are green.
 

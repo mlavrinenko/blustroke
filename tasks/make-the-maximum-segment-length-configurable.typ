@@ -37,6 +37,9 @@ whole utterance), so an offline engine can be given more context per decode.
 
 + A cap above ten seconds keeps a pause-free utterance in one segment and one
   offline decode.
++ A generated no-pause fixture cut at the cap keeps its boundary word: the
+  quiet-point chooser has a JVM test over synthetic energy, and the device
+  probe's transcript matches the uncut decode at that word.
 + The default stays ten seconds, and `just android check` is green.
 
 
