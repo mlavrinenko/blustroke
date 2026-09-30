@@ -8,7 +8,8 @@
   links: depends-on(
     "make-the-maximum-segment-length-configurable.typ",
     "record-measured-rtf-per-model-on-this-phone.typ",
-  ),
+  )
+    + depends-on("spike-target-speaker-asr-for-overlapped-speech.typ"),
 )
 
 == AS-IS

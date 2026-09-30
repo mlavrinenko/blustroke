@@ -5,7 +5,8 @@
   priority: 5,
   tags: ("android", "stt", "diarization"),
   status: proposed(2026, 9, 30),
-  links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
+  links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ")
+    + depends-on("spike-target-speaker-asr-for-overlapped-speech.typ"),
 )
 
 == AS-IS

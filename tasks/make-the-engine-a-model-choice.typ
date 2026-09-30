@@ -13,7 +13,8 @@
     + related("drop-the-second-pass-and-let-any-model-dictate.typ")[phase]
     + related("transcribe-a-stored-session-in-one-batch.typ")[phase]
     + related("add-qwen3-asr-1-7b-as-an-offline-catalog-entry.typ")[phase]
-    + related("diarize-transcripts-from-any-engine.typ")[phase],
+    + related("diarize-transcripts-from-any-engine.typ")[phase]
+    + related("spike-target-speaker-asr-for-overlapped-speech.typ")[phase 0],
 )
 
 == AS-IS
@@ -39,6 +40,9 @@ latency once the model has run, the catalog reference before that.
 
 == Plan
 
++ Spike target-speaker ASR for overlapped speech — first, because its outcome
+  decides whether a separation front-end sits between capture and ASR
+  (`tasks/spike-target-speaker-asr-for-overlapped-speech.typ`).
 + Make the maximum segment length configurable — the decode delay
   (`tasks/make-the-maximum-segment-length-configurable.typ`).
 + Record measured latency per model on this phone and show it in the picker
@@ -84,7 +88,9 @@ latency once the model has run, the catalog reference before that.
 - Latency is the phone's own, measured on the model's first run and shown from
   then on; the catalog `rtf` is a labelled reference until then, with no
   calibration clip.
-- The engine foundation comes first. Qwen3-ASR lands after it, 0.6B first and
+- The overlapped-speech spike runs first, because it is foundational: whether
+  a separation front-end sits between capture and ASR changes the engine and
+  diarization phases. Qwen3-ASR lands after the foundation, 0.6B first and
   1.7B waiting on k2-fsa/sherpa-onnx#3535 with a re-check date.
 - Out of scope: streaming partials from offline models, cloud recognition, and
   hotwords for offline models.

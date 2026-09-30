@@ -2,9 +2,9 @@
 
 #show: task.with(
   title: "Spike target-speaker ASR for overlapped speech",
-  priority: 4,
+  priority: 9,
   tags: ("android", "stt", "diarization", "spike"),
-  status: proposed(2026, 9, 30),
+  status: accepted(2026, 9, 30),
   links: related(
     "diarize-transcripts-from-any-engine.typ",
   )[informs the overlap label],
@@ -52,7 +52,8 @@ recorded decision to keep overlap/uncertain.
 == Acceptance
 
 + Each candidate that fits has RAM, RTF and attribution quality recorded.
-+ A go/no-go names the winner or records that overlap/uncertain stands.
++ A go/no-go names the winner or records that overlap/uncertain stands, and
+  names which tasks change as a result.
 + No production code is merged from this spike.
 
 
