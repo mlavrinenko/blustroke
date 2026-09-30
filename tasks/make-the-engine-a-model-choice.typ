@@ -12,7 +12,8 @@
     + related("make-the-maximum-segment-length-configurable.typ")[phase]
     + related("drop-the-second-pass-and-let-any-model-dictate.typ")[phase]
     + related("transcribe-a-stored-session-in-one-batch.typ")[phase]
-    + related("add-qwen3-asr-1-7b-as-an-offline-catalog-entry.typ")[phase],
+    + related("add-qwen3-asr-1-7b-as-an-offline-catalog-entry.typ")[phase]
+    + related("diarize-transcripts-from-any-engine.typ")[phase],
 )
 
 == AS-IS
@@ -38,16 +39,18 @@ latency once the model has run, the catalog reference before that.
 
 == Plan
 
++ Make the maximum segment length configurable — the decode delay
+  (`tasks/make-the-maximum-segment-length-configurable.typ`).
 + Record measured latency per model on this phone and show it in the picker
   (`tasks/record-measured-rtf-per-model-on-this-phone.typ`).
-+ Add the Qwen3-ASR offline family and its tokenizer directory
-  (`tasks/add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ`).
-+ Make the maximum segment length configurable
-  (`tasks/make-the-maximum-segment-length-configurable.typ`).
 + Drop the second pass and let any model dictate
   (`tasks/drop-the-second-pass-and-let-any-model-dictate.typ`).
++ Diarize transcripts from any engine
+  (`tasks/diarize-transcripts-from-any-engine.typ`).
 + Batch-transcribe a stored session with an offline model
   (`tasks/transcribe-a-stored-session-in-one-batch.typ`).
++ Add the Qwen3-ASR offline family and its tokenizer directory
+  (`tasks/add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ`).
 + Add Qwen3-ASR-1.7B as an offline catalog entry
   (`tasks/add-qwen3-asr-1-7b-as-an-offline-catalog-entry.typ`).
 
@@ -66,16 +69,22 @@ latency once the model has run, the catalog reference before that.
   no second model.
 - An offline engine types each window's text the moment its decode returns, in
   order. The queue is never dropped; when the model is slower than real time
-  the text trails the speech.
+  the text trails the speech, the pending audio is the session's own recording
+  rather than unbounded memory, and the backlog is visible.
+- Commands are recognized in the text of any engine, cut from the transcript
+  and executed; they are not streaming-only.
 - No special handling for a moved host caret: the dongle already owns the text
   region and the snapshot diff heals it, in both modes.
 - Boundaries come from the pinned silero VAD (the diarizer already runs it) or
   the configured cap; a cap cut prefers the quietest point over a mid-word cut.
+- Diarization works with any engine: labels come from the diarizer's audio runs
+  and attach to the decoded text; an engine that reports no token times labels
+  the decoded span and says so.
 - Latency is the phone's own, measured on the model's first run and shown from
   then on; the catalog `rtf` is a labelled reference until then, with no
   calibration clip.
-- Qwen3-ASR is offline-only: 0.6B first, 1.7B as an opt-in entry for phones
-  with the memory.
+- The engine foundation comes first. Qwen3-ASR lands after it, 0.6B first and
+  1.7B waiting on k2-fsa/sherpa-onnx#3535 with a re-check date.
 - Out of scope: streaming partials from offline models, cloud recognition, and
   hotwords for offline models.
 

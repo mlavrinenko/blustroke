@@ -5,10 +5,7 @@
   priority: 5,
   tags: ("android", "stt"),
   status: proposed(2026, 9, 30),
-  links: depends-on(
-    "add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ",
-    "drop-the-second-pass-and-let-any-model-dictate.typ",
-  ),
+  links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 
 == AS-IS

@@ -2,9 +2,10 @@
 
 #show: task.with(
   title: "Add the Qwen3-ASR offline family and its tokenizer directory",
-  priority: 5,
+  priority: 3,
   tags: ("android", "stt"),
   status: proposed(2026, 9, 30),
+  links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 
 == AS-IS
@@ -22,8 +23,10 @@ while Qwen3's tokenizer is a directory (`vocab.json`, `merges.txt`,
 
 A `qwen3-asr` family builds `OfflineQwen3AsrModelConfig` from
 conv-frontend, encoder, decoder and tokenizer roles; the catalog, downloader
-and pusher can install a directory role; and a pinned 0.6B int8 entry is
-usable through the current second-pass path. The 1.7B entry is a later task.
+and pusher can install a directory role; and a pinned 0.6B int8 entry can be
+picked as the engine once the engine-mode phase lands. Qwen3 is not a
+priority: the foundation comes first, and this can be brought at any time
+after it. The 1.7B entry is a later task.
 
 
 == Plan
@@ -40,7 +43,7 @@ usable through the current second-pass path. The 1.7B entry is a later task.
 == Acceptance
 
 + `just android model qwen3-asr-0.6b` fetches and verifies the files.
-+ The entry can be picked as the second pass and revises the English sample.
++ The entry can be picked as the engine and transcribes the English sample.
 + `just android check` and `just fix-check` are green.
 
 
@@ -61,4 +64,6 @@ usable through the current second-pass path. The 1.7B entry is a later task.
 == Risks
 
 - The ModelScope URLs can move; the pinned sha256 is the defense.
+- Sherpa's qwen3 path reports no word timestamps, so diarization labels the
+  decoded span; the diarization phase owns that rule.
 

@@ -6,9 +6,8 @@
   tags: ("android", "stt"),
   status: proposed(2026, 9, 30),
   links: depends-on(
-    "record-measured-rtf-per-model-on-this-phone.typ",
-    "add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ",
     "make-the-maximum-segment-length-configurable.typ",
+    "record-measured-rtf-per-model-on-this-phone.typ",
   ),
 )
 
@@ -34,11 +33,16 @@ removed, and one recognizer stays warm.
 
 == Plan
 
-+ Collapse `ModelChoice` to one id; migrate stored preferences and session
-  JSON.
++ Collapse `ModelChoice` to one id; delete `secondPassId`, and parse the stale
+  session `secondPass` field only to drop it. No promotion: the old second-pass
+  choice does not become the engine.
 + Build the engine by family in the service; give the offline path silero VAD
   boundaries (the pinned 0.6 MB model the diarizer already runs) or the
-  configured cap, and a serial decode queue that types results in order.
+  configured cap, and a serial decode queue, backed by the session recording,
+  that types results in order and shows the backlog.
++ Recognize commands in any engine's text, cut them and execute them.
++ Keep the diarization pass fed by the audio path and attach its labels to the
+  decoded spans; the detailed work is its own phase.
 + Update the models screen, brand bar, dictation header and the diarization
   RSS estimate to one model; delete `SecondPass`.
 + Update ROADMAP.md, retire docs/android-two-pass.md, and update
@@ -52,7 +56,11 @@ removed, and one recognizer stays warm.
 + A streaming model still dictates live, unchanged.
 + A fixture crossing several VAD windows decodes without losing or duplicating
   a boundary word when the windows are joined.
-+ No second-pass reference remains outside the migration.
++ Commands fire from an offline engine's text exactly as from a streaming one.
++ With an offline engine the session still diarizes and labels reach the text.
++ A decode slower than real time never loses audio and the backlog is visible
+  while it drains.
++ No second-pass reference remains outside the stale-JSON parse.
 + `just check`, `just android check` and `just fix-check` are green.
 
 
@@ -84,7 +92,9 @@ removed, and one recognizer stays warm.
 
 == Risks
 
-- Commands and undo key off the live segment; the offline engine must define
-  their behavior.
-- A slow engine's queue must not grow without bound; decide drop or trail.
+- Commands now fire when a window is typed, which can be seconds late; the
+  ordering rules must keep them from firing twice or out of order.
+- Undo deletes the last typed phrase on the Dictate screen
+  (`DictationController.undoTranscript`, `DictateScreen.kt:719`); with a
+  backlog it must mark the queue so the phrase is not retyped.
 
