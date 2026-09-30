@@ -12,41 +12,56 @@
 
 Diarization rides the streaming session: the live layer labels the streaming
 words as they arrive, and the final pass colors segments from the session
-audio. An engine that reports no token times yields `OfflineResult.words`
-empty, and an offline-only engine has no streaming words at all, so there is
-nothing for the labels to attach to.
+audio. In sherpa-onnx v1.13.8, SenseVoice and the offline CTC/transducer
+families always report token times; Moonshine and Qwen3-ASR report none; and
+Whisper reports them only from models exported with attention, which the
+pinned `csukuangfj/sherpa-onnx-whisper-*` files are not. The diarizer itself
+runs on the audio, independent of the recognizer, and its powerset
+segmentation can mark overlap, but nothing attaches its runs to an offline
+engine's words.
 
 
 == TO-BE
 
-Any engine's transcript is diarized. The diarizer keeps working from the
-session audio, independent of the recognizer, and its speaker runs attach to
-whatever text the engine produced. An engine that reports token times colors
-words as today; one that does not labels the decoded span (the window or
-pause-delimited utterance) and the UI says so.
+The diarizer's speaker runs are the attribution authority, for any engine.
+Alternating interruptions need no token times: each run's audio is decoded as
+its own unit, or a window's words are attributed by their token times where
+the engine reports them, so every word carries the speaker of the run it came
+from. True simultaneous overlap is never guessed: a region where runs concur
+is labelled overlap/uncertain in the session UI and the export.
 
 
 == Plan
 
-+ Feed the diarizer from the engine-independent audio path and map its runs
-  onto the text the engine produced.
-+ Prefer token times when the engine reports them; fall back to span labels.
-+ Surface the fallback in the session UI and the export, and pin the mapping
-  with JVM tests.
-+ Re-run the diarization probe and the offline A/B on the Honor.
++ Feed the diarizer from the engine-independent audio path and consume its
+  runs, overlap included.
++ Attribute by token times when the engine reports them (SenseVoice and the
+  offline CTC/transducers always; Whisper once its catalog files are
+  re-exported with attention), and otherwise decode each run's audio as its
+  own unit.
++ Tune `minDurationOn` to about 0.2 s and `minDurationOff` to 0.3-0.5 s, so a
+  short interjection is a turn rather than a bridged pause; pin the rules with
+  JVM tests.
++ Label concurrent runs overlap/uncertain in the session UI and the export.
++ Probe the four-voice fixture and a new interruption fixture on the Honor.
 
 
 == Acceptance
 
-+ A session with an offline engine shows speaker labels on its transcript.
-+ A model without token times labels spans instead of dropping the
-  diarization.
++ With an offline engine and alternating speakers, each word carries its own
++ speaker; no word is attributed by a span heuristic.
++ A 0.3 s interjection survives as its own turn.
++ A region where two runs overlap is labelled overlap/uncertain, never one
++ speaker.
 + `just android check` and `just fix-check` are green.
 
 
 == Non-goals
 
-- Word-level timestamps from a model that does not report them.
+- Target-speaker ASR or source separation; the pinned stack cannot separate
+  simultaneous voices, only label them uncertain.
+- Word times from Qwen3-ASR itself; sherpa's forced-aligner support is an
+  open PR (k2-fsa/sherpa-onnx#3984) and lands no earlier than the family.
 
 
 == Files
@@ -60,4 +75,9 @@ pause-delimited utterance) and the UI says so.
 
 == Risks
 
-- none
+- Turn-scoped decodes are short, and very short audio degrades ASR; prefer
+  the engine's own token times whenever it has them.
+- The pinned Whisper ONNX files carry no attention output, so its timestamps
+  need re-exported models (the script from PR #2945) before the flag matters.
+- Diarizer boundary errors leak into attribution; the interruption fixture is
+  how we see them.

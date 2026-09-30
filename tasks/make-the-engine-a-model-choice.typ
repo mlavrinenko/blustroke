@@ -78,8 +78,9 @@ latency once the model has run, the catalog reference before that.
 - Boundaries come from the pinned silero VAD (the diarizer already runs it) or
   the configured cap; a cap cut prefers the quietest point over a mid-word cut.
 - Diarization works with any engine: labels come from the diarizer's audio runs
-  and attach to the decoded text; an engine that reports no token times labels
-  the decoded span and says so.
+  and attach to the decoded text. A turn is decoded on its own (or attributed
+  by token times when the engine reports them); a region where two runs overlap
+  is labelled overlap/uncertain, never guessed.
 - Latency is the phone's own, measured on the model's first run and shown from
   then on; the catalog `rtf` is a labelled reference until then, with no
   calibration clip.

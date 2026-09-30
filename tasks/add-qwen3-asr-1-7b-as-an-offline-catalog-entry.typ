@@ -34,9 +34,11 @@ ModelScope export and waiting another quarter.
 
 + Pin the frontend, encoder, decoder and tokenizer with sha256 from
   ModelScope, and sanity-check the sizes.
-+ Re-check k2-fsa/sherpa-onnx#3535 after 2026-12-31: pin sherpa's own bundle
-  if it landed, otherwise decide whether to pin the ModelScope export or wait
-  another quarter.
++ On 2026-12-31 open https://github.com/k2-fsa/sherpa-onnx/issues/3535 and
+  https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models: if the issue
+  is closed and the release lists a `sherpa-onnx-qwen3-asr-1.7B-int8-*.tar.bz2`
+  asset, pin that bundle; if not, decide between the ModelScope export and
+  waiting another quarter.
 + Measure init, RTF, peak RSS and the repetition-collapse behavior on the
   Honor, and record them in the entry.
 + Show download size and expected RAM in the picker before the download.
