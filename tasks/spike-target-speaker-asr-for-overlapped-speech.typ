@@ -78,3 +78,16 @@ recorded decision to keep overlap/uncertain.
   may not match ours.
 - The RAM on mid-range phones may rule out every candidate.
 
+
+== References
+
+- NVIDIA multitalker streaming parakeet:
+  https://huggingface.co/nvidia/multitalker-parakeet-streaming-0.6b-v1 and its
+  int8 ONNX: https://huggingface.co/smcleod/multitalker-parakeet-streaming-0.6b-v1-onnx-int8
+- Sortformer v2.1: https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2.1
+- ONNX runner precedent: https://github.com/altunenes/parakeet-rs
+- Streaming TSE Conv-TasNet: https://huggingface.co/penta2himajin/tse-conv-tasnet-48k
+- MossFormer2 separation: https://huggingface.co/alibabasglab/MossFormer2_SS_16K
+- sherpa-onnx has no target-speaker path (k2-fsa/sherpa-onnx#2621) and no
+  Sortformer support (k2-fsa/sherpa-onnx#3497).
+
