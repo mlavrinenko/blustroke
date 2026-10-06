@@ -4,11 +4,11 @@
   title: "Make the maximum segment length configurable",
   priority: 5,
   tags: ("android", "stt"),
-  status: blocked(
+  status: done(
     2026,
     10,
     6,
-  )[waits for the Honor: the device probe must confirm the boundary word at the cap],
+  )[Honor (BMH-AN10), zipformer-en-int8 + whisper-base-en-int8: cap 30 held an 11.5 s and a 24.46 s no-endpoint-pause fixture in one segment and one offline decode; cap 10 cut the 11.5 s fixture at 9.10 s inside a natural pause and both the streaming and the 2pass transcripts matched the uncut run word for word, boundary word included. Residual: on the 24.46 s fixture a second cut at 18.10 s split "starts" in the streaming text ("star ts") while the offline decode kept it whole; the cut fires at the first quiet chunk, before the recognizer flushes its pending token, the split the Risks note says the rule cannot remove. Fixture: a 0.3 s lead-in plus sample-live-voices.wav, assembled off-device (the TTS lab was down); the WAV probe now logs a `segment` line per endpoint. The default stays ten seconds (SegmentCapTest).],
 )
 
 == AS-IS
