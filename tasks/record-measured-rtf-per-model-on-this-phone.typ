@@ -4,7 +4,11 @@
   title: "Record measured RTF per model on this phone",
   priority: 5,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 6),
+  status: done(
+    2026,
+    10,
+    6,
+  )[accepted on the Honor: after a live session the T-one row read RTF 0.36 / ~645 MB measured here (zipformer int8 0.26 / 631), a never-run fp32 row read 0.14 / 548 catalog reference; the offline decode is JVM-tested, its device run needs a bonded dongle],
 )
 
 == AS-IS
