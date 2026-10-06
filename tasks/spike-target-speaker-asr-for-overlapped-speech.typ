@@ -35,7 +35,12 @@ recorded decision to keep overlap/uncertain.
 
 == Time-box
 
-- TODO: the wall-clock budget before we stop
+- Two sessions, checkpointed. Session one fits the 6 MB streaming TSE and
+  records its RAM, RTF and attribution numbers; a no-go there stops the spike
+  and writes the outcome.
+- Session two, only on the maintainer's go, measures the NVIDIA pair
+  (multitalker parakeet int8 + Sortformer v2.1).
+- MossFormer2 is out unless both come in cheap and the budget is left.
 
 == Plan
 
