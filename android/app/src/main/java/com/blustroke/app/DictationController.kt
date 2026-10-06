@@ -1688,8 +1688,10 @@ class DictationController(
             // The probe's own numbers, stored per model: the burst-condition
             // RTF and RSS the Models row shows next to the live session's. The
             // streaming number is the recognizer's feed spans alone, so the
-            // offline passes in the same run cannot inflate it.
+            // offline passes in the same run cannot inflate it. A probe run is
+            // not a bus session, so the Models rows need the refresh here.
             measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
+            measured = measuredModels.all()
         } finally {
             session.release()
             offline?.release()
