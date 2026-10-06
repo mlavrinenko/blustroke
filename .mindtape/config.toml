@@ -124,8 +124,9 @@ description = "One task at a time"
 
 # The push list is a queue: one task in flight. This is the decomposition
 # pressure `estimate` was meant to create, enforced rather than recorded.
-[[tasks.limits]]
-filter = 'status == "wip"'
-max = 1
+[[tasks.rules]]
+name = "one-wip"
+when = 'status == "wip"'
+assert = 'count(status == "wip") <= 1'
 severity = "error"
 message = "only one task may be wip; finish it before starting the next"
