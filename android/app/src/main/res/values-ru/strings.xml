@@ -268,7 +268,9 @@
     <string name="model_state_verifying">проверка</string>
     <string name="model_active_badge">активна</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0МБ · RTF %2$.2f · ~%3$d\u00A0МБ\u00A0ОЗУ</string>
+    <string name="models_meta">%1$d\u00A0МБ · RTF %2$.2f · ~%3$.0f\u00A0МБ\u00A0ОЗУ</string>
+    <string name="models_rtf_measured">~ %1$.1f с на 10 с речи · измерено здесь</string>
+    <string name="models_rtf_reference">~ %1$.1f с на 10 с речи · справочное значение</string>
     <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>

@@ -151,6 +151,7 @@ fun ModelsScreen(controller: DictationController) {
                 secondPassChecked = controller.secondPass?.id == entry.id,
                 secondPassProblem =
                     secondPassProblem(entry, controller.installed[entry.id] == true, inUse, languages),
+                measured = controller.measured[entry.id],
                 onToggle = {
                     expanded = if (isExpanded) expanded - entry.id else expanded + entry.id
                 },

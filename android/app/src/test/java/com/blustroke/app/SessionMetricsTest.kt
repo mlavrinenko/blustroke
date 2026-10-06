@@ -26,6 +26,23 @@ class SessionMetricsTest {
     }
 
     @Test
+    fun `compute rtf sums only the recognizer spans`() {
+        val metrics = SessionMetrics(16_000)
+        metrics.record(samples = 8_000, feedStartNanos = 1_000_000_000L, feedEndNanos = 1_100_000_000L, display = "a")
+        metrics.record(samples = 8_000, feedStartNanos = 1_500_000_000L, feedEndNanos = 1_650_000_000L, display = "a b")
+
+        // The live rtf paces at audio rate (0.65 s wall over 1 s audio); the
+        // model's own rtf is the two feed spans (0.1 s + 0.15 s) over the audio.
+        assertEquals(0.65, metrics.snapshot(nowNanos = 1_650_000_000L).rtf, 1e-9)
+        assertEquals(0.25, metrics.computeRtf(), 1e-9)
+    }
+
+    @Test
+    fun `compute rtf is zero before any audio`() {
+        assertEquals(0.0, SessionMetrics(16_000).computeRtf(), 1e-9)
+    }
+
+    @Test
     fun `peak rss keeps the watermark`() {
         val metrics = SessionMetrics(16_000)
         metrics.observeRss(120.0)

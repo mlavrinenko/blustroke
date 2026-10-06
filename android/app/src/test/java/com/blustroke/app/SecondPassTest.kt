@@ -3,6 +3,7 @@ package com.blustroke.app
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -135,6 +136,32 @@ class SecondPassTest {
 
             assertTrue(decoder.decoded.isEmpty())
             assertEquals(listOf("2pass: segment too short; draft kept"), logs)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a completed decode reports its audio and wall time`() {
+        val reported = CopyOnWriteArrayList<Pair<Double, Long>>()
+        val done = CountDownLatch(1)
+        val ticks = AtomicLong(0)
+        val pass =
+            SecondPass(
+                FakeDecoder(),
+                clock = { ticks.addAndGet(250) },
+                onDecode = { seconds, elapsedMs ->
+                    reported.add(seconds to elapsedMs)
+                    done.countDown()
+                },
+            )
+        try {
+            pass.append(FloatArray(CHUNK))
+            pass.submit { }
+
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(0.1, reported.single().first, 1e-9)
+            assertEquals(250L, reported.single().second)
         } finally {
             pass.close()
         }

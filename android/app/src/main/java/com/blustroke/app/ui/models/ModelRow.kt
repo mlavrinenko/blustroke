@@ -40,6 +40,7 @@ import com.blustroke.app.Language
 import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.ModelMeasurement
 import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
@@ -92,8 +93,10 @@ fun languageNote(
  * One dense row: a leading radio (the live pick, or the second-pass pick)
  * followed by the name and coverage (plus where it is in use), always
  * visible, folding out the full name, size, RTF, RAM, coverage note, the
- * error and Delete. The whole row is the expand target, so the touch area is
- * never smaller than the 48dp minimum.
+ * error and Delete. The RTF and RAM are this phone's own measurement when
+ * [measured] has one, else the catalog's reference; the pace line names which.
+ * The whole row is the expand target, so the touch area is never smaller than
+ * the 48dp minimum.
  */
 @Composable
 fun ModelRow(
@@ -106,6 +109,7 @@ fun ModelRow(
     activeMissing: List<Language>,
     secondPassChecked: Boolean,
     secondPassProblem: String?,
+    measured: ModelMeasurement?,
     onToggle: () -> Unit,
     onDownload: () -> Unit,
     onActivate: () -> Unit,
@@ -216,8 +220,18 @@ fun ModelRow(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    val numbers = modelNumbers(entry, measured)
                     Text(
-                        text = stringResource(R.string.models_meta, entry.sizeMb, entry.rtf, entry.memoryMb),
+                        text = stringResource(R.string.models_meta, entry.sizeMb, numbers.rtf, numbers.rssMb),
+                        color = colors.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                if (numbers.measured) R.string.models_rtf_measured else R.string.models_rtf_reference,
+                                numbers.rtf * 10,
+                            ),
                         color = colors.onSurfaceVariant,
                         fontSize = 12.sp,
                     )

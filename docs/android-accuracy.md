@@ -35,6 +35,18 @@ T-one reference recovered its `давай я жду` tail and the bilingual clip
 closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 (T-one) of wall time over the same clip without the pad.
 
+## Measured on this phone
+
+A live session stores the active model's own RTF — the recognizer's feed spans
+over the audio seconds, not the ~1.0 wall/audio the live status sheet paces at
+— and the process peak RSS; each second-pass decode stores its offline model
+the same way. The Models row then shows those numbers with a
+`~ N s per 10 s of speech · measured here` line, and falls back to the
+catalog's with `catalog reference` until the model has run. The entries live as
+`measured_rtf_<id>` / `measured_rss_<id>` in the app's `blustroke.xml`; the
+first run is stored alone and later ones blend a quarter at a time, so one busy
+session cannot swing the row.
+
 ## Decoding: greedy vs beam
 
 Settings -> **Decoding** is a global choice, default **Greedy (fast)**.

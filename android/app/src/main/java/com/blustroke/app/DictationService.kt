@@ -166,6 +166,9 @@ class DictationService : Service() {
     /** The learned per-model startup durations the Listen fill runs against. */
     private val startupTiming by lazy { StartupTiming(this) }
 
+    /** What this phone measured per model; the Models rows read the same store. */
+    private val measuredModels by lazy { MeasuredModels(this) }
+
     /** When the current start entered Starting; the fill's origin. */
     @Volatile
     private var startedAtMs: Long = 0L
@@ -996,6 +999,10 @@ class DictationService : Service() {
                     }
                 }
             }
+            // The session's own numbers, after the last chunk: the live rtf
+            // paces at audio rate, so the recognizer's feed spans are the
+            // model's rtf. The store is what the Models row shows.
+            measuredModels.record(active.id, metrics.computeRtf(), peakRssMb())
         } catch (t: Throwable) {
             crashed = true
             Log.e(TAG, "session failed", t)
@@ -1588,6 +1595,11 @@ class DictationService : Service() {
                     ::logSession,
                     ::warnSession,
                     segmentCap,
+                    onDecode = { seconds, elapsedMs ->
+                        if (seconds > 0.0) {
+                            measuredModels.record(entry.id, elapsedMs / 1000.0 / seconds, peakRssMb())
+                        }
+                    },
                 )
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
     }

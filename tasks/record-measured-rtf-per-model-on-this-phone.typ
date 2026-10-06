@@ -4,7 +4,7 @@
   title: "Record measured RTF per model on this phone",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: wip(2026, 10, 6),
 )
 
 == AS-IS

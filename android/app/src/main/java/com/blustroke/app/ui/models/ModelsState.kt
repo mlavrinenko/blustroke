@@ -2,6 +2,7 @@ package com.blustroke.app.ui.models
 
 import com.blustroke.app.DownloadState
 import com.blustroke.app.ModelEntry
+import com.blustroke.app.ModelMeasurement
 import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
@@ -103,6 +104,31 @@ private fun deletable(
  * entries first, then the offline 2-pass entries, each keeping catalog order.
  */
 fun modelGroups(catalog: List<ModelEntry>): Pair<List<ModelEntry>, List<ModelEntry>> = catalog.partition { it.mode == ModelMode.STREAMING }
+
+/**
+ * The RTF and RAM one row shows: this phone's own measurement once it has one,
+ * else the catalog's numbers, with [measured] naming the source so the row can
+ * label it. A measurement missing its peak RSS keeps the catalog RAM.
+ */
+data class ModelNumbers(
+    val rtf: Double,
+    val rssMb: Double,
+    val measured: Boolean,
+)
+
+fun modelNumbers(
+    entry: ModelEntry,
+    measured: ModelMeasurement?,
+): ModelNumbers =
+    if (measured != null && measured.rtf > 0.0) {
+        ModelNumbers(
+            rtf = measured.rtf,
+            rssMb = measured.peakRssMb.takeIf { it > 0.0 } ?: entry.memoryMb.toDouble(),
+            measured = true,
+        )
+    } else {
+        ModelNumbers(entry.rtf, entry.memoryMb.toDouble(), measured = false)
+    }
 
 /** The note under the list, given whether any entry verifies clean. */
 fun modelsNote(anyReady: Boolean): Int = if (anyReady) R.string.models_note_ready else R.string.models_note_none

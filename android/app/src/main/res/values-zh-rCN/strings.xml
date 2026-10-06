@@ -265,7 +265,9 @@
     <string name="model_state_verifying">校验中</string>
     <string name="model_active_badge">当前</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · RTF %2$.2f · ~%3$d\u00A0MB\u00A0内存</string>
+    <string name="models_meta">%1$d\u00A0MB · RTF %2$.2f · ~%3$.0f\u00A0MB\u00A0内存</string>
+    <string name="models_rtf_measured">每 10 秒语音约 %1$.1f 秒 · 本机实测</string>
+    <string name="models_rtf_reference">每 10 秒语音约 %1$.1f 秒 · 目录参考值</string>
     <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>

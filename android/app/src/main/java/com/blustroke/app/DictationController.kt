@@ -153,6 +153,7 @@ class DictationController(
     private val prefs = ModelPrefs(activity)
     private val diarizationPrefs = DiarizationPrefs(activity)
     private val sessionPrefs = SessionPrefs(activity)
+    private val measuredModels = MeasuredModels(activity)
 
     /** The on-disk session store; built per call, it holds no state of its own. */
     private val sessionStore: SessionStore
@@ -195,6 +196,14 @@ class DictationController(
      * the recognizer's endpoint rule and every offline pass's buffer.
      */
     var segmentCap by mutableStateOf(SegmentCap.TEN)
+        private set
+
+    /**
+     * What this phone measured per model id, as the Models rows render it.
+     * Refreshed when a session ends and when the activity resumes, since the
+     * service writes the store from its own component.
+     */
+    var measured by mutableStateOf<Map<String, ModelMeasurement>>(emptyMap())
         private set
 
     /**
@@ -269,12 +278,20 @@ class DictationController(
     private var autoListen = false
 
     private val busListener: (DictationBus.State) -> Unit = { state ->
+        // A live phase settling into idle or paused means the service just
+        // wrote the session's measurement; pick it up for the Models rows.
+        val wasLive = dictation.phase == DictationBus.Phase.LISTENING || dictation.phase == DictationBus.Phase.STARTING
+        val settled = state.phase == DictationBus.Phase.IDLE || state.phase == DictationBus.Phase.PAUSED
+        if (wasLive && settled) {
+            measured = measuredModels.all()
+        }
         dictation = state
     }
 
     /** Registers the bus listener; call from the host's `onResume`. */
     fun attach() {
         dictation = DictationBus.addListener(busListener)
+        measured = measuredModels.all()
     }
 
     /** Unregisters the bus listener; call from the host's `onPause`. */

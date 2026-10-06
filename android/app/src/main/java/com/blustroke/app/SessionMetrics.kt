@@ -16,6 +16,7 @@ class SessionMetrics(
 ) {
     private var audioSamples = 0L
     private var startedNanos = 0L
+    private var feedNanos = 0L
     private var latencySumMs = 0.0
     private var latencyCount = 0
     private var lastText = ""
@@ -36,11 +37,23 @@ class SessionMetrics(
             startedNanos = feedStartNanos
         }
         audioSamples += samples
+        feedNanos += feedEndNanos - feedStartNanos
         if (display != lastText) {
             latencySumMs += (feedEndNanos - feedStartNanos) / 1e6
             latencyCount++
             lastText = display
         }
+    }
+
+    /**
+     * The model's own real-time factor: the recognizer's feed spans over the
+     * audio seconds. The live [snapshot] rtf paces at audio rate, so it cannot
+     * tell two models apart; this one is the number the catalog records and the
+     * Models row stores per model.
+     */
+    fun computeRtf(): Double {
+        val audioSec = audioSamples.toDouble() / sampleRate
+        return if (audioSec > 0) feedNanos / 1e9 / audioSec else 0.0
     }
 
     /** Raises the peak RSS watermark to [mb], ignoring lower readings. */

@@ -5,6 +5,7 @@ import com.blustroke.app.Language
 import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.ModelFamily
+import com.blustroke.app.ModelMeasurement
 import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
@@ -134,6 +135,32 @@ class ModelsStateTest {
 
         assertEquals(listOf("live-a", "live-c"), streaming.map { it.id })
         assertEquals(listOf("pass-b"), offline.map { it.id })
+    }
+
+    @Test
+    fun `numbers prefer this phone's measurement and fall back to the catalog`() {
+        val reference = modelNumbers(entry(), measured = null)
+        assertEquals(0.09, reference.rtf, 1e-9)
+        assertEquals(320.0, reference.rssMb, 1e-9)
+        assertFalse(reference.measured)
+
+        val here = modelNumbers(entry(), ModelMeasurement(rtf = 0.12, peakRssMb = 340.0))
+        assertEquals(0.12, here.rtf, 1e-9)
+        assertEquals(340.0, here.rssMb, 1e-9)
+        assertTrue(here.measured)
+    }
+
+    @Test
+    fun `a measurement without its own numbers falls back field by field`() {
+        val noRss = modelNumbers(entry(), ModelMeasurement(rtf = 0.12, peakRssMb = 0.0))
+        assertEquals(0.12, noRss.rtf, 1e-9)
+        assertEquals(320.0, noRss.rssMb, 1e-9)
+        assertTrue(noRss.measured)
+
+        val noRtf = modelNumbers(entry(), ModelMeasurement(rtf = 0.0, peakRssMb = 340.0))
+        assertEquals(0.09, noRtf.rtf, 1e-9)
+        assertEquals(320.0, noRtf.rssMb, 1e-9)
+        assertFalse(noRtf.measured)
     }
 
     @Test

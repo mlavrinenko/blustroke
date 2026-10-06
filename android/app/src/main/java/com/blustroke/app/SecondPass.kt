@@ -36,7 +36,9 @@ interface OfflineDecoder {
  *
  * The service appends every captured chunk while the mode is on, then closes
  * the segment at the endpoint: [submit] decodes it and delivers the text, or
- * [drop] forgets it when the draft is already final. A result decodes and
+ * [drop] forgets it when the draft is already final. A completed decode also
+ * reports its audio and wall time through the constructor's callback, so the
+ * caller can store the model's measured RTF. A result decodes and
  * arrives on the worker, never on the audio thread; a submission (or an
  * [invalidate] from Clear or Undo) bumps the sequence, so an older pass skips
  * itself before decoding and again before calling back. [close] queues the
@@ -49,6 +51,7 @@ class SecondPass internal constructor(
     private val onLog: (String) -> Unit = {},
     private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
     segmentCap: SegmentCap = SegmentCap.TEN,
+    private val onDecode: (seconds: Double, elapsedMs: Long) -> Unit = { _, _ -> },
 ) {
     companion object {
         /**
@@ -64,7 +67,9 @@ class SecondPass internal constructor(
          * returns null and logs when the model cannot load: dictation must not
          * depend on the second pass. [languageHint] is the active device's
          * first language, for a multilingual Whisper entry. [clock] times the
-         * decode for the RTF line.
+         * decode for the RTF line. [onDecode] reports a completed decode's
+         * audio seconds and wall time, so the caller can store the model's
+         * measured RTF.
          */
         fun build(
             modelDir: File,
@@ -74,12 +79,13 @@ class SecondPass internal constructor(
             onLog: (String) -> Unit,
             onWarn: (String, Throwable?) -> Unit,
             segmentCap: SegmentCap = SegmentCap.TEN,
+            onDecode: (seconds: Double, elapsedMs: Long) -> Unit = { _, _ -> },
         ): SecondPass? {
             val decoder =
                 runCatching { OfflineSession.build(modelDir, entry, languageHint, onLog) }
                     .onFailure { onWarn("2pass: ${entry.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
-            return SecondPass(decoder, clock, onLog, onWarn, segmentCap)
+            return SecondPass(decoder, clock, onLog, onWarn, segmentCap, onDecode)
         }
     }
 
@@ -152,6 +158,7 @@ class SecondPass internal constructor(
                     return@execute
                 }
                 onLog("2pass: %.2fs audio in %dms (RTF %.2f)".format(seconds, elapsed, elapsed / 1000.0 / seconds))
+                onDecode(seconds, elapsed)
                 onResult(result)
             }
         }.onFailure { onWarn("2pass: submit failed", it) }

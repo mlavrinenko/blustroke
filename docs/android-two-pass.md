@@ -99,6 +99,10 @@ model roughly doubles the resident set; on a 4 GB phone the mode is a
 deliberate trade. The accented A/B on the Honor is the maintainer's step; the
 procedure is in [android-accuracy.md](android-accuracy.md).
 
+The pass also feeds its model's row measurement: every completed decode reports
+its audio and wall time, so an offline model shows this phone's own offline RTF
+as `measured here` after its first rewrite.
+
 Headless comparison needs no setting change:
 
 ```
