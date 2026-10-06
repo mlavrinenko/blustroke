@@ -21,7 +21,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DiarizationExport.kt: a44372e2a41d6d38332428467224615dc7317febc62c1f55d4ceafeb40ded016
       android/app/src/main/java/com/blustroke/app/DiarizationPrefs.kt: f046bb2dd047796ebda264b44fa8c6c862b4da70b15440d00e127777f155f20f
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 276c46192b9b6925822abbdd4eafea43ae7faf7f76b9638ba38787db25bf1a2a
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: 372525e33d8bfa6c14d3d154524adc7d3b9c2c32e572c0a6893efeaecc4300d0
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: 819e8c96907b12b5c0eed2fe0ee67410c86ad091a54c0b8d087eb638a793774e
       android/app/src/main/java/com/blustroke/app/DictationService.kt: f570c126e6f5a92b079c85305c67137ba9e7fed4ac07096960bbbad82f0871f0
       android/app/src/main/java/com/blustroke/app/DongleKeeper.kt: dab4125b7e10cb66e1bff4a8216f7fd9a4d5ccd0b82ada0ec600231005c27149
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: add4fffe4cc714864d7020479e788f79a19a2cd1bf5e12b0993a1a91b273f46a
@@ -245,7 +245,7 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .just/android.just: 0e010c13f751fbfe366a88103863a59df2c71e572ceb7e0d42dd1ec842a39714
-      .just/device.just: 706aa7802a1bbdeeed02715f61a553e9b37f184875f4b7311f0fd278cc9999b4
+      .just/device.just: 36713a60c9f4528f7a14490b6518af613b0be63daca6dba9055314fc8bb0dd71
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: 3fa33510cf79ea9890bda4db0c158685e3920b19604085b8a3cafda8ba4500fa

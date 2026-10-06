@@ -4,11 +4,14 @@
 # approve the install that follows. Android 10 exposes no adb command that
 # plays a sound (the shell notification channel has none), so the signal is
 # tactile and visual. The install recipes call this first, and it is safe to
-# run by hand.
+# run by hand. MESSAGE overrides the install wording, which the unlock wait
+# uses to ask for the keyguard instead.
 set -uo pipefail
+
+message=${1:-Approve the app install on the phone}
 
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell cmd vibrator vibrate 400 || true
 sleep 1
 adb shell cmd vibrator vibrate 400 || true
-adb shell cmd notification post -t blustroke install "Approve the app install on the phone" || true
+adb shell cmd notification post -t blustroke blustroke "$message" || true

@@ -12,6 +12,10 @@
 # reused for the stop tap, so the status chip's "Listening" can never be
 # mistaken for the button.
 #
+# A run takes minutes, so the script holds the screen on for the run (putting
+# the timeout back on exit) and, when the phone is locked, buzzes it through
+# android-alert.sh and waits for the unlock.
+#
 # Usage: scripts/android-record-session.sh [WAV] [TAIL_SECONDS]
 #
 # WAV defaults to android/models/sample-two-voices-en-ru.wav (build the
@@ -22,6 +26,7 @@ set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
+. scripts/android-awake.sh
 
 pkg=com.blustroke.app
 wav=${1:-android/models/sample-two-voices-en-ru.wav}
@@ -57,6 +62,9 @@ for line in sys.stdin:
 }
 
 echo "starting the app"
+awake_hold
+trap awake_release EXIT
+awake_wait
 just device wake >/dev/null
 just device start >/dev/null
 

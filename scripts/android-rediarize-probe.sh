@@ -18,12 +18,15 @@
 # MINUTES defaults to 12; BUNDLE defaults to the catalog's `default true`
 # engine. The device must already carry the app and the bundle: `just android
 # probe`, plus `just android model <bundle-id>` and `just android push-models`
-# for a non-default engine. Needs a debuggable build (`run-as`).
+# for a non-default engine. Needs a debuggable build (`run-as`). The script
+# holds the screen on for the run and, when the phone is locked, buzzes it
+# through android-alert.sh and waits for the unlock.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 . scripts/android-prefs.sh
+. scripts/android-awake.sh
 
 pkg=com.blustroke.app
 fixture=android/models/sample-two-voices.wav
@@ -124,6 +127,7 @@ if prefs_pull "$pkg" "$orig"; then
 fi
 
 cleanup() {
+    awake_release
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
     if [ -n "$have_orig" ]; then
         adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$orig" >/dev/null 2>&1 || true
@@ -173,6 +177,8 @@ vmhwm() { # the app process's peak RSS in KB, or 0
 }
 
 just device wake >/dev/null
+awake_hold
+awake_wait
 adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" >/dev/null

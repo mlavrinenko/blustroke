@@ -21,8 +21,9 @@
 #
 # Needs a debuggable build and the diarization bundle on the device:
 # `just android install`, `just android push-models` and `just android model
-# <bundle>` first. The device must be awake: a sleeping Honor never delivers
-# the launcher activity, so the script wakes it.
+# <bundle>` first. The device must be awake and unlocked: the script holds the
+# screen on for the run, and buzzes the phone through android-alert.sh and
+# waits when the keyguard is up.
 #
 # Usage: scripts/android-live-probe.sh [BUNDLE] [CAP]
 set -euo pipefail
@@ -30,6 +31,7 @@ set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 . scripts/android-prefs.sh
+. scripts/android-awake.sh
 
 pkg=com.blustroke.app
 fixture=${LIVE_FIXTURE:-sample-live-voices.wav}
@@ -186,6 +188,7 @@ if adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$orig" 2>/dev/nul
 fi
 logfile=$(mktemp)
 cleanup() {
+    awake_release
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
     if [ -n "$have_orig" ]; then
         adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$orig" >/dev/null 2>&1 || true
@@ -208,6 +211,8 @@ rm -f "$patched"
 # A sleeping Honor never delivers the activity; wake it first. A force-stop
 # guarantees the probe's extras are read by a fresh activity, not delivered to
 # a stale top-most one.
+awake_hold
+awake_wait
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell am force-stop "$pkg" >/dev/null 2>&1 || true

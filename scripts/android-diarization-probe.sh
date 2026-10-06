@@ -13,7 +13,9 @@
 # The device must already carry the app, the active model, the chosen
 # diarization bundle and the fixture: `just android model <bundle-id>`, then
 # `just android samples`, then `just android probe` (or `just android install`
-# and `just android push-models`). Needs a debuggable build (`run-as`).
+# and `just android push-models`). Needs a debuggable build (`run-as`). The
+# script holds the screen on for the run and, when the phone is locked, buzzes
+# it through android-alert.sh and waits for the unlock.
 #
 # Usage: scripts/android-diarization-probe.sh [BUNDLE] [CAP…]
 #
@@ -27,6 +29,7 @@ set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
 . scripts/android-prefs.sh
+. scripts/android-awake.sh
 
 pkg=com.blustroke.app
 fixture=${DIARIZE_FIXTURE:-sample-four-voices.wav}
@@ -90,6 +93,7 @@ if adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$orig" 2>/dev/nul
 fi
 
 cleanup() {
+    awake_release
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
     if [ -n "$have_orig" ]; then
         adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$orig" >/dev/null 2>&1 || true
@@ -259,6 +263,8 @@ PY
 }
 
 # The streaming-only baseline: the same fixture and session, no diarizer.
+awake_hold
+awake_wait
 run_probe false 0 || die "the streaming-only probe did not finish within ${timeout_s}s"
 baseline=$(grep -o 'peakRSS [0-9]*MB' "$logfile" | tail -n 1 | grep -o '[0-9]*')
 [ -n "$baseline" ] || die "the streaming-only probe logged no peak RSS"

@@ -121,7 +121,11 @@ and prints the tap point of every labelled node — clickable ones marked `tap` 
 so a click is copy-paste from its output; `find TEXT` filters it, `tap-text`
 and `long-press-text` act on a node, `wait-text` polls until one appears, and
 `fill TEXT CONTENT` taps the editable match and types into it. `just device
-fixtures` seeds the tracked device book.
+fixtures` seeds the tracked device book. `stay-awake MINUTES` holds the screen
+on for a tap run and `sleep-again` restores the timeout it replaced;
+`await-unlock` buzzes the phone and waits when the keyguard is up, and the
+probe scripts (which drive the phone for minutes) hold and restore the timeout
+and wait for an unlock themselves.
 
 ## Layout data
 

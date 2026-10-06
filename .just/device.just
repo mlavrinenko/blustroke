@@ -75,6 +75,23 @@ key name:
 wake:
     adb shell input keyevent KEYCODE_WAKEUP
 
+# The probe scripts hold and restore this themselves; this pair is for a
+# hand-driven session.
+# Keep the screen on for MINUTES and remember the timeout it replaced.
+stay-awake minutes='30':
+    mkdir -p var
+    adb shell settings get system screen_off_timeout | tr -d '\r' > var/device-timeout
+    adb shell settings put system screen_off_timeout $(( {{ minutes }} * 60000 ))
+
+# Restore the screen timeout `just device stay-awake` replaced.
+sleep-again:
+    adb shell settings put system screen_off_timeout "$(cat var/device-timeout)"
+
+# The probe scripts call the same wait through scripts/android-awake.sh.
+# Wait for the phone to be unlocked, buzzing it first so a human notices.
+await-unlock timeout='120':
+    scripts/android-awake.sh wait {{ timeout }}
+
 # Save a screenshot to var/screens/NAME.png.
 screenshot name='screen':
     mkdir -p {{ screens }}
