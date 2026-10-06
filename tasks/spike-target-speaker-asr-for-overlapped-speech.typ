@@ -4,7 +4,7 @@
   title: "Spike target-speaker ASR for overlapped speech",
   priority: 9,
   tags: ("android", "stt", "diarization", "spike"),
-  status: accepted(2026, 9, 30),
+  status: wip(2026, 10, 7),
   links: related(
     "diarize-transcripts-from-any-engine.typ",
   )[informs the overlap label],
@@ -64,7 +64,26 @@ recorded decision to keep overlap/uncertain.
 
 == Outcome
 
-- TODO: the decision, with the measurement behind it
+- Session one is a no-go, decided off-device. The 6 MB streaming TSE
+  (`penta2himajin/tse-conv-tasnet-48k`) is gone from the Hub: an anonymous
+  fetch answers 401, the author's model list no longer carries it, hf-mirror
+  answers 401 too, and the `mellonella` tree ships no ONNX. More decisive
+  than the missing file: the author's own cross-corpus addendum (2026-05-19,
+  `docs/decisions.md` in https://github.com/penta2himajin/mellonella) reports
+  the published epoch-45 checkpoint losing 44–54 dB SI-SDR on LibriTTS-R
+  with near-zero cross-correlation to the clean target — it does not perform
+  target-speaker extraction on that out-of-distribution corpus. No RAM, RTF
+  or attribution number is worth taking on a model that does not extract, so
+  no phone run happened and session one closed on the time-box checkpoint.
+- Session two (NVIDIA multitalker parakeet int8 + Sortformer v2.1) waits on
+  the maintainer's go, as the time-box requires. The cost to open it:
+  `encoder.int8.onnx` 657 MB and `decoder_joint.int8.onnx` 9 MB; Sortformer
+  ships as a 471 MB `.nemo` and needs an ONNX export first. The Honor has
+  7.7 GB total and 4.1 GB available, so the task's +1.5–2.5 GB estimate is
+  plausible but untested.
+- With no candidate measured, overlap/uncertain stands and no task changes:
+  `diarize-transcripts-from-any-engine.typ` keeps its overlap label. If
+  session two does not run, this outcome is the spike's decision.
 
 == Non-goals
 
