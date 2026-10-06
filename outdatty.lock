@@ -243,7 +243,7 @@ groups:
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: 3fa33510cf79ea9890bda4db0c158685e3920b19604085b8a3cafda8ba4500fa
-      Justfile: 363384ab5a1299ba17242a4abf7bacc9e1ab84d91a199e18214c69bf292efbd0
+      Justfile: ddf35586b12b623c7d49f62af221111aeebe3e20ec6be52891a95bc2b081866f
       flake.nix: b39fffd3c3163713b3e78445e4ddc754cfb59907a9224d834d3409268d1fef11
       scripts/android-alert.sh: 6e079b7d5362cd6bf2f24d5b09087d146b850a494c3c5476e22d1c948805cb1f
       scripts/android-catalog-files.sh: 19b159baaba235db7e01886896d068953bdda36e77001428b033ff8f84c12cd4
@@ -273,8 +273,10 @@ groups:
       scripts/dongle-state.sh: 29cfbd7a042c8bafb2d56e2068fb06be1660fc4a8f811c344fe5ab740cdd2e67
       scripts/fetch-references.sh: 8883f1258fd959cf6f1a82287d6f9fe226fe6ed5724d2ae551666e5d3f48583f
       scripts/fetch.sh: 71de37525aee62f445d7f5a24b9f69736dd082f7ec9c6dbef47b7391a1792271
+      scripts/fork.sh: d3dbfe1622afd40b19e4aa154aee10b78cd2bbf8540ca3f395d1fcc7e74570ba
       scripts/generate-layouts.py: 6d7423d54eba48a4bcab498d46f62128439f18ba75474044f025dedad42bbc9b
       scripts/gradle.sh: 4f9028ce11257ffc4d726bb6ab1ee9bdab78497d4942f1252da4d093e7fc5efb
+      scripts/integrate.sh: a863039a73b6cc8e2fb58d32031c92325d731c79ee2a262025b6428e710c0bb8
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
       scripts/layouts.tsv: e90adb6e747962bd75c2b1d9f1e76c81e1ffa090b04da718b59abcbe77503955
@@ -342,8 +344,10 @@ groups:
       scripts/dongle-state.sh: 29cfbd7a042c8bafb2d56e2068fb06be1660fc4a8f811c344fe5ab740cdd2e67
       scripts/fetch-references.sh: 8883f1258fd959cf6f1a82287d6f9fe226fe6ed5724d2ae551666e5d3f48583f
       scripts/fetch.sh: 71de37525aee62f445d7f5a24b9f69736dd082f7ec9c6dbef47b7391a1792271
+      scripts/fork.sh: d3dbfe1622afd40b19e4aa154aee10b78cd2bbf8540ca3f395d1fcc7e74570ba
       scripts/generate-layouts.py: 6d7423d54eba48a4bcab498d46f62128439f18ba75474044f025dedad42bbc9b
       scripts/gradle.sh: 4f9028ce11257ffc4d726bb6ab1ee9bdab78497d4942f1252da4d093e7fc5efb
+      scripts/integrate.sh: a863039a73b6cc8e2fb58d32031c92325d731c79ee2a262025b6428e710c0bb8
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
       scripts/layouts.tsv: e90adb6e747962bd75c2b1d9f1e76c81e1ffa090b04da718b59abcbe77503955
