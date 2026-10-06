@@ -101,7 +101,7 @@ procedure is in [android-accuracy.md](android-accuracy.md).
 
 The pass also feeds its model's row measurement: every completed decode reports
 its audio and wall time, so an offline model shows this phone's own offline RTF
-as `measured here` after its first rewrite.
+— `measured here` after a rewrite, `WAV probe` from the probe's pass.
 
 Headless comparison needs no setting change:
 

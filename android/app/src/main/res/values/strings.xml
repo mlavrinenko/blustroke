@@ -279,9 +279,10 @@
     <string name="model_state_verifying">verifying</string>
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · RTF %2$.2f · ~%3$.0f\u00A0MB\u00A0RAM</string>
-    <string name="models_rtf_measured">~ %1$.1f s per 10 s of speech · measured here</string>
-    <string name="models_rtf_reference">~ %1$.1f s per 10 s of speech · catalog reference</string>
+    <string name="models_meta">%1$d\u00A0MB · ~%2$.0f\u00A0MB\u00A0RAM</string>
+    <string name="models_rtf_measured">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · measured here</string>
+    <string name="models_rtf_probe">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · WAV probe</string>
+    <string name="models_rtf_reference">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · catalog reference</string>
     <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>

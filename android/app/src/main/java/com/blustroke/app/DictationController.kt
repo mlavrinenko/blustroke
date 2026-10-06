@@ -203,7 +203,7 @@ class DictationController(
      * Refreshed when a session ends and when the activity resumes, since the
      * service writes the store from its own component.
      */
-    var measured by mutableStateOf<Map<String, ModelMeasurement>>(emptyMap())
+    var measured by mutableStateOf<Map<String, ModelMeasurements>>(emptyMap())
         private set
 
     /**
@@ -1609,13 +1609,17 @@ class DictationController(
             }
 
             var i = 0
+            val metrics = SessionMetrics()
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
                 val chunk = samples.copyOfRange(i, i + n)
                 if (offline != null || diarizer != null) {
                     segment.add(chunk)
                 }
+                val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
+                val feedEnd = SystemClock.elapsedRealtimeNanos()
+                metrics.record(n, feedStart, feedEnd, recognition.display)
                 audioSamples += n
                 i += n
                 tailWords = recognition.segmentWords
@@ -1677,7 +1681,15 @@ class DictationController(
                             CaseNormalizer.normalize(revised.toString().trim()),
                         ),
                 )
+                if (passAudioSec > 0) {
+                    secondEntry?.let { measuredModels.recordProbe(it.id, passRtf, ProcessMetrics.peakRssKb() / 1024.0) }
+                }
             }
+            // The probe's own numbers, stored per model: the burst-condition
+            // RTF and RSS the Models row shows next to the live session's. The
+            // streaming number is the recognizer's feed spans alone, so the
+            // offline passes in the same run cannot inflate it.
+            measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
         } finally {
             session.release()
             offline?.release()

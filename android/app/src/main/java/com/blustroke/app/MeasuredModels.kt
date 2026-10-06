@@ -3,8 +3,8 @@ package com.blustroke.app
 import android.content.Context
 
 /**
- * What this phone measured for one model: the real-time factor its recognizer
- * ran at and the peak resident set the run reached.
+ * One run's numbers: the real-time factor the recognizer ran at and the peak
+ * resident set the run reached.
  */
 data class ModelMeasurement(
     val rtf: Double,
@@ -12,55 +12,96 @@ data class ModelMeasurement(
 )
 
 /**
+ * The two sources this phone can have for one model: [live] is a real
+ * dictation session (what the app actually costs while listening) and [probe]
+ * is a WAV probe run (the model fed as fast as it consumes it, the catalog's
+ * own condition). Either may be absent.
+ */
+data class ModelMeasurements(
+    val live: ModelMeasurement? = null,
+    val probe: ModelMeasurement? = null,
+)
+
+/**
  * Persists the numbers this phone measured per model, so a Models row can show
  * the device's own RTF and peak RSS instead of the catalog's one-off reference.
  *
- * One entry per catalog model id in the app's default `SharedPreferences`, like
- * the other stores. The first RTF observation is stored alone; later ones blend
- * a quarter at a time ([blendRtf]), so one busy session cannot swing the row.
- * Peak RSS is a watermark ([blendPeakRss]).
+ * One entry per catalog model id per source in the app's default
+ * `SharedPreferences`, like the other stores. The first RTF observation is
+ * stored alone; later ones blend a quarter at a time ([blendRtf]), so one busy
+ * session cannot swing the row. Peak RSS is a watermark ([blendPeakRss]).
  */
 class MeasuredModels(
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
-    /** This phone's measurement for [modelId], or null before its first run. */
-    fun get(modelId: String): ModelMeasurement? {
-        val rtf = prefs.getFloat(KEY_RTF + modelId, 0f).toDouble()
-        if (rtf <= 0.0) return null
-        return ModelMeasurement(rtf, prefs.getFloat(KEY_RSS + modelId, 0f).toDouble())
-    }
+    /** Both sources for [modelId], each null before its first run. */
+    fun get(modelId: String): ModelMeasurements =
+        ModelMeasurements(
+            live = read(KEY_LIVE_RTF, KEY_LIVE_RSS, modelId),
+            probe = read(KEY_PROBE_RTF, KEY_PROBE_RSS, modelId),
+        )
 
     /** Every model this phone has measured, keyed by model id. */
-    fun all(): Map<String, ModelMeasurement> =
+    fun all(): Map<String, ModelMeasurements> =
         prefs.all.keys
-            .filter { it.startsWith(KEY_RTF) }
             .mapNotNull { key ->
-                key
-                    .removePrefix(KEY_RTF)
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { id -> get(id)?.let { id to it } }
-            }.toMap()
+                val id =
+                    when {
+                        key.startsWith(KEY_LIVE_RTF) -> key.removePrefix(KEY_LIVE_RTF)
+                        key.startsWith(KEY_PROBE_RTF) -> key.removePrefix(KEY_PROBE_RTF)
+                        else -> return@mapNotNull null
+                    }
+                id.takeIf { it.isNotEmpty() }
+            }.distinct()
+            .associateWith { get(it) }
 
-    /** Blends one run's [rtf] and peak [peakRssMb] into [modelId]'s entry. */
+    /** Blends one live session's [rtf] and peak [peakRssMb] into [modelId]. */
     fun record(
+        modelId: String,
+        rtf: Double,
+        peakRssMb: Double,
+    ) = write(KEY_LIVE_RTF, KEY_LIVE_RSS, modelId, rtf, peakRssMb)
+
+    /** Blends one WAV probe's [rtf] and peak [peakRssMb] into [modelId]. */
+    fun recordProbe(
+        modelId: String,
+        rtf: Double,
+        peakRssMb: Double,
+    ) = write(KEY_PROBE_RTF, KEY_PROBE_RSS, modelId, rtf, peakRssMb)
+
+    private fun read(
+        rtfKey: String,
+        rssKey: String,
+        modelId: String,
+    ): ModelMeasurement? {
+        val rtf = prefs.getFloat(rtfKey + modelId, 0f).toDouble()
+        if (rtf <= 0.0) return null
+        return ModelMeasurement(rtf, prefs.getFloat(rssKey + modelId, 0f).toDouble())
+    }
+
+    private fun write(
+        rtfKey: String,
+        rssKey: String,
         modelId: String,
         rtf: Double,
         peakRssMb: Double,
     ) {
         if (modelId.isEmpty() || rtf <= 0.0) return
-        val previous = get(modelId)
+        val previous = read(rtfKey, rssKey, modelId)
         prefs
             .edit()
-            .putFloat(KEY_RTF + modelId, blendRtf(previous?.rtf, rtf).toFloat())
-            .putFloat(KEY_RSS + modelId, blendPeakRss(previous?.peakRssMb, peakRssMb).toFloat())
+            .putFloat(rtfKey + modelId, blendRtf(previous?.rtf, rtf).toFloat())
+            .putFloat(rssKey + modelId, blendPeakRss(previous?.peakRssMb, peakRssMb).toFloat())
             .apply()
     }
 
     private companion object {
-        const val KEY_RTF = "measured_rtf_"
-        const val KEY_RSS = "measured_rss_"
+        const val KEY_LIVE_RTF = "measured_rtf_"
+        const val KEY_LIVE_RSS = "measured_rss_"
+        const val KEY_PROBE_RTF = "probe_rtf_"
+        const val KEY_PROBE_RSS = "probe_rss_"
     }
 }
 

@@ -39,13 +39,18 @@ closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 
 A live session stores the active model's own RTF — the recognizer's feed spans
 over the audio seconds, not the ~1.0 wall/audio the live status sheet paces at
-— and the process peak RSS; each second-pass decode stores its offline model
-the same way. The Models row then shows those numbers with a
-`~ N s per 10 s of speech · measured here` line, and falls back to the
-catalog's with `catalog reference` until the model has run. The entries live as
-`measured_rtf_<id>` / `measured_rss_<id>` in the app's `blustroke.xml`; the
-first run is stored alone and later ones blend a quarter at a time, so one busy
-session cannot swing the row.
+— and the process peak RSS; a WAV probe run stores its streaming and offline
+models the same way, the streaming number taken from the feed spans alone so
+the offline passes in the same run cannot inflate it. The Models row shows each
+source on its own line, `measured here` and `WAV probe`, with a
+`~ N s per 10 s of speech` pace, and falls back to the catalog's as
+`catalog reference` until the model has run. The live number runs 2–3× the
+probe's, because a real session paces at audio rate and shares the CPU while
+the probe feeds the model as fast as it consumes it. The entries live as
+`measured_rtf_<id>` / `measured_rss_<id>` (live) and `probe_rtf_<id>` /
+`probe_rss_<id>` (probe) in the app's `blustroke.xml`; the first run is stored
+alone and later ones blend a quarter at a time, so one busy session cannot
+swing the row.
 
 ## Decoding: greedy vs beam
 

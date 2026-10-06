@@ -6,6 +6,7 @@ import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.ModelFamily
 import com.blustroke.app.ModelMeasurement
+import com.blustroke.app.ModelMeasurements
 import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
@@ -138,29 +139,43 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `numbers prefer this phone's measurement and fall back to the catalog`() {
-        val reference = modelNumbers(entry(), measured = null)
-        assertEquals(0.09, reference.rtf, 1e-9)
-        assertEquals(320.0, reference.rssMb, 1e-9)
-        assertFalse(reference.measured)
+    fun `rtf lines keep the live and probe numbers apart`() {
+        val both =
+            rtfLines(
+                entry(),
+                ModelMeasurements(
+                    live = ModelMeasurement(rtf = 0.26, peakRssMb = 645.0),
+                    probe = ModelMeasurement(rtf = 0.11, peakRssMb = 345.0),
+                ),
+            )
+        assertEquals(listOf(RtfSource.LIVE, RtfSource.PROBE), both.map { it.source })
+        assertEquals(0.26, both[0].rtf, 1e-9)
+        assertEquals(0.11, both[1].rtf, 1e-9)
 
-        val here = modelNumbers(entry(), ModelMeasurement(rtf = 0.12, peakRssMb = 340.0))
-        assertEquals(0.12, here.rtf, 1e-9)
-        assertEquals(340.0, here.rssMb, 1e-9)
-        assertTrue(here.measured)
+        val probeOnly = rtfLines(entry(), ModelMeasurements(probe = ModelMeasurement(rtf = 0.11, peakRssMb = 345.0)))
+        assertEquals(listOf(RtfSource.PROBE), probeOnly.map { it.source })
     }
 
     @Test
-    fun `a measurement without its own numbers falls back field by field`() {
-        val noRss = modelNumbers(entry(), ModelMeasurement(rtf = 0.12, peakRssMb = 0.0))
-        assertEquals(0.12, noRss.rtf, 1e-9)
-        assertEquals(320.0, noRss.rssMb, 1e-9)
-        assertTrue(noRss.measured)
+    fun `rtf lines fall back to the catalog reference`() {
+        val none = rtfLines(entry(), measurements = null)
+        assertEquals(listOf(RtfSource.CATALOG), none.map { it.source })
+        assertEquals(0.09, none.single().rtf, 1e-9)
 
-        val noRtf = modelNumbers(entry(), ModelMeasurement(rtf = 0.0, peakRssMb = 340.0))
-        assertEquals(0.09, noRtf.rtf, 1e-9)
-        assertEquals(320.0, noRtf.rssMb, 1e-9)
-        assertFalse(noRtf.measured)
+        val empty = rtfLines(entry(), ModelMeasurements())
+        assertEquals(listOf(RtfSource.CATALOG), empty.map { it.source })
+    }
+
+    @Test
+    fun `ram prefers the live peak then the probe then the catalog`() {
+        val both =
+            ModelMeasurements(
+                live = ModelMeasurement(rtf = 0.26, peakRssMb = 645.0),
+                probe = ModelMeasurement(rtf = 0.11, peakRssMb = 345.0),
+            )
+        assertEquals(645.0, ramMb(entry(), both), 1e-9)
+        assertEquals(345.0, ramMb(entry(), ModelMeasurements(probe = ModelMeasurement(rtf = 0.11, peakRssMb = 345.0))), 1e-9)
+        assertEquals(320.0, ramMb(entry(), null), 1e-9)
     }
 
     @Test
