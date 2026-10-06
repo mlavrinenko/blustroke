@@ -147,8 +147,9 @@ would come back).
 3. Compare without touching the setting with the `twopass` extra, which
    overrides the pick for one WAV probe run:
    `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2`.
-   The log prints the streaming metric line (`audio … RTF … | <draft>`) and
-   then `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.
+   The log prints the streaming metric line (`audio … RTF … | <draft>`), one
+   `segment <n>: <start>s..<end>s, <m> word(s)` line per endpoint, and then
+   `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.
    On a `ru`-first device the probe takes `sample-ru.wav`, so
    `--es twopass whisper-base-multi-int8` measures the Russian pass with the
    hint set to `ru`.

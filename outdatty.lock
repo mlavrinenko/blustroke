@@ -21,7 +21,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/DiarizationExport.kt: a44372e2a41d6d38332428467224615dc7317febc62c1f55d4ceafeb40ded016
       android/app/src/main/java/com/blustroke/app/DiarizationPrefs.kt: f046bb2dd047796ebda264b44fa8c6c862b4da70b15440d00e127777f155f20f
       android/app/src/main/java/com/blustroke/app/DictationBus.kt: 276c46192b9b6925822abbdd4eafea43ae7faf7f76b9638ba38787db25bf1a2a
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: 225a463f7243f77f461e44e6020ccc7894b4f4a11d833ff704eceac6be84a3a0
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: 1215e4d0b8f35f18ae12ac2601e311277630cbb29041c2ea9dded80f5ce97489
       android/app/src/main/java/com/blustroke/app/DictationService.kt: 920ef254d57f9d146fc59e86c91fa8290b0a2eafe66976cf6d1ee66263f05f0d
       android/app/src/main/java/com/blustroke/app/DongleKeeper.kt: dab4125b7e10cb66e1bff4a8216f7fd9a4d5ccd0b82ada0ec600231005c27149
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: add4fffe4cc714864d7020479e788f79a19a2cd1bf5e12b0993a1a91b273f46a
@@ -226,7 +226,7 @@ groups:
     dependents:
       AGENTS.md: 5541bbe914ba5b24eaac9fd358e7289ae92e4c1deefc43fbfaf0fc21596f68ec
       ROADMAP.md: 3ddf7731fae391913559d575eff07bdcabfcb69233ac00820bcc316b0b5dbb7b
-      docs/android-accuracy.md: 22021e874c29997d87d3023e26d8fb07de73601cce1fee54c059d048f625a485
+      docs/android-accuracy.md: a584df9361a06370564a2e11a0c905e0a7436d3753e60de21b85f813fce3bfce
       docs/android-diarization.md: 2a0ea84eb058f122da1824bfb662a4f6befb9f9747f8489eed984dcec07d80d5
       docs/android-sessions.md: a50841dbffce55453c6569927ff59b0583866a5ca7bf3af0b3397058c79c2cd8
       docs/android-two-pass.md: 3db9c7bd057de30e82773e8420cad296bd072c8a09d6feee9ce263deeaa69d2d

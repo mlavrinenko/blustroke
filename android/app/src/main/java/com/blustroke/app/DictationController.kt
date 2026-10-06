@@ -1604,6 +1604,14 @@ class DictationController(
                 tailWords = recognition.segmentWords
                 tailBase = recognition.segmentBaseSeconds
                 if (recognition.endpoint) {
+                    appendLog(
+                        "segment %d: %.2fs..%.2fs, %d word(s)".format(
+                            recognition.segmentIndex,
+                            recognition.segmentBaseSeconds,
+                            audioSamples.toDouble() / SherpaSession.SAMPLE_RATE,
+                            recognition.segmentWords.size,
+                        ),
+                    )
                     runPasses(drainSegments(segment))
                     tailWords = emptyList()
                 }
