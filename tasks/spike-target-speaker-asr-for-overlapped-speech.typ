@@ -76,11 +76,14 @@ recorded decision to keep overlap/uncertain.
   or attribution number is worth taking on a model that does not extract, so
   no phone run happened and session one closed on the time-box checkpoint.
 - Session two (NVIDIA multitalker parakeet int8 + Sortformer v2.1) waits on
-  the maintainer's go, as the time-box requires. The cost to open it:
-  `encoder.int8.onnx` 657 MB and `decoder_joint.int8.onnx` 9 MB; Sortformer
-  ships as a 471 MB `.nemo` and needs an ONNX export first. The Honor has
-  7.7 GB total and 4.1 GB available, so the task's +1.5–2.5 GB estimate is
-  plausible but untested.
+  the maintainer's go, as the time-box requires. The cost to open it is lower
+  than the plan assumed: the ONNX pair already exists (`encoder.int8.onnx`
+  657 MB and `decoder_joint.int8.onnx` 9 MB, smcleod's export) and Sortformer
+  v2.1 has an ONNX too (492 MB, in `altunenes/parakeet-rs`), and parakeet-rs
+  runs the loop (`MultitalkerASR`), so no export and no custom pipeline. What
+  stays uncertain is the phone: NVIDIA runs one encoder pass per active
+  speaker per chunk, so two speakers are two 600M passes per chunk on the
+  Honor's Kirin 810 with 4.1 GB free; RTF is the number to take.
 - With no candidate measured, overlap/uncertain stands and no task changes:
   `diarize-transcripts-from-any-engine.typ` keeps its overlap label. If
   session two does not run, this outcome is the spike's decision.
