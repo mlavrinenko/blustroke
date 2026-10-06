@@ -23,23 +23,27 @@ internal object WarmModels {
         val modelId: String,
         val decoding: DecodingMode,
         val hotwords: List<Hotword>,
+        val cap: SegmentCap,
     )
 
     /** What a second pass was built from; [languageTag] is the device's first. */
     data class SecondPassKey(
         val modelId: String,
         val languageTag: String?,
+        val cap: SegmentCap,
     )
 
     /**
      * What the diarizer was built from; the cap is baked into its speaker book
      * and [live] picks whether the provisional layer runs, so toggling either
-     * rebuilds rather than reusing a pass with the old setting.
+     * rebuilds rather than reusing a pass with the old setting. [segmentCap]
+     * sizes its fallback segment buffer the same way.
      */
     data class DiarizationKey(
         val modelId: String,
         val cap: Int,
         val live: Boolean,
+        val segmentCap: SegmentCap,
     )
 
     private val streaming = WarmSlot<SherpaSession> { it.release() }

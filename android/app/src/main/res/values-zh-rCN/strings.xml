@@ -73,6 +73,11 @@
     <string name="decoding_greedy">贪心（快）</string>
     <string name="decoding_beam">集束（更准）</string>
     <string name="decoding_unavailable">%1$s 不是 transducer 模型，只能使用贪心解码。</string>
+    <string name="segment_cap_note">一段话没有停顿时可以持续多久。上限越长，离线识别每次解码的上下文越多，但文字出现更晚；切分会优先选靠近上限的安静处。</string>
+    <string name="segment_cap_10">10 秒</string>
+    <string name="segment_cap_20">20 秒</string>
+    <string name="segment_cap_30">30 秒</string>
+    <string name="segment_cap_pause">直到停顿</string>
     <string name="settings_diarization_title">说话人分离</string>
     <string name="settings_diarization_summary">标注谁说了什么 — 需要额外内存并下载模型</string>
     <string name="diarization_note">为每个词标注说话人，每句话稍后显示颜色。默认关闭：该模式在聆听时需要额外内存，并需一次性下载模型。</string>

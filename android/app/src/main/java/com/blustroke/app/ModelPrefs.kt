@@ -40,6 +40,10 @@ interface ModelChoice {
     fun decoding(): DecodingMode
 
     fun setDecoding(mode: DecodingMode)
+
+    fun segmentCap(): SegmentCap
+
+    fun setSegmentCap(cap: SegmentCap)
 }
 
 /** A [ModelChoice] over the app's default [android.content.SharedPreferences]. */
@@ -66,9 +70,16 @@ class ModelPrefs(
         prefs.edit().putString(KEY_DECODING, mode.token).apply()
     }
 
+    override fun segmentCap(): SegmentCap = SegmentCap.parse(prefs.getString(KEY_SEGMENT_CAP, null))
+
+    override fun setSegmentCap(cap: SegmentCap) {
+        prefs.edit().putString(KEY_SEGMENT_CAP, cap.token).apply()
+    }
+
     private companion object {
         const val KEY_ACTIVE = "active_model"
         const val KEY_SECOND_PASS = "second_pass_model"
         const val KEY_DECODING = "decoding_method"
+        const val KEY_SEGMENT_CAP = "segment_cap"
     }
 }

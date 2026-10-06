@@ -26,6 +26,7 @@ internal object LiveProbe {
         bundle: DiarizationBundle,
         dir: File,
         cap: Int,
+        segmentCap: SegmentCap = SegmentCap.TEN,
         chunkSamples: Int,
         log: (String) -> Unit,
     ) {
@@ -38,6 +39,7 @@ internal object LiveProbe {
                 log,
                 { message, _ -> log(message) },
                 live = true,
+                segmentCap = segmentCap,
             ) ?: run {
                 log("live: diarization engine failed to load")
                 return

@@ -179,8 +179,8 @@ counts as `0`; `>= 1` chords, `>= 3` Forget, `>= 4` pairing.
 foreground service behind a persistent Pause notification (requesting
 `RECORD_AUDIO` and, from API 33, `POST_NOTIFICATIONS`). Sending is per segment,
 not per transcript: the recognizer closes an utterance on trailing silence or
-after `SherpaSession.MAX_SEGMENT_SECONDS` (10 s), and the service types that
-segment then sends `Reset`, which clears the dongle's shadow without touching
+at the configured cap (Settings -> Decoding, 10 s default), and the service types
+that segment then sends `Reset`, which clears the dongle's shadow without touching
 host text, so a long dictation types forward and only the current segment
 corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.

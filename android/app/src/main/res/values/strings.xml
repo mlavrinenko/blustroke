@@ -78,6 +78,11 @@
     <string name="decoding_greedy">Greedy (fast)</string>
     <string name="decoding_beam">Beam (more accurate)</string>
     <string name="decoding_unavailable">%1$s is not a transducer model, so it always decodes greedily.</string>
+    <string name="segment_cap_note">How long one segment may run without a pause. A longer cap gives an offline pass more context per decode but delays its text; the cut prefers a quiet point near the cap.</string>
+    <string name="segment_cap_10">10 seconds</string>
+    <string name="segment_cap_20">20 seconds</string>
+    <string name="segment_cap_30">30 seconds</string>
+    <string name="segment_cap_pause">Until pause</string>
     <string name="settings_diarization_title">Diarization</string>
     <string name="settings_diarization_summary">Label who said what — extra memory and a model download</string>
     <string name="diarization_note">Labels each word with the speaker who said it, a moment after each phrase. Off by default: the mode needs extra memory while listening and a one-time model download.</string>

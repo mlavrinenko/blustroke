@@ -48,6 +48,7 @@ class SecondPass internal constructor(
     private val clock: () -> Long,
     private val onLog: (String) -> Unit = {},
     private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
+    segmentCap: SegmentCap = SegmentCap.TEN,
 ) {
     companion object {
         /**
@@ -72,12 +73,13 @@ class SecondPass internal constructor(
             clock: () -> Long,
             onLog: (String) -> Unit,
             onWarn: (String, Throwable?) -> Unit,
+            segmentCap: SegmentCap = SegmentCap.TEN,
         ): SecondPass? {
             val decoder =
                 runCatching { OfflineSession.build(modelDir, entry, languageHint, onLog) }
                     .onFailure { onWarn("2pass: ${entry.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
-            return SecondPass(decoder, clock, onLog, onWarn)
+            return SecondPass(decoder, clock, onLog, onWarn, segmentCap)
         }
     }
 
@@ -89,7 +91,7 @@ class SecondPass internal constructor(
     private val sequence = AtomicInteger(0)
 
     /** The audio of the segment in progress, kept only for the second pass. */
-    private val segment = SegmentBuffer()
+    private val segment = SegmentBuffer.forCap(segmentCap)
 
     private var closed = false
 

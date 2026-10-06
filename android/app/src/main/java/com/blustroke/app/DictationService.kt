@@ -826,6 +826,7 @@ class DictationService : Service() {
             val derived = deviceLanguages(device, layoutCatalog)
             val active = resolveDictationModel(derived, modelPrefs.activeId(), catalog)
             val decoding = modelPrefs.decoding()
+            val segmentCap = modelPrefs.segmentCap()
             val hotwords = device?.id?.let { hotwordPrefs.load(it) }.orEmpty()
             val dir = ModelSelection.modelDir(base, active.id)
             logInfo(
@@ -850,7 +851,7 @@ class DictationService : Service() {
             // A warm session is taken out of the hold and reset to an empty
             // stream; a cold one is built. Only a build feeds the learned
             // duration, whose number must keep predicting the expensive path.
-            val key = WarmModels.StreamingKey(active.id, decoding, hotwords)
+            val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap)
             streamingKey = key
             val warm = WarmModels.takeStreaming(key)
             warm?.reset()
@@ -865,7 +866,8 @@ class DictationService : Service() {
                             decoding,
                             hotwords,
                             hotwordVocab(active, hotwords),
-                            ::logSession,
+                            cap = segmentCap,
+                            onLog = ::logSession,
                         )
                 logInfo(if (built) "recognizer built from disk" else "recognizer reused from memory")
                 // A link-only restart carried the on-screen transcript; seed it
@@ -878,8 +880,8 @@ class DictationService : Service() {
                 sherpa = session
                 // A missing or unloadable second-pass model disables the mode
                 // for this session instead of failing dictation.
-                buildSecondPass(secondPassPlan, derived)
-                buildDiarization(diarizationPlan)
+                buildSecondPass(secondPassPlan, derived, segmentCap)
+                buildDiarization(diarizationPlan, segmentCap)
                 openSessionRecording()
             } finally {
                 poller.interrupt()
@@ -1569,15 +1571,24 @@ class DictationService : Service() {
     private fun buildSecondPass(
         plan: Pair<ModelEntry, File>?,
         languages: List<Language>,
+        segmentCap: SegmentCap,
     ) {
         secondPassKey = null
         val (entry, dir) = plan ?: return
         val hint = languages.firstOrNull()
-        val key = WarmModels.SecondPassKey(entry.id, hint?.tag)
+        val key = WarmModels.SecondPassKey(entry.id, hint?.tag, segmentCap)
         secondPassKey = key
         secondPass =
             WarmModels.takeSecondPass(key)
-                ?: SecondPass.build(dir, entry, hint, SystemClock::elapsedRealtime, ::logSession, ::warnSession)
+                ?: SecondPass.build(
+                    dir,
+                    entry,
+                    hint,
+                    SystemClock::elapsedRealtime,
+                    ::logSession,
+                    ::warnSession,
+                    segmentCap,
+                )
         secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
     }
 
@@ -1611,11 +1622,14 @@ class DictationService : Service() {
      * must not carry the previous session's speakers into this one. Any
      * failure disables the mode for this session and is logged.
      */
-    private fun buildDiarization(plan: Pair<DiarizationBundle, File>?) {
+    private fun buildDiarization(
+        plan: Pair<DiarizationBundle, File>?,
+        segmentCap: SegmentCap,
+    ) {
         diarizationKey = null
         val (bundle, dir) = plan ?: return
         val prefs = DiarizationPrefs(this)
-        val key = WarmModels.DiarizationKey(bundle.id, prefs.cap(), prefs.liveColors())
+        val key = WarmModels.DiarizationKey(bundle.id, prefs.cap(), prefs.liveColors(), segmentCap)
         diarizationKey = key
         diarization =
             WarmModels.takeDiarization(key)
@@ -1627,6 +1641,7 @@ class DictationService : Service() {
                     ::logSession,
                     ::warnSession,
                     key.live,
+                    segmentCap,
                 )
         diarization?.setLiveSink(::applyLive)
         diarization?.reset()

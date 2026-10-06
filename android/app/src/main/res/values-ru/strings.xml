@@ -73,6 +73,11 @@
     <string name="decoding_greedy">Greedy (быстро)</string>
     <string name="decoding_beam">Beam (точнее)</string>
     <string name="decoding_unavailable">%1$s — не трансдьюсерная модель, поэтому декодирование всегда жадное.</string>
+    <string name="segment_cap_note">Как долго сегмент может звучать без паузы. Больше контекста на одно распознавание офлайн-моделью, но позже текст; срез предпочитает тихое место у границы.</string>
+    <string name="segment_cap_10">10 секунд</string>
+    <string name="segment_cap_20">20 секунд</string>
+    <string name="segment_cap_30">30 секунд</string>
+    <string name="segment_cap_pause">До паузы</string>
     <string name="settings_diarization_title">Диаризация</string>
     <string name="settings_diarization_summary">Кто что сказал — дополнительная память и загрузка моделей</string>
     <string name="diarization_note">Помечает каждое слово говорящим, спустя мгновение после фразы. По умолчанию выключено: режиму нужна дополнительная память во время прослушивания и однократная загрузка моделей.</string>

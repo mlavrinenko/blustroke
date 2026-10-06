@@ -190,6 +190,14 @@ class DictationController(
         private set
 
     /**
+     * The global no-silence segment cap, mirrored from [ModelPrefs] so
+     * Settings renders it and a change can restart a live session. It sizes
+     * the recognizer's endpoint rule and every offline pass's buffer.
+     */
+    var segmentCap by mutableStateOf(SegmentCap.TEN)
+        private set
+
+    /**
      * What the live session started with, so a device edit that leaves that
      * alone (a rename, another device's edit) skips the recognizer reload.
      */
@@ -332,6 +340,7 @@ class DictationController(
         active = resolveDictationModel(derived, prefs.activeId(), entries)
         secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         decoding = prefs.decoding()
+        segmentCap = prefs.segmentCap()
         diarizationEnabled = diarizationPrefs.enabled()
         diarizationCap = diarizationPrefs.cap()
         diarizationLive = diarizationPrefs.liveColors()
@@ -531,6 +540,20 @@ class DictationController(
         prefs.setDecoding(mode)
         decoding = mode
         appendLog("decoding: ${mode.token}")
+        restartSession(carryTranscript = true)
+    }
+
+    /**
+     * Persists [cap] as the global no-silence segment cap and restarts a live
+     * session so the service rebuilds its recognizer and offline buffers. As
+     * with the decoding change, the restart carries the on-screen transcript;
+     * an idle session picks the choice up on its next start.
+     */
+    fun chooseSegmentCap(cap: SegmentCap) {
+        if (prefs.segmentCap() == cap) return
+        prefs.setSegmentCap(cap)
+        segmentCap = cap
+        appendLog("segment cap: ${cap.token}")
         restartSession(carryTranscript = true)
     }
 
@@ -1506,9 +1529,12 @@ class DictationController(
                 if (vocab == null) "" else ", hotwords ${hotwords.size}",
         )
         val dir = ModelSelection.modelDir(base, entry.id)
-        val session = SherpaSession.build(dir, entry, decoding, hotwords, vocab) { appendLog(it) }
+        val session =
+            SherpaSession.build(dir, entry, decoding, hotwords, vocab, cap = prefs.segmentCap()) {
+                appendLog(it)
+            }
         if (liveProbe) {
-            runLiveProbe(session, samples, base)
+            runLiveProbe(session, samples, base, prefs.segmentCap())
             return
         }
         val secondEntry =
@@ -1684,6 +1710,7 @@ class DictationController(
         session: SherpaSession,
         samples: FloatArray,
         base: File,
+        segmentCap: SegmentCap,
     ) {
         try {
             val (bundle, dir) =
@@ -1697,6 +1724,7 @@ class DictationController(
                 bundle = bundle,
                 dir = dir,
                 cap = diarizationCap,
+                segmentCap = segmentCap,
                 chunkSamples = CHUNK_SAMPLES,
                 log = ::appendLog,
             )

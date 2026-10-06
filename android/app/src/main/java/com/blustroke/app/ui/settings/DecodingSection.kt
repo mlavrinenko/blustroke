@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.DecodingMode
 import com.blustroke.app.DictationController
 import com.blustroke.app.R
+import com.blustroke.app.SegmentCap
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -64,9 +66,36 @@ fun DecodingSection(controller: DictationController) {
                     )
                 }
             }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+            Text(
+                stringResource(R.string.segment_cap_note),
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+            for (cap in SegmentCap.entries) {
+                FilterChip(
+                    selected = controller.segmentCap == cap,
+                    onClick = { controller.chooseSegmentCap(cap) },
+                    label = { Text(stringResource(capLabel(cap))) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(vertical = 2.dp),
+                )
+            }
         }
     }
 }
+
+/** The visible label of one segment cap. */
+private fun capLabel(cap: SegmentCap): Int =
+    when (cap) {
+        SegmentCap.TEN -> R.string.segment_cap_10
+        SegmentCap.TWENTY -> R.string.segment_cap_20
+        SegmentCap.THIRTY -> R.string.segment_cap_30
+        SegmentCap.UNTIL_PAUSE -> R.string.segment_cap_pause
+    }
 
 /** The visible label of one decoding mode. */
 private fun label(mode: DecodingMode): Int =

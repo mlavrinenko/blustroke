@@ -4,7 +4,11 @@
   title: "Make the maximum segment length configurable",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: blocked(
+    2026,
+    10,
+    6,
+  )[waits for the Honor: the device probe must confirm the boundary word at the cap],
 )
 
 == AS-IS

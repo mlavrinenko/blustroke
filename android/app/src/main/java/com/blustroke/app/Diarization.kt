@@ -602,6 +602,7 @@ class DiarizationPass internal constructor(
     private val engineFactory: (File, DiarizationBundle, Int) -> Diarizer? = { _, _, _ -> null },
     private val liveEnabled: Boolean = false,
     onLive: (SpeakerRun) -> Unit = {},
+    segmentCap: SegmentCap = SegmentCap.TEN,
 ) {
     /**
      * Where a live run goes. A warm pass outlives the service instance that
@@ -671,6 +672,7 @@ class DiarizationPass internal constructor(
             onLog: (String) -> Unit,
             onWarn: (String, Throwable?) -> Unit,
             live: Boolean = false,
+            segmentCap: SegmentCap = SegmentCap.TEN,
         ): DiarizationPass? {
             val engine =
                 runCatching { Diarization.build(dir, bundle, cap, onLog) }
@@ -680,7 +682,7 @@ class DiarizationPass internal constructor(
                 runCatching { Diarization.build(dir, bundle, cap, onLog) }
                     .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
                     .getOrNull()
-            }, live)
+            }, live, segmentCap = segmentCap)
         }
     }
 
@@ -696,7 +698,7 @@ class DiarizationPass internal constructor(
     private val sequence = AtomicInteger(0)
 
     /** The audio of the segment in progress, kept while the mode is on. */
-    private val segment = SegmentBuffer()
+    private val segment = SegmentBuffer.forCap(segmentCap)
 
     /**
      * The last [WINDOW_SECONDS] of audio, the context a window pass sees; the

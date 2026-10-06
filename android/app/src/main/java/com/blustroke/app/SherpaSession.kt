@@ -56,19 +56,19 @@ data class Recognition(
 class SherpaSession private constructor(
     private val recognizer: OnlineRecognizer,
     hotwords: String,
+    private val capSeconds: Float?,
     private val onLog: (String) -> Unit,
 ) {
     companion object {
         const val SAMPLE_RATE: Int = 16000
 
         /**
-         * Longest a single segment may run before the recognizer must close it.
-         * rule3 fires an endpoint after this many seconds even with no silence,
-         * so a segment stays a small fraction of [com.blustroke.proto.MAX_TEXT_LEN]
-         * at any realistic speaking rate; an unbroken sentence can no longer
-         * grow into the frame limit.
+         * Longest a single segment may run before the recognizer must close it
+         * even with no silence, when [SegmentCap.UNTIL_PAUSE] removes the user
+         * cap. An hour is past any utterance the app records, so the rule
+         * never fires; silence and the quiet-point cut still close segments.
          */
-        const val MAX_SEGMENT_SECONDS: Float = 10.0f
+        const val NO_SEGMENT_CAP_SECONDS: Float = 3600.0f
 
         /**
          * Zero pad [finish] feeds once, before `inputFinished`, so the
@@ -91,7 +91,9 @@ class SherpaSession private constructor(
          * vocabulary biases the recognizer: the stream is built with the
          * phrases, the modeling unit comes from the catalog, a bpe-style unit
          * needs [hotwordVocab] materialized first, and the score comes from
-         * [HOTWORDS_SCORE].
+         * [HOTWORDS_SCORE]. [cap] is the user's no-silence segment cap: it
+         * sets the endpoint rule and, through the same value, how much audio
+         * an offline pass may buffer.
          */
         fun build(
             modelDir: File,
@@ -99,6 +101,7 @@ class SherpaSession private constructor(
             decoding: DecodingMode = DecodingMode.GREEDY,
             hotwords: List<Hotword> = emptyList(),
             hotwordVocab: File? = null,
+            cap: SegmentCap = SegmentCap.TEN,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
             val files = ModelFiles(modelDir, entry)
@@ -122,7 +125,7 @@ class SherpaSession private constructor(
                         ),
                     endpointConfig =
                         EndpointConfig(
-                            rule3 = EndpointRule(false, 0.0f, MAX_SEGMENT_SECONDS),
+                            rule3 = EndpointRule(false, 0.0f, cap.seconds ?: NO_SEGMENT_CAP_SECONDS),
                         ),
                     enableEndpoint = true,
                     decodingMethod = method,
@@ -135,7 +138,7 @@ class SherpaSession private constructor(
                 "recognizer ready in ${SystemClock.elapsedRealtime() - start}ms" +
                     " ($method${if (bias) ", hotwords ${hotwords.size}" else ""})",
             )
-            return SherpaSession(recognizer, if (bias) hotwordStreamText(hotwords) else "", onLog)
+            return SherpaSession(recognizer, if (bias) hotwordStreamText(hotwords) else "", cap.seconds, onLog)
         }
 
         /**
@@ -228,6 +231,12 @@ class SherpaSession private constructor(
     private var segmentSamples: Long = 0
 
     /**
+     * The current segment's chunk energies, newest last, for [quietCutDue]:
+     * the cap's cut moves to a quiet point rather than through a word.
+     */
+    private val recentEnergies = ArrayDeque<Float>()
+
+    /**
      * Audio fed since [reset] or [seed], and the session time that audio
      * began at. A segment's absolute start is the origin plus every sample fed
      * before the segment; [seed] moves the origin to the carried transcript's
@@ -262,24 +271,9 @@ class SherpaSession private constructor(
         if (result != null) {
             ledger.setPartial(wordsOf(result))
         }
-        if (recognizer.isEndpoint(stream)) {
-            val segment = currentSegment()
-            val raw = partial.trim()
-            committed = joined(committed, raw).trim()
-            lastEndpointPartial = raw
-            val closing = ledger.commit(segmentBase())
-            recognizer.reset(stream)
-            partial = ""
-            segmentSamples = 0
-            return Recognition(
-                display(),
-                segment,
-                endpoint = true,
-                words = ledger.display(),
-                segmentWords = closing,
-                segmentIndex = ledger.lastIndex,
-                segmentBaseSeconds = ledger.lastBaseSeconds,
-            )
+        trackQuiet(chunk)
+        if (recognizer.isEndpoint(stream) || quietCutDue()) {
+            return closeSegment()
         }
         return Recognition(
             display(),
@@ -290,6 +284,54 @@ class SherpaSession private constructor(
             segmentIndex = ledger.lastIndex,
             segmentBaseSeconds = segmentBase(),
         )
+    }
+
+    /**
+     * Closes the segment in progress at [partial] — the endpoint path shared
+     * by sherpa's own rules and the cap's quiet-point cut — and returns the
+     * endpoint step.
+     */
+    private fun closeSegment(): Recognition {
+        val segment = currentSegment()
+        val raw = partial.trim()
+        committed = joined(committed, raw).trim()
+        lastEndpointPartial = raw
+        val closing = ledger.commit(segmentBase())
+        recognizer.reset(stream)
+        partial = ""
+        segmentSamples = 0
+        recentEnergies.clear()
+        return Recognition(
+            display(),
+            segment,
+            endpoint = true,
+            words = ledger.display(),
+            segmentWords = closing,
+            segmentIndex = ledger.lastIndex,
+            segmentBaseSeconds = ledger.lastBaseSeconds,
+        )
+    }
+
+    /** Keeps the newest [QuietCut.WINDOW_CHUNKS] chunk energies. */
+    private fun trackQuiet(chunk: FloatArray) {
+        if (capSeconds == null) {
+            return
+        }
+        recentEnergies.addLast(QuietCut.energy(chunk))
+        while (recentEnergies.size > QuietCut.WINDOW_CHUNKS) {
+            recentEnergies.removeFirst()
+        }
+    }
+
+    /**
+     * True when the cap is inside its last second and the newest chunk is a
+     * quiet point, so the cut lands between words instead of through one. The
+     * recognizer's own rule3 stays the fallback when no quiet point arrives.
+     */
+    private fun quietCutDue(): Boolean {
+        val cap = capSeconds ?: return false
+        val opensAt = ((cap - QuietCut.LOOKBACK_SECONDS) * SAMPLE_RATE).toLong()
+        return segmentSamples >= opensAt && QuietCut.isCutPoint(recentEnergies.toList())
     }
 
     /** The word timeline behind [display], for the caller that renders it. */
@@ -443,6 +485,7 @@ class SherpaSession private constructor(
         lastEndpointPartial = ""
         ledger.reset()
         segmentSamples = 0
+        recentEnergies.clear()
         fedSamples = 0
         clockOrigin = 0f
     }
@@ -462,6 +505,7 @@ class SherpaSession private constructor(
         lastEndpointPartial = ""
         ledger.discard()
         segmentSamples = 0
+        recentEnergies.clear()
     }
 
     /**
@@ -483,6 +527,7 @@ class SherpaSession private constructor(
         lastEndpointPartial = ""
         ledger.seed(words)
         segmentSamples = 0
+        recentEnergies.clear()
         fedSamples = 0
         clockOrigin = words.maxOfOrNull { it.endSeconds } ?: 0f
     }
