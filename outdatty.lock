@@ -384,7 +384,7 @@ groups:
       AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
   layout-corpus:
     source:
-      flake.lock: 439caa6b8b8cb28b12e59c8aabfcda109a6deeb945a653a6ca64e3f4db62eba8
+      flake.lock: 999121a259432defe8a78929763230602df2dce390393e3852558ed8cb855500
     dependents:
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
   proto-docs:

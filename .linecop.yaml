@@ -12,8 +12,9 @@ limits:
 # rather than append; the changelog is append-only until 0.1.0 ships and its
 # entries freeze into per-release files, so it gets 400 until that split
 # happens. CONTRIBUTING.md is deliberately not listed — it documents this policy
-# and stays the tight one at 200. Patterns are matched against the `./`-prefixed
-# path, hence the leading `**/`.
+# and stays the tight one at 200. A pattern is a `.gitignore` line read from
+# this file's directory: a bare `CHANGELOG.md` matches at any depth, `*` stays
+# inside one directory, and `./x` or `/x` anchors to the root.
 overrides:
   - pattern: "**/CHANGELOG.md"
     limit: 400
