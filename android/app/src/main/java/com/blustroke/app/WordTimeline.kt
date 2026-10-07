@@ -396,6 +396,15 @@ internal class WordLedger {
         liveRuns = emptyList()
     }
 
+    /**
+     * Forgets the newest finalized segment: Undo deleted its typed phrase, so a
+     * late diarization result for its index is refused. The segment indexes
+     * already handed out are not reused.
+     */
+    fun dropLast() {
+        segments.removeLastOrNull()
+    }
+
     /** Forgets every word, for Clear. */
     fun reset() {
         segments.clear()

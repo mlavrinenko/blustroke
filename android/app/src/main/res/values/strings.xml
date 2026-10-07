@@ -236,6 +236,8 @@
     <string name="status_rtf">RTF</string>
     <string name="status_peak_rss">Peak RSS</string>
     <string name="status_partial_latency">Partial latency</string>
+    <string name="status_backlog">Behind</string>
+    <string name="metric_backlog_value">%1$.1f s</string>
     <string name="metric_rtf_value">%1$.3f</string>
     <string name="metric_rss_value">%1$.0f MB</string>
     <string name="metric_latency_value">%1$.0f ms</string>

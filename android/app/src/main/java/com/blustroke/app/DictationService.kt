@@ -140,6 +140,16 @@ class DictationService : Service() {
 
         /** How often the startup estimator republishes; four samples a second. */
         private const val STARTUP_PROGRESS_INTERVAL_MS = 250L
+
+        /**
+         * How long Stop waits for an offline backlog to drain before it leaves
+         * the rest in the session recording. It stays inside the worker join
+         * the pause path allows, so the sender is still alive to type it.
+         */
+        private const val DRAIN_TIMEOUT_MS = 2_000L
+
+        /** How long the drain pump waits between polls, one feed each. */
+        private const val DRAIN_POLL_MS = 20L
     }
 
     private var worker: Thread? = null
@@ -185,7 +195,7 @@ class DictationService : Service() {
     private var linkSessionLayouts: List<Layout>? = null
 
     @Volatile
-    private var sherpa: SherpaSession? = null
+    private var engine: EngineSession? = null
 
     /** The segment diarizer, or null when the mode is off or unavailable. */
     private var diarization: DiarizationPass? = null
@@ -203,8 +213,11 @@ class DictationService : Service() {
      */
     private val sends = AtomicReference<List<SendEvent>>(emptyList())
 
-    /** The key [sherpa] was built or taken under; the warm hold's identity. */
+    /** The key [engine] was built or taken under, when it is a streaming one. */
     private var streamingKey: WarmModels.StreamingKey? = null
+
+    /** The key [engine] was built or taken under, when it is an offline one. */
+    private var offlineKey: WarmModels.OfflineKey? = null
 
     /** The key [diarization] was built or taken under. */
     private var diarizationKey: WarmModels.DiarizationKey? = null
@@ -825,38 +838,70 @@ class DictationService : Service() {
             // The fill covers the model work alone: the link hunts in
             // parallel on its own thread and no longer sits on this path.
             val poller = startStartupProgress(expectedMs)
-            // A warm session is taken out of the hold and reset to an empty
+            // A warm engine is taken out of the hold and reset to an empty
             // stream; a cold one is built. Only a build feeds the learned
             // duration, whose number must keep predicting the expensive path.
-            val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap)
-            streamingKey = key
-            val warm = WarmModels.takeStreaming(key)
-            warm?.reset()
-            val built = warm == null
-            val session: SherpaSession
+            // The family decides the engine: a streaming model keeps today's
+            // live dictation, an offline one decodes whole windows.
+            val built: Boolean
+            val session: EngineSession
             try {
-                session =
-                    warm
-                        ?: SherpaSession.build(
-                            dir,
-                            active,
-                            decoding,
-                            hotwords,
-                            hotwordVocab(active, hotwords),
-                            cap = segmentCap,
-                            onLog = ::logSession,
-                        )
-                logInfo(if (built) "recognizer built from disk" else "recognizer reused from memory")
+                if (active.isStreaming) {
+                    val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap)
+                    streamingKey = key
+                    val warm = WarmModels.takeStreaming(key)
+                    warm?.reset()
+                    built = warm == null
+                    session =
+                        warm
+                            ?: SherpaSession.build(
+                                dir,
+                                active,
+                                decoding,
+                                hotwords,
+                                hotwordVocab(active, hotwords),
+                                cap = segmentCap,
+                                onLog = ::logSession,
+                            )
+                } else {
+                    val key = WarmModels.OfflineKey(active.id, derived.firstOrNull()?.tag, segmentCap)
+                    offlineKey = key
+                    val warm = WarmModels.takeOffline(key)
+                    warm?.reset()
+                    built = warm == null
+                    session =
+                        warm
+                            ?: OfflineEngineSession.build(
+                                dir,
+                                active,
+                                derived.firstOrNull(),
+                                segmentCap,
+                                vadFile = vadFile(dir, active),
+                                onLog = ::logSession,
+                                onWarn = ::logWarn,
+                            )
+                }
+                logInfo(if (built) "engine built from disk" else "engine reused from memory")
                 // A link-only restart carried the on-screen transcript; seed it
-                // as committed so the rebuilt recognizer continues the same
-                // session and the next utterance opens a new segment after it.
-                // The timeline comes with it, so speaker labels survive too.
+                // as committed so the rebuilt engine continues the same session
+                // and the next utterance opens a new segment after it. The
+                // timeline comes with it, so speaker labels survive too.
                 if (carry.transcript.isNotEmpty()) {
                     session.seed(carry.transcript, carry.words)
                 }
-                sherpa = session
+                engine = session
                 buildDiarization(diarizationPlan, segmentCap, base)
                 openSessionRecording()
+                if (session is OfflineEngineSession) {
+                    session.begin(
+                        spanAudio = SpanAudio(::sliceSessionAudio),
+                        linkNow = { DongleKeeper.current()?.isLinked() == true },
+                        onDecode = { seconds, elapsedMs ->
+                            measuredModels.record(active.id, elapsedMs / 1000.0 / seconds, peakRssMb())
+                        },
+                        useRecording = { sessionWriter != null },
+                    )
+                }
             } finally {
                 poller.interrupt()
             }
@@ -933,18 +978,25 @@ class DictationService : Service() {
                 if (clearEpoch.get() == appliedClearEpoch) {
                     val published = publishRecognition(recognition)
                     if (recognition.endpoint) {
-                        // The diarizer labels the closed segment; only an
-                        // empty one skips it.
-                        if (recognition.segmentWords.isEmpty()) {
-                            diarization?.drop()
-                        } else {
-                            // The rolling window carries the neighbours'
-                            // context; the per-segment pass is the fallback
-                            // when the window is off or too short.
-                            val pass = diarization
-                            if (pass == null || !pass.window(::applyWindowLabels)) {
-                                pass?.submit(published.segmentIndex, ::applyLabels)
+                        if (session.holdsPartial) {
+                            // The diarizer labels the closed segment; only an
+                            // empty one skips it.
+                            if (recognition.segmentWords.isEmpty()) {
+                                diarization?.drop()
+                            } else {
+                                // The rolling window carries the neighbours'
+                                // context; the per-segment pass is the fallback
+                                // when the window is off or too short.
+                                val pass = diarization
+                                if (pass == null || !pass.window(::applyWindowLabels)) {
+                                    pass?.submit(published.segmentIndex, ::applyLabels)
+                                }
                             }
+                        } else {
+                            // An offline window is labelled by the rolling
+                            // window's absolute runs: its decode lands late,
+                            // so the per-segment buffer no longer matches it.
+                            diarization?.window(::applyWindowLabels)
                         }
                     }
                     val clock = session.sessionSeconds()
@@ -954,6 +1006,7 @@ class DictationService : Service() {
                             words = published.words,
                             sessionSeconds = clock,
                             metrics = metrics.snapshot(feedEnd),
+                            backlogSeconds = session.pendingSeconds().toFloat(),
                         )
                     }
                     if (recognition.endpoint) {
@@ -961,10 +1014,15 @@ class DictationService : Service() {
                     }
                 }
             }
-            // The session's own numbers, after the last chunk: the live rtf
-            // paces at audio rate, so the recognizer's feed spans are the
-            // model's rtf. The store is what the Models row shows.
-            measuredModels.record(active.id, metrics.computeRtf(), peakRssMb())
+            if (session is OfflineEngineSession) {
+                drainBacklog(session)
+            } else {
+                // The session's own numbers, after the last chunk: the live rtf
+                // paces at audio rate, so the recognizer's feed spans are the
+                // model's rtf. The store is what the Models row shows. An
+                // offline engine records each decode's own RTF as it lands.
+                measuredModels.record(active.id, metrics.computeRtf(), peakRssMb())
+            }
         } catch (t: Throwable) {
             crashed = true
             Log.e(TAG, "session failed", t)
@@ -1000,21 +1058,82 @@ class DictationService : Service() {
     }
 
     /**
-     * Ends the worker's session. A normal end hands the recognizer and the
-     * diarizer to [WarmModels], so the next Listen with the same models skips
+     * Feeds the segmenter's tail and pumps the offline queue until it drains
+     * or [DRAIN_TIMEOUT_MS] passes, publishing and typing each window that
+     * lands. A model slower than real time may leave audio undecoded; it stays
+     * in the session recording, and the log says how much, so nothing is
+     * silently dropped.
+     */
+    private fun drainBacklog(session: OfflineEngineSession) {
+        session.finishInput()
+        val deadline = SystemClock.elapsedRealtime() + DRAIN_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val recognition = session.feed(FloatArray(0))
+            if (recognition.endpoint) {
+                val published = publishRecognition(recognition)
+                diarization?.window(::applyWindowLabels)
+                DictationBus.update {
+                    it.copy(
+                        text = published.display,
+                        words = published.words,
+                        sessionSeconds = session.sessionSeconds(),
+                        backlogSeconds = session.pendingSeconds().toFloat(),
+                    )
+                }
+                saveSessionMeta()
+            }
+            if (!session.hasQueued() && !session.hasResult()) {
+                return
+            }
+            Thread.sleep(DRAIN_POLL_MS)
+        }
+        val left = session.pendingSeconds()
+        if (left > 0.0) {
+            logInfo("offline: %.1fs left undecoded; it stays in the session recording".format(left))
+        }
+    }
+
+    /**
+     * The VAD file the catalog pins beside offline [entry] in [dir], so the
+     * segmenter cuts natural windows; null (cap-only windows) when the entry
+     * names none.
+     */
+    private fun vadFile(
+        dir: File,
+        entry: ModelEntry,
+    ): File? = entry.files.firstOrNull { it.role == "vad" }?.let { File(dir, it.name) }
+
+    /**
+     * One span's audio out of the live session recording: the writer is
+     * flushed so the bytes are there, then the range is read. Null when the
+     * writer is gone (recording off), which lets the engine use its ring.
+     */
+    private fun sliceSessionAudio(span: AudioSpan): FloatArray? {
+        val writer = sessionWriter ?: return null
+        writer.flush()
+        return readPcm16Range(writer.audioFile, span.fromSample, span.toSample)
+    }
+
+    /**
+     * Ends the worker's session. A normal end hands the engine and the
+     * diarizer to [WarmModels], so the next Listen with the same model skips
      * the load; a crashed one releases them, because a native failure must
      * never be warmed for reuse. Either way the microphone goes, and the bus
      * republishes whether anything is still held.
      */
     private fun endSession(keep: Boolean) {
-        val session = sherpa
-        sherpa = null
+        val session = engine
+        engine = null
         val diarizer = diarization
         diarization = null
         // The recording belongs to the session that just ended.
         closeSessionRecording()
         if (keep) {
-            streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
+            if (session is OfflineEngineSession) {
+                offlineKey?.let { WarmModels.holdOffline(it, session) }
+            } else {
+                streamingKey?.let { key -> (session as? SherpaSession)?.let { WarmModels.holdStreaming(key, it) } }
+            }
             diarizationKey?.let { key ->
                 diarizer?.let {
                     it.invalidate()
@@ -1026,6 +1145,7 @@ class DictationService : Service() {
             diarizer?.close()
         }
         streamingKey = null
+        offlineKey = null
         diarizationKey = null
         val audio = record
         record = null
@@ -1213,12 +1333,17 @@ class DictationService : Service() {
         latestSegment = tick.segment
         if (recognition.endpoint) {
             if (tick.segment.isNotEmpty()) {
-                val eligible = segmentGate.close()
+                // An offline window carries the eligibility it fixed at its
+                // start; a streaming segment reads the gate the service owns.
+                val eligible = recognition.eligible ?: segmentGate.close()
                 finalizedSegments.add(Finalized(tick.segment, eligible))
-            } else {
+            } else if (recognition.eligible == null) {
                 segmentGate.close()
             }
-            latestSegment = ""
+            // An offline engine's last window is the last typed phrase, so
+            // Undo can still delete it; a streaming engine clears the partial
+            // because the window's text is already committed here.
+            latestSegment = if (engine?.holdsPartial == false) tick.segment else ""
             commandState = CommandState()
         }
         scheduleSend()
@@ -1256,7 +1381,7 @@ class DictationService : Service() {
         if (!listening) {
             return
         }
-        val words = sherpa?.labelSegment(index, runs)
+        val words = engine?.labelSegment(index, runs)
         if (words == null) {
             logInfo("diarization: dropped; the segment is no longer in the transcript")
             return
@@ -1275,7 +1400,7 @@ class DictationService : Service() {
         if (!listening) {
             return
         }
-        val words = sherpa?.labelLive(run) ?: return
+        val words = engine?.labelLive(run) ?: return
         val display = DictationBus.state.text
         DictationBus.update { it.copy(words = WordTimeline.wordsForText(words, display)) }
     }
@@ -1416,7 +1541,7 @@ class DictationService : Service() {
             return
         }
         val shifted = if (offset == 0f) runs else runs.map { it.shifted(offset) }
-        val words = sherpa?.relabelSession(shifted)
+        val words = engine?.relabelSession(shifted)
         if (words == null) {
             logInfo("diarization: $what pass dropped; the transcript is empty")
             return
@@ -1488,7 +1613,7 @@ class DictationService : Service() {
         diarization?.reset()
         // The live ring shares the word timeline; a carried restart moved the
         // session clock past zero, so it starts where the transcript resumes.
-        diarization?.setLiveOrigin(sherpa?.sessionSeconds() ?: 0f)
+        diarization?.setLiveOrigin(engine?.sessionSeconds() ?: 0f)
         diarization?.let {
             logInfo(
                 "diarization: ${bundle.id} enabled, cap ${key.cap}${if (key.live) ", live" else ""}" +
@@ -1648,7 +1773,7 @@ class DictationService : Service() {
         label: String,
         outcome: SendOutcome,
     ) {
-        val clock = sherpa?.sessionSeconds() ?: DictationBus.state.sessionSeconds
+        val clock = engine?.sessionSeconds() ?: DictationBus.state.sessionSeconds
         val next = SendTimeline.append(sends.get(), clock, label, outcome)
         sends.set(next)
         DictationBus.update { it.copy(sends = next, sessionSeconds = clock) }
@@ -1687,7 +1812,7 @@ class DictationService : Service() {
                 session.update(entry.text)
                 session.commit()
             }
-            if (segmentGate.eligible()) session.update(latestSegment)
+            if (engine?.holdsPartial != false && segmentGate.eligible()) session.update(latestSegment)
         }.onFailure { logWarn("segment send failed", it) }
     }
 

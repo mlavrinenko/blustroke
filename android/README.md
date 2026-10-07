@@ -60,8 +60,9 @@ alone.
   catalog has the English pair, the focused Russian `t-one-ru` (streaming T-one
   CTC, RTF ~0.18, ~628 MB) and the multilingual `zipformer-zh-en-int8` (Chinese
   + English, freely mixed, RTF ~0.46, ~442 MB); the offline models live in the
-  same catalog, waiting for the offline engine task, and cannot be selected
-  yet.
+  same catalog and are engines too: selecting one makes it the live engine,
+  which cuts the mic into silero-VAD windows, decodes them in order off the
+  audio thread and types each as its decode returns.
 - The host layout registry (`proto/src/main/resources/layouts.txt`) is generated
   by `just layouts` from `scripts/layouts.tsv`: each row names an XKB layout and
   its display name, and the generator writes the reverse map — code point to
@@ -78,12 +79,12 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The Models screen lists the live entries first, then an offline sub-header
-  above the offline ones. A live row leads with the active radio, then name,
-  languages and a Download / Retry / percentage control; an offline entry has
-  no radio until the offline engine lands. Every row unfolds size, RTF, RAM,
-  the coverage note, a confirmed Delete and the full name. Picking a live
-  model asks which device uses it, or a long-press takes the first.
+- The Models screen lists the live entries first, then an offline sub-header.
+  Every row leads with the active radio, then name, languages and a Download /
+  Retry / percentage control; picking any installed entry makes it the engine —
+  a streaming model dictates live, an offline one decodes windows — and asks
+  which device uses it, or a long-press takes the first. Every row unfolds
+  size, RTF, RAM, the coverage note, a confirmed Delete and the full name.
 - Settings -> Devices is one compact row per computer: a name, the host OS
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control
@@ -143,6 +144,9 @@ adb shell 'am start -n com.blustroke.app/.MainActivity --es sendcommand "do send
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true
 adb shell am start -n com.blustroke.moonshine/.MainActivity --ez autorun true --ez mic true --ei seconds 8
 ```
+
+The WAV probe runs the active entry's engine, streaming or offline; an offline
+run logs each window as `offline segment`.
 
 Quote the whole device command: `adb shell` splits on spaces, so a multi-word
 `sendcommand` phrase reaches the app as only its first word. It types the phrase

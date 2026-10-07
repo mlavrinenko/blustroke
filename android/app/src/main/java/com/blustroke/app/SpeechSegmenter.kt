@@ -105,6 +105,63 @@ internal class SherpaSpeechDetector private constructor(
 }
 
 /**
+ * The offline fallback when no silero model is installed: it calls every chunk
+ * speech and only ever closes on [flush], so [SpeechSegmenter]'s cap and
+ * quiet-point rules are the whole windowing — silence cannot end a window, the
+ * configured [SegmentCap] always can. [SegmentCap.UNTIL_PAUSE] therefore means
+ * one window for the whole session here, which is why the real model is pinned
+ * beside every offline entry.
+ */
+internal class CapSpeechDetector(
+    override val maxSpeechDuration: Float,
+) : SpeechDetector {
+    private val buffer = ArrayList<FloatArray>()
+    private var samples = 0
+    private var base = 0
+    private var queued: SpeechSegment? = null
+
+    override fun acceptWaveform(samples: FloatArray) {
+        buffer.add(samples)
+        this.samples += samples.size
+    }
+
+    override fun isSpeechDetected(): Boolean = true
+
+    override fun empty(): Boolean = queued == null
+
+    override fun front(): SpeechSegment = queued ?: error("no queued segment")
+
+    override fun pop() {
+        queued = null
+    }
+
+    override fun flush() {
+        if (samples == 0) {
+            return
+        }
+        val audio = FloatArray(samples)
+        var at = 0
+        for (chunk in buffer) {
+            chunk.copyInto(audio, at)
+            at += chunk.size
+        }
+        buffer.clear()
+        samples = 0
+        queued = SpeechSegment(base, audio)
+        base += audio.size
+    }
+
+    override fun reset() {
+        buffer.clear()
+        samples = 0
+        base = 0
+        queued = null
+    }
+
+    override fun release() = Unit
+}
+
+/**
  * The bridge from the microphone to the offline queue: it turns the 100 ms
  * chunks the service feeds into closed [AudioSpan]s an offline model can
  * decode whole.
@@ -145,6 +202,22 @@ class SpeechSegmenter internal constructor(
             val detector = SherpaSpeechDetector.build(modelFile, cap, onWarn) ?: return null
             return SpeechSegmenter(detector, onLog, onWarn)
         }
+
+        /**
+         * A segmenter with no model: [CapSpeechDetector] calls everything
+         * speech, so the cap and quiet-point rules cut every window. Built when
+         * the silero file is absent, so dictation still works.
+         */
+        fun capOnly(
+            cap: SegmentCap,
+            onLog: (String) -> Unit = {},
+            onWarn: (String, Throwable?) -> Unit = { _, _ -> },
+        ): SpeechSegmenter =
+            SpeechSegmenter(
+                CapSpeechDetector(cap.seconds ?: SherpaSession.NO_SEGMENT_CAP_SECONDS),
+                onLog,
+                onWarn,
+            )
     }
 
     /** The newest [QuietCut.WINDOW_CHUNKS] chunk energies; cleared at a close. */
@@ -208,6 +281,19 @@ class SpeechSegmenter internal constructor(
             energies.clear()
         }
         return spans
+    }
+
+    /**
+     * Forgets the in-progress run and the detector's own state, so a Clear or
+     * an Undo restarts the windowing on a zeroed cursor. The warmed detector is
+     * kept; only [release] frees it.
+     */
+    fun reset() {
+        runCatching { detector.reset() }
+            .onFailure { onWarn("segmenter: VAD reset failed", it) }
+        cursor = 0L
+        speechStart = -1L
+        energies.clear()
     }
 
     /** Releases the native detector. Must not race a [feed] or [stop]. */

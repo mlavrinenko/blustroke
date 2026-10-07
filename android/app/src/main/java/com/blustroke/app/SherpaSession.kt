@@ -39,6 +39,12 @@ data class Recognition(
     val segmentWords: List<RecognizedWord> = emptyList(),
     val segmentIndex: Long = 0L,
     val segmentBaseSeconds: Float = 0f,
+    /**
+     * The eligibility the segment fixed at its start, when the engine knows it
+     * itself (an offline window); null means the service's [SegmentGate] holds
+     * the streaming rule.
+     */
+    val eligible: Boolean? = null,
 )
 
 /**
@@ -58,7 +64,7 @@ class SherpaSession private constructor(
     hotwords: String,
     private val capSeconds: Float?,
     private val onLog: (String) -> Unit,
-) {
+) : LedgerEngine() {
     companion object {
         const val SAMPLE_RATE: Int = 16000
 
@@ -224,9 +230,6 @@ class SherpaSession private constructor(
     private var committed = ""
     private var partial = ""
 
-    /** The word timeline behind [committed] and [partial], in the same order. */
-    private val ledger = WordLedger()
-
     /** Audio fed since the last endpoint, so the last word knows its end. */
     private var segmentSamples: Long = 0
 
@@ -254,7 +257,7 @@ class SherpaSession private constructor(
 
     /** Feeds one 16 kHz mono chunk and returns the current recognition step. */
     @Synchronized
-    fun feed(chunk: FloatArray): Recognition {
+    override fun feed(chunk: FloatArray): Recognition {
         stream.acceptWaveform(chunk, SAMPLE_RATE)
         segmentSamples += chunk.size
         fedSamples += chunk.size
@@ -334,45 +337,6 @@ class SherpaSession private constructor(
         return segmentSamples >= opensAt && QuietCut.isCutPoint(recentEnergies.toList())
     }
 
-    /** The word timeline behind [display], for the caller that renders it. */
-    @Synchronized
-    fun displayWords(): List<RecognizedWord> = ledger.display()
-
-    /**
-     * Labels the finalized segment [index] with [runs] and returns the whole
-     * timeline; null when that segment is no longer in the transcript (a
-     * Clear, an Undo, or a pass from an earlier session), so the caller drops
-     * the late result instead of colouring another speaker's words. A pass
-     * that finishes after a newer segment committed still labels its own.
-     */
-    @Synchronized
-    fun labelSegment(
-        index: Long,
-        runs: List<SpeakerRun>,
-    ): List<RecognizedWord>? = if (ledger.label(index, runs)) ledger.display() else null
-
-    /**
-     * Colours the in-progress segment from one live provisional run and returns
-     * the whole timeline, so the screen recolors while the words are still
-     * arriving. The run is dropped with the segment at the endpoint, when the
-     * accurate pass takes over. Called on the diarization worker, so [feed] on
-     * the audio thread and this stay synchronized.
-     */
-    @Synchronized
-    fun labelLive(run: SpeakerRun): List<RecognizedWord> {
-        ledger.addLiveRun(run)
-        return ledger.display()
-    }
-
-    /**
-     * Relabels every segment from a whole-session pass whose [runs] are on the
-     * session clock and returns the whole timeline; null when there is nothing
-     * to label. Used by the on-demand re-diarization, which replaces the
-     * segment-by-segment labels with the chosen engine's session-global ones.
-     */
-    @Synchronized
-    fun relabelSession(runs: List<SpeakerRun>): List<RecognizedWord>? = ledger.labelAll(runs)
-
     /**
      * Where the in-progress segment starts on the session clock: the origin
      * plus every sample fed before this segment's first one.
@@ -385,7 +349,7 @@ class SherpaSession private constructor(
      * word timeline even after a carried restart moved the origin.
      */
     @Synchronized
-    fun sessionSeconds(): Float = clockOrigin + fedSamples.toFloat() / SAMPLE_RATE
+    override fun sessionSeconds(): Float = clockOrigin + fedSamples.toFloat() / SAMPLE_RATE
 
     /**
      * The words of one result, moved from the current segment's clock onto the
@@ -478,7 +442,7 @@ class SherpaSession private constructor(
      * which abandons the current utterance without stopping dictation.
      */
     @Synchronized
-    fun reset() {
+    override fun reset() {
         recognizer.reset(stream)
         committed = ""
         partial = ""
@@ -499,7 +463,7 @@ class SherpaSession private constructor(
      * dropped audio so later words stay in real order.
      */
     @Synchronized
-    fun discardSegment() {
+    override fun discardSegment() {
         recognizer.reset(stream)
         partial = ""
         lastEndpointPartial = ""
@@ -518,9 +482,9 @@ class SherpaSession private constructor(
      * partial.
      */
     @Synchronized
-    fun seed(
+    override fun seed(
         transcript: String,
-        words: List<RecognizedWord> = emptyList(),
+        words: List<RecognizedWord>,
     ) {
         committed = transcript.trim()
         partial = ""
@@ -534,7 +498,7 @@ class SherpaSession private constructor(
 
     /** Flushes the stream and returns the final text. */
     @Synchronized
-    fun finish(): String {
+    override fun finish(): String {
         val pad = flushSilence()
         stream.acceptWaveform(pad, SAMPLE_RATE)
         segmentSamples += pad.size
@@ -551,7 +515,7 @@ class SherpaSession private constructor(
 
     /** Releases the native stream and recognizer. */
     @Synchronized
-    fun release() {
+    override fun release() {
         stream.release()
         recognizer.release()
     }

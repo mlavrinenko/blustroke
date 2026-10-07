@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -125,16 +124,12 @@ fun ModelRow(
                         .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (entry.isStreaming) {
-                    SelectionRadio(
-                        selected = row.active,
-                        ready = row.selectable,
-                        onSelect = onActivate,
-                        onLongSelect = onActivateFirst,
-                    )
-                } else {
-                    Spacer(Modifier.size(48.dp))
-                }
+                SelectionRadio(
+                    selected = row.active,
+                    ready = row.selectable,
+                    onSelect = onActivate,
+                    onLongSelect = onActivateFirst,
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = entry.name,

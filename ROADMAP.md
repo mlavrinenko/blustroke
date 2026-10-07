@@ -168,7 +168,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    ~3 s model init must happen off the main thread behind a visible "starting"
    state, and the bundled model is the measured 2023-06-26 int8. The second
    phone is ruled out for now — the Honor is the target.
-5. **App.** Fork the 2-pass sample, add service/toggle/settings/model manager,
+5. **App.** Fork the sherpa-onnx sample, add service/toggle/settings/model manager,
    BLE central, pairing instructions. Sideload, no GMS. The `proto` Kotlin
    mirror is already in `android/proto`, tested against the Rust golden vectors
    by `just android test`. The BLE central landed: `android/app`'s `DongleLink`
@@ -225,13 +225,13 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    retypes a segment that began down; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
    carries the device verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): the
-   offline accuracy path is being rebuilt: `moonshine-base-en-v2` and
-   `sensevoice-zh-en-int8` ship in the catalog, joined by
-   `whisper-small-multi-int8`, `whisper-base-multi-int8` and the focused
-   `whisper-base-en-int8`; an offline entry has no live radio yet, and the
-   whole-segment engine that consumes it is the next task. The multilingual
-   entries take the device's first language as Whisper's hint when that engine
-   lands. Devices landed: a device is a name, its host
+   offline engine landed: any installed catalog entry can be the engine, and an
+   offline family decodes silero-VAD windows through a serial queue, typing
+   each when its decode returns. `moonshine-base-en-v2`,
+   `sensevoice-zh-en-int8`, `whisper-small-multi-int8`,
+   `whisper-base-multi-int8` and the focused `whisper-base-en-int8` ship; the
+   multilingual entries take the device's first language as Whisper's hint.
+   Devices landed: a device is a name, its host
    OS, an ordered host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
    them) — the global pick wins when it covers what a device types, the
    best-covering entry otherwise, the catalog default when nothing covers it.
@@ -277,9 +277,9 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    typer resets its own protocol state on re-enumeration.
 - Recognition is weak on non-native, accented English with the bundled small
    int8 model. The catalog ships the fp32 encoder (RTF 0.14, 548 MB peak RSS)
-   and the opt-in 2-pass mode (offline RTF ~0.07, ~655 MB with Moonshine base);
-   the synthetic A/B fixes a name the streaming int8 draft splits, but the
-   accented A/B on the Honor is still the maintainer's to run.
+   and the offline engine (Whisper base.en: RTF 0.30, 497 MB peak RSS, draining
+   a backlog behind the speech when slower); the synthetic A/B fixes a name the
+   streaming int8 draft splits, but the accented A/B is still the maintainer's.
 - Streaming models have a finite right context: a stream flushed with no
    trailing silence drops its last words (measured on T-one and the bilingual
    zh-en clip). The WAV probe is the worst case; the live mic usually has

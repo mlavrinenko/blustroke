@@ -42,6 +42,35 @@ internal class SessionAudio(
         }
     }
 
+    /**
+     * The samples of the absolute range `[fromSample, toSample)`, or null when
+     * the range is not fully held: audio dropped at the front or not appended
+     * yet. Used by an offline engine whose session recording is off, so a
+     * window's audio can be handed to the queue without a file.
+     */
+    fun slice(
+        fromSample: Long,
+        toSample: Long,
+    ): FloatArray? {
+        if (toSample <= fromSample || fromSample < dropped || toSample > dropped + samples) {
+            return null
+        }
+        val out = FloatArray((toSample - fromSample).toInt())
+        var cursor = dropped
+        var at = 0
+        for (chunk in chunks) {
+            val chunkEnd = cursor + chunk.size
+            if (chunkEnd > fromSample && cursor < toSample) {
+                val from = maxOf(0, (fromSample - cursor).toInt())
+                val to = minOf(chunk.size, (toSample - cursor).toInt())
+                chunk.copyInto(out, at, from, to)
+                at += to - from
+            }
+            cursor = chunkEnd
+        }
+        return if (at == out.size) out else null
+    }
+
     /** The buffered audio as one array, or an empty one when nothing was kept. */
     fun snapshot(): FloatArray {
         val out = FloatArray(samples.toInt())

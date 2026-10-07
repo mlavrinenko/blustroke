@@ -5,8 +5,9 @@ package com.blustroke.app
  *
  * A stopped session used to release its streaming recognizer and diarizer, so
  * the next Listen paid the whole model load again. The process now keeps the
- * last built pair: one streaming session keyed by the model, decoding and
- * hotwords, and one diarization pass keyed by its engine and tuning. A start
+ * last built pair: one engine — a streaming session keyed by the model,
+ * decoding and hotwords, or an offline engine keyed by the model, language
+ * hint and cap — and one diarization pass keyed by its engine and tuning. A start
  * with a matching key takes the held recognizer without touching the files; a
  * start with a different key releases the old one first, so a model is dropped
  * exactly when the user listens with another, and the process never holds two
@@ -19,6 +20,18 @@ internal object WarmModels {
         val modelId: String,
         val decoding: DecodingMode,
         val hotwords: List<Hotword>,
+        val cap: SegmentCap,
+    )
+
+    /**
+     * What an offline engine was built from: the model, the device language
+     * hint its Whisper entry takes, and the segment cap baked into its
+     * segmenter. The link and audio bindings are per session and rebound by
+     * [OfflineEngineSession.begin], so they are not part of the key.
+     */
+    data class OfflineKey(
+        val modelId: String,
+        val languageTag: String?,
         val cap: SegmentCap,
     )
 
@@ -38,6 +51,7 @@ internal object WarmModels {
     )
 
     private val streaming = WarmSlot<SherpaSession> { it.release() }
+    private val offline = WarmSlot<OfflineEngineSession> { it.release() }
     private val diarization = WarmSlot<DiarizationPass> { it.close() }
 
     /** The held session when [key] matches, else null after releasing a mismatch. */
@@ -49,6 +63,17 @@ internal object WarmModels {
         session: SherpaSession,
     ) {
         streaming.hold(key, session)
+    }
+
+    /** The held offline engine when [key] matches, else null after releasing a mismatch. */
+    fun takeOffline(key: OfflineKey): OfflineEngineSession? = offline.take(key)
+
+    /** Holds [engine] for the next Listen with the same [key]. */
+    fun holdOffline(
+        key: OfflineKey,
+        engine: OfflineEngineSession,
+    ) {
+        offline.hold(key, engine)
     }
 
     /** The held diarizer when [key] matches, else null after closing a mismatch. */
@@ -63,13 +88,14 @@ internal object WarmModels {
     }
 
     /** Whether anything is held, for the unload control. */
-    fun held(): Boolean = streaming.held() || diarization.held()
+    fun held(): Boolean = streaming.held() || offline.held() || diarization.held()
 
     /** Releases everything held; true when there was something to release. */
     fun clear(): Boolean {
         val hadStreaming = streaming.clear()
+        val hadOffline = offline.clear()
         val hadDiarization = diarization.clear()
-        return hadStreaming || hadDiarization
+        return hadStreaming || hadOffline || hadDiarization
     }
 }
 

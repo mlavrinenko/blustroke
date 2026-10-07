@@ -39,9 +39,9 @@ closing `句子`, for a measured added Stop cost of ~0.1 s (bilingual) to ~0.2 s
 
 A live session stores the active model's own RTF — the recognizer's feed spans
 over the audio seconds, not the ~1.0 wall/audio the live status sheet paces at
-— and the process peak RSS; a WAV probe run stores its streaming and offline
-models the same way, the streaming number taken from the feed spans alone so
-the offline passes in the same run cannot inflate it. The Models row shows each
+— and the process peak RSS; a WAV probe run stores the engine it ran the same
+way, the streaming number from the feed spans and the offline one from its
+decodes. The Models row shows each
 source on its own line, `measured here` and `WAV probe`, with a
 `~ N s per 10 s of speech` pace, and falls back to the catalog's as
 `catalog reference` until the model has run. The live number runs 2–3× the
@@ -51,6 +51,30 @@ the probe feeds the model as fast as it consumes it. The entries live as
 `probe_rss_<id>` (probe) in the app's `blustroke.xml`; the first run is stored
 alone and later ones blend a quarter at a time, so one busy session cannot
 swing the row.
+
+## Offline engines
+
+Any installed catalog entry can be the engine. An offline family (Whisper,
+Moonshine, SenseVoice) has no partials: the mic is cut into speech windows by
+the `silero_vad.onnx` the catalog pins beside the entry (the cap-only fallback
+when it is absent), windows decode one at a time on a worker, and each is typed
+the moment its decode returns — the text trails the speech, and the Dictate
+pill shows the backlog in seconds until it drains. The window's link state is
+fixed where its audio began, so a link that returns mid-window cannot retype a
+phrase that began down.
+
+The WAV probe runs the same engine, at real-time cadence, and stores the
+decode's own RTF as the model's `probe_rtf_<id>`. Measured on the Honor
+(BMH-AN10), decode-only RTF and peak RSS:
+
+| Model | Clip | RTF | Peak RSS |
+| --- | --- | --- | --- |
+| whisper-base-en-int8 | 7.52 s en | 0.30 | ~497 MB |
+| whisper-small-multi-int8 | 8.00 s ru | 1.21 | ~958 MB |
+
+Whisper base.en keeps up with speech; Whisper small is slower than real time on
+this phone, so a continuous session builds a backlog (4.1 s here) and the text
+lands behind the speaker — the intended trade for its Russian quality.
 
 ## Decoding: greedy vs beam
 

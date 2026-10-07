@@ -4,7 +4,7 @@
   title: "Dictate with an offline engine",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 10, 7),
+  status: wip(2026, 10, 7),
   links: parent("drop-the-second-pass-and-let-any-model-dictate.typ")
     + depends-on(
       "build-the-offline-decode-queue.typ",

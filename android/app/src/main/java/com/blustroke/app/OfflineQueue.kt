@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -96,12 +97,28 @@ class OfflineQueue internal constructor(
     /** Spans enqueued but not yet decoded, dropped or delivered. */
     private val outstanding = AtomicInteger(0)
 
+    /** The still-outstanding spans' audio samples, for the backlog figure. */
+    private val waiting = ConcurrentHashMap<Request, Long>()
+
+    /** The samples of the span being decoded right now, or zero. */
+    private val inFlight = AtomicLong(0)
+
     @Volatile
     private var closed = false
 
     /** The spans waiting for or inside a decode, in submission order. */
     val pending: Int
         get() = outstanding.get()
+
+    /**
+     * The audio waiting behind the decode, in seconds: the outstanding spans
+     * minus the one being decoded now, so a fast model reads zero between
+     * windows instead of one window's length.
+     */
+    fun pendingSeconds(sampleRate: Int = SherpaSession.SAMPLE_RATE): Double {
+        val waitingSamples = waiting.values.sumOf { it } - inFlight.get()
+        return waitingSamples.coerceAtLeast(0L).toDouble() / sampleRate
+    }
 
     /**
      * Queues one span. [audio] is the span's samples when the caller holds
@@ -117,6 +134,7 @@ class OfflineQueue internal constructor(
         }
         val request = Request(span, audio, nextIndex.getAndIncrement(), generation.get())
         outstanding.incrementAndGet()
+        waiting[request] = span.samples
         runCatching { worker.execute { decode(request) } }
             .onFailure {
                 outstanding.decrementAndGet()
@@ -131,6 +149,7 @@ class OfflineQueue internal constructor(
      */
     fun invalidate() {
         generation.incrementAndGet()
+        waiting.clear()
     }
 
     /** One decode: resolve the audio, transcribe, then deliver in order. */
@@ -139,6 +158,7 @@ class OfflineQueue internal constructor(
             if (request.generation != generation.get()) {
                 return
             }
+            inFlight.set(request.span.samples)
             val samples = request.audio ?: spanAudio.slice(request.span)
             if (samples == null) {
                 onWarn(
@@ -161,6 +181,8 @@ class OfflineQueue internal constructor(
             onDecode(seconds, elapsed)
             onResult(OfflineSegment(result.text, result.words, request.index, request.span, seconds))
         } finally {
+            inFlight.set(0)
+            waiting.remove(request)
             outstanding.decrementAndGet()
         }
     }

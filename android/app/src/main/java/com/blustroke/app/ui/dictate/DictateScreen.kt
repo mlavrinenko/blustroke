@@ -216,6 +216,7 @@ fun DictateScreen(
 
         ControlsRow(
             pill = pill,
+            backlog = state.backlogSeconds,
             verb = verb,
             modelReady = modelReady,
             starting = state.startingProgress,
@@ -639,6 +640,7 @@ private const val STARTING_FILL_STEP_MS = 250
 @Composable
 private fun ControlsRow(
     pill: ChipState,
+    backlog: Float,
     verb: ListenVerb,
     modelReady: Boolean,
     starting: Float?,
@@ -666,7 +668,7 @@ private fun ControlsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        StatusChip(pill, onPillTap, onPillLong, Modifier.weight(1f))
+        StatusChip(pill, backlog, onPillTap, onPillLong, Modifier.weight(1f))
         ListenButton(verb, listenEnabled(modelReady), starting, onListen)
         OverflowMenu(tint = colors.onSurface) { dismiss ->
             DropdownMenuItem(
@@ -921,6 +923,7 @@ private fun saveDiarization(
 @Composable
 private fun StatusChip(
     state: ChipState,
+    backlog: Float,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -945,6 +948,14 @@ private fun StatusChip(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
+        if (backlog > 0f) {
+            Text(
+                text = stringResource(R.string.metric_backlog_value, backlog),
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -1191,6 +1202,14 @@ private fun StatusSheet(
                 stringResource(R.string.status_partial_latency),
                 if (metrics.partialLatencyMs > 0) {
                     stringResource(R.string.metric_latency_value, metrics.partialLatencyMs)
+                } else {
+                    "—"
+                },
+            )
+            MetricRow(
+                stringResource(R.string.status_backlog),
+                if (state.backlogSeconds > 0f) {
+                    stringResource(R.string.metric_backlog_value, state.backlogSeconds)
                 } else {
                     "—"
                 },

@@ -91,6 +91,12 @@ object DictationBus {
          */
         val startingProgress: Float? = null,
         /**
+         * Audio captured but not yet decoded or typed by an offline engine, in
+         * seconds; zero for a streaming engine. The screen shows the backlog
+         * while it drains.
+         */
+        val backlogSeconds: Float = 0f,
+        /**
          * Whether a built recognizer is held warm for the next Listen. The
          * unload control needs this and no live session.
          */

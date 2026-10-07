@@ -309,7 +309,7 @@ class DeviceBookTest {
     }
 
     @Test
-    fun `resolveDictationModel never picks an offline entry`() {
+    fun `resolveDictationModel picks an offline entry only when selected`() {
         val pass =
             entry("pass", listOf("en")).copy(
                 mode = ModelMode.OFFLINE,
@@ -317,7 +317,9 @@ class DeviceBookTest {
             )
         val entries = listOf(entry("a", listOf("en"), default = true), pass)
 
-        assertEquals("a", resolveDictationModel(emptyList(), "pass", entries).id)
+        assertEquals("pass", resolveDictationModel(emptyList(), "pass", entries).id)
+        assertEquals("a", resolveDictationModel(emptyList(), null, entries).id)
+        assertEquals("a", resolveDictationModel(listOf(en, ru), null, entries).id)
     }
 
     @Test

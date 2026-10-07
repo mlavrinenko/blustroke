@@ -228,6 +228,8 @@
     <string name="status_rtf">RTF</string>
     <string name="status_peak_rss">Пик RSS</string>
     <string name="status_partial_latency">Задержка частичных</string>
+    <string name="status_backlog">Отставание</string>
+    <string name="metric_backlog_value">%1$.1f с</string>
     <string name="metric_rtf_value">%1$.3f</string>
     <string name="metric_rss_value">%1$.0f МБ</string>
     <string name="metric_latency_value">%1$.0f мс</string>

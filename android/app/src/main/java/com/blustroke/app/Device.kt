@@ -305,25 +305,28 @@ fun activationSeed(
  * because activation showed the fit and the user confirmed. Without a usable
  * pick, the entry covering the most derived languages wins and the catalog
  * default breaks the tie; nothing covering the first language, or no derived
- * languages at all, means the default. Only streaming entries compete; an
- * offline entry never backs the live recognizer.
+ * languages at all, means the default. A streaming entry outranks an offline
+ * one at equal coverage, so adding an offline family to the catalog never
+ * silently changes what a device dictates; only an explicit pick activates an
+ * offline engine.
  */
 fun resolveDictationModel(
     languages: List<Language>,
     globalModelId: String?,
     entries: List<ModelEntry>,
 ): ModelEntry {
-    val streaming = entries.filter { it.isStreaming }
-    require(streaming.isNotEmpty()) { "the model catalog has no streaming entries" }
+    require(entries.isNotEmpty()) { "the model catalog is empty" }
     // An explicit pick always wins, even when a device types languages it
     // cannot recognize: the activation picker said so, and silently swapping
     // the model would undo the user's choice.
-    streaming.firstOrNull { it.id == globalModelId }?.let { return it }
-    if (languages.isEmpty()) return streaming.first { it.isDefault }
-    val covering = streaming.filter { it.coversFirst(languages) }
-    if (covering.isEmpty()) return streaming.first { it.isDefault }
+    entries.firstOrNull { it.id == globalModelId }?.let { return it }
+    if (languages.isEmpty()) return entries.first { it.isDefault }
+    val covering = entries.filter { it.coversFirst(languages) }
+    if (covering.isEmpty()) return entries.first { it.isDefault }
     val rank =
         compareBy<ModelEntry> { entry ->
+            if (entry.isStreaming) 1 else 0
+        }.thenBy { entry ->
             languages.count { entry.languages.supports(it) }
         }.thenBy { entry -> if (entry.isDefault) 1 else 0 }
     return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }

@@ -225,6 +225,8 @@
     <string name="status_rtf">RTF</string>
     <string name="status_peak_rss">峰值 RSS</string>
     <string name="status_partial_latency">中间结果延迟</string>
+    <string name="status_backlog">待解码</string>
+    <string name="metric_backlog_value">%1$.1f 秒</string>
     <string name="metric_rtf_value">%1$.3f</string>
     <string name="metric_rss_value">%1$.0f MB</string>
     <string name="metric_latency_value">%1$.0f 毫秒</string>

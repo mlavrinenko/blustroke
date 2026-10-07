@@ -7,6 +7,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.RandomAccessFile
 
 /** One recorded session as [SessionStore.list] reports it. */
 internal data class SessionMeta(
@@ -329,6 +330,35 @@ private fun pcm16Into(
 
 /** The read block [readPcm16] decodes through; small next to a whole copy. */
 private const val READ_CHUNK_BYTES = 1 shl 16
+
+/**
+ * Reads the absolute sample range `[fromSample, toSample)` of a raw 16-bit
+ * little-endian mono [file] as floats, or null when the range is not written
+ * yet (the file is shorter than the range) or cannot be read. Bounded by the
+ * range, so an offline engine can decode a window out of the live session
+ * recording without a whole-file copy.
+ */
+internal fun readPcm16Range(
+    file: File,
+    fromSample: Long,
+    toSample: Long,
+): FloatArray? {
+    if (toSample <= fromSample || fromSample < 0 || toSample > Int.MAX_VALUE) {
+        return null
+    }
+    val bytes = ((toSample - fromSample) * 2).toInt()
+    return runCatching {
+        RandomAccessFile(file, "r").use { input ->
+            if (input.length() < toSample * 2) {
+                return@use null
+            }
+            input.seek(fromSample * 2)
+            val buffer = ByteArray(bytes)
+            input.readFully(buffer)
+            pcm16Floats(buffer, bytes)
+        }
+    }.getOrNull()
+}
 
 /**
  * Reads a raw 16-bit little-endian mono [file] as floats, or null. The file

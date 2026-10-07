@@ -512,10 +512,6 @@ class DictationController(
         entry: ModelEntry,
         device: Device,
     ): DeviceError? {
-        if (!entry.isStreaming) {
-            appendLog("${entry.name} is an offline model; it cannot back live dictation yet")
-            return null
-        }
         if (installed[entry.id] != true) {
             appendLog("download ${entry.name} before activating it")
             return null
@@ -1507,6 +1503,91 @@ class DictationController(
     }
 
     /**
+     * The WAV probe for an offline engine: the same [OfflineEngineSession] the
+     * service runs, fed at real-time cadence so the queue's backlog and the
+     * model's decode RTF are the production ones. Each closed window, the
+     * drain and the final transcript go to the log, and the decode RTF is
+     * stored per model as the probe measurement.
+     */
+    private fun runOfflineWav(
+        entry: ModelEntry,
+        dir: File,
+        samples: FloatArray,
+    ) {
+        val vad = entry.files.firstOrNull { it.role == "vad" }?.let { File(dir, it.name) }
+        val engine =
+            OfflineEngineSession.build(
+                dir,
+                entry,
+                derivedLanguages().firstOrNull(),
+                prefs.segmentCap(),
+                vad,
+                onLog = { appendLog(it) },
+                onWarn = { message, t -> appendLog(message + (t?.let { ": ${reason(it)}" } ?: "")) },
+            )
+        var decodeSeconds = 0.0
+        var decodeElapsedMs = 0L
+        var audioSamples = 0L
+        var segments = 0
+        var maxBacklog = 0f
+        val started = SystemClock.elapsedRealtimeNanos()
+        val display: String
+        try {
+            engine.begin(
+                spanAudio = SpanAudio { null },
+                linkNow = { true },
+                onDecode = { seconds, elapsedMs ->
+                    decodeSeconds += seconds
+                    decodeElapsedMs += elapsedMs
+                    appendLog("offline decode: %.2fs in %dms (RTF %.2f)".format(seconds, elapsedMs, elapsedMs / 1000.0 / seconds))
+                },
+                useRecording = { false },
+            )
+            var i = 0
+            while (running && i < samples.size) {
+                val n = min(CHUNK_SAMPLES, samples.size - i)
+                val recognition = engine.feed(samples.copyOfRange(i, i + n))
+                audioSamples += n
+                i += n
+                segments = logOfflineSegment(segments, recognition)
+                maxBacklog = maxOf(maxBacklog, engine.pendingSeconds().toFloat())
+                Thread.sleep(n * 1000L / SherpaSession.SAMPLE_RATE)
+            }
+            engine.finishInput()
+            while (running && (engine.hasQueued() || engine.hasResult())) {
+                val recognition = engine.feed(FloatArray(0))
+                segments = logOfflineSegment(segments, recognition)
+                maxBacklog = maxOf(maxBacklog, engine.pendingSeconds().toFloat())
+                Thread.sleep(20)
+            }
+            display = engine.finish()
+        } finally {
+            engine.release()
+        }
+        val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
+        val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
+        val rtf = if (decodeSeconds > 0) decodeElapsedMs / 1000.0 / decodeSeconds else 0.0
+        appendLog(
+            "offline audio %.2fs wall %.2fs RTF(decode) %.3f max backlog %.1fs peakRSS %.0fMB | %s"
+                .format(audioSec, wallSec, rtf, maxBacklog, ProcessMetrics.peakRssKb() / 1024.0, display),
+        )
+        measuredModels.recordProbe(entry.id, rtf, ProcessMetrics.peakRssKb() / 1024.0)
+        measured = measuredModels.all()
+    }
+
+    /** Logs one decoded window when [recognition] ends one; returns the count. */
+    private fun logOfflineSegment(
+        count: Int,
+        recognition: Recognition,
+    ): Int {
+        if (!recognition.endpoint || recognition.segment.isEmpty()) {
+            return count
+        }
+        appendLog("offline segment %d: %s".format(count + 1, recognition.segment))
+        return count + 1
+    }
+
+    /**
      * The probe's hotword vocab file, or null when the list is empty, the
      * model cannot be biased, or a cjkchar unit needs no asset. The phrases
      * never reach the log, only the count.
@@ -1554,6 +1635,10 @@ class DictationController(
                 if (vocab == null) "" else ", hotwords ${hotwords.size}",
         )
         val dir = ModelSelection.modelDir(base, entry.id)
+        if (!entry.isStreaming) {
+            runOfflineWav(entry, dir, samples)
+            return
+        }
         val session =
             SherpaSession.build(dir, entry, decoding, hotwords, vocab, cap = prefs.segmentCap()) {
                 appendLog(it)
