@@ -4,7 +4,11 @@
   title: "Transcribe a stored session in one batch",
   priority: 5,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[A row's Transcribe… action decodes the stored audio with any installed offline model on the service's own worker: the same silero segmenter and chunk size as a live offline dictation, progress on the bus, cancel at the next window, Copy/Send when done. Device check over the four-voice fixture: byte-identical to the per-segment run, decode RTF 0.28-0.35, peak RSS 576 MB, 402 characters.],
   links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 
