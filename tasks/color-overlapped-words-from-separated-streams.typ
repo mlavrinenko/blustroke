@@ -4,7 +4,11 @@
   title: "Color overlapped words from separated streams",
   priority: 6,
   tags: ("android", "stt", "diarization"),
-  status: proposed(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[Honor (BMH-AN10), zipformer-en-int8 + CAM++: the catalog carries sepformer-wsj02mix-int8 (30 MB, Apache-2.0) behind Settings -> Diarization -> Separate overlapped speech, off by default. The pass cuts a 2 s patch around each overlap, separates it through a JNI shim over the app's own libonnxruntime.so (just android separator-native), matches each stream to the patch's two session speakers (never minting a third), and replaces the patch's runs with 50 ms frames given to the stream leading by 6 dB; a patch whose streams fail to match two speakers keeps the max-overlap runs. The spike's WHAMR int8 is not hosted and the WHAMR fp32 measures RTF 7.4 at two threads, too slow, so the shipped model is the hosted WSJ0-2mix quantization. sample-overlap.wav (man 0.4/woman 0.8, 2.0 s overlap): max overlap 20/23 (87%) overall and 2/4 (50%) in the patch; separated 22/23 (96%) and 3/4 (75%), patch 3.7 s (RTF 1.9), peak RSS 646 MB. KEYS stays wrong: the recognizer's timestamp for a garbled word does not land on the voice that produced it. Probe just android separator-probe (log var/separator-probe.log), docs/android-overlap.md, just check green.],
 )
 
 == AS-IS
