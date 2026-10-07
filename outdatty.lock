@@ -61,7 +61,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/SendEvent.kt: 5a76ebd86a2c3e1a3e0bd07e31704d260cc032b1193af73d440cd5ebeffedadb
       android/app/src/main/java/com/blustroke/app/Separator.kt: 20227ba06038c91338c401cf46b68b0a186e67f95b9ba1b62160adcb40959dc0
       android/app/src/main/java/com/blustroke/app/SessionAudio.kt: 55dbad981df9dc67e6817f3a82196812a7b0742bcefd09abe34120dd5af81852
-      android/app/src/main/java/com/blustroke/app/SessionJson.kt: e915bb37d04ab3bc1ea70aa7b42720b815a6c62de141e221ed4d9ddce14e9201
+      android/app/src/main/java/com/blustroke/app/SessionJson.kt: bdcf961ab233e8658db003dcdf3bf7237c745f18a0e4c4d279da679e3ec2f37d
       android/app/src/main/java/com/blustroke/app/SessionMetrics.kt: ff898679b4729875547ebce14cf5eb0fcff16d350992b6f9de7015c3b531b6d4
       android/app/src/main/java/com/blustroke/app/SessionPrefs.kt: b7dea11e7c4f54d229bd0436e4e54bef7fdf1ad7bbfb8e7dad34aebc53c6eb0a
       android/app/src/main/java/com/blustroke/app/SessionStore.kt: 9eb6600e8b41ea718ad0d4dbdcff6e4a1f6ca4f80e3dcec3a6958cf6d5618207
@@ -247,7 +247,7 @@ groups:
       docs/android-accuracy.md: 85c59d93c536b5838153bea0989629004ece9563c1f186e6bed975b524eeeed2
       docs/android-diarization.md: 7afc335d1cf61a7ea54f836096496c10827879173f337243a3efbfed84ae5fb3
       docs/android-overlap.md: dfbe714042f42f00ff5e9ff66e77dab7a3651940e120bd6829dd29653767cad4
-      docs/android-sessions.md: 643be6193dfb238dc9b611f1f43534f772005591de85f2a8f114372ac1254a27
+      docs/android-sessions.md: dd5b0e38b4a5402534c101049b6103d64e07b2e835d42daeea7908f0136a30ee
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
@@ -281,7 +281,7 @@ groups:
       scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
       scripts/android-record-session.sh: 78c71e73550c5e7bedccff019ebba1a729c3ce66d5ead93d4fa5f6b3c7a9d2d3
       scripts/android-rediarize-probe.sh: a2ac6b705c81efef9c676554459054f9a8ca5dc3d42e79db3c58ddae91cc9bad
-      scripts/android-screens.sh: b4518099d5c6f0ec027539ae3ed774fb5829baab6163fe36cde7009ea0a55ed1
+      scripts/android-screens.sh: 000610c6be68b5444ec03a17703a8bd9555cee37b86fa45db184d6b0931f4dcd
       scripts/android-separator-native.sh: a9e21855825ab49f14f6e3e3af8b6a8e1dba8696b0332de9098965a66c48075e
       scripts/android-separator-probe.sh: b24b2edf3eb8b44f742ebbeea559429edf55f7623c494495b23d94f8a97f85ba
       scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f
@@ -355,7 +355,7 @@ groups:
       scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
       scripts/android-record-session.sh: 78c71e73550c5e7bedccff019ebba1a729c3ce66d5ead93d4fa5f6b3c7a9d2d3
       scripts/android-rediarize-probe.sh: a2ac6b705c81efef9c676554459054f9a8ca5dc3d42e79db3c58ddae91cc9bad
-      scripts/android-screens.sh: b4518099d5c6f0ec027539ae3ed774fb5829baab6163fe36cde7009ea0a55ed1
+      scripts/android-screens.sh: 000610c6be68b5444ec03a17703a8bd9555cee37b86fa45db184d6b0931f4dcd
       scripts/android-separator-native.sh: a9e21855825ab49f14f6e3e3af8b6a8e1dba8696b0332de9098965a66c48075e
       scripts/android-separator-probe.sh: b24b2edf3eb8b44f742ebbeea559429edf55f7623c494495b23d94f8a97f85ba
       scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f

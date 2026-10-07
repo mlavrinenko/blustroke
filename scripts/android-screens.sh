@@ -377,7 +377,7 @@ XML
 
 # Tap the brand bar's model line and capture the tooltip it opens. $1 is the
 # shot name, $2 the line's exact text, and $3 an extra text the same dump must
-# hold (the x2 badge). The line must be present and one line high, the tap must
+# hold. The line must be present and one line high, the tap must
 # open the tooltip's window, and the window must dismiss itself; the PNG is
 # what a reviewer reads.
 capture_model_tooltip() {

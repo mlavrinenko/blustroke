@@ -135,8 +135,8 @@ internal object SessionJson {
     private fun settings(map: Map<*, *>): SessionSettings? {
         val cap = (map["cap"] as? Double)?.toInt() ?: return null
         val format = map["format"] as? String ?: return null
-        // `secondPass` is a stale settings key from before the offline mode
-        // was retired: read and dropped, so an old sidecar still opens.
+        // `secondPass` is a stale settings key from before the single-engine
+        // switch: read and dropped, so an old sidecar still opens.
         optionalString(map, "secondPass")
         return SessionSettings(
             model = optionalString(map, "model"),
