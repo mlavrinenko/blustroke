@@ -193,7 +193,8 @@ class OfflineEngineSessionTest {
                 override val reportsTokenTimes = false
 
                 override fun transcribe(samples: FloatArray) =
-                    OfflineResult("RUN", listOf(RecognizedWord("run", 0f, samples.size / 16000f)))
+                    // The real contract for Whisper and Moonshine: text, no words.
+                    OfflineResult("RUN")
 
                 override fun release() = Unit
             }

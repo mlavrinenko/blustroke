@@ -221,7 +221,20 @@ class OfflineQueue internal constructor(
         if (parts.isEmpty()) {
             return listOf(decoder.transcribe(samples))
         }
-        val words = parts.flatMap { (run, result) -> result.words.map { it.shifted(run.startSeconds) } }
+        val words =
+            parts.flatMap { (run, result) ->
+                if (result.words.isNotEmpty()) {
+                    result.words.map { it.shifted(run.startSeconds) }
+                } else {
+                    // A family without token times returns text only: the run
+                    // is the unit, so its whole span carries the run's speaker.
+                    result.text
+                        .trim()
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { listOf(RecognizedWord(it, run.startSeconds, run.endSeconds)) }
+                        .orEmpty()
+                }
+            }
         val text = parts.map { it.second.text.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
         return listOf(OfflineResult(text, labelWords(words, runs)))
     }

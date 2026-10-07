@@ -9,7 +9,7 @@ groups:
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
       android/app/src/main/assets/hotwords/zh-en-500.vocab: e5200c6958f696273fd841621681036e8ee1c5a7adc4eea14cab7762b050158a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
-      android/app/src/main/assets/model-catalog.txt: f075158c99a294727f064118ad9ffd614df8b3c8f488035f4f2754eb3cfc56a4
+      android/app/src/main/assets/model-catalog.txt: caa5c7a4d7b8338e11297c9103d5033c05e2c09608252b3b7a92159aa6f5b29e
       android/app/src/main/cpp/separator_jni.c: a3530ec3e993d33def49fc0c8549953b7a8d3f0e833c90797a3f6b2ff6145b9f
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
@@ -48,7 +48,7 @@ groups:
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: cc7dd52b933e9325bee3c804fd6e96c2feb959e575877fdc7db306d098c8dfa5
       android/app/src/main/java/com/blustroke/app/ModelStore.kt: 8558962966da09030cce0e242ec842949c338d884f9e8623e5dbbd84e266cf6c
       android/app/src/main/java/com/blustroke/app/OfflineEngineSession.kt: 089b3eec3ff9b494214ffd90feba04dedec060b6d722808625f9f2f7088890e3
-      android/app/src/main/java/com/blustroke/app/OfflineQueue.kt: bfd3d220c5a7121f0795bc7d35e76dc7ad1dce88f56d86cf8a950db98a7c2dca
+      android/app/src/main/java/com/blustroke/app/OfflineQueue.kt: 74ac3b302395951794636fd5d0674addc6eeb8cc1aa17f76dfdd02e67afecd07
       android/app/src/main/java/com/blustroke/app/OfflineSession.kt: baabf830620f6d09faff80af354ad22acfbaa63399b37c4dc0117fce350a3042
       android/app/src/main/java/com/blustroke/app/Overlap.kt: 8fe4baa265afb3416055d7331a848aab9d397fdb0bbe1376675754cfb765dd5e
       android/app/src/main/java/com/blustroke/app/PairingStatus.kt: 3ea4db49f97268022bb4eb0e411e74c89102c66209921649bf9950aa4151c27d
@@ -156,7 +156,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/DeviceBookTest.kt: 72cac1a5e14223e2e06622fecb48728728d9f3dc41b8e7b759a5592694ee856f
       android/app/src/test/java/com/blustroke/app/DeviceMatchTest.kt: beaf20db68bd2cb5600ac03ca504680e0c40a56881fc5371be3de4ccb4216633
       android/app/src/test/java/com/blustroke/app/DiarizationExportTest.kt: 1f90a82db12a579885c587d2e1766fd23e3279a4bee84604990fd7cc84bc3828
-      android/app/src/test/java/com/blustroke/app/DiarizationPassTest.kt: db2f413f8b2816af71453e5cce1cb66ccd84ba36cb78e1cf8aca8afd5656fe1f
+      android/app/src/test/java/com/blustroke/app/DiarizationPassTest.kt: 174f0657941ad92734961da50b53a5257efab3f537fd62a724175fa51e4c5586
       android/app/src/test/java/com/blustroke/app/DiarizationPrefsTest.kt: 4e373a42d4d5d930185c3b9a8cc6c1b785f8948f4bb9e95f9edb62bb84b81e4e
       android/app/src/test/java/com/blustroke/app/DiarizationTest.kt: 2db2da0c3efd4b255134e5604103297cffe5c363d8816f0fbf47db28c1739ba7
       android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt: c115498c059a3ffaa61ac7e43a599289b2160189c08ca34602f0492884f93b36
@@ -171,8 +171,8 @@ groups:
       android/app/src/test/java/com/blustroke/app/ModelFilesTest.kt: f0d0ead33c560431b6e85ffee0f68db162118d4bc4303eb59e9bc8764ac5c0b0
       android/app/src/test/java/com/blustroke/app/ModelSelectionTest.kt: 904fe91a80a9d1575b6da4557e93d42ed2eec4a84ee9a9e82f3092b8dd930789
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: afabc7582897996c6b6a95e4c68d0318564c59eab388e66d7898b7cf71482b60
-      android/app/src/test/java/com/blustroke/app/OfflineEngineSessionTest.kt: b651231132b0f41f24f67918f0a27b1fef1b9dc5699cc1047c5e350a8ed3b84a
-      android/app/src/test/java/com/blustroke/app/OfflineQueueTest.kt: 6c472baf3ad1f68b0fe5b9ba8b0e9c966cead0472062974796a738f3b50fb9fd
+      android/app/src/test/java/com/blustroke/app/OfflineEngineSessionTest.kt: 173be0c0cd5463ca03e70bab7f3b77a404dcc87dbd8a4280148cbba044dbe36e
+      android/app/src/test/java/com/blustroke/app/OfflineQueueTest.kt: bd0bbe402c72a57208d4399824d0fb8ac16f3015db0eabe3a7f45c7846f12379
       android/app/src/test/java/com/blustroke/app/OfflineSessionTest.kt: c835e1204972d5388f9bdaf09f42f9aef3273c54c23899b8bd437f074f32de63
       android/app/src/test/java/com/blustroke/app/OverlapTest.kt: 75efc723e2f0e906a15b6a1ddfa50ec3d48d0427bafba4dc971883fee8267afa
       android/app/src/test/java/com/blustroke/app/PairingStatusTest.kt: bc7618235547eae118238b5d8dbbf8df02fad658824975e25b87b5c13c654386
@@ -242,9 +242,9 @@ groups:
       android/third_party/sherpa-onnx/README.md: 20b2a2b356183d71bddb59c13a6eace287c342e9420fe993124156e8f00c236c
     dependents:
       AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
-      ROADMAP.md: 5044c4634b23a5a2f321516eb1b00e45f0c7a4c5838327c0769f3868a8293d8f
+      ROADMAP.md: a94b43883c052fa2e41138af5f9d966fc9b777fe33c09afe3ef3aacaab18f2a5
       docs/android-accuracy.md: a97715288f7ad962bdce62d07385dd28c8f410e8e4da56cb3e23d7763ca6a673
-      docs/android-diarization.md: a2f1ff7b142d956097e14c41a76ff5301be3d1a3fd32f97e9a33e261a97c950f
+      docs/android-diarization.md: 02177b08a6f47225d11e1c1e7fab92fe1b32da32a1cb5496705c05d022ed8d85
       docs/android-overlap.md: dfbe714042f42f00ff5e9ff66e77dab7a3651940e120bd6829dd29653767cad4
       docs/android-sessions.md: f410a0300b92a057323a7b7aa3cf9d0a012ab64a969fb322f661fe15a192d64b
   cli-docs:
@@ -270,7 +270,7 @@ groups:
       scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
       scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
       scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: f34a1195f79f143cd21e586e1567acc03f1df35a867b969342e68cc35d0d9d99
+      scripts/android-diarization-probe.sh: d40250c2e8a5e2b70c5138bc226e662c079a7efbcd63f99c3a29d94545dc44db
       scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
       scripts/android-live-probe.sh: 1a3c97e84fde97db88e94f36e3d77f3062088cd5e51c58bea2dd4b550fc6b2c3
       scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
@@ -344,7 +344,7 @@ groups:
       scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
       scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
       scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: f34a1195f79f143cd21e586e1567acc03f1df35a867b969342e68cc35d0d9d99
+      scripts/android-diarization-probe.sh: d40250c2e8a5e2b70c5138bc226e662c079a7efbcd63f99c3a29d94545dc44db
       scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
       scripts/android-live-probe.sh: 1a3c97e84fde97db88e94f36e3d77f3062088cd5e51c58bea2dd4b550fc6b2c3
       scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
@@ -402,7 +402,7 @@ groups:
       proto/testdata/vectors.txt: b13168ae26a50d489f40c899641100885dd204b7c4238697cf2db236a6deb736
       proto/tests/golden.rs: 0fc6de5b9275da2ae0b711e7e815bd5aa73407db7f607de04b921579667f10dc
     dependents:
-      ROADMAP.md: 5044c4634b23a5a2f321516eb1b00e45f0c7a4c5838327c0769f3868a8293d8f
+      ROADMAP.md: a94b43883c052fa2e41138af5f9d966fc9b777fe33c09afe3ef3aacaab18f2a5
   release-notes:
     source:
       Cargo.toml: 7a375f3163053f8f3a7659c28d1dbe93f558e4b93608320342dcebdad8949d18

@@ -71,7 +71,8 @@ class OfflineQueueTest {
         val audio = FloatArray(CHUNK) { it.toFloat() }
         val decoder =
             ScriptedDecoder(reportsTokenTimes = false) {
-                OfflineResult("part", listOf(RecognizedWord("w", 0f, 0.05f)))
+                // The real contract for Whisper and Moonshine: text, no words.
+                OfflineResult("part")
             }
         val runs = listOf(SpeakerRun(0f, 0.05f, 7), SpeakerRun(0.05f, 0.1f, 8))
         val results = CopyOnWriteArrayList<OfflineSegment>()
@@ -93,6 +94,7 @@ class OfflineQueueTest {
             assertEquals(2, decoder.decoded.size)
             assertEquals(2, results.single().words.size)
             assertEquals(listOf(7, 8), results.single().words.map { it.speaker })
+            assertEquals(listOf(0f to 0.05f, 0.05f to 0.1f), results.single().words.map { it.startSeconds to it.endSeconds })
             assertEquals("part part", results.single().text)
         } finally {
             queue.close()
