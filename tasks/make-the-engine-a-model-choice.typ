@@ -4,7 +4,11 @@
   title: "Make the engine a model choice",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: done(
+    2026,
+    10,
+    7,
+  )[All eight phases landed and the audit is clean: no code, doc or preference names a second pass outside the retired sidecar key, the models screen shows the phone's measured latency, and the selected family decides whether dictation streams or decodes offline.],
   links: related("record-measured-rtf-per-model-on-this-phone.typ")[phase]
     + related(
       "add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ",
