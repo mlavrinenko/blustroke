@@ -6,6 +6,7 @@
     <string name="channel_dictation">Dictation</string>
     <string name="notification_starting">Starting…</string>
     <string name="notification_listening">Listening</string>
+    <string name="notification_transcribing">Transcribing session</string>
     <string name="instructions">1. Plug the dongle into the PC.\n2. Hold its button (SW1) until the blue LED blinks, then release.\n3. Press Listen and speak — your words type on the PC.</string>
 
     <!-- Shared actions and words. -->
@@ -118,6 +119,12 @@
     <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>
+    <string name="sessions_transcribe">Transcribe…</string>
+    <string name="sessions_transcribe_title">Transcribe session</string>
+    <string name="sessions_transcribe_pick">Choose an installed offline model</string>
+    <string name="sessions_transcribe_result">Transcription</string>
+    <string name="action_send">Send</string>
+    <string name="action_close">Close</string>
     <string name="sessions_rename_title">Rename session</string>
     <string name="sessions_name">Name</string>
     <string name="sessions_name_note">Leave empty to use the recording date.</string>

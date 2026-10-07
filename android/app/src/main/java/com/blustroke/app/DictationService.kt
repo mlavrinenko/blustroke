@@ -124,6 +124,21 @@ class DictationService : Service() {
         const val EXTRA_BUNDLE_ID = "bundle_id"
 
         /**
+         * Batch-transcribes the stored session named by [EXTRA_SESSION_ID]
+         * with the installed offline model named by [EXTRA_MODEL_ID], whole
+         * file on its own worker and behind a foreground notification. Runs
+         * only while not listening, so the live engine stays untouched.
+         */
+        const val ACTION_TRANSCRIBE = "com.blustroke.app.action.TRANSCRIBE"
+        const val EXTRA_MODEL_ID = "model_id"
+
+        /** Stops a batch transcription at the next window. */
+        const val ACTION_TRANSCRIBE_CANCEL = "com.blustroke.app.action.TRANSCRIBE_CANCEL"
+
+        /** Drops the last batch result from the bus, for a dismissed dialog. */
+        const val ACTION_TRANSCRIBE_CLEAR = "com.blustroke.app.action.TRANSCRIBE_CLEAR"
+
+        /**
          * Restores a stored session's transcript and words onto the bus,
          * without listening; the session screen opens one and then Listen
          * continues it.
@@ -150,6 +165,9 @@ class DictationService : Service() {
 
         /** How long the drain pump waits between polls, one feed each. */
         private const val DRAIN_POLL_MS = 20L
+
+        /** How long the batch feeder waits between polls while the queue catches up. */
+        private const val BATCH_POLL_MS = 5L
     }
 
     private var worker: Thread? = null
@@ -205,6 +223,17 @@ class DictationService : Service() {
 
     /** The session being written, open from Listen to Stop. */
     private var sessionWriter: SessionWriter? = null
+
+    /**
+     * The batch transcription worker, or null when none runs. One pass at a
+     * time; it holds its own decoder, so the live engine is never touched.
+     */
+    @Volatile
+    private var transcribeThread: Thread? = null
+
+    /** Set by [ACTION_TRANSCRIBE_CANCEL]; the batch pass checks it per window. */
+    @Volatile
+    private var transcribeCancelled = false
 
     /**
      * The listening phase's send ledger, appended on the sender thread and
@@ -355,6 +384,20 @@ class DictationService : Service() {
                 reDiarize(intent.getStringExtra(EXTRA_BUNDLE_ID))
             }
 
+            ACTION_TRANSCRIBE -> {
+                transcribeStoredSession(intent.getStringExtra(EXTRA_SESSION_ID), intent.getStringExtra(EXTRA_MODEL_ID))
+            }
+
+            ACTION_TRANSCRIBE_CANCEL -> {
+                cancelTranscribe()
+            }
+
+            ACTION_TRANSCRIBE_CLEAR -> {
+                DictationBus.update {
+                    it.copy(transcribeSession = null, transcribeModel = null, transcribeText = "", transcribeProgress = 0f)
+                }
+            }
+
             ACTION_OPEN_SESSION -> {
                 openSession(intent.getStringExtra(EXTRA_SESSION_ID))
             }
@@ -382,6 +425,9 @@ class DictationService : Service() {
         if (listening) {
             return
         }
+        // Dictation wins: a running batch pass stops at its next window, so
+        // the mic never waits behind a stored-session decode.
+        cancelTranscribe()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             DictationBus.update {
                 it.copy(phase = DictationBus.Phase.ERROR, message = "Microphone permission is required")
@@ -1502,6 +1548,190 @@ class DictationService : Service() {
     /** Clears the re-diarization progress, whatever ended the pass. */
     private fun finishDiarizing() {
         DictationBus.update { it.copy(diarizing = false, diarizeProgress = null) }
+    }
+
+    // --- batch transcription ----------------------------------------------
+
+    /**
+     * Batch-transcribes the stored session [sessionId] with the installed
+     * offline model [modelId], on its own worker and behind a foreground
+     * notification. Refused while listening or while another batch runs, so
+     * the live engine is never touched; [ACTION_TRANSCRIBE_CANCEL] stops the
+     * walk between windows. The joined text lands on the bus for the Sessions
+     * screen, which offers Copy and Send.
+     */
+    private fun transcribeStoredSession(
+        sessionId: String?,
+        modelId: String?,
+    ) {
+        if (sessionId == null || modelId == null) {
+            logWarn("transcribe: missing session or model")
+            return
+        }
+        if (listening || transcribeThread != null) {
+            logWarn("transcribe: refused; dictation or another batch is running")
+            return
+        }
+        val entry =
+            runCatching { ModelCatalog.load(assets, LanguageCatalog.load(assets)) }
+                .onFailure { logWarn("transcribe: cannot read the catalog", it) }
+                .getOrNull()
+                ?.firstOrNull { it.id == modelId && !it.isStreaming }
+                ?: run {
+                    logWarn("transcribe: $modelId is not an offline catalog entry")
+                    return
+                }
+        val base = getExternalFilesDir(null) ?: filesDir
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val missing = ModelStore.absent(dir, entry.files)
+        if (missing.isNotEmpty()) {
+            logWarn("transcribe: ${entry.id} is missing ${missing.joinToString()}")
+            return
+        }
+        val store = sessionStore()
+        val meta = store.meta(sessionId)
+        if (meta == null || meta.samples <= 0L) {
+            logWarn("transcribe: no stored session $sessionId")
+            return
+        }
+        val cap = ModelPrefs(this).segmentCap()
+        // The file is fed to the same segmenter the live engine uses, in the
+        // same chunk size, so the batch text is the per-segment run's.
+        val windows = store.windows(sessionId, CHUNK_SAMPLES)
+        if (windows == null) {
+            logWarn("transcribe: cannot read the session recording")
+            return
+        }
+        logInfo("transcribe: %.1fs with ${entry.id} (cap ${cap.token})".format(meta.seconds))
+        transcribeCancelled = false
+        DictationBus.update {
+            it.copy(
+                transcribing = true,
+                transcribeProgress = 0f,
+                transcribeSession = sessionId,
+                transcribeModel = entry.id,
+                transcribeText = "",
+            )
+        }
+        // The pass still runs if the platform refuses the foreground; it just
+        // loses its kill protection while the app is backgrounded.
+        runCatching { startTranscribeForeground(getString(R.string.notification_transcribing)) }
+            .onFailure { logWarn("transcribe: foreground refused", it) }
+        // The device hint is the same one a live offline dictation would use,
+        // so a multilingual Whisper cannot flip language on a short window.
+        val device = deviceBook(DevicePrefs(this).load()).active
+        val derived = deviceLanguages(device, LayoutCatalog.load(LayoutPrefs(this).load()))
+        val thread =
+            Thread({
+                var engine: OfflineEngineSession? = null
+                try {
+                    val vadFile = entry.files.firstOrNull { it.role == "vad" }?.let { File(dir, it.name) }
+                    engine =
+                        OfflineEngineSession.build(
+                            dir,
+                            entry,
+                            derived.firstOrNull(),
+                            cap,
+                            vadFile,
+                            onLog = ::logInfo,
+                            onWarn = ::logWarn,
+                        )
+                    engine.begin(
+                        spanAudio = SpanAudio { null },
+                        linkNow = { true },
+                        onDecode = { audioSeconds, elapsedMs ->
+                            logInfo(
+                                "transcribe: %.2fs in %dms (RTF %.2f)".format(
+                                    audioSeconds,
+                                    elapsedMs,
+                                    if (audioSeconds > 0) elapsedMs / 1000.0 / audioSeconds else 0.0,
+                                ),
+                            )
+                        },
+                        useRecording = { false },
+                    )
+                    val transcriber =
+                        BatchTranscriber(
+                            engine,
+                            totalSamples = meta.samples,
+                            cancelled = { transcribeCancelled },
+                            onProgress = { progress -> DictationBus.update { it.copy(transcribeProgress = progress) } },
+                            pause = { Thread.sleep(BATCH_POLL_MS) },
+                        )
+                    val result = transcriber.run(windows)
+                    when {
+                        result.completed -> logInfo("transcribe: done, %d character(s)".format(result.text.length))
+                        transcribeCancelled -> logInfo("transcribe: cancelled; partial text dropped")
+                        else -> logWarn("transcribe: stopped at a failed window", null)
+                    }
+                    DictationBus.update {
+                        it.copy(
+                            transcribing = false,
+                            transcribeProgress = if (result.completed) 1f else 0f,
+                            transcribeText = if (transcribeCancelled) "" else result.text,
+                        )
+                    }
+                } catch (t: Throwable) {
+                    logWarn("transcribe: failed", t)
+                    DictationBus.update { it.copy(transcribing = false, transcribeProgress = 0f) }
+                } finally {
+                    runCatching { engine?.release() }
+                    stopForeground(Service.STOP_FOREGROUND_REMOVE)
+                    transcribeThread = null
+                }
+            }, "blustroke-transcribe")
+        transcribeThread = thread
+        thread.start()
+    }
+
+    /** Asks the running batch pass to stop at the next window. */
+    private fun cancelTranscribe() {
+        if (!DictationBus.state.transcribing && transcribeThread == null) {
+            return
+        }
+        transcribeCancelled = true
+        logInfo("transcribe: cancel requested")
+    }
+
+    /** The batch pass's foreground notification, with its own Cancel action. */
+    private fun startTranscribeForeground(text: String) {
+        val open =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val cancel =
+            PendingIntent.getService(
+                this,
+                2,
+                Intent(this, DictationService::class.java).setAction(ACTION_TRANSCRIBE_CANCEL),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val cancelAction =
+            Notification.Action
+                .Builder(
+                    Icon.createWithResource(this, R.drawable.ic_mic),
+                    getString(R.string.action_cancel),
+                    cancel,
+                ).build()
+        val notification =
+            Notification
+                .Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_mic)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText(text)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .addAction(cancelAction)
+                .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
     }
 
     /**

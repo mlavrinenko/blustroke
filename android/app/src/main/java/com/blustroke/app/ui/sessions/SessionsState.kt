@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.sessions
 
 import com.blustroke.app.DiarizationBundle
+import com.blustroke.app.ModelEntry
 import com.blustroke.app.SessionMeta
 import java.text.DateFormat
 import java.time.ZoneId
@@ -110,3 +111,13 @@ internal fun sessionEngine(
     engineId: String?,
     bundles: List<DiarizationBundle>,
 ): String? = engineId?.let { id -> bundles.firstOrNull { it.id == id }?.name ?: id }
+
+/**
+ * The models a batch transcription may use: the catalog's offline entries
+ * whose files are verified installed, in catalog order. A streaming entry has
+ * no whole-file decode, and an unverified one has no files to load.
+ */
+internal fun transcribeModels(
+    catalog: List<ModelEntry>,
+    installed: Map<String, Boolean>,
+): List<ModelEntry> = catalog.filter { !it.isStreaming && installed[it.id] == true }

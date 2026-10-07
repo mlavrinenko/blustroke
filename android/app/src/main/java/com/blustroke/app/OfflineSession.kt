@@ -211,3 +211,116 @@ internal fun whisperLanguage(
         ?.let { return it.tag }
     return hint?.takeIf { entry.languages.supports(it) }?.tag.orEmpty()
 }
+
+/** One batch pass's outcome: the joined [text] and whether the source ended. */
+internal data class BatchResult(
+    val text: String,
+    val completed: Boolean,
+)
+
+/**
+ * The offline engine as [BatchTranscriber] drives it: chunks in, endpoint
+ * results out, with the backlog it reports so a file is never fed faster than
+ * the queue decodes. [OfflineEngineSession] is the production one; a fake
+ * stands in for the JVM tests.
+ */
+internal interface BatchEngine {
+    /** Feeds one chunk and returns the current step. */
+    fun feed(chunk: FloatArray): Recognition
+
+    /** Flushes the segmenter's tail into the queue. */
+    fun finishInput()
+
+    /** Whether a window is queued or being decoded. */
+    fun hasQueued(): Boolean
+
+    /** Whether a decoded window waits for its next [feed]. */
+    fun hasResult(): Boolean
+
+    /** Queued audio not yet decoded, in seconds; the pacing signal. */
+    fun pendingSeconds(): Double
+}
+
+/**
+ * One batch decode over a stored session: [engine] is fed [windows] no faster
+ * than its backlog drains, and every endpoint's text joins with a single
+ * space, so a model too slow for live dictation still reads the recording.
+ * [onProgress] receives the fraction of [totalSamples] read, [cancelled] is
+ * checked before each window, and [pause] yields while the queue catches up —
+ * a real sleep on the device, a no-op in tests. [run] closes the source; the
+ * caller releases the engine. A cancellation or a failed feed ends the pass
+ * with [BatchResult.completed] false and the text read so far.
+ */
+internal class BatchTranscriber(
+    private val engine: BatchEngine,
+    private val totalSamples: Long,
+    private val cancelled: () -> Boolean = { false },
+    private val onProgress: (Float) -> Unit = {},
+    private val pause: () -> Unit = {},
+    private val maxBacklogSeconds: Double = MAX_BACKLOG_SECONDS,
+) {
+    companion object {
+        /**
+         * Queued audio the feeder lets the queue hold before it waits. Below
+         * the engine's shortest memory ring (the cap plus its margin), so a
+         * window's audio is never overwritten before it is decoded.
+         */
+        const val MAX_BACKLOG_SECONDS: Double = 5.0
+    }
+
+    /** Walks [windows] until the source ends, the caller cancels or a feed fails. */
+    fun run(windows: AudioWindows): BatchResult {
+        val text = StringBuilder()
+        var read = 0L
+        var completed = false
+        try {
+            while (!cancelled()) {
+                if (engine.pendingSeconds() > maxBacklogSeconds) {
+                    runCatching { engine.feed(FloatArray(0)) }.getOrNull()?.let { collect(it, text) } ?: break
+                    pause()
+                    continue
+                }
+                val window = windows.next()
+                if (window == null) {
+                    completed = true
+                    break
+                }
+                runCatching { engine.feed(window) }.getOrNull()?.let { collect(it, text) } ?: break
+                read += window.size
+                onProgress(if (totalSamples > 0) (read.toDouble() / totalSamples).coerceIn(0.0, 1.0).toFloat() else 0f)
+            }
+            if (completed) {
+                engine.finishInput()
+                while (engine.hasQueued() || engine.hasResult()) {
+                    if (cancelled()) {
+                        completed = false
+                        break
+                    }
+                    runCatching { engine.feed(FloatArray(0)) }.getOrNull()?.let { collect(it, text) } ?: break
+                    pause()
+                }
+            }
+        } finally {
+            runCatching { windows.close() }
+        }
+        return BatchResult(text.toString(), completed)
+    }
+
+    /** Appends an endpoint's text, one space between windows. */
+    private fun collect(
+        recognition: Recognition,
+        text: StringBuilder,
+    ) {
+        if (!recognition.endpoint) {
+            return
+        }
+        val piece = recognition.segment.trim()
+        if (piece.isEmpty()) {
+            return
+        }
+        if (text.isNotEmpty()) {
+            text.append(' ')
+        }
+        text.append(piece)
+    }
+}

@@ -112,6 +112,23 @@ object DictationBus {
          * report and shows an indeterminate bar.
          */
         val diarizeProgress: Float? = null,
+        /**
+         * Whether a stored-session batch transcription is running. The
+         * Sessions screen shows its progress and refuses a second run while
+         * it is set.
+         */
+        val transcribing: Boolean = false,
+        /** How far the batch pass has read, `0..1`. */
+        val transcribeProgress: Float = 0f,
+        /**
+         * The stored session the batch pass last finished, or null; the
+         * result dialog matches it so another session's text never shows.
+         */
+        val transcribeSession: String? = null,
+        /** The model the batch pass last ran with, or null. */
+        val transcribeModel: String? = null,
+        /** The batch pass's finished text, empty while none or while running. */
+        val transcribeText: String = "",
     )
 
     private val main = Handler(Looper.getMainLooper())

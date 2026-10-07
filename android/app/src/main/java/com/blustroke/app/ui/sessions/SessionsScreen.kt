@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.blustroke.app.ui.sessions
 
 import androidx.compose.animation.animateColorAsState
@@ -13,10 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,15 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DiarizationBundle
 import com.blustroke.app.DictationController
+import com.blustroke.app.ModelEntry
 import com.blustroke.app.R
 import com.blustroke.app.SessionMeta
 import com.blustroke.app.ui.InfoHint
@@ -46,6 +54,7 @@ import com.blustroke.app.ui.dictate.audioLive
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Sessions: the stored Listen sessions, newest first. Tapping a row opens it
@@ -69,6 +78,10 @@ fun SessionsScreen(
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
     val live = audioLive(controller.dictation.phase)
+    val transcribe = controller.dictation
+    val models = transcribeModels(controller.catalog, controller.installed)
+    var transcribePick by remember { mutableStateOf<SessionMeta?>(null) }
+    var transcribeOpen by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<SessionMeta?>(null) }
     var deleting by remember { mutableStateOf<SessionMeta?>(null) }
     var deletingAll by remember { mutableStateOf(false) }
@@ -77,6 +90,16 @@ fun SessionsScreen(
     var highlightId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { controller.refreshSessions() }
+
+    // A pass that ended with nothing to show — cancelled or failed — closes
+    // its dialog instead of leaving an empty result behind.
+    LaunchedEffect(transcribe.transcribing, transcribe.transcribeSession, transcribe.transcribeText) {
+        val open = transcribeOpen ?: return@LaunchedEffect
+        if (transcribe.transcribeSession == open && !transcribe.transcribing && transcribe.transcribeText.isEmpty()) {
+            controller.clearTranscribe()
+            transcribeOpen = null
+        }
+    }
 
     // The pick is the effect's key, so a recomposition keeps the countdown
     // running instead of restarting it; a newer pick re-arms it, and the
@@ -148,6 +171,7 @@ fun SessionsScreen(
                     current = state.currentId == meta.id,
                     highlighted = highlightId == meta.id,
                     live = live,
+                    transcribeEnabled = !live && models.isNotEmpty(),
                     locale = locale,
                     zone = zone,
                     engines = controller.diarizationBundles,
@@ -155,6 +179,7 @@ fun SessionsScreen(
                         controller.openSession(meta.id)
                         onGoDictate()
                     },
+                    onTranscribe = { transcribePick = meta },
                     onRename = { renaming = meta },
                     onDelete = { deleting = meta },
                 )
@@ -201,6 +226,40 @@ fun SessionsScreen(
             },
         )
     }
+
+    transcribePick?.let { meta ->
+        TranscribeModelDialog(
+            models = models,
+            onDismiss = { transcribePick = null },
+            onPick = { entry ->
+                transcribePick = null
+                transcribeOpen = meta.id
+                controller.transcribeSession(meta.id, entry)
+            },
+        )
+    }
+
+    transcribeOpen?.let { id ->
+        when {
+            transcribe.transcribing && transcribe.transcribeSession == id -> {
+                TranscribeProgressDialog(
+                    progress = transcribe.transcribeProgress,
+                    onCancel = controller::cancelTranscribe,
+                )
+            }
+
+            transcribe.transcribeSession == id && transcribe.transcribeText.isNotEmpty() -> {
+                TranscribeResultDialog(
+                    text = transcribe.transcribeText,
+                    onSend = { controller.sendBatchText(transcribe.transcribeText) },
+                    onDismiss = {
+                        controller.clearTranscribe()
+                        transcribeOpen = null
+                    },
+                )
+            }
+        }
+    }
 }
 
 /** The picked row's fade between the primary container tint and its normal one. */
@@ -217,10 +276,12 @@ private fun SessionRow(
     current: Boolean,
     highlighted: Boolean,
     live: Boolean,
+    transcribeEnabled: Boolean,
     locale: Locale,
     zone: ZoneId,
     engines: List<DiarizationBundle>,
     onOpen: () -> Unit,
+    onTranscribe: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -287,6 +348,14 @@ private fun SessionRow(
                     onClick = {
                         dismiss()
                         onOpen()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sessions_transcribe)) },
+                    enabled = transcribeEnabled,
+                    onClick = {
+                        dismiss()
+                        onTranscribe()
                     },
                 )
                 DropdownMenuItem(
@@ -377,6 +446,118 @@ private fun DeleteConfirmDialog(
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/** Picks the installed offline model a batch transcription runs with. */
+@Composable
+private fun TranscribeModelDialog(
+    models: List<ModelEntry>,
+    onDismiss: () -> Unit,
+    onPick: (ModelEntry) -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sessions_transcribe_title)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.sessions_transcribe_pick),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                )
+                models.forEach { entry ->
+                    TextButton(
+                        onClick = { onPick(entry) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("${entry.name} (${entry.sizeMb} MB)")
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/** Shows the batch pass's progress; Cancel stops it at the next window. */
+@Composable
+private fun TranscribeProgressDialog(
+    progress: Float,
+    onCancel: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.sessions_transcribe_title)) },
+        text = {
+            Column {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0f, 1f) },
+                    color = colors.primary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "${(progress.coerceIn(0f, 1f) * 100).roundToInt()}%",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/**
+ * Shows the finished text: Copy puts it on the clipboard and Send types it to
+ * the host through the link; both leave the dialog open so a failed send can
+ * be retried, and Close drops the text from the bus.
+ */
+@Composable
+private fun TranscribeResultDialog(
+    text: String,
+    onSend: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sessions_transcribe_result)) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                Text(text = text, fontSize = 14.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { clipboard.setText(AnnotatedString(text)) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.action_copy))
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onSend, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_send))
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_close))
+                }
             }
         },
     )

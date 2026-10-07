@@ -37,7 +37,8 @@ class OfflineEngineSession internal constructor(
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     onLog: (String) -> Unit = {},
     onWarn: (String, Throwable?) -> Unit = { _, _ -> },
-) : LedgerEngine() {
+) : LedgerEngine(),
+    BatchEngine {
     companion object {
         /** The ring an uncapped, recording-off session may hold, in seconds. */
         const val RECORDING_OFF_MEMORY_SECONDS: Float = 120f
@@ -226,10 +227,10 @@ class OfflineEngineSession internal constructor(
     override fun pendingSeconds(): Double = queue.pendingSeconds()
 
     /** Whether a decoded window is waiting for its next [feed] to be taken. */
-    fun hasResult(): Boolean = completedCount.get() > 0
+    override fun hasResult(): Boolean = completedCount.get() > 0
 
     /** Whether a span is queued or inside a decode; the drain's own gate. */
-    fun hasQueued(): Boolean = queue.pending > 0
+    override fun hasQueued(): Boolean = queue.pending > 0
 
     override fun release() {
         queue.close()

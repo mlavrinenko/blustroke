@@ -230,6 +230,13 @@ class DictationController(
      */
     private var liveProbe = false
 
+    /**
+     * The `transcribesession` extra: the stored session whose batch result the
+     * headless hook logs once the bus publishes it, then clears. Null in
+     * normal use, so no transcript ever reaches the log unasked.
+     */
+    private var transcribeProbeId: String? = null
+
     /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
@@ -275,6 +282,13 @@ class DictationController(
         val settled = state.phase == DictationBus.Phase.IDLE || state.phase == DictationBus.Phase.PAUSED
         if (wasLive && settled) {
             measured = measuredModels.all()
+        }
+        // A headless transcribe hook logs the finished text for the probe.
+        if (transcribeProbeId != null && state.transcribeSession == transcribeProbeId &&
+            !state.transcribing && state.transcribeText.isNotEmpty()
+        ) {
+            appendLog("transcribe probe: ${state.transcribeText}")
+            transcribeProbeId = null
         }
         dictation = state
     }
@@ -325,6 +339,17 @@ class DictationController(
         // Headless test hook: `--es sendcommand "do send now"` types the phrase
         // as a normal snapshot, then runs the same command path a partial would.
         intent.getStringExtra("sendcommand")?.let { sendCommandProbe(it) }
+        // Headless test hook: `--es transcribesession <id> --es transcribemodel <id>`
+        intent.getStringExtra("transcribesession")?.let { id ->
+            val modelId = intent.getStringExtra("transcribemodel")
+            val entry = catalog.firstOrNull { it.id == modelId && !it.isStreaming }
+            if (entry == null) {
+                appendLog("transcribe: unknown offline model ${modelId ?: "-"}")
+            } else {
+                transcribeProbeId = id
+                transcribeSession(id, entry)
+            }
+        }
     }
 
     // --- model check and download -----------------------------------------
@@ -720,6 +745,95 @@ class DictationController(
         DictationBus.update { it.copy(text = "", words = emptyList(), sends = emptyList(), session = null) }
         sessionState = sessionState.cleared()
         appendLog("sessions: deleted all")
+    }
+
+    /**
+     * Batch-transcribes the stored session [id] with the installed offline
+     * [entry], on the service's own worker behind a foreground notification.
+     * Refused while a live session owns the transcript or a batch is already
+     * running; progress and the result come back on the bus.
+     */
+    internal fun transcribeSession(
+        id: String,
+        entry: ModelEntry,
+    ) {
+        if (audioLive(dictation.phase) || dictation.transcribing) {
+            appendLog("stop listening before transcribing a session")
+            return
+        }
+        // startService, not startForegroundService: the pass validates the
+        // session and model first and can refuse before it foregrounds, and a
+        // refused start must not trip the five-second deadline.
+        activity.startService(
+            Intent(activity, DictationService::class.java)
+                .setAction(DictationService.ACTION_TRANSCRIBE)
+                .putExtra(DictationService.EXTRA_SESSION_ID, id)
+                .putExtra(DictationService.EXTRA_MODEL_ID, entry.id),
+        )
+        appendLog("transcribe: $id with ${entry.id}")
+    }
+
+    /** Asks the running batch pass to stop at its next window. */
+    internal fun cancelTranscribe() {
+        if (!dictation.transcribing) {
+            return
+        }
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_TRANSCRIBE_CANCEL),
+        )
+        appendLog("transcribe: cancel requested")
+    }
+
+    /** Drops the finished batch text once the Sessions dialog is dismissed. */
+    internal fun clearTranscribe() {
+        activity.startService(
+            Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_TRANSCRIBE_CLEAR),
+        )
+    }
+
+    /**
+     * Types the finished batch [text] to the host through the same link
+     * session the live path uses, one shot: connect if needed, type, stop. A
+     * worker thread carries the blocking link work, so the screen never waits.
+     */
+    internal fun sendBatchText(text: String) {
+        if (text.isBlank()) {
+            appendLog("send: nothing to send")
+            return
+        }
+        if (audioLive(dictation.phase)) {
+            appendLog("stop listening before sending a stored transcript")
+            return
+        }
+        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
+        val missing = Permissions.missing(activity, needed)
+        if (missing.isNotEmpty()) {
+            pendingAction = { sendBatchText(text) }
+            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+            return
+        }
+        Thread {
+            if (!DongleKeeper.connect(activity)) {
+                appendLog("send: no link")
+                return@Thread
+            }
+            val current = DongleKeeper.link(activity)
+            val session =
+                LinkSession(
+                    current,
+                    { keyRegistry.registry.containsUsage(it) },
+                    onError = { appendLog(it) },
+                    protocolVersion = { current.protocolVersion },
+                )
+            runCatching {
+                session.start()
+                session.update(text)
+                session.commit()
+                session.stop()
+            }.onSuccess {
+                appendLog("send: ${text.length} character(s) typed")
+            }.onFailure { appendLog("send failed: ${reason(it)}") }
+        }.start()
     }
 
     /** Persists the format the Dictate screen's copy and save actions export. */

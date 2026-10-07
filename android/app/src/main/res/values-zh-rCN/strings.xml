@@ -6,6 +6,7 @@
     <string name="channel_dictation">听写</string>
     <string name="notification_starting">正在启动…</string>
     <string name="notification_listening">正在聆听</string>
+    <string name="notification_transcribing">正在转写会话</string>
     <string name="instructions">1. 将接收器插入电脑。\n2. 按住其按钮（SW1），直到蓝色 LED 闪烁，然后松开。\n3. 点按“聆听”并说话——你的话会输入到电脑。</string>
 
     <string name="action_back">返回</string>
@@ -16,6 +17,8 @@
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
     <string name="action_copy">复制</string>
+    <string name="action_send">发送</string>
+    <string name="action_close">关闭</string>
     <string name="action_remove">移除</string>
     <string name="action_use">使用</string>
     <string name="action_up">上移</string>
@@ -114,6 +117,10 @@
     <string name="sessions_current">当前</string>
     <string name="sessions_rename">重命名</string>
     <string name="sessions_rename_title">重命名会话</string>
+    <string name="sessions_transcribe">转写…</string>
+    <string name="sessions_transcribe_title">转写会话</string>
+    <string name="sessions_transcribe_pick">选择已安装的离线模型</string>
+    <string name="sessions_transcribe_result">转写结果</string>
     <string name="sessions_name">名称</string>
     <string name="sessions_name_note">留空则使用录制日期。</string>
     <string name="sessions_delete_title">删除会话</string>

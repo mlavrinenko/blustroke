@@ -6,6 +6,7 @@
     <string name="channel_dictation">Диктовка</string>
     <string name="notification_starting">Запуск…</string>
     <string name="notification_listening">Слушаю</string>
+    <string name="notification_transcribing">Расшифровка сессии</string>
     <string name="instructions">1. Вставьте донгл в ПК.\n2. Удерживайте его кнопку (SW1), пока не мигнёт синий светодиод, затем отпустите.\n3. Нажмите «Слушать» и говорите — слова напечатаются на ПК.</string>
 
     <string name="action_back">Назад</string>
@@ -16,6 +17,8 @@
     <string name="action_edit">Изменить</string>
     <string name="action_delete">Удалить</string>
     <string name="action_copy">Копировать</string>
+    <string name="action_send">Отправить</string>
+    <string name="action_close">Закрыть</string>
     <string name="action_remove">Убрать</string>
     <string name="action_use">Выбрать</string>
     <string name="action_up">Вверх</string>
@@ -114,6 +117,10 @@
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>
     <string name="sessions_rename_title">Переименовать сессию</string>
+    <string name="sessions_transcribe">Расшифровать…</string>
+    <string name="sessions_transcribe_title">Расшифровать сессию</string>
+    <string name="sessions_transcribe_pick">Выберите установленную офлайн-модель</string>
+    <string name="sessions_transcribe_result">Расшифровка</string>
     <string name="sessions_name">Название</string>
     <string name="sessions_name_note">Оставьте пустым, чтобы использовать дату записи.</string>
     <string name="sessions_delete_title">Удалить сессию</string>

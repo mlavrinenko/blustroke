@@ -4,7 +4,7 @@
   title: "Transcribe a stored session in one batch",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: wip(2026, 10, 7),
   links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 

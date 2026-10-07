@@ -78,6 +78,18 @@ transcript and the recording then. Renaming sets a display name (empty restores
 the date); deleting removes the directory and, if it was current, drops its
 transcript from the screen.
 
+## Batch transcription
+
+A row's menu offers **Transcribe…** when at least one installed offline model
+exists. Picking one decodes the whole `audio.pcm` on the service's own worker,
+behind a foreground notification, while the live engine stays untouched; a
+progress dialog shows the read fraction and **Cancel** stops the pass at its
+next window. The file is fed to the same silero segmenter, in the same chunk
+size, as a live offline dictation, so the result is the per-segment run's
+text; the finished text can be copied or typed to the host through the link.
+The pass reads the recording only — it never changes the stored transcript,
+its `words` or its settings.
+
 ## Retention and privacy
 
 There is no automatic expiry or size cap: a recording stays until the user
@@ -136,6 +148,16 @@ are in
 [docs/android-diarization.md](android-diarization.md#re-diarizing-a-stored-session);
 the probe deletes its injected session and restores the phone's preferences on
 exit.
+
+### Batch transcription
+
+The headless hook is the launch extra
+`--es transcribesession <id> --es transcribemodel <id>`; only that hook logs
+the result as `transcribe probe:` under the probe tag. On the Honor with
+`whisper-base-en-int8` over the 42.5 s four-voice fixture stored as one
+session: 11 windows, decode RTF 0.28–0.35, peak RSS 576 MB, 402 characters,
+and the text is byte-identical to the per-segment offline run over the same
+audio (`DIARIZE_MODEL=whisper-base-en-int8 just android diarize-probe`).
 
 ## Limits
 

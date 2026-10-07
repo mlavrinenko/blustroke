@@ -5,7 +5,7 @@ groups:
     source:
       android/README.md: 2b510f917f81a9ac45dc7bc6de5d97a21b79a3c220ff1be3ee13751a84e520b2
       android/app/build.gradle.kts: da33650fe9f9772f0889621deb922abccedeb2417e7eb630abd6deea9a885f8b
-      android/app/src/main/AndroidManifest.xml: edd778dc6d14b11c925410c42bf80b5061d20380b4713de4f928d2196c95111a
+      android/app/src/main/AndroidManifest.xml: bf011979dada71c0fea9e2e0a83fcf20f75807f7d39db3df4e060a5395436384
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
       android/app/src/main/assets/hotwords/zh-en-500.vocab: e5200c6958f696273fd841621681036e8ee1c5a7adc4eea14cab7762b050158a
       android/app/src/main/assets/languages.txt: 3a5e042f54228f1a608be45a4560e50d809ca72e86c2d0e29435add6bb421ca3
@@ -21,9 +21,9 @@ groups:
       android/app/src/main/java/com/blustroke/app/Diarization.kt: 60544e54e4036585e26be9605fcd1a0b9c0120fefca7b2b3ee5f663752a99104
       android/app/src/main/java/com/blustroke/app/DiarizationExport.kt: 18f5e2ee013bec50fce80d690351d7c5360312772954b6ecf9c637e431aefdca
       android/app/src/main/java/com/blustroke/app/DiarizationPrefs.kt: f7f32664100d4a06097f36381f0e9e3d77d8245b4d520097e4b69024f894c847
-      android/app/src/main/java/com/blustroke/app/DictationBus.kt: 81d8c267c471392ada3ed5abee61971364698dd763198fde5b59742bc5012e9c
-      android/app/src/main/java/com/blustroke/app/DictationController.kt: 11b96632b129eb899f533b7ff54746bf5aa51cff018949f55757282909e3efaa
-      android/app/src/main/java/com/blustroke/app/DictationService.kt: f7b235634fd0d0028619557047eebff07af5bf541880673cc6386b5dc56941f1
+      android/app/src/main/java/com/blustroke/app/DictationBus.kt: 30623396361095d7bb0d357c9fcd7fa257fa21b417e60ed2530005295a7a0fb4
+      android/app/src/main/java/com/blustroke/app/DictationController.kt: 35f29e2c139eba30de10ee4b123a21982869dcb2a130eb66ba96d442951be5ae
+      android/app/src/main/java/com/blustroke/app/DictationService.kt: e798a8f7fa8cc8bdbf9fc7a76d21e97cc53b7692c3a6313061774d60767228d8
       android/app/src/main/java/com/blustroke/app/DongleKeeper.kt: dab4125b7e10cb66e1bff4a8216f7fd9a4d5ccd0b82ada0ec600231005c27149
       android/app/src/main/java/com/blustroke/app/DongleLink.kt: add4fffe4cc714864d7020479e788f79a19a2cd1bf5e12b0993a1a91b273f46a
       android/app/src/main/java/com/blustroke/app/EngineSession.kt: 87da628bcb5b1eb681510b64abcda16c19982c3a823439b81c0c2a02b45d5720
@@ -47,9 +47,9 @@ groups:
       android/app/src/main/java/com/blustroke/app/ModelPrefs.kt: 7511164985060320eaa036f81cee6eb957ea200db82a2863d7c422047cd14aaa
       android/app/src/main/java/com/blustroke/app/ModelSelection.kt: cc7dd52b933e9325bee3c804fd6e96c2feb959e575877fdc7db306d098c8dfa5
       android/app/src/main/java/com/blustroke/app/ModelStore.kt: 8558962966da09030cce0e242ec842949c338d884f9e8623e5dbbd84e266cf6c
-      android/app/src/main/java/com/blustroke/app/OfflineEngineSession.kt: 089b3eec3ff9b494214ffd90feba04dedec060b6d722808625f9f2f7088890e3
+      android/app/src/main/java/com/blustroke/app/OfflineEngineSession.kt: f2ab88cf2bb66532ab65a3399a2456ab2dc1aba0f043f4e18ee0117d55f615cd
       android/app/src/main/java/com/blustroke/app/OfflineQueue.kt: 9b1c138dc5ad64d8617efead83e1536040093fd4962f2d1906ab9a3e026f7c7d
-      android/app/src/main/java/com/blustroke/app/OfflineSession.kt: baabf830620f6d09faff80af354ad22acfbaa63399b37c4dc0117fce350a3042
+      android/app/src/main/java/com/blustroke/app/OfflineSession.kt: 8467f7ace073cebab912bedc3718da1867e696ff6f3cadf7c14774b085670cf7
       android/app/src/main/java/com/blustroke/app/Overlap.kt: 8fe4baa265afb3416055d7331a848aab9d397fdb0bbe1376675754cfb765dd5e
       android/app/src/main/java/com/blustroke/app/PairingStatus.kt: 3ea4db49f97268022bb4eb0e411e74c89102c66209921649bf9950aa4151c27d
       android/app/src/main/java/com/blustroke/app/Permissions.kt: e3716ed6dcfde7cb9871bfc5321503b4b1ff9cedbda2e24b27f22976584d0e49
@@ -98,8 +98,8 @@ groups:
       android/app/src/main/java/com/blustroke/app/ui/models/ModelRow.kt: f7920d9d3dea7bde912ee5d13e575c8cb8750f4a6342e11be2bffef89761ed35
       android/app/src/main/java/com/blustroke/app/ui/models/ModelsScreen.kt: 3b2708e92cc294d8da294a86aebe0f3a9edd3b3e52e2da39f74e5f0a8a7afc1e
       android/app/src/main/java/com/blustroke/app/ui/models/ModelsState.kt: 1b5c45a3461ff7c6aea2ef23e406f10a21480702b1ca267c480fb32ab3c71443
-      android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsScreen.kt: b32dc37f8f646db579aa7ffe9f2a8fe42690d3bc849a07d5c6bf367a6fd7f0af
-      android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsState.kt: 04502ce8b4a903d111e9d21396b837fc0be827f6900784fbcfd896eef47ec2a8
+      android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsScreen.kt: 1e054e657daf369da328ee03468a79daf0e88e705710a30e853d466bbb0f0d23
+      android/app/src/main/java/com/blustroke/app/ui/sessions/SessionsState.kt: fcf3827351209c4821c8432cd53214ab2be93003f9b8ba23ce9a77cb087fea0e
       android/app/src/main/java/com/blustroke/app/ui/settings/AppLanguage.kt: adfc8686e054c58f29819d22f068c6c2de591a78f65ad5e91b9811a92d6c9d06
       android/app/src/main/java/com/blustroke/app/ui/settings/AppearanceSection.kt: a5c0e52e5b505d859963f8b96e033d5be7cb18e4779ecee96ee8df7a381f17ac
       android/app/src/main/java/com/blustroke/app/ui/settings/CommandsSection.kt: 42d093d9a74b1e58bd8d783620d6d16b0c7ba082d2db7759c7400220d4d15426
@@ -144,12 +144,13 @@ groups:
       android/app/src/main/res/drawable/ic_mic.xml: 10f485fff44eeeab19a0793775975939f65162bc3a525184c0b3fcddecbd1bd5
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
       android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml: 18670586a1ac235aedc9eb64f8baa1f905b11c12db8e692128a165a6e68a973a
-      android/app/src/main/res/values-ru/strings.xml: eecde258a8b16bbcf7dc2811525a1b37329058d0d9f2f6f69a12b34b67f29533
-      android/app/src/main/res/values-zh-rCN/strings.xml: 791aede05224b1d85d2b056a77177d4f481f532a30063f1c9f1b9480932d44bb
+      android/app/src/main/res/values-ru/strings.xml: fbaa2684f104995e129d3a0fd70bd0870511a92cfcb8acfbdf1d88a2aaa8c23e
+      android/app/src/main/res/values-zh-rCN/strings.xml: 76efc8a0739eece194d7e00a112723ce23bf4f78ca39562772faf22e6a7db762
       android/app/src/main/res/values/colors.xml: 191f7e4273fc9130d7548200e302b3940d75baf2c510fbfa699a16c5d473445a
-      android/app/src/main/res/values/strings.xml: 00207b27fbc7bed15430a67cdf7f8abac5cace4b2ca4f72a95c54149c79f0e64
+      android/app/src/main/res/values/strings.xml: f967d8bab9ccb6cdd7e8da480e31be9c054058262e1731b948ee2ed0b3466642
       android/app/src/main/res/values/themes.xml: 88a0c22a330118f8cba01c5b22a929c73c5d0388c7a5c35f5e349e1eb1f026e7
       android/app/src/main/res/xml/locales_config.xml: 0a5feb404050b7ca55a1bfbebfa2cdcaf238f9925b35a387e8613e077fd496a2
+      android/app/src/test/java/com/blustroke/app/BatchTranscriberTest.kt: ed5a31dda6aebb0618be6e8a732a6069c69eaa1a64e0c7ba37432d81eb114aab
       android/app/src/test/java/com/blustroke/app/CaseNormalizerTest.kt: b27caee1b4cec05f7d9e10a5290130320d1c9852ea27a2a1e0ca081250fa53c0
       android/app/src/test/java/com/blustroke/app/CommandsTest.kt: 54a74e03dadb047b64ea849abdf60286853d28547ab35a490116203951c3a831
       android/app/src/test/java/com/blustroke/app/DecodingTest.kt: 06beef0a1134a4d5bdb31407642e0ea932dd0b909c211748c61f0683a6cda7fb
@@ -171,7 +172,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ModelFilesTest.kt: f0d0ead33c560431b6e85ffee0f68db162118d4bc4303eb59e9bc8764ac5c0b0
       android/app/src/test/java/com/blustroke/app/ModelSelectionTest.kt: 904fe91a80a9d1575b6da4557e93d42ed2eec4a84ee9a9e82f3092b8dd930789
       android/app/src/test/java/com/blustroke/app/ModelStoreTest.kt: afabc7582897996c6b6a95e4c68d0318564c59eab388e66d7898b7cf71482b60
-      android/app/src/test/java/com/blustroke/app/OfflineEngineSessionTest.kt: 173be0c0cd5463ca03e70bab7f3b77a404dcc87dbd8a4280148cbba044dbe36e
+      android/app/src/test/java/com/blustroke/app/OfflineEngineSessionTest.kt: 7b665b154c6cd78ee11c266461502c924c2126efa8e43fbdcdc3142cce4eed76
       android/app/src/test/java/com/blustroke/app/OfflineQueueTest.kt: 5f12322d101fcb53fe7605711b53853a23fe74e778af303dbb39bef64c9bdcfe
       android/app/src/test/java/com/blustroke/app/OfflineSessionTest.kt: c835e1204972d5388f9bdaf09f42f9aef3273c54c23899b8bd437f074f32de63
       android/app/src/test/java/com/blustroke/app/OverlapTest.kt: 75efc723e2f0e906a15b6a1ddfa50ec3d48d0427bafba4dc971883fee8267afa
@@ -201,7 +202,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/ui/keys/KeyRegistryTest.kt: e29febdb29d55ec5caa5397f31d7ef279a78ec6484446bb11081dcb0f5c1cde5
       android/app/src/test/java/com/blustroke/app/ui/keys/KeybarStateTest.kt: 6e71286814774c667ce0f10ef5c83344f2c2776767b44f0e0a65d7fe0175350f
       android/app/src/test/java/com/blustroke/app/ui/models/ModelsStateTest.kt: 80a0dded99db129f559d3b35bf7cbe5857e5e39202234855670b43a1958d7a33
-      android/app/src/test/java/com/blustroke/app/ui/sessions/SessionsStateTest.kt: f8893937bee48170f0a379c94bbbab8f3b3f5e8cda6bb7035360864a777785c9
+      android/app/src/test/java/com/blustroke/app/ui/sessions/SessionsStateTest.kt: f50c41859e70be39d0d31db28b3f7e94d9c93247634002acd31aec99d1d2c863
       android/app/src/test/java/com/blustroke/app/ui/settings/SettingsNavTest.kt: d89703260d05cd34fb7d21bdea052ae10e654b45d6d9f2688e49dc992cc3be8f
       android/app/src/test/java/com/blustroke/app/ui/settings/TokenRulesTest.kt: 2d9dc983c5070c70e47ff5a184ae51401faab5d12a11b087e825a4a74a72dd5b
       android/build.gradle.kts: e1f563363799fe4f3b1cdfd4ff15b2c9600410792a8b9a62360ec1cae201f79a
@@ -246,7 +247,7 @@ groups:
       docs/android-accuracy.md: a97715288f7ad962bdce62d07385dd28c8f410e8e4da56cb3e23d7763ca6a673
       docs/android-diarization.md: 7afc335d1cf61a7ea54f836096496c10827879173f337243a3efbfed84ae5fb3
       docs/android-overlap.md: dfbe714042f42f00ff5e9ff66e77dab7a3651940e120bd6829dd29653767cad4
-      docs/android-sessions.md: f410a0300b92a057323a7b7aa3cf9d0a012ab64a969fb322f661fe15a192d64b
+      docs/android-sessions.md: 643be6193dfb238dc9b611f1f43534f772005591de85f2a8f114372ac1254a27
   cli-docs:
     source:
       src/ble.rs: 4b4ecc1366a6d37bd12c98d1574bd594d9a06f058b194309f1b6f58cf85852a0
