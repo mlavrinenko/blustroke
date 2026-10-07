@@ -4,7 +4,11 @@
   title: "Diarize transcripts from any engine",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: proposed(2026, 9, 30),
+  status: done(
+    2026,
+    10,
+    7,
+  )[The diarizer's runs are the attribution authority: a word takes the run its token times overlap (with a 0.25 s edge tolerance for the segmentation's quantisation), the span-dominant fallback is gone, and a region where two runs concur is labelled overlap/uncertain in the transcript (underlined) and the export (`[overlap]` lines, JSON version 2 with an `overlap` flag). An engine without token times (the pinned Whisper and Moonshine exports) decodes each diarizer run as its own unit: `DiarizationPass.split` runs the pass's engine on its worker, and `OfflineQueue` cuts the span at those runs, decodes each and labels the words by construction. `min_duration_on` defaults to 0.2 s and `min_duration_off` to 0.4 s, so a 0.3 s interjection is its own turn, pinned by JVM tests; the Honor re-ran the four-voice fixture at 47/47 words (cap 8, CAM++). The interruption fixture recipe is in scripts/say.sh; the TTS lab was unreachable, so it was not generated or probed.],
   links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ")
     + depends-on("spike-target-speaker-asr-for-overlapped-speech.typ"),
 )
