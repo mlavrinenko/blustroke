@@ -4,7 +4,11 @@
   title: "Spike target-speaker ASR for overlapped speech",
   priority: 9,
   tags: ("android", "stt", "diarization", "spike"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[Session one off-device no-go: the 6 MB TSE was withdrawn and the author's own cross-corpus eval shows it does not extract. Session two, host-only: parakeet-rs + NVIDIA multitalker int8 + Nemotron-3 diarization ran RTF 0.97 with four threads and 1.34 GB peak RSS for two speakers on an i7-12700H, with the wrong attribution on the synthetic overlap; the Honor is several times slower, so no phone run was taken. Both candidates fail, MossFormer2 is out by the time-box, overlap/uncertain stands; docs/android-diarization.md records it.],
   links: related(
     "diarize-transcripts-from-any-engine.typ",
   )[informs the overlap label],
@@ -75,18 +79,31 @@ recorded decision to keep overlap/uncertain.
   target-speaker extraction on that out-of-distribution corpus. No RAM, RTF
   or attribution number is worth taking on a model that does not extract, so
   no phone run happened and session one closed on the time-box checkpoint.
-- Session two (NVIDIA multitalker parakeet int8 + Sortformer v2.1) waits on
-  the maintainer's go, as the time-box requires. The cost to open it is lower
-  than the plan assumed: the ONNX pair already exists (`encoder.int8.onnx`
-  657 MB and `decoder_joint.int8.onnx` 9 MB, smcleod's export) and Sortformer
-  v2.1 has an ONNX too (492 MB, in `altunenes/parakeet-rs`), and parakeet-rs
-  runs the loop (`MultitalkerASR`), so no export and no custom pipeline. What
-  stays uncertain is the phone: NVIDIA runs one encoder pass per active
-  speaker per chunk, so two speakers are two 600M passes per chunk on the
-  Honor's Kirin 810 with 4.1 GB free; RTF is the number to take.
-- With no candidate measured, overlap/uncertain stands and no task changes:
-  `diarize-transcripts-from-any-engine.typ` keeps its overlap label. If
-  session two does not run, this outcome is the spike's decision.
+- Session two (NVIDIA multitalker parakeet int8 + Sortformer) ran on
+  2026-10-07 and is a no-go on the host, before the Honor. Harness:
+  parakeet-rs 0.3.8, commit b3a2c22, `multitalker` example; the smcleod ONNX
+  pair (`encoder.int8.onnx` 657 MB, `decoder_joint.int8.onnx` 9 MB) plus the
+  Nemotron-3 diarization ONNX (400 MB, `altunenes/parakeet-rs`) — the current
+  port wants Nemotron-3 (`preds_diar`/`preds_hires`), not the v2.1 export.
+  Fixture: a 7.68 s synthetic overlap, the man's and the woman's sentences
+  from `sample-live-voices.wav` mixed 0.5/0.5 with the woman starting at
+  2.00 s (3.52 s of overlap); ground truth in `overlap-live.turns`. All under
+  `var/spike-multitalker/` (gitignored).
+- On an i7-12700H with ort's default 4 threads: 30.72 s of two-speaker audio
+  in 31.78 s — RTF 0.97 steady state — at 1.34 GB peak RSS, with two encoder
+  passes per chunk (one per active speaker). The Honor's Kirin 810 is several
+  times slower per core and has two big cores, so the phone would sit at
+  RTF 4–8: neither a live pass nor a useful offline one. No Honor run was
+  taken; the host number is already the hard stop the plan allowed.
+- Attribution on the fixture was wrong too: the first speaker's sentence
+  decoded whole, the second instance decoded the first speaker's words
+  through the overlap and dropped the woman's opening sentence. One
+  synthetic fixture on TTS voices is not a verdict on NVIDIA's model, but it
+  is not a quality win over the existing path either.
+- MossFormer2 is out by the time-box: neither candidate came in cheap.
+- Decision: no candidate fits. Overlap/uncertain stands and no task changes;
+  the overlap label in `diarize-transcripts-from-any-engine.typ` stays, and
+  `docs/android-diarization.md` records the no-go.
 
 == Non-goals
 

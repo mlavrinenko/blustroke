@@ -179,7 +179,12 @@ Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
 easy case, and two renders of one engine do not separate at all, hence the
 distinct per-language voices. The four-voice fixture tests that they stay
 apart; the two-voice fixtures that one voice keeps its number across segments.
-Overlapping speech and far-field audio are not yet measured.
+Overlapping speech was measured in October 2026 and stays unseparated:
+NVIDIA's multitalker parakeet int8 (parakeet-rs plus Nemotron-3 diarization)
+ran at RTF 0.97 on a desktop with four threads for two speakers and 1.34 GB
+peak RSS, several times short of the Honor, and the 6 MB streaming TSE
+candidate was withdrawn by its author — so two people talking at once still
+take one speaker's color. Far-field audio is still unmeasured.
 
 ## Limits
 
