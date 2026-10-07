@@ -275,7 +275,11 @@ internal class WordLedger {
     )
 
     private companion object {
-        /** Provisional runs kept for one in-progress segment; a 10 s cap's worth. */
+        /**
+         * Provisional runs kept for one in-progress segment. One run arrives
+         * per live second, so this bounds a long unbroken segment's history
+         * without touching the transcript.
+         */
         const val MAX_LIVE_RUNS: Int = 16
     }
 
@@ -305,12 +309,19 @@ internal class WordLedger {
 
     /**
      * Keeps one provisional run from the live layer and colours the in-progress
-     * words with it. The oldest run is dropped past [MAX_LIVE_RUNS], so a long
-     * unbroken segment stays bounded; the offline pass replaces the labels when
-     * the segment ends.
+     * words with it. Each live run spans its whole 1.5 s window, so consecutive
+     * windows concur over the hop's 0.5 s; the run's start is pulled up to the
+     * previous run's end so the layer tiles the clock and that seam is never
+     * read as simultaneous speech. The oldest run is dropped past
+     * [MAX_LIVE_RUNS], so a long unbroken segment stays bounded; the offline
+     * pass replaces the labels when the segment ends.
      */
     fun addLiveRun(run: SpeakerRun) {
-        liveRuns = if (liveRuns.size >= MAX_LIVE_RUNS) liveRuns.drop(1) + run else liveRuns + run
+        val tiled =
+            liveRuns.lastOrNull()?.let { last ->
+                run.copy(startSeconds = maxOf(run.startSeconds, last.endSeconds))
+            } ?: run
+        liveRuns = if (liveRuns.size >= MAX_LIVE_RUNS) liveRuns.drop(1) + tiled else liveRuns + tiled
     }
 
     /**

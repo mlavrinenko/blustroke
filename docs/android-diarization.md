@@ -191,10 +191,10 @@ measured in [android-overlap.md](android-overlap.md); far-field is unmeasured.
   audio the microphone appends during the pass keeps its live labels.
 - An engine is 28–42 MB on disk and adds 125–290 MB resident; segmentation
   costs 0.06–0.17x live (0.31–0.32x for a stored-session pass), hence opt-in.
-- A short second voice between two turns of one speaker can fold into that
-  speaker: the 1.1 s `sample-interruption.wav` interjection measured one local
-  speaker under all four embedders, so the fixture records the limit.
-- `OfflineSpeakerDiarization` reports no overlap label of its own: a region
-  where two runs concur is marked overlap/uncertain, or resolved by the
-  separated streams ([android-overlap.md](android-overlap.md)).
+- A short second voice between two turns can fold into the first: the 1.1 s
+  `sample-interruption.wav` interjection measured one local speaker everywhere.
+- A decoder without token times decodes only the diarizer's runs, so speech
+  under `min_duration_on` is never transcribed, unlike the token-time path.
+- `OfflineSpeakerDiarization` has no overlap label of its own: concurrent runs
+  are marked overlap/uncertain or resolved by separation ([android-overlap.md](android-overlap.md)).
 - The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.

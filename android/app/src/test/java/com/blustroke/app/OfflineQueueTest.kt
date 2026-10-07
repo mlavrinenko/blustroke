@@ -101,6 +101,49 @@ class OfflineQueueTest {
         }
     }
 
+    /**
+     * A queue whose clock advances 250 ms per read and whose decode reports
+     * land in [reported], tripping [done] on the first.
+     */
+    private fun timedQueue(
+        ticks: AtomicLong,
+        reported: CopyOnWriteArrayList<Pair<Double, Long>>,
+        done: CountDownLatch,
+        decoder: ScriptedDecoder = ScriptedDecoder(),
+        runSplitter: ((FloatArray) -> List<SpeakerRun>?)? = null,
+    ): OfflineQueue =
+        OfflineQueue(
+            decoder,
+            SpanAudio { null },
+            clock = { ticks.addAndGet(250) },
+            runSplitter = runSplitter,
+            onDecode = { seconds, elapsed ->
+                reported.add(seconds to elapsed)
+                done.countDown()
+            },
+        )
+
+    @Test
+    fun `the split wait is not charged to the decode time`() {
+        val ticks = AtomicLong(0)
+        val reported = CopyOnWriteArrayList<Pair<Double, Long>>()
+        val done = CountDownLatch(1)
+        val queue =
+            timedQueue(ticks, reported, done, ScriptedDecoder(reportsTokenTimes = false)) {
+                // The diarizer's pass takes real time; it must not land in the
+                // model's measured RTF.
+                ticks.addAndGet(1000)
+                listOf(SpeakerRun(0f, 0.05f, 1))
+            }
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(250L, reported.single().second)
+        } finally {
+            queue.close()
+        }
+    }
+
     @Test
     fun `a decoder with token times ignores the splitter`() {
         val decoder = ScriptedDecoder { OfflineResult("whole") }
@@ -291,16 +334,7 @@ class OfflineQueueTest {
         val ticks = AtomicLong(0)
         val reported = CopyOnWriteArrayList<Pair<Double, Long>>()
         val done = CountDownLatch(1)
-        val queue =
-            OfflineQueue(
-                ScriptedDecoder(),
-                SpanAudio { null },
-                clock = { ticks.addAndGet(250) },
-                onDecode = { seconds, elapsed ->
-                    reported.add(seconds to elapsed)
-                    done.countDown()
-                },
-            )
+        val queue = timedQueue(ticks, reported, done)
         try {
             queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))

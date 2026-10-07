@@ -175,9 +175,10 @@ class OfflineQueue internal constructor(
                 return
             }
             val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
+            val runs = splitRuns(samples)
             val started = clock()
             val results =
-                runCatching { transcribe(samples) }
+                runCatching { transcribe(samples, runs) }
                     .onFailure { onWarn("offline: decode failed", it) }
                     .getOrNull() ?: return
             val elapsed = clock() - started
@@ -197,20 +198,30 @@ class OfflineQueue internal constructor(
     }
 
     /**
-     * The results of one span: one whole-span decode when the decoder reports
-     * token times, else one per diarizer run so each word carries its run's
-     * speaker. The split falls back to the whole span when there is no
-     * splitter, no runs or no usable slice, so a failed split never loses
-     * audio.
+     * The diarizer's runs for [samples], or null when the decoder places its
+     * own times or the split failed or found nothing, letting the caller
+     * decode the whole span. Kept out of [transcribe] so the split's wait is
+     * not charged to the model's measured decode time.
      */
-    private fun transcribe(samples: FloatArray): List<OfflineResult> {
-        val runs =
-            runSplitter
-                ?.takeIf { !decoder.reportsTokenTimes }
-                ?.invoke(samples)
-                ?.filter { it.endSeconds > it.startSeconds }
-                ?.sortedBy { it.startSeconds }
-        if (runs.isNullOrEmpty()) {
+    private fun splitRuns(samples: FloatArray): List<SpeakerRun>? =
+        runSplitter
+            ?.takeIf { !decoder.reportsTokenTimes }
+            ?.invoke(samples)
+            ?.filter { it.endSeconds > it.startSeconds }
+            ?.sortedBy { it.startSeconds }
+            ?.takeIf { it.isNotEmpty() }
+
+    /**
+     * The results of one span: one whole-span decode when [runs] is null, else
+     * one per diarizer run so each word carries its run's speaker. A run whose
+     * slice maps to nothing is skipped; a split that leaves no usable slice
+     * falls back to the whole span, so a failed split never loses audio.
+     */
+    private fun transcribe(
+        samples: FloatArray,
+        runs: List<SpeakerRun>?,
+    ): List<OfflineResult> {
+        if (runs == null) {
             return listOf(decoder.transcribe(samples))
         }
         val parts = mutableListOf<Pair<SpeakerRun, OfflineResult>>()

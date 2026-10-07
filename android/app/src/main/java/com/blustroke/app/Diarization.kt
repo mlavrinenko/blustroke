@@ -422,7 +422,14 @@ class Diarization private constructor(
         }
     }
 
-    override fun process(samples: FloatArray): List<SpeakerRun> {
+    override fun process(samples: FloatArray): List<SpeakerRun> = separateOverlaps(samples, segment(samples))
+
+    /**
+     * The diarizer's own runs with session speakers, before [separateOverlaps]
+     * replaces an overlap with attributed frames: what a decoder without token
+     * times decodes. See [Diarizer.segment].
+     */
+    override fun segment(samples: FloatArray): List<SpeakerRun> {
         val runs = diarizer.process(samples)
         if (runs.isEmpty()) {
             return emptyList()
@@ -441,8 +448,7 @@ class Diarization private constructor(
                 named.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value ?: "-"}" },
             ),
         )
-        val labelled = runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
-        return separateOverlaps(samples, labelled)
+        return runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
     }
 
     /**
@@ -642,6 +648,15 @@ interface Diarizer {
     fun process(samples: FloatArray): List<SpeakerRun>
 
     /**
+     * [process] without the separator's overlap resolution: the diarizer's own
+     * utterance-scale runs. A decoder that reports no token times decodes each
+     * of these as its unit; the separator's 50 ms attributed frames are made
+     * for token times and are too short to transcribe on their own. The
+     * default keeps a fake on [process].
+     */
+    fun segment(samples: FloatArray): List<SpeakerRun> = process(samples)
+
+    /**
      * The provisional speaker of one live window of 16 kHz mono floats, or
      * null while the window is silent or its voice is still held. The default
      * suits a fake; the real engine embeds the window through the same session
@@ -824,6 +839,7 @@ class DiarizationPass internal constructor(
     /** True while a worker task drains [pendingLive], so live work never queues. */
     private val drainingLive = AtomicBoolean(false)
 
+    @Volatile
     private var closed = false
 
     /** One window pass: its audio, its session-clock offset, its generation. */
@@ -884,14 +900,20 @@ class DiarizationPass internal constructor(
     /**
      * Forgets the segment, drops any in-flight result and forgets the speaker
      * set, for a Clear: the next words start a new session at Speaker 1, so the
-     * live ring restarts on the session clock's own zero.
+     * live ring restarts on the session clock's own zero. The engine's reset
+     * is queued behind any in-flight pass, so it cannot race one — a task
+     * submitted after it runs after the book is clear.
      */
     fun reset() {
         invalidate()
         liveAudio.clear()
         liveSinceHop = 0
         liveOrigin = 0f
-        runCatching { diarizer.reset() }.onFailure { onWarn("diarization: reset failed", it) }
+        runCatching {
+            worker.execute {
+                runCatching { diarizer.reset() }.onFailure { onWarn("diarization: reset failed", it) }
+            }
+        }.onFailure { onWarn("diarization: reset submit failed", it) }
     }
 
     /**
@@ -982,26 +1004,39 @@ class DiarizationPass internal constructor(
 
     /**
      * Runs the diarizer over one offline decode window synchronously on the
-     * worker and returns its runs, so an engine that reports no token times
-     * can decode each run as its own unit. The caller is an offline decode
-     * worker, never this pass's worker, so the wait cannot deadlock. Null when
-     * the pass is closed, the session generation moved, the wait timed out or
-     * the process failed, letting the caller fall back to one whole-window
-     * decode.
+     * worker and returns its own runs, so an engine that reports no token
+     * times can decode each run as its own unit. [Diarizer.segment] rather
+     * than [Diarizer.process]: the separator's frame-attributed patch is good
+     * under token times and too short to transcribe on its own. The caller is
+     * an offline decode worker, never this pass's worker, so the wait cannot
+     * deadlock. Null when the pass is closed, the session generation moved,
+     * the wait timed out or the process failed, letting the caller fall back
+     * to one whole-window decode.
      */
     fun split(samples: FloatArray): List<SpeakerRun>? {
         if (closed) {
             return null
         }
         val generation = sequence.get()
-        return runCatching {
-            worker
-                .submit<List<SpeakerRun>?> {
+        val task =
+            runCatching {
+                worker.submit<List<SpeakerRun>?> {
                     if (generation != sequence.get()) return@submit null
-                    diarizer.process(samples)
-                }.get(SPLIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        }.onFailure { onWarn("diarization: split failed", it) }
-            .getOrNull()
+                    val runs = diarizer.segment(samples)
+                    if (generation != sequence.get()) return@submit null
+                    runs
+                }
+            }.onFailure { onWarn("diarization: split failed", it) }
+                .getOrNull() ?: return null
+        return runCatching { task.get(SPLIT_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+            .onFailure {
+                // A timed-out wait is not a task that ran: drop it while it is
+                // still queued, so a long session pass cannot leave a pile of
+                // stale splits behind it. A call already inside the engine
+                // cannot be stopped and finishes into nobody.
+                task.cancel(false)
+                onWarn("diarization: split failed", it)
+            }.getOrNull()
     }
 
     /** Processes the newest pending window until none is left; one task only. */

@@ -299,6 +299,21 @@ class WordTimelineTest {
     }
 
     @Test
+    fun `live window overlap is not simultaneous speech`() {
+        val ledger = WordLedger()
+        ledger.setPartial(listOf(word("SEAM", 1.2f, 1.4f)))
+        // Consecutive live windows overlap by 0.5 s, so their runs would
+        // concur at every speaker change; that seam is the window's grid, not
+        // two voices talking over each other, and must not be underlined.
+        ledger.addLiveRun(SpeakerRun(0f, 1.5f, 3))
+        ledger.addLiveRun(SpeakerRun(1f, 2.5f, 4))
+
+        val seam = ledger.display().single()
+        assertFalse(seam.overlap)
+        assertEquals(3, seam.speaker)
+    }
+
+    @Test
     fun `a live run does not colour words outside its span`() {
         val ledger = WordLedger()
         ledger.setPartial(listOf(word("FAR", 8f, 8.3f)))

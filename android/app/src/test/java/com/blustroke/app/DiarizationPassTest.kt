@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,17 +26,21 @@ class DiarizationPassTest {
     /** A diarizer whose bodies the test controls; records what it was asked to do. */
     private class FakeDiarizer(
         private val provisionalBody: (FloatArray) -> Int? = { null },
+        private val segmentBody: ((FloatArray) -> List<SpeakerRun>)? = null,
         private val body: (FloatArray) -> List<SpeakerRun> = { listOf(SpeakerRun(0f, 1f, 1)) },
     ) : Diarizer {
         val processed = CopyOnWriteArrayList<FloatArray>()
         val provisionalProcessed = CopyOnWriteArrayList<FloatArray>()
         val resets = AtomicInteger()
+        val resetDone = CountDownLatch(1)
         val released = CountDownLatch(1)
 
         override fun process(samples: FloatArray): List<SpeakerRun> {
             processed.add(samples)
             return body(samples)
         }
+
+        override fun segment(samples: FloatArray): List<SpeakerRun> = segmentBody?.invoke(samples) ?: process(samples)
 
         override fun provisional(samples: FloatArray): Int? {
             provisionalProcessed.add(samples)
@@ -44,6 +49,7 @@ class DiarizationPassTest {
 
         override fun reset() {
             resets.incrementAndGet()
+            resetDone.countDown()
         }
 
         override fun release() {
@@ -93,6 +99,64 @@ class DiarizationPassTest {
 
             assertEquals(listOf(SpeakerRun(0.1f, 0.4f, 3)), runs)
             assertEquals(SECOND, diarizer.processed.single().size)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `split asks for the unseparated runs`() {
+        // The separator's overlap attribution comes as 50 ms frames, too short
+        // for a decoder without token times; split must take the diarizer's own
+        // utterance-scale runs instead.
+        val diarizer =
+            FakeDiarizer(
+                body = { listOf(SpeakerRun(0f, 0.05f, 1), SpeakerRun(0.05f, 0.1f, 2)) },
+                segmentBody = { listOf(SpeakerRun(0f, 1f, 1)) },
+            )
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            assertEquals(listOf(SpeakerRun(0f, 1f, 1)), pass.split(FloatArray(SECOND) { 0.5f }))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `reset waits for the in-flight pass`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val reset = CountDownLatch(1)
+        val order = CopyOnWriteArrayList<String>()
+        val diarizer =
+            object : Diarizer {
+                override fun process(samples: FloatArray): List<SpeakerRun> {
+                    order.add("process")
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    order.add("process-end")
+                    return listOf(SpeakerRun(0f, 1f, 1))
+                }
+
+                override fun reset() {
+                    order.add("reset")
+                    reset.countDown()
+                }
+
+                override fun release() = Unit
+            }
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            pass.append(FloatArray(SECOND) { 0.5f })
+            pass.submit(1) { _, _ -> }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            pass.reset()
+            assertFalse(reset.await(200, TimeUnit.MILLISECONDS))
+
+            mayFinish.countDown()
+            assertTrue(reset.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf("process", "process-end", "reset"), order)
         } finally {
             pass.close()
         }
@@ -199,6 +263,7 @@ class DiarizationPassTest {
         try {
             pass.append(FloatArray(SECOND))
             pass.reset()
+            assertTrue(diarizer.resetDone.await(WAIT_SECONDS, TimeUnit.SECONDS))
             assertEquals(1, diarizer.resets.get())
 
             pass.submit(1) { _, _ -> called.countDown() }
