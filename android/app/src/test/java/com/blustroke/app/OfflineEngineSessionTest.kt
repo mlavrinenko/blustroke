@@ -162,17 +162,21 @@ class OfflineEngineSessionTest {
     @Test
     fun `a drain watching pending and results loses no window`() {
         val session = engine(listOf("ONE", "TWO"))
-        // Close two windows in a burst and never poll: the drain must still
-        // take the last result, which lands just as the queue stops counting it.
-        repeat(10) { session.feed(FloatArray(1600) { 0.1f }) }
-        session.finishInput()
         val texts = mutableListOf<String>()
-        val deadline = System.currentTimeMillis() + 5_000
-        while ((session.pendingSeconds() > 0 || session.hasResult()) && System.currentTimeMillis() < deadline) {
-            val recognition = session.feed(FloatArray(0))
+
+        // A burst closes two windows with no poll between them; an endpoint a
+        // burst feed takes itself must be kept too, or the queue's race — a
+        // result landing just as its span stops counting — loses one.
+        fun take(recognition: Recognition) {
             if (recognition.endpoint && recognition.segment.isNotEmpty()) {
                 texts.add(recognition.segment.trim())
             }
+        }
+        repeat(10) { take(session.feed(FloatArray(1600) { 0.1f })) }
+        session.finishInput()
+        val deadline = System.currentTimeMillis() + 5_000
+        while ((session.pendingSeconds() > 0 || session.hasResult()) && System.currentTimeMillis() < deadline) {
+            take(session.feed(FloatArray(0)))
             Thread.sleep(2)
         }
         assertEquals(listOf("One", "two"), texts)
