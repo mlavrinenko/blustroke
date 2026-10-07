@@ -34,8 +34,10 @@ net-up:
 
 # net-down leaves the phone USB-only: only the cable reopens Wi-Fi adb.
 
-# Close the Wi-Fi listener, restarting adbd on USB.
+# Close the Wi-Fi listener, restarting adbd on USB, and let the phone sleep
+# again: the Wi-Fi link is the session the screen hold covers.
 net-down:
+    scripts/android-awake.sh release
     scripts/device-net.sh down
 
 # Start the app.
@@ -48,16 +50,19 @@ stop:
 
 # Tap at X Y.
 click x y:
+    scripts/android-awake.sh wait
     adb shell input tap {{ x }} {{ y }}
 
 # 800 ms is past Compose's 500 ms long-press timeout.
 
 # Press and hold at X Y for DURATION ms.
 long-press x y duration='800':
+    scripts/android-awake.sh wait
     adb shell input swipe {{ x }} {{ y }} {{ x }} {{ y }} {{ duration }}
 
 # Swipe from X1 Y1 to X2 Y2 over DURATION ms.
 swipe x1 y1 x2 y2 duration='300':
+    scripts/android-awake.sh wait
     adb shell input swipe {{ x1 }} {{ y1 }} {{ x2 }} {{ y2 }} {{ duration }}
 
 # `input text` has no space key: spell a space `%s`, e.g.
@@ -65,27 +70,28 @@ swipe x1 y1 x2 y2 duration='300':
 
 # Type CONTENT into the focused field.
 text content:
+    scripts/android-awake.sh wait
     adb shell input text '{{ content }}'
 
 # Send a key event, e.g. `just device key BACK`.
 key name:
+    scripts/android-awake.sh wait
     adb shell input keyevent KEYCODE_{{ name }}
 
 # Wake the screen.
 wake:
     adb shell input keyevent KEYCODE_WAKEUP
 
-# The probe scripts hold and restore this themselves; this pair is for a
-# hand-driven session.
-# Keep the screen on for MINUTES and remember the timeout it replaced.
-stay-awake minutes='30':
-    mkdir -p var
-    adb shell settings get system screen_off_timeout | tr -d '\r' > var/device-timeout
-    adb shell settings put system screen_off_timeout $(( {{ minutes }} * 60000 ))
+# The probes re-assert this hold on every run and never release it, so one
+# `stay-awake` covers a whole session of phone work and `sleep-again` ends it.
 
-# Restore the screen timeout `just device stay-awake` replaced.
+# Keep the screen on for MINUTES; idempotent, so one call covers a session.
+stay-awake minutes='30':
+    scripts/android-awake.sh hold {{ minutes }}
+
+# Restore the screen timeout the session's hold replaced.
 sleep-again:
-    adb shell settings put system screen_off_timeout "$(cat var/device-timeout)"
+    scripts/android-awake.sh release
 
 # The probe scripts call the same wait through scripts/android-awake.sh.
 # Wait for the phone to be unlocked, buzzing it first so a human notices.
@@ -110,20 +116,24 @@ find needle:
 
 # Dump the UI, find the first node matching NEEDLE, and tap its centre.
 tap-text needle:
+    scripts/android-awake.sh wait
     python3 scripts/device-ui.py tap-text '{{ needle }}'
 
 # Hold the first node matching NEEDLE for DURATION ms.
 long-press-text needle duration='800':
+    scripts/android-awake.sh wait
     python3 scripts/device-ui.py long-press-text '{{ needle }}' {{ duration }}
 
 # Print its tap point once the node appears.
 
 # Poll the hierarchy until a node matching NEEDLE appears, up to TIMEOUT seconds.
 wait-text needle timeout='15':
+    scripts/android-awake.sh wait
     python3 scripts/device-ui.py wait-text '{{ needle }}' {{ timeout }}
 
 # Tap the text field matching NEEDLE, then type CONTENT into it.
 fill needle content:
+    scripts/android-awake.sh wait
     python3 scripts/device-ui.py fill '{{ needle }}' '{{ content }}'
 
 # The APK is built and checked first, so a stale codec cannot read the

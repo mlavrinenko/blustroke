@@ -15,12 +15,14 @@ detail in the code or in `docs/`.
   lines lives in `scripts/` — the [Justfile](Justfile) header carries the
   recipe-writing rules.
 - Drive the attached phone through `just device`, not hand-rolled adb;
-  `just device ui` prints a tap point for every labelled node. Before a long
-  stretch of phone work, hold the screen on yourself — `just device stay-awake
-  30`, restored with `just device sleep-again` — and when the phone is locked
-  run `just device await-unlock`: it buzzes the phone and waits for the human's
-  fingerprint. Run these yourself and never ask the user to run a command; the
-  probe scripts already hold and wait for themselves.
+  `just device ui` prints a tap point for every labelled node. Hold the screen
+  on once per phone session — `just device stay-awake 30`, restored with
+  `just device sleep-again` or automatically by `just device net-down` — and
+  the hold spans every probe and tap until then. A locked phone is asked to
+  unlock by the operation that needs it: `just device await-unlock` buzzes and
+  waits for the human's fingerprint, and the input recipes and probes check
+  and ask themselves, so the request never repeats inside one session. Run
+  these yourself and never ask the user to run a command.
 - Every arm of `just check` is `just mmz <subgate>`, memoized on its declared
   inputs; a new arm needs its rule in [.mmz/config.yaml](.mmz/config.yaml).
   Never wrap an arm in `chronic`: a hit is quiet, a miss must stream.

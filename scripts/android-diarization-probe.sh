@@ -93,7 +93,6 @@ if adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml >"$orig" 2>/dev/nul
 fi
 
 cleanup() {
-    awake_release
     adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
     if [ -n "$have_orig" ]; then
         adb shell run-as "$pkg" tee shared_prefs/blustroke.xml <"$orig" >/dev/null 2>&1 || true

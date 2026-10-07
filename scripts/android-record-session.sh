@@ -63,7 +63,6 @@ for line in sys.stdin:
 
 echo "starting the app"
 awake_hold
-trap awake_release EXIT
 awake_wait
 just device wake >/dev/null
 just device start >/dev/null
