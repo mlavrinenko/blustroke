@@ -230,7 +230,7 @@ print(
 print(f"cap {cap}: peak RSS {peak:.0f} MB (streaming-only {baseline:.0f} MB, bundle +{peak - baseline:.0f} MB)")
 print(
     f"cap {cap}: speaker accuracy {matched}/{total} words ({accuracy * 100:.1f}%), "
-    f"observed ids {observed_ids} -> fixture ids {[mapping[i] for i in observed_ids]}"
+    f"observed ids {observed_ids} -> fixture ids {[mapping.get(i, '-') for i in observed_ids]}"
 )
 
 # The live layer's windows are pseudo-words over the window's span, so they
@@ -254,7 +254,7 @@ if live:
     print(
         f"cap {cap}: live {len(live)} window(s), {rtf_text}"
         f"speaker accuracy {lmatched}/{ltotal} ({lacc * 100:.1f}%), "
-        f"observed ids {lobs} -> fixture ids {[lmapping[i] for i in lobs]}"
+        f"observed ids {lobs} -> fixture ids {[lmapping.get(i, '-') for i in lobs]}"
     )
 else:
     print(f"cap {cap}: no live window lines; the live layer did not run")
