@@ -120,6 +120,21 @@ class ModelStoreTest {
     }
 
     @Test
+    fun download_writes_a_nested_name_into_its_subdirectory() {
+        val dir = temp.newFolder()
+        val catalog =
+            listOf(
+                ModelFile("tokenizer", "tokenizer/vocab.json", digest("vocab"), "https://example.test/vocab"),
+            )
+        val fetcher = FakeFetcher { "vocab".toByteArray() }
+
+        ModelDownloader.download(dir, catalog, fetcher) { _, _, _ -> }
+
+        assertEquals("vocab", File(dir, "tokenizer/vocab.json").readText())
+        assertFalse(File(dir, "tokenizer/vocab.json.part").exists())
+    }
+
+    @Test
     fun download_rejects_a_wrong_hash_and_leaves_no_file() {
         val dir = temp.newFolder()
         val catalog = listOf(ModelFile("encoder", "enc.onnx", digest("expected"), "https://example.test/enc"))

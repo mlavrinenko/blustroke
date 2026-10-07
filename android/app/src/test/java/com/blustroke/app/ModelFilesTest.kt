@@ -38,6 +38,41 @@ class ModelFilesTest {
     }
 
     @Test
+    fun `a multi-file role resolves to the directory its files land in`() {
+        File(root, "tokenizer").mkdirs()
+        File(root, "tokenizer/vocab.json").writeText("v")
+        File(root, "tokenizer/merges.txt").writeText("m")
+        val files =
+            ModelFiles(
+                root,
+                entry(
+                    file("tokenizer", "tokenizer/vocab.json"),
+                    file("tokenizer", "tokenizer/merges.txt"),
+                ),
+            )
+
+        assertEquals(File(root, "tokenizer").absolutePath, files["tokenizer"])
+    }
+
+    @Test
+    fun `a directory role fails naming the member that is missing`() {
+        File(root, "tokenizer").mkdirs()
+        File(root, "tokenizer/vocab.json").writeText("v")
+        val files =
+            ModelFiles(
+                root,
+                entry(
+                    file("tokenizer", "tokenizer/vocab.json"),
+                    file("tokenizer", "tokenizer/merges.txt"),
+                ),
+            )
+
+        val error = assertFailsWith<IllegalArgumentException> { files["tokenizer"] }
+
+        assertEquals("missing model file: tokenizer/merges.txt", error.message)
+    }
+
+    @Test
     fun `an unknown role fails naming it`() {
         val files = ModelFiles(root, entry())
 

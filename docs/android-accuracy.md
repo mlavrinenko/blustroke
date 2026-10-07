@@ -55,7 +55,7 @@ swing the row.
 ## Offline engines
 
 Any installed catalog entry can be the engine. An offline family (Whisper,
-Moonshine, SenseVoice) has no partials: the mic is cut into speech windows by
+Moonshine, SenseVoice, Qwen3-ASR) has no partials: the mic is cut into speech windows by
 the `silero_vad.onnx` the catalog pins beside the entry (the cap-only fallback
 when it is absent), windows decode one at a time on a worker, and each is typed
 the moment its decode returns — the text trails the speech, and the Dictate

@@ -73,12 +73,13 @@ object ModelDownloader {
     /**
      * Fetches every entry [ModelStore.missing] reports from [dir], writing each
      * to `<name>.part`, checking its sha256 against the pin, and only then
-     * renaming it into place. A wrong hash throws [ModelHashMismatch]; the
-     * `.part` file is always removed, so no partial transfer is ever used.
-     * Already-valid files are left untouched, so a retry resumes at the first
-     * file that still needs fetching. [onVerifying] fires between the transfer
-     * and the hash check, so a UI can show the verifying state; the verification
-     * itself is unchanged.
+     * renaming it into place. A name may carry a subdirectory (Qwen3's
+     * tokenizer files); its parent is created first. A wrong hash throws
+     * [ModelHashMismatch]; the `.part` file is always removed, so no partial
+     * transfer is ever used. Already-valid files are left untouched, so a
+     * retry resumes at the first file that still needs fetching.
+     * [onVerifying] fires between the transfer and the hash check, so a UI can
+     * show the verifying state; the verification itself is unchanged.
      */
     fun download(
         dir: File,
@@ -90,6 +91,7 @@ object ModelDownloader {
         dir.mkdirs()
         for (entry in ModelStore.missing(dir, catalog)) {
             val part = File(dir, "${entry.name}.part")
+            part.parentFile?.mkdirs()
             part.delete()
             try {
                 part.outputStream().use { sink ->

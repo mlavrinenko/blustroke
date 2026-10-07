@@ -447,6 +447,16 @@ class ModelCatalogTest {
                 file encoder enc.onnx f z
                 file decoder dec.onnx g q
                 file tokens tokens.txt h r
+
+                [model qwen]
+                mode offline
+                family qwen3-asr
+                languages en zh
+                file conv-frontend front.onnx i s
+                file encoder enc.int8.onnx j t
+                file decoder dec.int8.onnx k u
+                file tokenizer tokenizer/vocab.json l v
+                file tokenizer tokenizer/merges.txt m w
                 """.trimIndent(),
                 names,
             )
@@ -457,12 +467,14 @@ class ModelCatalogTest {
                 ModelFamily.MOONSHINE,
                 ModelFamily.SENSE_VOICE,
                 ModelFamily.WHISPER,
+                ModelFamily.QWEN3_ASR,
             ),
             entries.map { it.family },
         )
-        assertEquals(listOf(true, false, false, false), entries.map { it.isStreaming })
+        assertEquals(listOf(true, false, false, false, false), entries.map { it.isStreaming })
         assertEquals(ModelMode.OFFLINE, entries[1].mode)
         assertEquals(ModelMode.STREAMING, entries[0].mode)
+        assertEquals(2, entries[4].files.count { it.role == "tokenizer" })
     }
 
     @Test

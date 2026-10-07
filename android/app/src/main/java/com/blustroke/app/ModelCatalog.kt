@@ -69,6 +69,7 @@ enum class ModelFamily(
     WHISPER("whisper"),
     MOONSHINE("moonshine"),
     SENSE_VOICE("sense-voice"),
+    QWEN3_ASR("qwen3-asr"),
     ;
 
     /** True when this family recognizes live and can back the Listen toggle. */
@@ -76,7 +77,7 @@ enum class ModelFamily(
         get() =
             when (this) {
                 TRANSDUCER, TONE_CTC -> true
-                WHISPER, MOONSHINE, SENSE_VOICE -> false
+                WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
             }
 
     /**
@@ -89,7 +90,7 @@ enum class ModelFamily(
         get() =
             when (this) {
                 TRANSDUCER -> true
-                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE -> false
+                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
             }
 
     companion object {
@@ -101,6 +102,7 @@ enum class ModelFamily(
                 "whisper" -> WHISPER
                 "moonshine" -> MOONSHINE
                 "sense-voice" -> SENSE_VOICE
+                "qwen3-asr" -> QWEN3_ASR
                 else -> throw IllegalArgumentException("unknown model family: $token")
             }
     }

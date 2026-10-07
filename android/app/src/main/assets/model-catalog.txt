@@ -257,6 +257,29 @@ file decoder base.en-decoder.int8.onnx f7162ad6db2dbef16cfaeaa7f945b9d7dd9c1b8d4
 file tokens base.en-tokens.txt 306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930 https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/base.en-tokens.txt
 file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 
+# Qwen3-ASR 0.6B int8 (Apache-2.0), the ONNX export ModelScope's
+# zengshuishui/Qwen3-ASR-onnx hosts. Unlike every other family its tokenizer
+# is a directory, so the catalog carries three `file tokenizer ...` lines and
+# ModelFiles resolves the role to their parent. The model files keep the
+# export's `model_0.6B/` subdirectory. Measured on the Honor (BMH-AN10) over
+# the 42.46 s four-voice fixture: decode RTF 0.59, peak RSS 1912 MB alone
+# (1804 MB with CAM++ resident), init 5.2 s; it reads the English sample back
+# verbatim and scored 11/12 words at cap 8.
+[model qwen3-asr-0.6b]
+name Qwen3-ASR 0.6B int8
+size 987
+mode offline
+family qwen3-asr
+languages en zh
+rtf 0.59
+memory 1912
+file conv-frontend model_0.6B/conv_frontend.onnx d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=model_0.6B/conv_frontend.onnx
+file encoder model_0.6B/encoder.int8.onnx 60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=model_0.6B/encoder.int8.onnx
+file decoder model_0.6B/decoder.int8.onnx 4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=model_0.6B/decoder.int8.onnx
+file tokenizer tokenizer/vocab.json ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/vocab.json
+file tokenizer tokenizer/merges.txt 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/merges.txt
+file tokenizer tokenizer/tokenizer_config.json 4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/tokenizer_config.json
+
 # --- diarization bundles ------------------------------------------------------
 # The opt-in speaker diarizer's two models per bundle: a pyannote
 # segmentation 3.0 model and one speaker-embedding extractor. `[diarization

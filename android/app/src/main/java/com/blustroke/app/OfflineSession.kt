@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
@@ -125,7 +126,7 @@ class OfflineSession private constructor(
  * attention outputs, which the pinned `csukuangfj/sherpa-onnx-whisper-*`
  * files are not — a re-exported catalog entry needs
  * `enableTokenTimestamps = true` in [offlineModelConfig] and this property
- * flipped with it. Moonshine never does.
+ * flipped with it. Moonshine and Qwen3-ASR never do.
  */
 internal val ModelFamily.reportsTokenTimes: Boolean
     get() = this == ModelFamily.SENSE_VOICE
@@ -185,6 +186,23 @@ internal fun offlineModelConfig(
                         useInverseTextNormalization = true,
                     ),
                 tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.QWEN3_ASR -> {
+            OfflineModelConfig(
+                qwen3Asr =
+                    OfflineQwen3AsrModelConfig(
+                        convFrontend = path("conv-frontend"),
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        // The tokenizer is a directory of vocab, merges and
+                        // config, not one tokens file.
+                        tokenizer = path("tokenizer"),
+                    ),
                 numThreads = 2,
                 debug = false,
                 provider = "cpu",

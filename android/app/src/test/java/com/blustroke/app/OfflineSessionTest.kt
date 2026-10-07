@@ -105,9 +105,27 @@ class OfflineSessionTest {
     }
 
     @Test
+    fun `qwen3 asks for frontend encoder decoder and tokenizer`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.QWEN3_ASR, listOf("en", "zh"))) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("conv-frontend", "encoder", "decoder", "tokenizer"), asked)
+        assertEquals("/models/conv-frontend", config.qwen3Asr.convFrontend)
+        assertEquals("/models/encoder", config.qwen3Asr.encoder)
+        assertEquals("/models/decoder", config.qwen3Asr.decoder)
+        assertEquals("/models/tokenizer", config.qwen3Asr.tokenizer)
+        assertEquals("", config.tokens)
+    }
+
+    @Test
     fun `only sense voice is declared to report token times`() {
         assertEquals(true, ModelFamily.SENSE_VOICE.reportsTokenTimes)
         assertEquals(false, ModelFamily.WHISPER.reportsTokenTimes)
         assertEquals(false, ModelFamily.MOONSHINE.reportsTokenTimes)
+        assertEquals(false, ModelFamily.QWEN3_ASR.reportsTokenTimes)
     }
 }
