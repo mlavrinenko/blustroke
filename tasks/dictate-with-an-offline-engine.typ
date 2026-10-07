@@ -4,7 +4,11 @@
   title: "Dictate with an offline engine",
   priority: 6,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[Any installed entry is the engine now: OfflineEngineSession cuts silero-VAD windows, decodes them in order through the recording-backed queue and returns each as an endpoint step, so commands, typing, diarization and the session save ride the existing path; ModelChoice has one id and the models screen one radio. Device (Honor BMH-AN10): whisper-base-en-int8 decoded sample.wav in two windows at RTF 0.30, 497 MB peak RSS; whisper-small-multi-int8 decoded sample-ru.wav at RTF 1.21, 958 MB, a 4.1 s backlog drained with no audio lost; the service ran the offline engine over speaker playback and diarized the result, and T-one streaming was unchanged. 591 JVM tests, just android test, just check and just fix-check green. No dongle attached, so host typing was not re-verified.],
   links: parent("drop-the-second-pass-and-let-any-model-dictate.typ")
     + depends-on(
       "build-the-offline-decode-queue.typ",
