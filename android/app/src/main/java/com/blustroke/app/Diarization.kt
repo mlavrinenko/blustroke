@@ -469,16 +469,16 @@ class Diarization private constructor(
         }
     }
 
-    override fun process(samples: FloatArray): List<SpeakerRun> = separateOverlaps(samples, namedRuns(samples, logMapping = false))
+    override fun process(samples: FloatArray): List<SpeakerRun> = separateOverlaps(samples, namedRuns(samples, logMapping = true))
 
     /**
      * The diarizer's own runs with session speakers, before [separateOverlaps]
      * replaces an overlap with attributed frames: what a decoder without token
-     * times decodes. The one local-to-session mapping line is logged here and
-     * never in [process], so a split and the window pass that follows it do not
-     * write the same line twice for one window. See [Diarizer.segment].
+     * times decodes. The split's call stays silent: [process], the pass that
+     * owns the window, writes the one local-to-session mapping line, so a split
+     * and the pass that follows it do not write it twice. See [Diarizer.segment].
      */
-    override fun segmentRuns(samples: FloatArray): List<SpeakerRun> = namedRuns(samples, logMapping = true)
+    override fun segmentRuns(samples: FloatArray): List<SpeakerRun> = namedRuns(samples, logMapping = false)
 
     /**
      * The bundle's silero regions for [samples], as null-speaker runs: speech
