@@ -193,8 +193,8 @@ measured in [android-overlap.md](android-overlap.md); far-field is unmeasured.
 - An engine is 28–42 MB on disk, adds 125–290 MB resident, and costs 0.06–0.17x live; hence opt-in.
 - A short second voice between two turns can fold into the first: the 1.1 s
   `sample-interruption.wav` interjection measured one local speaker everywhere.
-- A decoder without token times decodes only the diarizer's runs, so speech
-  under `min_duration_on` is never transcribed, unlike the token-time path.
+- A decoder without token times decodes the diarizer's runs plus the VAD
+  speech they miss, unlabelled; no VAD keeps the runs-only decode.
 - `OfflineSpeakerDiarization` has no overlap label of its own: concurrent runs
   are marked overlap/uncertain or resolved by separation ([android-overlap.md](android-overlap.md)).
 - The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.

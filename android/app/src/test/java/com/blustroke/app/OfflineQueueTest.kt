@@ -54,6 +54,24 @@ class OfflineQueueTest {
         }
     }
 
+    /**
+     * A diarizer whose utterance runs and VAD speech regions the test scripts:
+     * the interface's own [Diarizer.segment] turns the regions the runs miss
+     * into null-speaker runs, exactly as the native engine does.
+     */
+    private class GapDiarizer(
+        private val runs: List<SpeakerRun>,
+        private val regions: List<SpeakerRun>,
+    ) : Diarizer {
+        override fun process(samples: FloatArray): List<SpeakerRun> = runs
+
+        override fun speechRegions(samples: FloatArray): List<SpeakerRun> = regions
+
+        override fun reset() = Unit
+
+        override fun release() = Unit
+    }
+
     /** Waits until the queue's backlog is [count], failing after a bound. */
     private fun awaitPending(
         queue: OfflineQueue,
@@ -123,6 +141,68 @@ class OfflineQueueTest {
             },
         )
 
+    /** One span decoded through a [GapDiarizer] splitter: its decoder and result. */
+    private fun decodeGap(
+        runs: List<SpeakerRun>,
+        regions: List<SpeakerRun>,
+    ): Pair<ScriptedDecoder, OfflineSegment> {
+        val pass = DiarizationPass(GapDiarizer(runs, regions), clock = { 0L })
+        val decoder = ScriptedDecoder(reportsTokenTimes = false)
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val done = CountDownLatch(1)
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                runSplitter = { pass.split(it) },
+                onResult = {
+                    results.add(it)
+                    done.countDown()
+                },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            return decoder to results.single()
+        } finally {
+            queue.close()
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `speech a diarizer's runs miss decodes as an unlabelled unit`() {
+        // The VAD heard speech between the runs, so it decodes as its own
+        // unit; no run covers it, so its word stays unlabelled and is never
+        // marked overlap.
+        val (decoder, segment) =
+            decodeGap(
+                runs = listOf(SpeakerRun(0f, 0.04f, 1), SpeakerRun(0.07f, 0.1f, 2)),
+                regions = listOf(SpeakerRun(0f, 0.1f, null)),
+            )
+
+        assertEquals(3, decoder.decoded.size)
+        assertEquals("text text text", segment.text)
+        assertEquals(listOf(1, null, 2), segment.words.map { it.speaker })
+        assertEquals(listOf(false, false, false), segment.words.map { it.overlap })
+    }
+
+    @Test
+    fun `a silent stretch between runs is never decoded`() {
+        // The VAD calls only the two runs speech: the stretch between them
+        // makes no unit, so it is never decoded.
+        val (decoder, segment) =
+            decodeGap(
+                runs = listOf(SpeakerRun(0f, 0.04f, 1), SpeakerRun(0.07f, 0.1f, 2)),
+                regions = listOf(SpeakerRun(0f, 0.04f, null), SpeakerRun(0.07f, 0.1f, null)),
+            )
+
+        assertEquals(2, decoder.decoded.size)
+        assertEquals(listOf(640, 480), decoder.decoded.map { it.size })
+        assertEquals(listOf(1, 2), segment.words.map { it.speaker })
+    }
+
     @Test
     fun `the split wait is not charged to the decode time`() {
         val ticks = AtomicLong(0)
@@ -170,6 +250,28 @@ class OfflineQueueTest {
         val units = decodeUnits(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(2f, 3f, 2)))
 
         assertEquals(listOf(DecodeUnit(0f, 1f, 1), DecodeUnit(2f, 3f, 2)), units)
+    }
+
+    @Test
+    fun `decode units keep a gap run as an unlabelled stretch`() {
+        val units = decodeUnits(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(1f, 2f, null), SpeakerRun(2f, 3f, 2)))
+
+        assertEquals(
+            listOf(DecodeUnit(0f, 1f, 1), DecodeUnit(1f, 2f, null), DecodeUnit(2f, 3f, 2)),
+            units,
+        )
+    }
+
+    @Test
+    fun `a CJK boundary joins without a space`() {
+        assertEquals("你好世界", joinUnitText(listOf("你好", "世界")))
+    }
+
+    @Test
+    fun `a Latin boundary keeps its space beside CJK`() {
+        assertEquals("hello 世界", joinUnitText(listOf("hello", "世界")))
+        assertEquals("世界 hello", joinUnitText(listOf("世界", "hello")))
+        assertEquals("hello world", joinUnitText(listOf("hello", "world")))
     }
 
     @Test

@@ -4,7 +4,7 @@
   title: "Fix the offline queue's text and log nits",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 10, 7),
+  status: accepted(2026, 10, 7),
 )
 
 == AS-IS

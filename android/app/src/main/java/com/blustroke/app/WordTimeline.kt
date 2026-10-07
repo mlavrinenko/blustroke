@@ -232,16 +232,6 @@ object WordTimeline {
         next: Int,
     ): Boolean = isPunctuation(next) || (isCjk(previous) && isCjk(next))
 
-    /** The CJK ranges `RemoveSpaceBetweenCjk` in sherpa's `text-utils.cc` uses. */
-    private fun isCjk(point: Int): Boolean =
-        point in 0x1100..0x11FF ||
-            point in 0x2E80..0xA4CF ||
-            point in 0xA840..0xD7AF ||
-            point in 0xF900..0xFAFF ||
-            point in 0xFE30..0xFE4F ||
-            point in 0xFF65..0xFFDC ||
-            point in 0x20000..0x2FFFF
-
     /** The punctuation ranges the same function drops a preceding space before. */
     private fun isPunctuation(point: Int): Boolean =
         point in 0x21..0x2F ||
@@ -254,6 +244,16 @@ object WordTimeline {
             point in 0xFF3B..0xFF40 ||
             point in 0xFF5B..0xFF65
 }
+
+/** The CJK ranges `RemoveSpaceBetweenCjk` in sherpa's `text-utils.cc` uses. */
+internal fun isCjk(point: Int): Boolean =
+    point in 0x1100..0x11FF ||
+        point in 0x2E80..0xA4CF ||
+        point in 0xA840..0xD7AF ||
+        point in 0xF900..0xFAFF ||
+        point in 0xFE30..0xFE4F ||
+        point in 0xFF65..0xFFDC ||
+        point in 0x20000..0x2FFFF
 
 /**
  * The word timeline a [SherpaSession] carries beside its text: one [Segment]

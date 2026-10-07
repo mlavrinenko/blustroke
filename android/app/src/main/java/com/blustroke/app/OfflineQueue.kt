@@ -38,10 +38,10 @@ fun interface SpanAudio {
 
 /**
  * One decoded window: [text] and its [words], whose times are relative to the
- * window's start, the submission [index] that orders it, the absolute [span]
- * the audio occupied on the session clock, and the window's audio [seconds].
- * A consumer maps the segment-relative words onto the timeline by shifting
- * them to the span's start.
+ * window's start, the [index] the queue assigns when it delivers the segment,
+ * the absolute [span] the audio occupied on the session clock, and the
+ * window's audio [seconds]. A consumer maps the segment-relative words onto
+ * the timeline by shifting them to the span's start.
  */
 data class OfflineSegment(
     val text: String,
@@ -73,10 +73,12 @@ data class OfflineSegment(
  *
  * A decoder that reports no token times cannot place a word in time, so
  * [runSplitter] is asked for the diarizer's runs and the span is cut into
- * [DecodeUnit]s: a run's exclusive audio decodes once with its speaker, and a
- * stretch two runs concur over decodes once with none, so shared audio is
- * never read twice. The splitter runs on the worker, so it may block; null,
- * no runs or an empty split falls back to one whole-span decode.
+ * [DecodeUnit]s: a run's exclusive audio decodes once with its speaker, a
+ * null-speaker run — speech the diarizer's runs miss — decodes once with none,
+ * and a stretch two runs concur over decodes once with none, so shared audio
+ * is never read twice. A stretch no run covers makes no unit, so silence is
+ * never decoded. The splitter runs on the worker, so it may block; null, no
+ * runs or an empty split falls back to one whole-span decode.
  *
  * The threading discipline: one single-threaded executor, generation-guarded
  * before and after the engine call, callbacks on the worker, never on the
@@ -99,7 +101,7 @@ class OfflineQueue internal constructor(
     /** The newest enqueue or invalidate; an older task drops itself. */
     private val generation = AtomicInteger(0)
 
-    /** The submission order handed to [OfflineSegment.index]. */
+    /** The index handed to the next [OfflineSegment] as it is delivered. */
     private val nextIndex = AtomicLong(0)
 
     /** Spans enqueued but not yet decoded, dropped or delivered. */
@@ -252,7 +254,7 @@ class OfflineQueue internal constructor(
                         .orEmpty()
                 }
             }
-        val text = parts.map { it.second.text.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+        val text = joinUnitText(parts.map { it.second.text.trim() }.filter { it.isNotEmpty() })
         return listOf(OfflineResult(text, labelWords(words, runs)))
     }
 
@@ -306,7 +308,8 @@ internal data class DecodeUnit(
  * becomes the single covering run's unit, or a null-speaker unit when several
  * runs concur; adjacent units of one speaker merge, so a turn broken by a
  * short concurrence stays as few decodes as the audio allows. Audio no run
- * covers makes no unit, exactly as no run used to.
+ * covers makes no unit: with the VAD's gap runs in [runs], that is silence
+ * alone, exactly as no run used to mean.
  */
 internal fun decodeUnits(runs: List<SpeakerRun>): List<DecodeUnit> {
     val sorted = runs.filter { it.endSeconds > it.startSeconds }.sortedBy { it.startSeconds }
@@ -331,4 +334,26 @@ internal fun decodeUnits(runs: List<SpeakerRun>): List<DecodeUnit> {
         }
     }
     return units
+}
+
+/**
+ * [parts] joined the way one whole-span sherpa decode spaces them: a single
+ * space between pieces, dropped only where both sides of the boundary are CJK
+ * — the one place sherpa's own space removal joins them. An empty piece
+ * leaves no seam.
+ */
+internal fun joinUnitText(parts: List<String>): String {
+    val joined = StringBuilder()
+    var previous: Int? = null
+    for (part in parts) {
+        if (part.isEmpty()) {
+            continue
+        }
+        if (previous != null && !(isCjk(previous) && isCjk(part.codePointAt(0)))) {
+            joined.append(' ')
+        }
+        joined.append(part)
+        previous = part.codePointBefore(part.length)
+    }
+    return joined.toString()
 }

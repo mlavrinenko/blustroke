@@ -26,7 +26,8 @@ class DiarizationPassTest {
     /** A diarizer whose bodies the test controls; records what it was asked to do. */
     private class FakeDiarizer(
         private val provisionalBody: (FloatArray) -> Int? = { null },
-        private val segmentBody: ((FloatArray) -> List<SpeakerRun>)? = null,
+        private val segmentRunsBody: ((FloatArray) -> List<SpeakerRun>)? = null,
+        private val speechBody: (FloatArray) -> List<SpeakerRun> = { emptyList() },
         private val body: (FloatArray) -> List<SpeakerRun> = { listOf(SpeakerRun(0f, 1f, 1)) },
     ) : Diarizer {
         val processed = CopyOnWriteArrayList<FloatArray>()
@@ -40,7 +41,9 @@ class DiarizationPassTest {
             return body(samples)
         }
 
-        override fun segment(samples: FloatArray): List<SpeakerRun> = segmentBody?.invoke(samples) ?: process(samples)
+        override fun segmentRuns(samples: FloatArray): List<SpeakerRun> = segmentRunsBody?.invoke(samples) ?: process(samples)
+
+        override fun speechRegions(samples: FloatArray): List<SpeakerRun> = speechBody(samples)
 
         override fun provisional(samples: FloatArray): Int? {
             provisionalProcessed.add(samples)
@@ -92,6 +95,7 @@ class DiarizationPassTest {
 
     @Test
     fun `split runs the diarizer synchronously and returns its runs`() {
+        // No speech regions: a bundle without a VAD keeps the runs-only split.
         val diarizer = FakeDiarizer { listOf(SpeakerRun(0.1f, 0.4f, 3)) }
         val pass = DiarizationPass(diarizer, clock = { 0L })
         try {
@@ -112,11 +116,31 @@ class DiarizationPassTest {
         val diarizer =
             FakeDiarizer(
                 body = { listOf(SpeakerRun(0f, 0.05f, 1), SpeakerRun(0.05f, 0.1f, 2)) },
-                segmentBody = { listOf(SpeakerRun(0f, 1f, 1)) },
+                segmentRunsBody = { listOf(SpeakerRun(0f, 1f, 1)) },
             )
         val pass = DiarizationPass(diarizer, clock = { 0L })
         try {
             assertEquals(listOf(SpeakerRun(0f, 1f, 1)), pass.split(FloatArray(SECOND) { 0.5f }))
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `split turns the speech regions the runs miss into null-speaker runs`() {
+        val diarizer =
+            FakeDiarizer(
+                body = { listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(3f, 4f, 2)) },
+                speechBody = { listOf(SpeakerRun(0f, 4f, null)) },
+            )
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            val runs = pass.split(FloatArray(4 * SECOND) { 0.5f })
+
+            assertEquals(
+                listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(1f, 3f, null), SpeakerRun(3f, 4f, 2)),
+                runs,
+            )
         } finally {
             pass.close()
         }

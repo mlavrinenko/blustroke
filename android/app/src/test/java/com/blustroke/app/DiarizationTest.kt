@@ -91,6 +91,36 @@ class DiarizationTest {
     }
 
     @Test
+    fun `a gap run leaves its words unlabelled and unmarked`() {
+        val runs = listOf(run(0f, 1f, 3), SpeakerRun(1f, 2f, null), run(2f, 3f, 4))
+        val words = listOf(word("a", 0.1f, 0.5f), word("b", 1.2f, 1.4f), word("c", 2.2f, 2.5f))
+
+        val labelled = labelWords(words, runs)
+
+        assertEquals(listOf(3, null, 4), labelled.map { it.speaker })
+        assertEquals(listOf(false, false, false), labelled.map { it.overlap })
+    }
+
+    @Test
+    fun `uncovered speech subtracts the runs exactly`() {
+        val runs = listOf(run(1f, 2f, 1), run(3f, 4f, 2))
+        val regions = listOf(SpeakerRun(0f, 5f, null))
+
+        assertEquals(
+            listOf(SpeakerRun(0f, 1f, null), SpeakerRun(2f, 3f, null), SpeakerRun(4f, 5f, null)),
+            uncoveredSpeech(runs, regions),
+        )
+    }
+
+    @Test
+    fun `uncovered speech drops a region the runs already cover`() {
+        assertEquals(
+            emptyList<SpeakerRun>(),
+            uncoveredSpeech(listOf(run(0f, 5f, 1)), listOf(SpeakerRun(1f, 2f, null))),
+        )
+    }
+
+    @Test
     fun `a word far from every run stays unlabelled`() {
         val runs = listOf(run(0f, 1f, 1), run(4f, 5f, 2))
 

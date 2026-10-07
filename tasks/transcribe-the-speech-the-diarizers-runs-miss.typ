@@ -4,7 +4,7 @@
   title: "Transcribe the speech the diarizer's runs miss",
   priority: 3,
   tags: ("android", "stt"),
-  status: proposed(2026, 10, 7),
+  status: wip(2026, 10, 7),
 )
 
 == AS-IS

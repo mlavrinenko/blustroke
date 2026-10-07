@@ -2041,7 +2041,7 @@ class DictationController(
                 ProcessMetrics.peakRssKb() / 1024.0,
                 runs.size,
                 runs
-                    .map { it.speaker }
+                    .mapNotNull { it.speaker }
                     .distinct()
                     .sorted()
                     .joinToString(","),

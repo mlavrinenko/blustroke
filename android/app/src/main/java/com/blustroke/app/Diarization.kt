@@ -25,12 +25,14 @@ import kotlin.math.sqrt
 /**
  * One speaker run inside one segment, on that segment's clock: the diarizer's
  * local speaker already mapped to the session's speaker number. A local voice
- * the session cannot name produces no run, so its words stay unlabelled.
+ * the session cannot name produces no run, so its words stay unlabelled. A
+ * null [speaker] marks a gap run: speech the diarizer's own runs do not cover,
+ * decoded once by a split but never guessed onto a voice.
  */
 data class SpeakerRun(
     val startSeconds: Float,
     val endSeconds: Float,
-    val speaker: Int,
+    val speaker: Int?,
 )
 
 /** This run moved onto a timeline that starts [seconds] later. */
@@ -48,7 +50,8 @@ const val LABEL_GAP_SECONDS: Float = 0.25f
  * The speaker whose run overlaps [word] most; a word in a short gap falls
  * back to the nearest run edge within [LABEL_GAP_SECONDS]. Null when no run is
  * close enough. The runs are the attribution authority: a word between runs is
- * never guessed onto a dominant speaker.
+ * never guessed onto a dominant speaker, and a null-speaker gap run wins its
+ * own stretch, so gap speech stays unlabelled.
  */
 fun speakerAt(
     word: RecognizedWord,
@@ -85,7 +88,8 @@ fun speakerAt(
  * word takes the run that covers it, and a word no run claims keeps the label
  * an earlier pass (or the live layer) gave it, so a pass that cannot hear a
  * quiet word — pyannote finds no run for it — never blanks a colour it already
- * had.
+ * had. A null-speaker gap run counts as claiming its word, which therefore
+ * stays unlabelled: gap speech is decoded, never attributed.
  */
 fun labelWords(
     words: List<RecognizedWord>,
@@ -104,6 +108,49 @@ fun labelWords(
             if (speaker != null) word.copy(speaker = speaker, overlap = false) else word
         }
     }
+}
+
+/**
+ * [regions] with every stretch [runs] already cover cut out, so no sample is
+ * decoded twice. Each returned run carries the region's null speaker: a piece
+ * of speech the diarizer's segmentation missed. A region fully inside a run
+ * yields nothing. Times are on the region's clock.
+ */
+internal fun uncoveredSpeech(
+    runs: List<SpeakerRun>,
+    regions: List<SpeakerRun>,
+): List<SpeakerRun> {
+    val cuts = runs.filter { it.endSeconds > it.startSeconds }
+    val pieces = mutableListOf<SpeakerRun>()
+    for (region in regions) {
+        if (region.endSeconds <= region.startSeconds) {
+            continue
+        }
+        var remaining = listOf(region)
+        for (run in cuts) {
+            remaining = remaining.flatMap { piece -> cut(piece, run) }
+        }
+        pieces.addAll(remaining)
+    }
+    return pieces.sortedBy { it.startSeconds }
+}
+
+/** [piece] split around [run]: the stretches the run does not cover. */
+private fun cut(
+    piece: SpeakerRun,
+    run: SpeakerRun,
+): List<SpeakerRun> {
+    if (run.endSeconds <= piece.startSeconds || run.startSeconds >= piece.endSeconds) {
+        return listOf(piece)
+    }
+    val pieces = mutableListOf<SpeakerRun>()
+    if (run.startSeconds > piece.startSeconds) {
+        pieces.add(piece.copy(endSeconds = run.startSeconds))
+    }
+    if (run.endSeconds < piece.endSeconds) {
+        pieces.add(piece.copy(startSeconds = run.endSeconds))
+    }
+    return pieces
 }
 
 /**
@@ -422,32 +469,80 @@ class Diarization private constructor(
         }
     }
 
-    override fun process(samples: FloatArray): List<SpeakerRun> = separateOverlaps(samples, segment(samples))
+    override fun process(samples: FloatArray): List<SpeakerRun> = separateOverlaps(samples, namedRuns(samples, logMapping = false))
 
     /**
      * The diarizer's own runs with session speakers, before [separateOverlaps]
      * replaces an overlap with attributed frames: what a decoder without token
-     * times decodes. See [Diarizer.segment].
+     * times decodes. The one local-to-session mapping line is logged here and
+     * never in [process], so a split and the window pass that follows it do not
+     * write the same line twice for one window. See [Diarizer.segment].
      */
-    override fun segment(samples: FloatArray): List<SpeakerRun> {
+    override fun segmentRuns(samples: FloatArray): List<SpeakerRun> = namedRuns(samples, logMapping = true)
+
+    /**
+     * The bundle's silero regions for [samples], as null-speaker runs: speech
+     * the pyannote segmentation may miss and a split must still decode. The
+     * detector is stateful and shared with the live gate, so each span starts
+     * it over as [isSpeech] does; a failure yields no regions, so a broken VAD
+     * never blocks a decode.
+     */
+    override fun speechRegions(samples: FloatArray): List<SpeakerRun> {
+        val detector = vad ?: return emptyList()
+        return runCatching { detectSpeech(detector, samples) }
+            .onFailure { onLog("diarization: VAD speech pass failed; gaps stay unlabelled") }
+            .getOrDefault(emptyList())
+    }
+
+    /** One drained VAD pass over [samples], on the engine's clock. */
+    private fun detectSpeech(
+        detector: Vad,
+        samples: FloatArray,
+    ): List<SpeakerRun> {
+        detector.reset()
+        detector.acceptWaveform(samples)
+        detector.flush()
+        val regions = mutableListOf<SpeakerRun>()
+        while (!detector.empty()) {
+            val segment = detector.front()
+            detector.pop()
+            val start = segment.start.toFloat() / sampleRate
+            val end = start + segment.samples.size.toFloat() / sampleRate
+            if (end > start) {
+                regions.add(SpeakerRun(start, end, null))
+            }
+        }
+        return regions
+    }
+
+    /**
+     * The native engine's runs named through the session book, in time order.
+     * The engine's local ids are arbitrary, so the book is fed in time order:
+     * whichever voice speaks first is Speaker 1 here, exactly as it was for the
+     * live layer that numbered the same session. [logMapping] writes the one
+     * local-to-session line.
+     */
+    private fun namedRuns(
+        samples: FloatArray,
+        logMapping: Boolean,
+    ): List<SpeakerRun> {
         val runs = diarizer.process(samples)
         if (runs.isEmpty()) {
             return emptyList()
         }
-        // The engine's local ids are arbitrary, so the book is fed in time
-        // order: whichever voice speaks first is Speaker 1 here, exactly as it
-        // was for the live layer that numbered the same session.
         val groups = runs.groupBy { it.speaker }.entries.sortedBy { it.value.minOf { run -> run.start } }
         val named = HashMap<Int, Int?>()
         for ((local, group) in groups) {
             named[local] = embeddingFor(samples, group)?.let(book::assign)
         }
-        onLog(
-            "diarization: %d local speaker(s) -> %s".format(
-                named.size,
-                named.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value ?: "-"}" },
-            ),
-        )
+        if (logMapping) {
+            onLog(
+                "diarization: %d local speaker(s) -> %s".format(
+                    named.size,
+                    named.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value ?: "-"}" },
+                ),
+            )
+        }
         return runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
     }
 
@@ -649,12 +744,31 @@ interface Diarizer {
 
     /**
      * [process] without the separator's overlap resolution: the diarizer's own
-     * utterance-scale runs. A decoder that reports no token times decodes each
-     * of these as its unit; the separator's 50 ms attributed frames are made
-     * for token times and are too short to transcribe on their own. The
-     * default keeps a fake on [process].
+     * utterance-scale runs, before the book names their voices. A decoder that
+     * reports no token times decodes [segment]'s units; the separator's 50 ms
+     * attributed frames are made for token times and are too short to
+     * transcribe on their own. The default keeps a fake on [process].
      */
-    fun segment(samples: FloatArray): List<SpeakerRun> = process(samples)
+    fun segmentRuns(samples: FloatArray): List<SpeakerRun> = process(samples)
+
+    /**
+     * The speech regions of one span as null-speaker runs: the audio
+     * [segmentRuns] may miss and a decoder without token times must still
+     * transcribe. A bundle without a VAD returns none and keeps the runs-only
+     * behavior; the default suits a fake.
+     */
+    fun speechRegions(samples: FloatArray): List<SpeakerRun> = emptyList()
+
+    /**
+     * [segmentRuns] plus every speech region no run covers, as null-speaker
+     * runs, so a decoder without token times hears the runs and the speech
+     * between them without reading any sample twice. A silent stretch carries
+     * no region, so it makes no unit.
+     */
+    fun segment(samples: FloatArray): List<SpeakerRun> {
+        val runs = segmentRuns(samples)
+        return (runs + uncoveredSpeech(runs, speechRegions(samples))).sortedBy { it.startSeconds }
+    }
 
     /**
      * The provisional speaker of one live window of 16 kHz mono floats, or
@@ -1004,14 +1118,14 @@ class DiarizationPass internal constructor(
 
     /**
      * Runs the diarizer over one offline decode window synchronously on the
-     * worker and returns its own runs, so an engine that reports no token
-     * times can decode each run as its own unit. [Diarizer.segment] rather
-     * than [Diarizer.process]: the separator's frame-attributed patch is good
-     * under token times and too short to transcribe on its own. The caller is
-     * an offline decode worker, never this pass's worker, so the wait cannot
-     * deadlock. Null when the pass is closed, the session generation moved,
-     * the wait timed out or the process failed, letting the caller fall back
-     * to one whole-window decode.
+     * worker and returns its own runs plus the VAD speech they miss, so an
+     * engine that reports no token times can decode each as its own unit.
+     * [Diarizer.segment] rather than [Diarizer.process]: the separator's
+     * frame-attributed patch is good under token times and too short to
+     * transcribe on its own. The caller is an offline decode worker, never
+     * this pass's worker, so the wait cannot deadlock. Null when the pass is
+     * closed, the session generation moved, the wait timed out or the process
+     * failed, letting the caller fall back to one whole-window decode.
      */
     fun split(samples: FloatArray): List<SpeakerRun>? {
         if (closed) {
