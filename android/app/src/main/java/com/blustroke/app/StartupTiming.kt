@@ -3,44 +3,36 @@ package com.blustroke.app
 import android.content.Context
 
 /**
- * Persists how long each model pair takes to come up, so the Listen button can
+ * Persists how long each model takes to come up, so the Listen button can
  * fill against a prior run instead of an opaque wait.
  *
- * One entry per (streaming, second-pass) pair in the app's default
- * `SharedPreferences`, like the other preference stores. A fresh install has
- * none and fills against [defaultStartupMs]; every successful start blends its
- * observed duration in, so the estimate converges on the device's real load
- * without a probe run.
+ * One entry per streaming model in the app's default `SharedPreferences`,
+ * like the other preference stores. A fresh install has none and fills
+ * against [defaultStartupMs]; every successful start blends its observed
+ * duration in, so the estimate converges on the device's real load without a
+ * probe run.
  */
 class StartupTiming(
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("blustroke", Context.MODE_PRIVATE)
 
-    /** The learned duration for one pair, or null before its first success. */
-    fun expectedMs(
-        streamingId: String,
-        secondPassId: String?,
-    ): Long? = prefs.getLong(key(streamingId, secondPassId), 0L).takeIf { it > 0L }
+    /** The learned duration for one model, or null before its first success. */
+    fun expectedMs(streamingId: String): Long? = prefs.getLong(key(streamingId), 0L).takeIf { it > 0L }
 
-    /** Blends one successful start's [observedMs] into the pair's estimate. */
+    /** Blends one successful start's [observedMs] into the model's estimate. */
     fun record(
         streamingId: String,
-        secondPassId: String?,
         observedMs: Long,
     ) {
-        val next = blendStartupMs(expectedMs(streamingId, secondPassId), observedMs)
-        prefs.edit().putLong(key(streamingId, secondPassId), next).apply()
+        val next = blendStartupMs(expectedMs(streamingId), observedMs)
+        prefs.edit().putLong(key(streamingId), next).apply()
     }
 
-    private fun key(
-        streamingId: String,
-        secondPassId: String?,
-    ): String = "$KEY_PREFIX$streamingId|${secondPassId ?: NO_SECOND_PASS}"
+    private fun key(streamingId: String): String = "$KEY_PREFIX$streamingId"
 
     private companion object {
         const val KEY_PREFIX = "startup_ms_"
-        const val NO_SECOND_PASS = ""
     }
 }
 

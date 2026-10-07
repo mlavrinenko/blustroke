@@ -159,7 +159,7 @@ class SessionStoreTest {
                 RecognizedWord("there", 0.6f, 0.94f, 2),
                 RecognizedWord("tail", 0.94f, 1.2f, null),
             )
-        val settings = SessionSettings("zipformer-en-int8", null, "pyannote-campplus-int8", 8, "json")
+        val settings = SessionSettings("zipformer-en-int8", "pyannote-campplus-int8", 8, "json")
 
         writer.record("Hello there tail", words, settings)
         writer.close()
@@ -247,6 +247,22 @@ class SessionStoreTest {
         assertEquals("old", meta.id)
         assertEquals("hello", meta.text)
         assertTrue(meta.sends.isEmpty())
+    }
+
+    @Test
+    fun `a sidecar carrying the retired secondPass setting still opens`() {
+        val old =
+            "{\"version\": 2, \"id\": \"old\", \"started\": 5, \"sampleRate\": 16000, " +
+                "\"samples\": 0, \"text\": \"\", \"words\": [], \"sends\": [], " +
+                "\"settings\": {\"model\": \"zipformer-en-int8\", \"secondPass\": \"moonshine-base-en-v2\", " +
+                "\"engine\": \"pyannote-campplus-int8\", \"cap\": 8, \"format\": \"json\"}}"
+
+        val meta = assertNotNull(SessionJson.decode(old))
+
+        assertEquals(
+            SessionSettings("zipformer-en-int8", "pyannote-campplus-int8", 8, "json"),
+            meta.settings,
+        )
     }
 
     @Test

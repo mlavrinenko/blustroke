@@ -40,7 +40,7 @@ fun interface SpanAudio {
  * window's start, the submission [index] that orders it, the absolute [span]
  * the audio occupied on the session clock, and the window's audio [seconds].
  * A consumer maps the segment-relative words onto the timeline by shifting
- * them to the span's start, exactly as an offline pass does today.
+ * them to the span's start.
  */
 data class OfflineSegment(
     val text: String,
@@ -54,11 +54,11 @@ data class OfflineSegment(
  * The serial offline decode queue: spans go in, [OfflineSegment]s come out in
  * submission order, one worker thread at a time.
  *
- * [SecondPass] proved the shape for one live segment; this queue holds a
- * backlog instead. [enqueue] takes a span plus, when the caller already holds
- * the samples, the audio beside it: otherwise the injected [SpanAudio] slices
- * the live session recording on the worker, so the audio thread never reads
- * the file. A null slice or a failed decode logs and skips that span, never the
+ * An earlier one-segment pass proved the shape; this queue holds a backlog
+ * instead. [enqueue] takes a span plus, when the caller already holds the
+ * samples, the audio beside it: otherwise the injected [SpanAudio] slices the
+ * live session recording on the worker, so the audio thread never reads the
+ * file. A null slice or a failed decode logs and skips that span, never the
  * queue. A completed decode measures its wall time with [clock] and reports
  * the audio seconds and elapsed time through [onDecode] — the model's measured
  * RTF — before [onResult] receives the segment.
@@ -70,9 +70,9 @@ data class OfflineSegment(
  * in-flight decode, then lets the worker die; this call is not blocked by the
  * decode, and no result is delivered after it.
  *
- * Follows [SecondPass]'s threading discipline: one single-threaded executor,
- * generation-guarded before and after the engine call, callbacks on the worker,
- * never on the audio thread.
+ * The threading discipline: one single-threaded executor, generation-guarded
+ * before and after the engine call, callbacks on the worker, never on the
+ * audio thread.
  */
 class OfflineQueue internal constructor(
     private val decoder: OfflineDecoder,

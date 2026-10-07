@@ -3,19 +3,15 @@ package com.blustroke.app
 /**
  * The recognizers kept warm across Listen sessions.
  *
- * A stopped session used to release its streaming recognizer and second pass,
- * so the next Listen paid the whole model load again. The process now keeps
- * the last built pair: one streaming session keyed by the model, decoding and
- * hotwords, and one second pass keyed by the model and the language hint. A
- * start with a matching key takes the held recognizer without touching the
- * files; a start with a different key releases the old one first, so a model
- * is dropped exactly when the user listens with another, and the process never
- * holds two generations at once. [clear] is the explicit unload behind the
- * Dictate overflow.
- *
- * The [SecondPass] object is held whole: it owns the offline decoder and its
- * single decode worker, and the slot must not close it while it is warm, or a
- * later reuse would decode on a released decoder.
+ * A stopped session used to release its streaming recognizer and diarizer, so
+ * the next Listen paid the whole model load again. The process now keeps the
+ * last built pair: one streaming session keyed by the model, decoding and
+ * hotwords, and one diarization pass keyed by its engine and tuning. A start
+ * with a matching key takes the held recognizer without touching the files; a
+ * start with a different key releases the old one first, so a model is dropped
+ * exactly when the user listens with another, and the process never holds two
+ * generations at once. [clear] is the explicit unload behind the Dictate
+ * overflow.
  */
 internal object WarmModels {
     /** What a streaming session was built from; any change needs a rebuild. */
@@ -23,13 +19,6 @@ internal object WarmModels {
         val modelId: String,
         val decoding: DecodingMode,
         val hotwords: List<Hotword>,
-        val cap: SegmentCap,
-    )
-
-    /** What a second pass was built from; [languageTag] is the device's first. */
-    data class SecondPassKey(
-        val modelId: String,
-        val languageTag: String?,
         val cap: SegmentCap,
     )
 
@@ -49,7 +38,6 @@ internal object WarmModels {
     )
 
     private val streaming = WarmSlot<SherpaSession> { it.release() }
-    private val secondPass = WarmSlot<SecondPass> { it.close() }
     private val diarization = WarmSlot<DiarizationPass> { it.close() }
 
     /** The held session when [key] matches, else null after releasing a mismatch. */
@@ -61,17 +49,6 @@ internal object WarmModels {
         session: SherpaSession,
     ) {
         streaming.hold(key, session)
-    }
-
-    /** The held second pass when [key] matches, else null after closing a mismatch. */
-    fun takeSecondPass(key: SecondPassKey): SecondPass? = secondPass.take(key)
-
-    /** Holds [pass] for the next Listen with the same [key]. */
-    fun holdSecondPass(
-        key: SecondPassKey,
-        pass: SecondPass,
-    ) {
-        secondPass.hold(key, pass)
     }
 
     /** The held diarizer when [key] matches, else null after closing a mismatch. */
@@ -86,14 +63,13 @@ internal object WarmModels {
     }
 
     /** Whether anything is held, for the unload control. */
-    fun held(): Boolean = streaming.held() || secondPass.held() || diarization.held()
+    fun held(): Boolean = streaming.held() || diarization.held()
 
     /** Releases everything held; true when there was something to release. */
     fun clear(): Boolean {
         val hadStreaming = streaming.clear()
-        val hadSecondPass = secondPass.clear()
         val hadDiarization = diarization.clear()
-        return hadStreaming || hadSecondPass || hadDiarization
+        return hadStreaming || hadDiarization
     }
 }
 

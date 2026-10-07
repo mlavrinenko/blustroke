@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="brand_at_device">@ %1$s</string>
-    <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
     <string name="channel_dictation">Диктовка</string>
@@ -371,8 +370,8 @@
     <string name="command_error_bad_pre_word">Слово до должно содержать слово и не содержать табуляций или переносов строк.</string>
     <string name="command_error_bad_post_word">Слово после должно содержать слово и не содержать табуляций или переносов строк.</string>
 
-    <!-- Models -> activation and second pass. -->
-    <string name="model_mode_two_pass">2 прохода</string>
+    <!-- Models -> activation and the offline group. -->
+    <string name="model_mode_offline">Офлайн</string>
     <string name="languages_note_single">Только %1$s.</string>
     <string name="languages_note_mixed">Свободно смешивает %1$s в одной фразе.</string>
     <string name="languages_note_separate">%1$s, один язык на фразу.</string>
@@ -394,10 +393,6 @@
     <string name="models_warn_body">«%1$s» не распознаёт %2$s. Диктовка будет работать только на языках, которые покрывает эта модель.</string>
     <string name="models_warn_confirm">Всё равно использовать</string>
     <string name="models_in_use_on">используется на %1$s</string>
-    <string name="models_second_pass">Второй проход</string>
-    <string name="models_second_pass_note">Заново распознаёт каждую законченную фразу более медленной офлайн-моделью и переписывает её на хосте. Живой текст не меняется; переписывание ждёт паузы, а режим расходует память и немного задерживает. По умолчанию выключен; нажмите выбранную радиокнопку ещё раз, чтобы выключить.</string>
-    <string name="models_second_pass_download">Скачайте модель, прежде чем включать второй проход.</string>
-    <string name="models_second_pass_missing">Не распознаёт: %1$s.</string>
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">Устройства</string>

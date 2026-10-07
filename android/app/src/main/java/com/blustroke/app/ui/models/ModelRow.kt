@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,39 +42,9 @@ import com.blustroke.app.LanguageCatalog
 import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.ModelMeasurements
-import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.text
-
-/**
- * The second-pass pick's refusal, or null when the entry may be turned on:
- * an offline entry needs its files and must cover the languages dictation
- * currently uses.
- */
-@Composable
-fun secondPassProblem(
-    entry: ModelEntry,
-    installed: Boolean,
-    inUse: List<Language>,
-    languages: LanguageCatalog,
-): String? =
-    when {
-        entry.mode != ModelMode.TWO_PASS -> {
-            null
-        }
-
-        !installed -> {
-            stringResource(R.string.models_second_pass_download)
-        }
-
-        else -> {
-            inUse
-                .filterNot { entry.languages.supports(it) }
-                .takeIf { it.isNotEmpty() }
-                ?.let { stringResource(R.string.models_second_pass_missing, languages.label(it)) }
-        }
-    }
 
 /** One sentence on what a model's coverage mixes, in the active locale. */
 @Composable
@@ -90,13 +61,13 @@ fun languageNote(
 }
 
 /**
- * One dense row: a leading radio (the live pick, or the second-pass pick)
- * followed by the name and coverage (plus where it is in use), always
- * visible, folding out the full name, size, RAM, the RTF lines, the coverage
- * note, the error and Delete. Each RTF line names its source: a live session on
- * this phone, a WAV probe on this phone, or the catalog reference. The whole
- * row is the expand target, so the touch area is never smaller than the 48dp
- * minimum.
+ * One dense row: a leading radio for the live pick (an offline entry has none
+ * until the offline engine lands) followed by the name and coverage (plus
+ * where it is in use), always visible, folding out the full name, size, RAM,
+ * the RTF lines, the coverage note, the error and Delete. Each RTF line names
+ * its source: a live session on this phone, a WAV probe on this phone, or the
+ * catalog reference. The whole row is the expand target, so the touch area is
+ * never smaller than the 48dp minimum.
  */
 @Composable
 fun ModelRow(
@@ -107,15 +78,11 @@ fun ModelRow(
     deviceName: String?,
     languages: LanguageCatalog,
     activeMissing: List<Language>,
-    secondPassChecked: Boolean,
-    secondPassProblem: String?,
     measured: ModelMeasurements?,
     onToggle: () -> Unit,
     onDownload: () -> Unit,
     onActivate: () -> Unit,
     onActivateFirst: () -> Unit,
-    onSecondPass: (Boolean) -> Unit,
-    onProblem: (String) -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
@@ -132,8 +99,6 @@ fun ModelRow(
         activeMissing
             .takeIf { row.active && it.isNotEmpty() }
             ?.let { stringResource(R.string.models_missing_coverage, languages.label(it)) }
-    val selected = if (entry.mode == ModelMode.TWO_PASS) secondPassChecked else row.active
-    val selectionProblem = secondPassProblem?.takeIf { !secondPassChecked }
     val summary =
         buildAnnotatedString {
             append(coverage)
@@ -160,16 +125,16 @@ fun ModelRow(
                         .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SelectionRadio(
-                    selected = selected,
-                    ready = row.selectable,
-                    problem = selectionProblem,
-                    onSelect = {
-                        if (entry.mode == ModelMode.TWO_PASS) onSecondPass(!secondPassChecked) else onActivate()
-                    },
-                    onLongSelect = onActivateFirst.takeIf { entry.mode == ModelMode.STREAMING },
-                    onProblem = onProblem,
-                )
+                if (entry.isStreaming) {
+                    SelectionRadio(
+                        selected = row.active,
+                        ready = row.selectable,
+                        onSelect = onActivate,
+                        onLongSelect = onActivateFirst,
+                    )
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = entry.name,
@@ -335,35 +300,30 @@ private fun TrailingControl(
 
 /**
  * The row's leading radio. It is checked while the entry holds the pick, and
- * a tap hands the choice to [onSelect]; a refusal ([problem]) is not inert:
- * the radio is dimmed but still announces why, so the user learns instead of
- * tapping nothing. A long-press runs [onLongSelect] when one is set — the
- * streaming rows use it to activate on the first device without the picker.
+ * a tap hands the choice to [onSelect]; a long-press runs [onLongSelect] to
+ * activate on the first device without the picker.
  */
 @Composable
 private fun SelectionRadio(
     selected: Boolean,
     ready: Boolean,
-    problem: String?,
     onSelect: () -> Unit,
     onLongSelect: (() -> Unit)? = null,
-    onProblem: (String) -> Unit,
 ) {
-    val blocked = problem != null
     Box(
         modifier =
             Modifier
                 .size(48.dp)
                 .combinedClickable(
-                    enabled = blocked || ready,
+                    enabled = ready,
                     role = Role.RadioButton,
                     onLongClickLabel = onLongSelect?.let { stringResource(R.string.models_quick_pick) },
                     onLongClick = onLongSelect,
-                    onClick = { if (blocked) problem?.let(onProblem) else onSelect() },
+                    onClick = onSelect,
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = ready && !blocked)
+        RadioButton(selected = selected, onClick = null, enabled = ready)
     }
 }
 

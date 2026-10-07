@@ -124,11 +124,11 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `the catalog splits into streaming then 2-pass, order kept`() {
+    fun `the catalog splits into streaming then offline, order kept`() {
         val first = entry(id = "live-a")
         val pass =
             entry(id = "pass-b").copy(
-                mode = ModelMode.TWO_PASS,
+                mode = ModelMode.OFFLINE,
                 family = ModelFamily.WHISPER,
             )
         val second = entry(id = "live-c")
@@ -200,10 +200,10 @@ class ModelsStateTest {
     }
 
     @Test
-    fun `a second-pass entry is selectable once installed`() {
+    fun `an offline entry keeps its row state and delete action`() {
         val pass =
             entry(id = "moonshine-base-en-v2").copy(
-                mode = ModelMode.TWO_PASS,
+                mode = ModelMode.OFFLINE,
                 family = ModelFamily.MOONSHINE,
             )
 

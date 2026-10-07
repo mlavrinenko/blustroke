@@ -11,15 +11,38 @@ import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import java.io.File
 
 /**
- * One offline sherpa-onnx recognizer, used as the second pass over a finalized
- * segment: unlike the streaming session it sees the whole utterance at once,
- * so it can return a better text than the streaming draft.
+ * One offline decode: the recognized text and the word timeline that came with
+ * it, token times relative to the segment's start. A family that reports no
+ * token timestamps (Whisper without the flag) returns an empty timeline; the
+ * caller keeps whatever the live session already had.
+ */
+data class OfflineResult(
+    val text: String,
+    val words: List<RecognizedWord> = emptyList(),
+)
+
+/**
+ * The whole-segment decode step an offline pass runs on its worker.
+ * [OfflineSession] is the real one; a JVM test injects a fake so the ordering
+ * rules need neither the native recognizer nor the Android runtime.
+ */
+interface OfflineDecoder {
+    /** Recognizes one whole segment of 16 kHz mono floats. */
+    fun transcribe(samples: FloatArray): OfflineResult
+
+    /** Releases the native recognizer. Must not race a [transcribe]. */
+    fun release()
+}
+
+/**
+ * One offline sherpa-onnx recognizer, used for a whole-segment decode: unlike
+ * the streaming session it sees the whole utterance at once, so it can return
+ * a better text than the live draft.
  *
  * The offline API is create stream, feed all samples, decode once, read the
  * result. One instance is not safe to decode from two threads at a time, so
- * [SecondPass] serializes every call on its worker, and the WAV probe calls it
- * from its own worker. Building the recognizer loads the model and must stay
- * off the main thread.
+ * [OfflineQueue] serializes every call on its worker. Building the recognizer
+ * loads the model and must stay off the main thread.
  */
 class OfflineSession private constructor(
     private val recognizer: OfflineRecognizer,
@@ -29,7 +52,7 @@ class OfflineSession private constructor(
         const val SAMPLE_RATE: Int = SherpaSession.SAMPLE_RATE
 
         /**
-         * Builds the recognizer from one 2-pass catalog [entry]; blocks for a
+         * Builds the recognizer from one offline catalog [entry]; blocks for a
          * few seconds while the model loads. The on-device file names come from
          * the catalog, the single tracked source, never repeated here.
          * [languageHint] is the active device's first language and only reaches
@@ -42,7 +65,7 @@ class OfflineSession private constructor(
             languageHint: Language? = null,
             onLog: (String) -> Unit = {},
         ): OfflineSession {
-            require(entry.mode == ModelMode.TWO_PASS) { "${entry.id} is not a 2-pass entry" }
+            require(entry.mode == ModelMode.OFFLINE) { "${entry.id} is not an offline entry" }
             val files = ModelFiles(modelDir, entry)
             val config =
                 OfflineRecognizerConfig(
@@ -51,7 +74,7 @@ class OfflineSession private constructor(
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OfflineRecognizer(config = config)
-            onLog("second pass ${entry.id} ready in ${SystemClock.elapsedRealtime() - start}ms")
+            onLog("offline ${entry.id} ready in ${SystemClock.elapsedRealtime() - start}ms")
             return OfflineSession(recognizer)
         }
     }
@@ -86,7 +109,7 @@ class OfflineSession private constructor(
 }
 
 /**
- * The sherpa model config for one 2-pass [entry], resolving each role through
+ * The sherpa model config for one offline [entry], resolving each role through
  * [path]. Pure except for [path], so a JVM test pins the role wiring without
  * the native recognizer. [languageHint] is the active device's first language,
  * used by a multilingual Whisper entry only.

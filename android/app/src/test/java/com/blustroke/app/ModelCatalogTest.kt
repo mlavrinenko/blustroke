@@ -33,7 +33,7 @@ class ModelCatalogTest {
         [model big]
         name Big Bilingual
         size 265
-        mode 2pass
+        mode offline
         languages zh en
         mix true
         rtf 0.40
@@ -65,7 +65,7 @@ class ModelCatalogTest {
         )
 
         val big = entries[1]
-        assertEquals(ModelMode.TWO_PASS, big.mode)
+        assertEquals(ModelMode.OFFLINE, big.mode)
         assertEquals(ModelFamily.TRANSDUCER, big.family)
         assertEquals(
             LanguageCoverage(listOf(Language.parse("zh"), Language.parse("en")), mixing = true),
@@ -408,7 +408,7 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun parse_reads_offline_families_as_2pass_entries() {
+    fun parse_reads_offline_families_as_offline_entries() {
         val entries =
             ModelCatalog.parse(
                 """
@@ -419,7 +419,7 @@ class ModelCatalogTest {
                 file tokens t b v
 
                 [model pass]
-                mode 2pass
+                mode offline
                 family moonshine
                 languages en
                 file encoder encoder_model.ort a u
@@ -427,7 +427,7 @@ class ModelCatalogTest {
                 file tokens tokens.txt c w
 
                 [model voice]
-                mode 2pass
+                mode offline
                 family sense-voice
                 languages en zh
                 mix true
@@ -435,7 +435,7 @@ class ModelCatalogTest {
                 file tokens tokens.txt e y
 
                 [model whisper]
-                mode 2pass
+                mode offline
                 family whisper
                 languages en
                 file encoder enc.onnx f z
@@ -455,7 +455,7 @@ class ModelCatalogTest {
             entries.map { it.family },
         )
         assertEquals(listOf(true, false, false, false), entries.map { it.isStreaming })
-        assertEquals(ModelMode.TWO_PASS, entries[1].mode)
+        assertEquals(ModelMode.OFFLINE, entries[1].mode)
         assertEquals(ModelMode.STREAMING, entries[0].mode)
     }
 

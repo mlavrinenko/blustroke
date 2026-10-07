@@ -120,7 +120,6 @@ groups:
       - AGENTS.md
       - ROADMAP.md
       - docs/android-accuracy.md
-      - docs/android-two-pass.md
       - docs/android-diarization.md
       - docs/android-overlap.md
       - docs/android-sessions.md

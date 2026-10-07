@@ -309,10 +309,10 @@ class DeviceBookTest {
     }
 
     @Test
-    fun `resolveDictationModel never picks a 2-pass entry`() {
+    fun `resolveDictationModel never picks an offline entry`() {
         val pass =
             entry("pass", listOf("en")).copy(
-                mode = ModelMode.TWO_PASS,
+                mode = ModelMode.OFFLINE,
                 family = ModelFamily.MOONSHINE,
             )
         val entries = listOf(entry("a", listOf("en"), default = true), pass)
@@ -358,41 +358,6 @@ class DeviceBookTest {
                 entry("ru-default", listOf("ru"), default = true),
             )
         assertEquals("ru-default", resolveDictationModel(listOf(ru), null, entries).id)
-    }
-
-    @Test
-    fun `resolveSecondPassModel only accepts a covering 2-pass entry`() {
-        val pass =
-            entry("pass", listOf("en")).copy(
-                mode = ModelMode.TWO_PASS,
-                family = ModelFamily.MOONSHINE,
-            )
-        val ruPass =
-            entry("ru-pass", listOf("ru")).copy(
-                mode = ModelMode.TWO_PASS,
-                family = ModelFamily.MOONSHINE,
-            )
-        val entries = listOf(entry("a", listOf("en"), default = true), pass, ruPass)
-
-        assertEquals("pass", resolveSecondPassModel(listOf(en), "pass", entries)?.id)
-        assertNull(resolveSecondPassModel(listOf(en, ru), "pass", entries))
-        assertNull(resolveSecondPassModel(listOf(en), "ru-pass", entries))
-        assertNull(resolveSecondPassModel(listOf(en), "a", entries))
-        assertNull(resolveSecondPassModel(listOf(en), "gone", entries))
-        assertNull(resolveSecondPassModel(listOf(en), null, entries))
-    }
-
-    @Test
-    fun `secondPassEligible needs a 2-pass entry covering the languages`() {
-        val pass =
-            entry("pass", listOf("en", "ru")).copy(
-                mode = ModelMode.TWO_PASS,
-                family = ModelFamily.MOONSHINE,
-            )
-        assertTrue(secondPassEligible(pass, listOf(en, ru)))
-        assertTrue(secondPassEligible(pass, emptyList()))
-        assertFalse(secondPassEligible(pass, listOf(de)))
-        assertFalse(secondPassEligible(entry("stream", listOf("en", "ru")), listOf(en)))
     }
 
     private companion object {

@@ -74,7 +74,7 @@ fun DiarizationSection(controller: DictationController) {
     val context = LocalContext.current
     val bundle = controller.diarizationBundle
     val installed = bundle != null && controller.installed[bundle.id] == true
-    val estimate = estimatedDiarizationRssMb(controller.active, controller.secondPass, bundle)
+    val estimate = estimatedDiarizationRssMb(controller.active, bundle)
     val available = controller.availableMemoryMb()
     val unfit = bundle != null && !diarizationFits(estimate, available)
     var refusal by rememberSaveable { mutableStateOf<String?>(null) }
@@ -111,7 +111,7 @@ fun DiarizationSection(controller: DictationController) {
                             refusal = context.getString(R.string.diarization_catalog_error)
                         } else {
                             val fresh = controller.availableMemoryMb()
-                            val need = estimatedDiarizationRssMb(controller.active, controller.secondPass, bundle)
+                            val need = estimatedDiarizationRssMb(controller.active, bundle)
                             if (diarizationFits(need, fresh)) {
                                 refusal = null
                                 controller.chooseDiarization(true)

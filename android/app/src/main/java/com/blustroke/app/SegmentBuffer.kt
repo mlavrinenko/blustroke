@@ -1,14 +1,14 @@
 package com.blustroke.app
 
 /**
- * The chunks of the segment in progress, shared by the two pass owners:
- * [DiarizationPass] and [SecondPass] cap the buffer the same way, and both
- * drain it into one array for their worker at the endpoint.
+ * The chunks of the segment in progress, held by [DiarizationPass]: it caps
+ * the buffer the same way the endpoint does and drains it into one array for
+ * its worker at the endpoint.
  *
  * The bound is in seconds, not chunks, so the same [SegmentCap] the endpoint
- * runs under also decides how much audio an offline pass may hold; past the
- * bound the oldest audio is dropped rather than growing without bound. A null
- * bound keeps the whole utterance.
+ * runs under also decides how much audio a pass may hold; past the bound the
+ * oldest audio is dropped rather than growing without bound. A null bound
+ * keeps the whole utterance.
  */
 internal class SegmentBuffer(
     private val maxSeconds: Float? = DEFAULT_MAX_SECONDS,

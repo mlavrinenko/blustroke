@@ -62,12 +62,6 @@ class DictationController(
         const val ENGINE = "sherpa-onnx"
         private const val WAV = "sample.wav"
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
-
-        /**
-         * Shortest probe segment worth a second pass; the same tenth of a
-         * second the live service skips, where a draft cannot be a word.
-         */
-        private const val SECOND_PASS_MIN_SECONDS = 0.1
     }
 
     // --- observable state -------------------------------------------------
@@ -184,13 +178,6 @@ class DictationController(
         )
 
     /**
-     * The global second-pass entry, resolved from the pref and the catalog.
-     * Null is the normal case.
-     */
-    var secondPass by mutableStateOf<ModelEntry?>(null)
-        private set
-
-    /**
      * The global decoding choice, mirrored from [ModelPrefs] so Settings
      * renders it and a change can restart a live session. Only a transducer
      * model can honor beam; the section refuses it for the rest.
@@ -221,10 +208,6 @@ class DictationController(
     private var liveDeviceId: String? = null
     private var liveLayoutSignature: String? = null
     private var liveModelId: String? = null
-    private var liveSecondPassId: String? = null
-
-    /** The `twopass` extra: one probe run re-recognizes with this entry. */
-    private var secondPassProbe: String? = null
 
     /** The `decoding` extra: one probe run decodes this way instead of the pref. */
     private var decodingProbe: DecodingMode? = null
@@ -319,7 +302,6 @@ class DictationController(
             if (modelPhase == ModelPhase.READY) startAutoListen()
         }
         // Read before `autorun` starts the probe, so it sees the override.
-        intent.getStringExtra("twopass")?.let { secondPassProbe = it }
         intent.getStringExtra("wavfile")?.let { wavProbe = it }
         liveProbe = intent.getBooleanExtra("live", false)
         intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
@@ -363,7 +345,6 @@ class DictationController(
         }
         val derived = derivedLanguages()
         active = resolveDictationModel(derived, prefs.activeId(), entries)
-        secondPass = resolveSecondPassModel(derived, prefs.secondPassId(), entries)
         decoding = prefs.decoding()
         segmentCap = prefs.segmentCap()
         diarizationEnabled = diarizationPrefs.enabled()
@@ -532,7 +513,7 @@ class DictationController(
         device: Device,
     ): DeviceError? {
         if (!entry.isStreaming) {
-            appendLog("${entry.name} is a second-pass model; turn it on instead")
+            appendLog("${entry.name} is an offline model; it cannot back live dictation yet")
             return null
         }
         if (installed[entry.id] != true) {
@@ -550,18 +531,6 @@ class DictationController(
         devices.put(device)
         appendLog("active model: ${entry.name} for ${device.name}")
         return null
-    }
-
-    /**
-     * Turns [entry] into the global second pass, or off when null. The Models
-     * screen checks compatibility before calling this; the call itself only
-     * persists the choice and restarts a live session.
-     */
-    fun chooseSecondPass(entry: ModelEntry?) {
-        if (prefs.secondPassId() == entry?.id) return
-        prefs.setSecondPassId(entry?.id)
-        onDevicesChanged()
-        appendLog(if (entry == null) "second pass off" else "second pass: ${entry.name}")
     }
 
     /**
@@ -852,12 +821,12 @@ class DictationController(
     }
 
     /**
-     * Re-resolves the active model and the second pass after a device edit or
-     * a global model change, and restarts a live session so the service
-     * reloads the recognizer and the host layout. An edit that leaves the
-     * active device's layouts and the model choice alone (a rename, a
-     * duplicate, a change to another device) does not interrupt dictation.
-     * While idle the next start reads both itself, so there is nothing to do.
+     * Re-resolves the active model after a device edit or a global model
+     * change, and restarts a live session so the service reloads the
+     * recognizer and the host layout. An edit that leaves the active device's
+     * layouts and the model choice alone (a rename, a duplicate, a change to
+     * another device) does not interrupt dictation. While idle the next start
+     * reads the choice itself, so there is nothing to do.
      */
     private fun onDevicesChanged() {
         val entries = catalog
@@ -871,8 +840,6 @@ class DictationController(
         if (next?.id != active?.id) {
             refreshModel()
         }
-        val pass = if (entries.isEmpty()) null else resolveSecondPassModel(derived, prefs.secondPassId(), entries)
-        secondPass = pass
         val device = devices.active
         // A removed device's hotwords go with it: ids are reused, so keeping
         // the list would hand the old machine's names to its replacement. Then
@@ -887,8 +854,7 @@ class DictationController(
         val liveChanged =
             device?.id != liveDeviceId ||
                 device?.layoutSignature() != liveLayoutSignature ||
-                next?.id != liveModelId ||
-                pass?.id != liveSecondPassId
+                next?.id != liveModelId
         if (liveChanged) restartSession()
     }
 
@@ -986,7 +952,6 @@ class DictationController(
         liveDeviceId = devices.active?.id
         liveLayoutSignature = devices.active?.layoutSignature()
         liveModelId = active?.id
-        liveSecondPassId = secondPass?.id
         activity.startForegroundService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_START),
         )
@@ -1597,23 +1562,6 @@ class DictationController(
             runLiveProbe(session, samples, base, prefs.segmentCap())
             return
         }
-        val secondEntry =
-            catalog
-                .firstOrNull { it.id == (secondPassProbe ?: prefs.secondPassId()) }
-                ?.takeIf { it.mode == ModelMode.TWO_PASS }
-        val offline =
-            secondEntry?.let { pass ->
-                val passDir = ModelSelection.modelDir(base, pass.id)
-                val passMissing = ModelStore.missing(passDir, pass.files)
-                if (passMissing.isNotEmpty()) {
-                    appendLog("2pass ${pass.id}: missing ${passMissing.joinToString { it.name }}")
-                    null
-                } else {
-                    runCatching { OfflineSession.build(passDir, pass, languages.firstOrNull()) { appendLog(it) } }
-                        .onFailure { appendLog("2pass ${pass.id}: ${reason(it)}") }
-                        .getOrNull()
-                }
-            }
         val diarizer = probeDiarizer(base)
         // The live layer runs first, on the fresh book; resetting it after
         // keeps the segment passes' measurement comparable to the documented one.
@@ -1623,9 +1571,6 @@ class DictationController(
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
             val segment = mutableListOf<FloatArray>()
-            val revised = StringBuilder()
-            var passAudioSec = 0.0
-            var passWallMs = 0L
             // The in-progress segment's words at the last feed, so the tail
             // after the loop can be labelled even without an endpoint. The
             // base is where that segment starts on the session clock, which
@@ -1634,20 +1579,11 @@ class DictationController(
             var tailBase = 0f
 
             /**
-             * Runs the optional passes over one drained segment. An offline
-             * pass counts its audio and wall time and appends its text; the
-             * diarizer logs against the words current at the call, so the
-             * tail after the loop is labelled even without an endpoint.
+             * Runs the diarizer over one drained segment, against the words
+             * current at the call, so the tail after the loop is labelled even
+             * without an endpoint.
              */
             fun runPasses(audio: List<FloatArray>) {
-                if (offline != null) {
-                    val pass = transcribeSegment(offline, audio)
-                    if (pass.seconds >= SECOND_PASS_MIN_SECONDS) {
-                        passAudioSec += pass.seconds
-                        passWallMs += pass.wallMs
-                        appendSegment(revised, pass.text)
-                    }
-                }
                 diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
             }
 
@@ -1656,7 +1592,7 @@ class DictationController(
             while (running && i < samples.size) {
                 val n = min(CHUNK_SAMPLES, samples.size - i)
                 val chunk = samples.copyOfRange(i, i + n)
-                if (offline != null || diarizer != null) {
+                if (diarizer != null) {
                     segment.add(chunk)
                 }
                 val feedStart = SystemClock.elapsedRealtimeNanos()
@@ -1683,9 +1619,9 @@ class DictationController(
             if (running) {
                 session.finish()
             }
-            if (offline != null || diarizer != null) {
+            if (diarizer != null) {
                 // The tail after the last endpoint: the streaming model was
-                // flushed over it, so the offline pass sees it too.
+                // flushed over it, so the diarizer sees it too.
                 runPasses(drainSegments(segment))
             }
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
@@ -1712,32 +1648,15 @@ class DictationController(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
                     .format(audioSec, wallSec, rtf, realtime, ProcessMetrics.peakRssKb() / 1024.0, display),
             )
-            if (offline != null) {
-                val passRtf = if (passAudioSec > 0) passWallMs / 1000.0 / passAudioSec else 0.0
-                appendLog(
-                    "2pass %s: wall %.2fs RTF(offline) %.3f peakRSS %.0fMB | %s"
-                        .format(
-                            secondEntry?.id.orEmpty(),
-                            passWallMs / 1000.0,
-                            passRtf,
-                            ProcessMetrics.peakRssKb() / 1024.0,
-                            CaseNormalizer.normalize(revised.toString().trim()),
-                        ),
-                )
-                if (passAudioSec > 0) {
-                    secondEntry?.let { measuredModels.recordProbe(it.id, passRtf, ProcessMetrics.peakRssKb() / 1024.0) }
-                }
-            }
             // The probe's own numbers, stored per model: the burst-condition
             // RTF and RSS the Models row shows next to the live session's. The
-            // streaming number is the recognizer's feed spans alone, so the
-            // offline passes in the same run cannot inflate it. A probe run is
-            // not a bus session, so the Models rows need the refresh here.
+            // streaming number is the recognizer's feed spans alone. A probe
+            // run is not a bus session, so the Models rows need the refresh
+            // here.
             measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
             measured = measuredModels.all()
         } finally {
             session.release()
-            offline?.release()
             diarizer?.release()
         }
     }
@@ -1814,8 +1733,7 @@ class DictationController(
 
     /**
      * Runs [LiveProbe] over the fixture: the live-colour end-to-end check. It
-     * owns the session for the run and releases it; the offline probe's
-     * second-pass and diarizer setup is skipped.
+     * owns the session for the run and releases it.
      */
     private fun runLiveProbe(
         session: SherpaSession,
@@ -1951,45 +1869,11 @@ class DictationController(
         )
     }
 
-    /** One offline pass over a segment: its text, audio seconds and wall ms. */
-    private class Pass(
-        val text: String,
-        val seconds: Double,
-        val wallMs: Long,
-    )
-
-    /** Runs [offline] over the buffered segment and times it. */
-    private fun transcribeSegment(
-        offline: OfflineSession,
-        audio: List<FloatArray>,
-    ): Pass {
-        val samples = FloatArray(audio.sumOf { it.size })
-        var at = 0
-        for (chunk in audio) {
-            chunk.copyInto(samples, at)
-            at += chunk.size
-        }
-        val started = SystemClock.elapsedRealtime()
-        val result = runCatching { offline.transcribe(samples) }.getOrNull()
-        val wallMs = SystemClock.elapsedRealtime() - started
-        return Pass(result?.text.orEmpty().trim(), samples.size.toDouble() / SherpaSession.SAMPLE_RATE, wallMs)
-    }
-
     /** Takes the buffered segment audio, leaving the buffer empty. */
     private fun drainSegments(segment: MutableList<FloatArray>): List<FloatArray> {
         val audio = segment.toList()
         segment.clear()
         return audio
-    }
-
-    /** Joins one accepted segment's text into the revised transcript. */
-    private fun appendSegment(
-        transcript: StringBuilder,
-        text: String,
-    ) {
-        if (text.isEmpty()) return
-        if (transcript.isNotEmpty()) transcript.append(' ')
-        transcript.append(text)
     }
 
     fun appendLog(line: String) {

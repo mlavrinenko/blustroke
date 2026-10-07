@@ -58,12 +58,11 @@ Settings -> **Decoding** is a global choice, default **Greedy (fast)**.
 **Beam (more accurate)** sets `modified_beam_search` with `maxActivePaths = 4`
 on a streaming transducer; it is refused for T-one CTC, which says so in the
 card. A live session rebuilds on a change and keeps the on-screen transcript.
-The WAV probe takes a one-run override, keeping the second pass out of the
-measurement with `twopass none`:
+The WAV probe takes a one-run override:
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity \
-  --ez autorun true --es decoding beam --es twopass none
+  --ez autorun true --es decoding beam
 ```
 
 On the Honor (BMH-AN10) with the shipped int8 English zipformer and its 7.52 s
@@ -100,17 +99,17 @@ mid-sentence phrase prints lowercase.
 
 A non-empty list forces `modified_beam_search` for the session, even when
 Settings -> Decoding says Greedy, and the card says so. An empty list changes
-nothing about decoding. Only a transducer can be biased: with T-one (CTC) or a
-2-pass model active the card names the model, the list is ignored and
-`BlustrokeService` logs `hotwords: <id> cannot use them; ignoring <n>`. The
-phrases are never logged, only their count.
+nothing about decoding. Only a transducer can be biased: with T-one (CTC)
+active the card names the model, the list is ignored and `BlustrokeService`
+logs `hotwords: <id> cannot use them; ignoring <n>`. The phrases are never
+logged, only their count.
 
 The WAV probe takes a one-run override, so the store needs no edit for a
 measurement (`none` is the empty list):
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity \
-  --ez autorun true --es hotwords BLUSTROKE --es twopass none
+  --ez autorun true --es hotwords BLUSTROKE
 ```
 
 Several phrases are `;`-separated inside one argument, so quote the whole
@@ -118,7 +117,7 @@ command for the device shell:
 
 ```
 adb shell "am start -n com.blustroke.app/.MainActivity \
-  --ez autorun true --es hotwords 'BLUSTROKE;KUBERNETES' --es twopass none"
+  --ez autorun true --es hotwords 'BLUSTROKE;KUBERNETES'"
 ```
 
 On the Honor (BMH-AN10) with the shipped int8 English zipformer and its 7.52 s
@@ -136,52 +135,3 @@ Sherpa's default score 1.5 was enough, so no `:score` tuning was needed for this
 phrase; a rare term that still slips through is the case to raise it, one
 phrase at a time. The real test is the maintainer's own names over the accented
 clip procedure above.
-
-## Second pass (2-pass mode)
-
-The 2-pass mode re-recognizes each finalized segment with an offline model on a
-separate worker and rewrites the already-typed draft through the dongle's
-snapshot diff. It is a global setting on the Models screen, off by default; a
-rewrite that
-arrives after the next utterance's first partial is typed is dropped, and a
-segment that fired a text command is never re-recognized (its spoken trigger
-would come back).
-
-1. Fetch the offline models, then install and push as usual:
-   `just android model moonshine-base-en-v2` (English, 135 MB, MIT),
-   `just android model sensevoice-zh-en-int8` (Chinese + English, 228 MB),
-   `just android model whisper-small-multi-int8` (English + Russian + Chinese,
-   358 MB, MIT), `just android model whisper-base-multi-int8` (same coverage,
-   153 MB, MIT) and/or `just android model whisper-base-en-int8` (focused
-   English, 153 MB, MIT), `just android install`, `just android push-models`.
-2. On the Models screen, tap the radio of an offline entry under the
-   **2-pass** header (only entries covering the languages in use can be
-   turned on; tapping the picked radio again turns the pass off).
-   A live session restarts; `BlustrokeService` logs `2pass <id> enabled` and
-   `second pass <id> ready in …ms`. A multilingual Whisper entry also gets the
-   active device's first language as its `language` hint; a focused entry
-   keeps its pin.
-3. Compare without touching the setting with the `twopass` extra, which
-   overrides the pick for one WAV probe run:
-   `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es twopass moonshine-base-en-v2`.
-   The log prints the streaming metric line (`audio … RTF … | <draft>`), one
-   `segment <n>: <start>s..<end>s, <m> word(s)` line per endpoint, and then
-   `2pass <id>: wall … RTF(offline) … peakRSS … | <revised text>`.
-   On a `ru`-first device the probe takes `sample-ru.wav`, so
-   `--es twopass whisper-base-multi-int8` measures the Russian pass with the
-   hint set to `ru`.
-4. For the accented A/B, push the accented clip over `sample.wav` as in the
-   first procedure, run the probe with the setting Off and On, and compare the
-   words; the mode's costs are the model download, its resident memory (on the
-   P30 Pro, with the streaming int8 zipformer resident, Moonshine base peaked
-   at ~655 MB and SenseVoice at ~624 MB; on the Honor, Whisper base.en peaked
-   at ~631 MB over `sample.wav`, Whisper base multilingual at ~806 MB and
-   Whisper small at ~1435 MB over `sample-ru.wav` with T-one resident) and the
-   rewrite delay (offline decode time on each segment: ~0.5 s for the 7.5 s
-   synthetic clip at RTF ~0.07; Whisper small ran at RTF ~1.19 on the Russian
-   sample, so its rewrite can land after the next utterance and be dropped).
-   The draft still appears live, so only the correction is late. Whisper pads
-   every segment to 30 s, so its decode floor is fixed and it can hallucinate
-   on silence or very short audio; prefer Moonshine when that matters.
-5. Remove the clip from the device when done and re-push the generated sample
-   with `just android push-models`.

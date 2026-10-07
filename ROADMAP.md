@@ -63,8 +63,9 @@ Firmware — nRF52840 (PCA10059), `thumbv7em-none-eabi`, `no_std`:
 App — Android (Honor BMH-AN10 first), Kotlin:
 
 - `sherpa-onnx` v1.13.8, Apache-2.0, AAR built from the pinned release tarball
-  (no Maven artifact); fork of the `SherpaOnnx2Pass` sample: streaming
-  `OnlineRecognizer` for live drafts, `OfflineRecognizer` second pass to revise.
+  (no Maven artifact); forked from the upstream Android streaming sample:
+  `OnlineRecognizer` for live drafts, with the `OfflineRecognizer` path
+  arrived at through `OfflineSession` and `OfflineQueue`.
 - Default bundled model: streaming zipformer English 2023-06-26 int8 (~73 MB).
   Other models are a GUI download. A `SttEngine` seam keeps Moonshine Voice
   (MIT, Maven) available as a second engine.
@@ -224,15 +225,13 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    retypes a segment that began down; `tasks/refactor-dongle-pairing-to-peripheral-initiated-security.typ`
    carries the device verification.
 6. **Later.** Beyond v1 (`carry-blustroke-beyond-english-and-one-pc`): the
-   2-pass accuracy mode landed (`tasks/add-a-two-pass-stt-mode.typ`): the
-   global Second pass setting re-recognizes each finalized segment with an
-   offline sherpa model on its own worker and rewrites the typed draft through
-   the dongle's snapshot diff, holding the draft as the link's shadow until the
-   rewrite arrives and dropping a late one rather than crossing segments;
-   `moonshine-base-en-v2` and `sensevoice-zh-en-int8` ship offline, joined by
+   offline accuracy path is being rebuilt: `moonshine-base-en-v2` and
+   `sensevoice-zh-en-int8` ship in the catalog, joined by
    `whisper-small-multi-int8`, `whisper-base-multi-int8` and the focused
-   `whisper-base-en-int8`; the multilingual ones take the device's first
-   language as Whisper's hint. Devices landed: a device is a name, its host
+   `whisper-base-en-int8`; an offline entry has no live radio yet, and the
+   whole-segment engine that consumes it is the next task. The multilingual
+   entries take the device's first language as Whisper's hint when that engine
+   lands. Devices landed: a device is a name, its host
    OS, an ordered host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
    them) — the global pick wins when it covers what a device types, the
    best-covering entry otherwise, the catalog default when nothing covers it.

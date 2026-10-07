@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="brand_at_device">@ %1$s</string>
-    <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
     <string name="channel_dictation">Dictation</string>
@@ -388,8 +387,8 @@
     <string name="command_error_bad_pre_word">The pre-word needs a word and no tabs or line breaks.</string>
     <string name="command_error_bad_post_word">The post-word needs a word and no tabs or line breaks.</string>
 
-    <!-- Models -> activation and second pass. -->
-    <string name="model_mode_two_pass">2-pass</string>
+    <!-- Models -> activation and the offline group. -->
+    <string name="model_mode_offline">Offline</string>
     <string name="languages_note_single">%1$s only.</string>
     <string name="languages_note_mixed">Freely mixes %1$s in one utterance.</string>
     <string name="languages_note_separate">%1$s, one language per utterance.</string>
@@ -411,10 +410,6 @@
     <string name="models_warn_body">“%1$s” does not recognize %2$s. Dictation will only work in the languages this model covers.</string>
     <string name="models_warn_confirm">Use anyway</string>
     <string name="models_in_use_on">in use on %1$s</string>
-    <string name="models_second_pass">Second pass</string>
-    <string name="models_second_pass_note">Re-runs each finished phrase with a slower offline model and rewrites it on the host. Live text stays as before; a rewrite waits for a pause, and the mode costs memory and a little delay. Off by default; tap the picked radio again to turn it off.</string>
-    <string name="models_second_pass_download">Download this model before turning the second pass on.</string>
-    <string name="models_second_pass_missing">Does not recognize: %1$s.</string>
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">Devices</string>

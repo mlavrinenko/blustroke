@@ -7,11 +7,8 @@
 # refused keycap send materializes a session so the session line's New/Close
 # icons, their 48 dp targets and their confirms are captured and checked. It
 # then proves the brand bar's model line: a tap on the default entry's line
-# captures the tooltip (model-tip.png), and after seeding a long
-# live-plus-2-pass pair through run-as it captures the same tap with the line
-# ellipsized and the x2 badge showing (model-tip-x2.png). Review evidence, not
-# a gate: it needs /dev/kvm and the first run pays for the AVD and its boot
-# snapshot.
+# captures the tooltip (model-tip.png). Review evidence, not a gate: it needs
+# /dev/kvm and the first run pays for the AVD and its boot snapshot.
 #
 # All emulator state stays inside the checkout's gitignored var/: the AVD, its
 # `screens` snapshot and boot stamp under var/android, the PNGs and the
@@ -355,30 +352,6 @@ else:
 PY
 }
 
-# Overwrite the two model choices as the Models screen would, so the header
-# shows a long two-pass pair without downloading a 135 MB model. `run-as`
-# needs the debuggable build; force-stop first so the live process cannot
-# overwrite the file, and keep the pairing flag so the overlay does not return.
-seed_model_choices() {
-    local active=$1 second=$2
-    adb_ shell am force-stop "$pkg"
-    adb_ shell run-as "$pkg" mkdir -p shared_prefs
-    adb_ shell run-as "$pkg" tee shared_prefs/blustroke.xml >/dev/null <<XML
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="pairing_shown" value="true" />
-    <string name="active_model">$active</string>
-    <string name="second_pass_model">$second</string>
-</map>
-XML
-    adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
-    wait_for_focus || {
-        echo "android-screens: $pkg never took focus after seeding; see $out/emulator.log" >&2
-        exit 1
-    }
-    sleep 0.5
-}
-
 # Turn diarization on as the Settings switch would, so the Dictate menu and the
 # Settings section render in their enabled state. The models are not
 # downloaded: the menu items exist regardless and stay disabled until labels
@@ -702,18 +675,6 @@ default_name=$(catalog_name default)
     exit 1
 }
 capture_model_tooltip model-tip "$default_name"
-
-# A pair the line cannot fit — the bilingual live model plus a 2-pass model,
-# neither on disk — so the capture proves the ellipsis, the x2 badge and both
-# full names in the tooltip without a download.
-seed_model_choices zipformer-zh-en-int8 moonshine-base-en-v2
-active_name=$(catalog_name zipformer-zh-en-int8)
-second_name=$(catalog_name moonshine-base-en-v2)
-[ -n "$active_name" ] && [ -n "$second_name" ] || {
-    echo "android-screens: the catalog is missing the seeded models" >&2
-    exit 1
-}
-capture_model_tooltip model-tip-x2 "$active_name & $second_name" x2
 
 # Build the snapshot on the way out of a cold run, so the next run is warm.
 # Stamping only after a completed save keeps a half-written snapshot from

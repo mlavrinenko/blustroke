@@ -247,8 +247,8 @@ class SherpaSession private constructor(
 
     /**
      * The raw text of the segment the last endpoint folded into [committed],
-     * before [CaseNormalizer] and any command stripping ran. A second pass
-     * replaces exactly this tail, so the prefix keeps its meaning.
+     * before [CaseNormalizer] and any command stripping ran. An offline
+     * rewrite replaces exactly this tail, so the prefix keeps its meaning.
      */
     private var lastEndpointPartial = ""
 

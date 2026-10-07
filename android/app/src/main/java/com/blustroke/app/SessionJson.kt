@@ -11,11 +11,11 @@ internal const val SESSION_META_VERSION = 2
 /**
  * The settings a session was recorded under, snapshotted into its meta so a
  * reopened session shows how it was made. The ids are catalog ids; null means
- * the choice was unset at the time (no second pass, the default engine).
+ * the choice was unset at the time (the catalog default model, the default
+ * engine).
  */
 internal data class SessionSettings(
     val model: String?,
-    val secondPass: String?,
     val engine: String?,
     val cap: Int,
     val format: String,
@@ -132,9 +132,11 @@ internal object SessionJson {
     private fun settings(map: Map<*, *>): SessionSettings? {
         val cap = (map["cap"] as? Double)?.toInt() ?: return null
         val format = map["format"] as? String ?: return null
+        // `secondPass` is a stale settings key from before the offline mode
+        // was retired: read and dropped, so an old sidecar still opens.
+        optionalString(map, "secondPass")
         return SessionSettings(
             model = optionalString(map, "model"),
-            secondPass = optionalString(map, "secondPass"),
             engine = optionalString(map, "engine"),
             cap = cap,
             format = format,
@@ -151,7 +153,7 @@ internal object SessionJson {
 
     private fun settings(settings: SessionSettings?): String {
         if (settings == null) return "null"
-        return "{\"model\": ${quoted(settings.model)}, \"secondPass\": ${quoted(settings.secondPass)}, " +
+        return "{\"model\": ${quoted(settings.model)}, " +
             "\"engine\": ${quoted(settings.engine)}, \"cap\": ${settings.cap}, " +
             "\"format\": ${quoted(settings.format)}}"
     }

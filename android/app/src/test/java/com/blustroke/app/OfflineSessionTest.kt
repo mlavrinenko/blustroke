@@ -15,7 +15,7 @@ class OfflineSessionTest {
         id = "pass",
         name = "pass",
         sizeMb = 1,
-        mode = ModelMode.TWO_PASS,
+        mode = ModelMode.OFFLINE,
         family = family,
         languages = LanguageCoverage(languages.map { Language.parse(it) }, mixing = false),
         rtf = 0.0,

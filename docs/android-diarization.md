@@ -33,7 +33,7 @@ across segments; a new session starts the book over.
 Runs are matched to the words in the window by maximum overlap (the nearest
 run edge within 0.25 s in a gap, the segment's dominant speaker between runs),
 so a later pass can recolor the last utterances as well as label the newest
-one. The labels ride the word timeline; the second pass keeps them.
+one. The labels ride the word timeline.
 
 Live colours run a cheaper layer: every second the last 1.5 s of speech is
 embedded through the same session book and published as a provisional run. A
@@ -68,9 +68,9 @@ is measured — WeSpeaker's `match 0.75`, its 0.5 having merged the Chinese voic
 ## Settings and the RAM gate
 
 - The switch is refused when the estimated stack — the active model plus the
-  second pass plus the chosen engine — would exceed 75% of the device's
-  **available** memory; the refusal names both figures. The bundle's figure is
-  the measured extra peak RSS below, not a vendor claim.
+  chosen engine — would exceed 75% of the device's **available** memory; the
+  refusal names both figures. The bundle's figure is the measured extra peak
+  RSS below, not a vendor claim.
 - **Engine** lists every bundle with its install state and a radio; choosing
   one changes the download and the RAM estimate. Each engine downloads and
   deletes on its own.
@@ -103,7 +103,7 @@ Stop, Close or New session drops the pass at the next window.
 ## Measurement
 
 Measured on the Honor (BMH-AN10, Android 10) with the streaming int8 zipformer
-resident, greedy decoding and no second pass, over the synthetic four-voice
+resident and greedy decoding, over the synthetic four-voice
 fixture (`sample-four-voices.wav`: English, Russian, Chinese, Spanish, one turn
 per voice, 42.5 s):
 

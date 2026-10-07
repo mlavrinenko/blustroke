@@ -125,16 +125,6 @@ class LinkSession(
      */
     private var unresolved = false
 
-    /**
-     * True while the last typed segment is still open for a second-pass
-     * rewrite: its draft is the shadow, so a later [update] diffs the better
-     * text against it and the dongle backspaces and retypes only the change.
-     * A new non-empty segment supersedes the hold by committing first, so a
-     * rewrite can never cross into the next utterance; an empty update is
-     * ignored so trailing silence cannot erase the held draft.
-     */
-    private var awaitingRevision = false
-
     /** Opens a session: clears the dongle's shadow and sends no text yet. */
     fun start() {
         if (open) {
@@ -146,22 +136,12 @@ class LinkSession(
         committedHead = ""
         segmentPlanned = false
         unresolved = false
-        awaitingRevision = false
     }
 
     /** Sends [segment] as the current shadow when it differs from the last one. */
     fun update(segment: String) {
         if (!open) {
             return
-        }
-        if (awaitingRevision) {
-            if (segment.isEmpty()) {
-                // Silence after the endpoint: keep the draft held for its pass.
-                return
-            }
-            // A new utterance has started; close the held segment, dropping
-            // the rewrite, before typing from the boundary.
-            commit()
         }
         val effective =
             if (committedHead.isNotEmpty() && segment.startsWith(committedHead)) {
@@ -191,39 +171,6 @@ class LinkSession(
         } else {
             sendPlanRuns(effective)
         }
-    }
-
-    /**
-     * Keeps the segment [update] just typed open so a second pass may rewrite
-     * it through the dongle's own diff. Nothing is sent; the draft stays the
-     * shadow until [revise] replaces it or the next non-empty [update]
-     * supersedes it.
-     */
-    fun holdRevision() {
-        if (open) {
-            awaitingRevision = true
-        }
-    }
-
-    /** True while the last typed segment is still open for a rewrite. */
-    fun revisionHeld(): Boolean = open && awaitingRevision
-
-    /**
-     * Replaces the held draft with [revised] through the existing snapshot
-     * path and closes the segment with a `Reset`. Returns false, sending
-     * nothing, when no rewrite is held: a newer utterance already took the
-     * shadow, so the draft is the final text.
-     */
-    fun revise(revised: String): Boolean {
-        if (!open || !awaitingRevision) {
-            return false
-        }
-        // Clear the hold before updating, so the update diffs the rewrite
-        // against the held draft instead of committing it away.
-        awaitingRevision = false
-        update(revised)
-        commit()
-        return true
     }
 
     /**
@@ -303,7 +250,6 @@ class LinkSession(
         committedHead = ""
         segmentPlanned = false
         unresolved = false
-        awaitingRevision = false
     }
 
     /**
@@ -321,7 +267,6 @@ class LinkSession(
             committedHead = ""
             segmentPlanned = false
             unresolved = false
-            awaitingRevision = false
         }
     }
 
@@ -353,14 +298,12 @@ class LinkSession(
             shadow = null
             committedHead = ""
             segmentPlanned = false
-            awaitingRevision = false
             throw t
         }
         shadow = ""
         committedHead = ""
         segmentPlanned = false
         unresolved = false
-        awaitingRevision = false
     }
 
     /**
@@ -378,7 +321,6 @@ class LinkSession(
         shadow = ""
         segmentPlanned = false
         unresolved = false
-        awaitingRevision = false
     }
 
     /** Backspaces a segment planned here, undoing the strokes it pressed. */
@@ -459,7 +401,6 @@ class LinkSession(
         committedHead = ""
         segmentPlanned = false
         unresolved = false
-        awaitingRevision = false
     }
 
     /**
@@ -471,10 +412,6 @@ class LinkSession(
      * trusting the plan landed and typing only the correction.
      */
     fun invalidate() {
-        // A held draft is dropped with the link: after a reconnect the dongle's
-        // own shadow is unproven, so retyping a rewrite there could duplicate
-        // text rather than correct it.
-        awaitingRevision = false
         if (segmentPlanned) {
             unresolved = true
         } else {

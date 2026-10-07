@@ -36,7 +36,7 @@ const val RAM_BUDGET_PERCENT: Long = 75
 
 /**
  * The estimated resident set of the whole dictation stack: the live
- * recognizer, the second pass when one is chosen and the diarization bundle.
+ * recognizer and the diarization bundle.
  *
  * The catalog figures are peak-RSS measurements of the app with that model
  * resident, so summing them counts the shared baseline (Compose, the link,
@@ -45,9 +45,8 @@ const val RAM_BUDGET_PERCENT: Long = 75
  */
 fun estimatedDiarizationRssMb(
     active: ModelEntry?,
-    secondPass: ModelEntry?,
     bundle: DiarizationBundle?,
-): Int = (active?.memoryMb ?: 0) + (secondPass?.memoryMb ?: 0) + (bundle?.memoryMb ?: 0)
+): Int = (active?.memoryMb ?: 0) + (bundle?.memoryMb ?: 0)
 
 /**
  * True when [estimatedMb] fits inside [RAM_BUDGET_PERCENT] of the

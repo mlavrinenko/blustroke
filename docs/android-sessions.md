@@ -27,11 +27,14 @@ One directory per session under `filesDir/sessions/<id>/`:
   millis), `sampleRate`, `samples`, the transcript `text`, the `words` array
   (`text`, `start`, `end`, `speaker`), the `sends` array (`at`, `label`,
   `outcome`) and the `settings` snapshot the session ran under (`model`,
-  `secondPass`, `engine`, `cap`, `format`). A `send` records one keystroke the
+  `engine`, `cap`, `format`). A `send` records one keystroke the
   session typed at the words' session clock, or that it could not: the outcome
   is `SENT`, `FAILED` or `NO_LINK`. Version 1 files stay readable — they read
-  as an empty `sends` — and are rewritten as version 2 on the next save. A meta
-  that does not parse is skipped when the store is listed, not guessed at.
+  as an empty `sends` — and are rewritten as version 2 on the next save. A
+  sidecar from before the offline mode was retired may carry a stale
+  `secondPass` settings key: it is read and dropped, so the session still
+  opens. A meta that does not parse is skipped when the store is listed, not
+  guessed at.
 
 A session can also exist with no audio at all: a keycap or command sent before
 Listen opens or continues the store and writes only sends and text, so the

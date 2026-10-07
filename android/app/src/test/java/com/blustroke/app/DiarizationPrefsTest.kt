@@ -50,11 +50,11 @@ class DiarizationPrefsTest {
     @Test
     fun estimate_sums_the_stack_and_ignores_missing_parts() {
         assertEquals(
-            320 + 806 + 192,
-            estimatedDiarizationRssMb(entry("live", 320), entry("pass", 806), bundle(192)),
+            320 + 192,
+            estimatedDiarizationRssMb(entry("live", 320), bundle(192)),
         )
-        assertEquals(320, estimatedDiarizationRssMb(entry("live", 320), null, null))
-        assertEquals(0, estimatedDiarizationRssMb(null, null, null))
+        assertEquals(320, estimatedDiarizationRssMb(entry("live", 320), null))
+        assertEquals(0, estimatedDiarizationRssMb(null, null))
     }
 
     @Test

@@ -10,13 +10,13 @@
 #             the mode or the languages: the list groups it as live and the
 #             row's second line carries its coverage
 #   size      approximate download size in MB, summed over the files
-#   mode      `streaming` (the live recognizer) or `2pass` (an offline model a
-#             profile's Second pass setting re-recognizes finalized segments
-#             with; never the live one)
+#   mode      `streaming` (the live recognizer) or `offline` (a whole-segment
+#             decoder; never the live one, and not yet selectable as the
+#             engine)
 #   family    `transducer` (the default; encoder/decoder/joiner) or `tone-ctc`
 #             (one `model` file, e.g. the Russian T-one) for streaming;
 #             `moonshine` (encoder + merged decoder .ort), `sense-voice` (one
-#             `model` file) or `whisper` (encoder + decoder) for 2pass
+#             `model` file) or `whisper` (encoder + decoder) for offline
 #   languages one or more tags from languages.txt; a focused model carries one,
 #             a multilingual model several
 #   mix       `true` when the model switches between those languages inside one
@@ -33,7 +33,7 @@
 #             reads the vocab text, never the binary model, and
 #             `just android hotwords-vocab` regenerates the asset from those
 #             pins. Omitted on models that cannot be biased: every CTC and
-#             every 2-pass family.
+#             every offline family.
 #   file <role> <name> <sha256> <url>
 #             one recognizer file: role is the slot the engine names (encoder,
 #             decoder, joiner for a transducer; model for tone-ctc; and
@@ -126,15 +126,14 @@ file decoder decoder-epoch-99-avg-1.onnx 2e3b5ec371f8899ee6acd829fd753ba45772df5
 file joiner joiner-epoch-99-avg-1.int8.onnx 1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/joiner-epoch-99-avg-1.int8.onnx
 file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/tokens.txt
 
-# --- 2-pass (offline) entries -------------------------------------------------
-# These are never the live recognizer: a profile's "Second pass" setting names
-# one, and each finalized segment is re-recognized with it on a background
-# worker. The better text replaces the streaming draft through the dongle's
-# snapshot diff while the next utterance has not started; otherwise the draft
-# stands. `mode 2pass` marks the role, and the family decides the offline
-# sherpa config (Moonshine v2, SenseVoice, Whisper). A multilingual Whisper
-# entry (several `languages`) decodes with the active device's first language
-# as its hint; a focused entry keeps its one pinned language. Off by default.
+# --- offline entries ----------------------------------------------------------
+# These are never the live recognizer: a whole-segment decoder is a later
+# task, and until its engine lands an offline entry simply has no radio on the
+# Models screen. Download and delete work as for any entry. `mode offline`
+# marks the role, and the family decides the offline sherpa config (Moonshine
+# v2, SenseVoice, Whisper). A multilingual Whisper entry (several `languages`)
+# decodes with the active device's first language as its hint; a focused entry
+# keeps its one pinned language.
 
 # Moonshine v2 base English, quantized (Moonshine AI, MIT code and weights;
 # Apache-2.0 sherpa-onnx conversion). Variable-length encoder, so a 3-8 s
@@ -150,7 +149,7 @@ file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da8
 [model moonshine-base-en-v2]
 name Moonshine base English int8
 size 135
-mode 2pass
+mode offline
 family moonshine
 languages en
 rtf 0.07
@@ -172,7 +171,7 @@ file tokens tokens.txt 2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f
 [model sensevoice-zh-en-int8]
 name SenseVoice multilingual int8
 size 228
-mode 2pass
+mode offline
 family sense-voice
 languages en zh
 rtf 0.06
@@ -182,8 +181,8 @@ file tokens tokens.txt f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31
 
 # Whisper small multilingual, int8 encoder and decoder (OpenAI, MIT). The
 # quality pick for broad coverage: the registry lists only the tags it knows,
-# en ru zh, and this size is the smallest whose Russian is worth a second
-# pass. For a multilingual entry the service passes the active device's first
+# en ru zh, and this size is the smallest whose Russian is worth an offline
+# decode. For a multilingual entry the service passes the active device's first
 # language as Whisper's `language` hint, so a short or noisy segment cannot
 # auto-detect the wrong language; a focused entry keeps its pin. English
 # accuracy is not the reason to pick it: the Whisper paper's accented-English
@@ -201,7 +200,7 @@ file tokens tokens.txt f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31
 [model whisper-small-multi-int8]
 name Whisper small multilingual int8
 size 358
-mode 2pass
+mode offline
 family whisper
 languages en ru zh
 rtf 1.19
@@ -221,7 +220,7 @@ file tokens small-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f2302
 [model whisper-base-multi-int8]
 name Whisper base multilingual int8
 size 153
-mode 2pass
+mode offline
 family whisper
 languages en ru zh
 rtf 0.36
@@ -243,7 +242,7 @@ file tokens base-tokens.txt b34b360dbb493e781e479794586d661700670d65564001f23024
 [model whisper-base-en-int8]
 name Whisper base.en int8
 size 153
-mode 2pass
+mode offline
 family whisper
 languages en
 rtf 0.27

@@ -33,7 +33,7 @@ class SessionsStateTest {
             sampleRate = SherpaSession.SAMPLE_RATE,
             samples = samples,
             name = name,
-            settings = engine?.let { SessionSettings(null, null, it, 8, "text") },
+            settings = engine?.let { SessionSettings(null, it, 8, "text") },
         )
 
     private fun bundle(

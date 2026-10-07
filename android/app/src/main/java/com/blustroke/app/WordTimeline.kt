@@ -378,8 +378,8 @@ internal class WordLedger {
      * audio, which is what the labels align to. [words] come from the offline
      * pass on the same segment audio, so they are moved onto the session clock
      * before they are stored; when the segment was already labelled, the new
-     * words are aligned to the kept runs, so a second-pass rewrite does not
-     * wash the colors out.
+     * words are aligned to the kept runs, so an offline rewrite does not wash
+     * the colors out.
      */
     fun revise(words: List<RecognizedWord>?) {
         if (words.isNullOrEmpty()) {

@@ -38,8 +38,7 @@ alone.
   fixtures (below). The catalog is the single source for model ids, file names,
   URLs and sha256 pins, so the recipe and the in-app download cannot drift; its
   header documents every key, and `just android model <id>` fetches any other
-  entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB, or a 2-pass offline
-  model).
+  entry (the fp32 encoder `zipformer-en-fp32`, ~265 MB, or an offline model).
 - `just android samples` synthesizes the WAV probe fixtures through
   `scripts/say.sh`, which POSTs each audited text to an OpenAI-compatible
   `/v1/audio/speech` endpoint and resamples the answer to 16 kHz mono 16-bit
@@ -60,8 +59,9 @@ alone.
   picker and Settings derive their labels and mixing notes from it. The shipped
   catalog has the English pair, the focused Russian `t-one-ru` (streaming T-one
   CTC, RTF ~0.18, ~628 MB) and the multilingual `zipformer-zh-en-int8` (Chinese
-  + English, freely mixed, RTF ~0.46, ~442 MB); the offline 2-pass models live
-  in the same catalog, documented in [docs/android-two-pass.md](../docs/android-two-pass.md).
+  + English, freely mixed, RTF ~0.46, ~442 MB); the offline models live in the
+  same catalog, waiting for the offline engine task, and cannot be selected
+  yet.
 - The host layout registry (`proto/src/main/resources/layouts.txt`) is generated
   by `just layouts` from `scripts/layouts.tsv`: each row names an XKB layout and
   its display name, and the generator writes the reverse map — code point to
@@ -78,13 +78,12 @@ alone.
   (`/sdcard/Android/data/com.blustroke.app/files/models/<id>/`), where the app
   loads them from `getExternalFilesDir(null)`; they are never in the APK, and
   the old flat single-model layout migrates into the default entry on launch.
-- The Models screen lists the live entries first, then a 2-pass sub-header
-  above the offline ones. Each row leads with a radio — the active live
-  model, or the picked second pass — then name, languages and a Download /
-  Retry / percentage control; it unfolds size, RTF, RAM, the coverage note,
-  a confirmed Delete and the full name. Picking a live model asks which
-  device uses it, or a long-press takes the first; the second pass is global,
-  off when its radio is cleared, and refused with its reason otherwise.
+- The Models screen lists the live entries first, then an offline sub-header
+  above the offline ones. A live row leads with the active radio, then name,
+  languages and a Download / Retry / percentage control; an offline entry has
+  no radio until the offline engine lands. Every row unfolds size, RTF, RAM,
+  the coverage note, a confirmed Delete and the full name. Picking a live
+  model asks which device uses it, or a long-press takes the first.
 - Settings -> Devices is one compact row per computer: a name, the host OS
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control
@@ -131,8 +130,8 @@ adb logcat -s BlustrokeProbe
 
 For a screen-less run, launch with the `autorun` extra; it starts the WAV path
 on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest`, `autolisten`, `download`, `sendchord`, `twopass` and
-`wavfile` (the WAV probe's fixture name): the packages differ.
+screen adds `selftest`, `autolisten`, `download`, `sendchord` and `wavfile`
+(the WAV probe's fixture name): the packages differ.
 
 ```
 adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true
@@ -185,10 +184,7 @@ host text, so a long dictation types forward and only the current segment
 corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
 A segment stays far under the 1023-byte frame limit; a pathological overrun is
-split at a word boundary (logged), never truncated. With the second pass
-on, the endpoint also hands the audio to an offline model that rewrites
-the typed draft through the dongle's snapshot diff; a late rewrite is dropped,
-not crossed into the next utterance, and a command's segment is not re-run.
+split at a word boundary (logged), never truncated.
 With **Settings -> Diarization** on, the segment audio is also diarized and
 the Dictate words take a per-speaker color, with **Copy/Save diarization** and
 **Re-diarize…** (engine picker) in the menu; models, gate and measured cost
@@ -251,9 +247,8 @@ tracked `fixtures/devices.txt` (US, Russian, bilingual) onto a debug build.
 `just android screens` renders the app with no phone: it builds the debug APK,
 boots a project-local x86_64 AVD headless (`var/android/`, gitignored) and
 walks Dictate, Models and Settings into `var/screens/<destination>.png`, then
-taps the model line: fresh `model-tip.png`, seeded two-pass
-`model-tip-x2.png`. Needs `/dev/kvm`, kills the emulator on exit; the render is
-layout evidence, not colour truth.
+taps the model line into `model-tip.png`. Needs `/dev/kvm`, kills the emulator
+on exit; the render is layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 

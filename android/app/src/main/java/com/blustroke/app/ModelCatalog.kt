@@ -25,7 +25,7 @@ data class ModelFile(
  * it was exported from. The app never fetches that model,
  * `just android hotwords-vocab` does, so the committed asset stays
  * reproducible from the catalog alone. A model without this metadata cannot be
- * biased, which is every CTC model and every 2-pass family.
+ * biased, which is every CTC model and every offline family.
  */
 data class HotwordVocabulary(
     val modelingUnit: String,
@@ -37,12 +37,12 @@ data class HotwordVocabulary(
 /** The modeling units sherpa-onnx's hotword encoder understands. */
 private val HOTWORD_UNITS = setOf("bpe", "cjkchar", "cjkchar+bpe", "bbpe")
 
-/** How the recognizer consumes the model: live streaming, or a 2-pass rewrite. */
+/** How the recognizer consumes the model: live streaming, or a whole-segment offline decode. */
 enum class ModelMode(
     val label: String,
 ) {
     STREAMING("streaming"),
-    TWO_PASS("2-pass"),
+    OFFLINE("offline"),
     ;
 
     companion object {
@@ -50,7 +50,7 @@ enum class ModelMode(
         fun parse(token: String): ModelMode =
             when (token) {
                 "streaming" -> STREAMING
-                "2pass" -> TWO_PASS
+                "offline" -> OFFLINE
                 else -> throw IllegalArgumentException("unknown model mode: $token")
             }
     }
@@ -58,7 +58,7 @@ enum class ModelMode(
 
 /**
  * The recognizer family an entry feeds: a streaming family (transducer or CTC,
- * used for live dictation) or an offline family (a 2-pass re-recognizer).
+ * used for live dictation) or an offline family (a whole-segment decode).
  * The family decides which sherpa config one entry's [ModelFile.role]s build.
  */
 enum class ModelFamily(
@@ -213,7 +213,7 @@ data class ModelEntry(
     val files: List<ModelFile>,
     val hotwordVocabulary: HotwordVocabulary? = null,
 ) {
-    /** True when this entry can back live dictation rather than a second pass. */
+    /** True when this entry can back live dictation rather than an offline decode. */
     val isStreaming: Boolean
         get() = mode == ModelMode.STREAMING && family.streaming
 

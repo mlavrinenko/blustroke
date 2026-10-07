@@ -101,7 +101,7 @@ private fun deletable(
 
 /**
  * The catalog split into the groups the screen draws: the live streaming
- * entries first, then the offline 2-pass entries, each keeping catalog order.
+ * entries first, then the offline entries, each keeping catalog order.
  */
 fun modelGroups(catalog: List<ModelEntry>): Pair<List<ModelEntry>, List<ModelEntry>> = catalog.partition { it.mode == ModelMode.STREAMING }
 

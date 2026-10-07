@@ -259,7 +259,7 @@ fun firstDeviceMatch(
 /**
  * The languages dictation uses: the device's derived list, or the active
  * model's coverage when no layout names one (a fresh install, a custom-only
- * device), so a second pass is checked against what is actually recognized.
+ * device), so a model check runs against what is actually recognized.
  */
 fun languagesInUse(
     derived: List<Language>,
@@ -306,7 +306,7 @@ fun activationSeed(
  * pick, the entry covering the most derived languages wins and the catalog
  * default breaks the tie; nothing covering the first language, or no derived
  * languages at all, means the default. Only streaming entries compete; an
- * offline entry is a second pass, never the live recognizer.
+ * offline entry never backs the live recognizer.
  */
 fun resolveDictationModel(
     languages: List<Language>,
@@ -359,30 +359,6 @@ fun deviceSummary(
     return listOfNotNull(host, cycle, derived).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
-/**
- * Whether [entry] may serve as the second pass for [languages]: an offline
- * entry that recognizes every language dictation resolves. When no language is
- * derived, any 2-pass entry is eligible.
- */
-fun secondPassEligible(
-    entry: ModelEntry,
-    languages: List<Language>,
-): Boolean = entry.mode == ModelMode.TWO_PASS && entry.covers(languages)
-
-/**
- * The 2-pass entry [secondPassId] names for [languages], or null when it is
- * unset, gone, not an offline model or unable to cover every language. The
- * mode is off by default: null is the normal case.
- */
-fun resolveSecondPassModel(
-    languages: List<Language>,
-    secondPassId: String?,
-    entries: List<ModelEntry>,
-): ModelEntry? {
-    val id = secondPassId ?: return null
-    return entries.firstOrNull { it.id == id && secondPassEligible(it, languages) }
-}
-
 private const val RECORD_SEPARATOR = '\u001e'
 private const val FIELD_SEPARATOR = '\u001f'
 private const val LAYOUT_SEPARATOR = '>'
@@ -416,9 +392,9 @@ fun encodeDevices(devices: List<Device>): String =
  * A four-field record is the current shape. Its typing field carries the
  * chord and the OS id joined by a comma; a record from before the OS existed
  * has no comma and reads as Linux. A five-to-seven-field record is a profile
- * from before the rename: its language list, model pin and second-pass ref are
- * gone, and the ordered layout list and switch chord are kept, so an upgrade
- * loses nothing the device still carries.
+ * from before the rename: its language list, model pin and offline-model ref
+ * are gone, and the ordered layout list and switch chord are kept, so an
+ * upgrade loses nothing the device still carries.
  */
 fun decodeDevices(stored: String?): List<Device> {
     if (stored.isNullOrEmpty()) return emptyList()

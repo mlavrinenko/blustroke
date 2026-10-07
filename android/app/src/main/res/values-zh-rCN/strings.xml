@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="brand_at_device">@ %1$s</string>
-    <string name="brand_second_pass_badge">x2</string>
     <string name="app_name">blustroke</string>
     <string name="app_message">blustroke</string>
     <string name="channel_dictation">听写</string>
@@ -368,8 +367,8 @@
     <string name="command_error_bad_pre_word">前置词需要包含文字，且不能有制表符或换行。</string>
     <string name="command_error_bad_post_word">后置词需要包含文字，且不能有制表符或换行。</string>
 
-    <!-- Models -> activation and second pass. -->
-    <string name="model_mode_two_pass">两遍</string>
+    <!-- Models -> activation and the offline group. -->
+    <string name="model_mode_offline">离线</string>
     <string name="languages_note_single">仅 %1$s。</string>
     <string name="languages_note_mixed">可在同一句中自由混用 %1$s。</string>
     <string name="languages_note_separate">%1$s，每句一种语言。</string>
@@ -391,10 +390,6 @@
     <string name="models_warn_body">“%1$s”无法识别 %2$s。听写仅在该模型覆盖的语言中有效。</string>
     <string name="models_warn_confirm">仍要使用</string>
     <string name="models_in_use_on">正用于 %1$s</string>
-    <string name="models_second_pass">第二遍识别</string>
-    <string name="models_second_pass_note">用较慢的离线模型重新识别每个已结束的句子，并在主机上改写它。实时文字保持不变；改写会等待停顿，该模式会占用内存并略有延迟。默认关闭；再次点按所选的单选按钮即可关闭。</string>
-    <string name="models_second_pass_download">请先下载该模型，再开启第二遍识别。</string>
-    <string name="models_second_pass_missing">无法识别：%1$s。</string>
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">设备</string>

@@ -45,14 +45,6 @@ import kotlin.math.max
  * forward instead of replacing earlier text. Listen toggled off releases the
  * microphone and recognizer, releases every dongle key and drops the
  * notification.
- *
- * When the global second pass names a 2-pass model, the endpoint's audio is
- * also decoded by [SecondPass], and the result replaces the already-typed
- * draft through the dongle's snapshot diff (see [applyRevision]). The typing
- * session keeps the draft held open for that
- * rewrite; if the next utterance's first words arrive first, the hold is
- * committed and the pass is dropped, so a late rewrite can never retype across
- * segments.
  */
 class DictationService : Service() {
     companion object {
@@ -195,9 +187,6 @@ class DictationService : Service() {
     @Volatile
     private var sherpa: SherpaSession? = null
 
-    /** The device's offline re-recognizer, or null when the mode is off. */
-    private var secondPass: SecondPass? = null
-
     /** The segment diarizer, or null when the mode is off or unavailable. */
     private var diarization: DiarizationPass? = null
 
@@ -216,9 +205,6 @@ class DictationService : Service() {
 
     /** The key [sherpa] was built or taken under; the warm hold's identity. */
     private var streamingKey: WarmModels.StreamingKey? = null
-
-    /** The key [secondPass] was built or taken under. */
-    private var secondPassKey: WarmModels.SecondPassKey? = null
 
     /** The key [diarization] was built or taken under. */
     private var diarizationKey: WarmModels.DiarizationKey? = null
@@ -246,13 +232,11 @@ class DictationService : Service() {
     private var latestSegment = ""
 
     /**
-     * One closed segment waiting to be typed: its text, whether the link
-     * should keep the typed draft open for a second-pass rewrite, and whether
-     * the segment is eligible to be typed at all.
+     * One closed segment waiting to be typed: its text and whether the
+     * segment is eligible to be typed at all.
      */
     private class Finalized(
         val text: String,
-        val hold: Boolean,
         val eligible: Boolean,
     )
 
@@ -272,13 +256,6 @@ class DictationService : Service() {
             if (state is LinkState.Linked) scheduleSend() else linkSession?.invalidate()
         }
     }
-
-    /**
-     * Whether a text command fired in the current segment. A second pass would
-     * type the spoken trigger again, so a segment with a command is not
-     * re-recognized.
-     */
-    private var commandFired = false
 
     private var sessionStarted = false
     private val sendPending = AtomicBoolean(false)
@@ -841,13 +818,10 @@ class DictationService : Service() {
                 fail("Model files missing: ${missing.joinToString()}")
                 return
             }
-            // The second pass is best-effort and resolves before the build, so
-            // the learned duration is keyed by both models.
-            val secondPassPlan = planSecondPass(base, derived, modelPrefs.secondPassId(), catalog)
             val diarizationPlan = planDiarization(base)
             val expectedMs =
-                startupTiming.expectedMs(active.id, secondPassPlan?.first?.id)
-                    ?: defaultStartupMs(active.sizeMb, secondPassPlan?.first?.sizeMb ?: 0)
+                startupTiming.expectedMs(active.id)
+                    ?: defaultStartupMs(active.sizeMb)
             // The fill covers the model work alone: the link hunts in
             // parallel on its own thread and no longer sits on this path.
             val poller = startStartupProgress(expectedMs)
@@ -881,9 +855,6 @@ class DictationService : Service() {
                     session.seed(carry.transcript, carry.words)
                 }
                 sherpa = session
-                // A missing or unloadable second-pass model disables the mode
-                // for this session instead of failing dictation.
-                buildSecondPass(secondPassPlan, derived, segmentCap)
                 buildDiarization(diarizationPlan, segmentCap, base)
                 openSessionRecording()
             } finally {
@@ -899,7 +870,7 @@ class DictationService : Service() {
                 it.copy(phase = DictationBus.Phase.LISTENING, startingProgress = null)
             }
             if (built) {
-                startupTiming.record(active.id, secondPassPlan?.first?.id, SystemClock.elapsedRealtime() - startedAtMs)
+                startupTiming.record(active.id, SystemClock.elapsedRealtime() - startedAtMs)
             }
             notifyText(getString(R.string.notification_listening))
 
@@ -927,8 +898,6 @@ class DictationService : Service() {
                     finalizedSegments.clear()
                     segmentGate.reset()
                     commandState = CommandState()
-                    commandFired = false
-                    secondPass?.invalidate()
                     diarization?.reset()
                     diarization?.setLiveOrigin(session.sessionSeconds())
                     DictationBus.update { it.copy(text = "", words = emptyList()) }
@@ -944,14 +913,11 @@ class DictationService : Service() {
                     finalizedSegments.clear()
                     segmentGate.reset()
                     commandState = CommandState()
-                    commandFired = false
-                    secondPass?.invalidate()
                     diarization?.invalidate()
                 }
                 val chunk = FloatArray(read) { shorts[it] / 32768f }
-                // Keep the whole segment for the offline pass; the unit caps
-                // it at the endpoint rule plus a margin.
-                secondPass?.append(chunk)
+                // Keep the whole segment for the diarization pass; the unit
+                // caps it at the endpoint rule plus a margin.
                 diarization?.append(chunk)
                 appendToRecording(shorts, read)
                 val feedStart = SystemClock.elapsedRealtimeNanos()
@@ -967,12 +933,8 @@ class DictationService : Service() {
                 if (clearEpoch.get() == appliedClearEpoch) {
                     val published = publishRecognition(recognition)
                     if (recognition.endpoint) {
-                        // The segment is closed whatever the hold: decode it
-                        // only when the draft is held, else forget its audio
-                        // so the next pass never spans two utterances. The
-                        // diarizer labels the words either way; only an empty
-                        // segment skips it.
-                        if (published.hold) secondPass?.submit(::applyRevision) else secondPass?.drop()
+                        // The diarizer labels the closed segment; only an
+                        // empty one skips it.
                         if (recognition.segmentWords.isEmpty()) {
                             diarization?.drop()
                         } else {
@@ -1039,30 +1001,20 @@ class DictationService : Service() {
 
     /**
      * Ends the worker's session. A normal end hands the recognizer and the
-     * second pass to [WarmModels], so the next Listen with the same models
-     * skips the load; a crashed one releases them, because a native failure
-     * must never be warmed for reuse. Either way the microphone goes, and the
-     * bus republishes whether anything is still held.
+     * diarizer to [WarmModels], so the next Listen with the same models skips
+     * the load; a crashed one releases them, because a native failure must
+     * never be warmed for reuse. Either way the microphone goes, and the bus
+     * republishes whether anything is still held.
      */
     private fun endSession(keep: Boolean) {
         val session = sherpa
         sherpa = null
-        val pass = secondPass
-        secondPass = null
         val diarizer = diarization
         diarization = null
         // The recording belongs to the session that just ended.
         closeSessionRecording()
         if (keep) {
             streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
-            secondPassKey?.let { key ->
-                pass?.let {
-                    // Drop the segment buffer and any in-flight result: the
-                    // next session's audio must not join this one's.
-                    it.invalidate()
-                    WarmModels.holdSecondPass(key, it)
-                }
-            }
             diarizationKey?.let { key ->
                 diarizer?.let {
                     it.invalidate()
@@ -1071,17 +1023,15 @@ class DictationService : Service() {
             }
         } else {
             session?.release()
-            pass?.close()
             diarizer?.close()
         }
         streamingKey = null
-        secondPassKey = null
         diarizationKey = null
         val audio = record
         record = null
         runCatching { audio?.stop() }
         runCatching { audio?.release() }
-        if (keep && (session != null || pass != null || diarizer != null)) {
+        if (keep && (session != null || diarizer != null)) {
             logInfo("model kept in memory for the next Listen")
         }
         DictationBus.update { it.copy(modelHeld = WarmModels.held(), diarizing = false, diarizeProgress = null) }
@@ -1170,7 +1120,6 @@ class DictationService : Service() {
         val diarization = DiarizationPrefs(this)
         return SessionSettings(
             model = models.activeId(),
-            secondPass = models.secondPassId(),
             engine = diarizationKey?.modelId,
             cap = diarizationKey?.cap ?: diarization.cap(),
             format = diarization.format().token,
@@ -1252,106 +1201,46 @@ class DictationService : Service() {
      * On an endpoint the closed segment is queued before [latestSegment] is
      * cleared, so a send that runs after the endpoint types the segment and
      * resets the shadow before it types anything newer; the command latch is
-     * re-armed there, so the next utterance can fire again. A closed segment
-     * is held for a second pass only when one is enabled and no command fired,
-     * because a rewrite would type the command's spoken trigger again.
+     * re-armed there, so the next utterance can fire again.
      *
      * Returns the text the screen should show, with any removed trigger
-     * stripped, and whether the segment is held for a second pass.
+     * stripped.
      */
     private fun publishRecognition(recognition: Recognition): Published {
         val tick = commandState.tick(commandPrefs.load(), recognition.segment)
         commandState = tick.state
         segmentGate.observe(tick.segment, DongleKeeper.current()?.isLinked() == true)
         latestSegment = tick.segment
-        if (tick.match != null) {
-            commandFired = true
-        }
-        var hold = false
         if (recognition.endpoint) {
             if (tick.segment.isNotEmpty()) {
                 val eligible = segmentGate.close()
-                hold = eligible && secondPass != null && !commandFired
-                finalizedSegments.add(Finalized(tick.segment, hold, eligible))
+                finalizedSegments.add(Finalized(tick.segment, eligible))
             } else {
                 segmentGate.close()
             }
             latestSegment = ""
             commandState = CommandState()
-            commandFired = false
         }
         scheduleSend()
         tick.match?.let { scheduleCommand(it.command) }
         val display = replaceTail(recognition.display, recognition.segment, tick.segment)
         return Published(
             display,
-            hold,
             WordTimeline.wordsForText(recognition.words, display),
             recognition.segmentIndex,
         )
     }
 
     /**
-     * One recognition step's published state: the display, whether the segment
-     * is held for a second pass, the word timeline that matches the display
-     * after the trigger strip, and the index a diarization pass carries back.
+     * One recognition step's published state: the display, the word timeline
+     * that matches the display after the trigger strip, and the index a
+     * diarization pass carries back.
      */
     private class Published(
         val display: String,
-        val hold: Boolean,
         val words: List<RecognizedWord>,
         val segmentIndex: Long,
     )
-
-    /**
-     * Applies an offline result on the sender thread, where every typing frame
-     * is serialized. The rewrite replaces the held draft only while the link
-     * still holds it: once the next utterance's first partial has been typed
-     * the draft is final, so the pass is dropped rather than retyping across
-     * segments. A dropped pass leaves the streaming draft on the host. The
-     * result's word timeline replaces the streaming one when the offline model
-     * reported timestamps; otherwise the streaming times stay, because they
-     * describe the same audio.
-     */
-    private fun applyRevision(result: OfflineResult) {
-        val revised = result.text.trim()
-        if (revised.isEmpty()) {
-            logInfo("2pass: empty result; draft kept")
-            return
-        }
-        val handler = sender ?: return
-        handler.post {
-            if (!listening) {
-                return@post
-            }
-            val session =
-                ensureSession() ?: run {
-                    logInfo("2pass: dropped; link is not ready")
-                    return@post
-                }
-            if (!session.revisionHeld()) {
-                logInfo("2pass: dropped; the next utterance already started")
-                return@post
-            }
-            // The sender thread must never see an uncaught write failure.
-            runCatching {
-                val tail = sherpa?.reviseSegment(revised, result.words) ?: return@post
-                if (tail.isEmpty()) {
-                    session.commit()
-                    return@post
-                }
-                if (!session.revise(tail)) {
-                    logInfo("2pass: dropped; the session moved on")
-                    return@post
-                }
-                val current = sherpa ?: return@post
-                val display = current.display()
-                val words = WordTimeline.wordsForText(current.displayWords(), display)
-                DictationBus.update { it.copy(text = display, words = words) }
-                logInfo("2pass: revised the last segment")
-            }.onFailure { logWarn("2pass: rewrite failed", it) }
-        }
-    }
 
     /**
      * Applies a diarization result on the pass's worker. The session labels
@@ -1540,68 +1429,6 @@ class DictationService : Service() {
         // the old one here.
         saveSessionMeta(trimmed)
         logInfo("diarization: $what labels applied")
-    }
-
-    /**
-     * The second-pass model this session should build and its directory, or
-     * null when none is chosen, eligible or installed. Resolved before the
-     * streaming build so the learned duration is keyed by both models;
-     * dictation itself must not depend on the second pass.
-     */
-    private fun planSecondPass(
-        base: File,
-        languages: List<Language>,
-        secondPassId: String?,
-        catalog: List<ModelEntry>,
-    ): Pair<ModelEntry, File>? {
-        val entry = resolveSecondPassModel(languages, secondPassId, catalog)
-        if (entry == null) {
-            secondPassId?.let { named ->
-                logWarn("2pass: model $named is not a 2-pass catalog entry; continuing without")
-            }
-            return null
-        }
-        val dir = ModelSelection.modelDir(base, entry.id)
-        val missing = ModelStore.absent(dir, entry.files)
-        if (missing.isNotEmpty()) {
-            logWarn("2pass: ${entry.id} is missing ${missing.joinToString()}; continuing without")
-            return null
-        }
-        return entry to dir
-    }
-
-    /**
-     * Builds the planned offline recognizer, or takes the warm one when its key
-     * still matches. Any failure disables the mode for this session and is
-     * logged; dictation itself must not depend on the second pass.
-     */
-    private fun buildSecondPass(
-        plan: Pair<ModelEntry, File>?,
-        languages: List<Language>,
-        segmentCap: SegmentCap,
-    ) {
-        secondPassKey = null
-        val (entry, dir) = plan ?: return
-        val hint = languages.firstOrNull()
-        val key = WarmModels.SecondPassKey(entry.id, hint?.tag, segmentCap)
-        secondPassKey = key
-        secondPass =
-            WarmModels.takeSecondPass(key)
-                ?: SecondPass.build(
-                    dir,
-                    entry,
-                    hint,
-                    SystemClock::elapsedRealtime,
-                    ::logSession,
-                    ::warnSession,
-                    segmentCap,
-                    onDecode = { seconds, elapsedMs ->
-                        if (seconds > 0.0) {
-                            measuredModels.record(entry.id, elapsedMs / 1000.0 / seconds, peakRssMb())
-                        }
-                    },
-                )
-        secondPass?.let { logInfo("2pass: ${entry.id} enabled") }
     }
 
     /**
@@ -1858,7 +1685,7 @@ class DictationService : Service() {
             while (true) {
                 val entry = finalizedSegments.poll() ?: break
                 session.update(entry.text)
-                if (entry.hold) session.holdRevision() else session.commit()
+                session.commit()
             }
             if (segmentGate.eligible()) session.update(latestSegment)
         }.onFailure { logWarn("segment send failed", it) }

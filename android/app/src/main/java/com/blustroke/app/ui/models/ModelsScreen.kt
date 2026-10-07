@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,24 +29,22 @@ import com.blustroke.app.R
 import com.blustroke.app.activationSeed
 import com.blustroke.app.autoDeviceLayout
 import com.blustroke.app.deviceDraft
-import com.blustroke.app.deviceLanguages
 import com.blustroke.app.deviceMatches
 import com.blustroke.app.firstDeviceMatch
-import com.blustroke.app.languagesInUse
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.devices.DeviceEditorSheet
 
 /**
- * Models: the streaming catalog rows first, then the 2-pass entries under
- * their own sub-header. Each row leads with a radio — the live pick or the
- * second-pass pick — and expands on tap for the full name, size, RTF, RAM
- * and delete. Picking a live model asks which device should use it; a
- * single-language model with no device creates the matching one on the
- * spot, a multilingual model opens the device editor prefilled. A long-press
- * on a live radio skips the picker for its first row — the best fit — and
- * warns there when that device misses a language.
+ * Models: the streaming catalog rows first, then the offline entries under
+ * their own sub-header. A streaming row leads with a radio and expands on tap
+ * for the full name, size, RTF, RAM and delete; an offline entry has no radio
+ * until the offline engine lands. Picking a live model asks which device
+ * should use it; a single-language model with no device creates the matching
+ * one on the spot, a multilingual model opens the device editor prefilled. A
+ * long-press on a live radio skips the picker for its first row — the best
+ * fit — and warns there when that device misses a language.
  */
 @Composable
 fun ModelsScreen(controller: DictationController) {
@@ -57,15 +52,12 @@ fun ModelsScreen(controller: DictationController) {
     val languages = controller.languages
     val layouts = controller.layouts
     val device = controller.devices.active
-    val derived = deviceLanguages(device, layouts)
-    val inUse = languagesInUse(derived, controller.active)
     val activeMissing = missingLanguages(device, controller.active, layouts)
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     var pendingDelete by remember { mutableStateOf<ModelEntry?>(null) }
     var picking by remember { mutableStateOf<ModelEntry?>(null) }
     var firstPick by remember { mutableStateOf<Pair<ModelEntry, DeviceMatch>?>(null) }
     var editorFor by remember { mutableStateOf<ModelEntry?>(null) }
-    var problem by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier =
@@ -148,9 +140,6 @@ fun ModelsScreen(controller: DictationController) {
                 deviceName = device?.name,
                 languages = languages,
                 activeMissing = activeMissing,
-                secondPassChecked = controller.secondPass?.id == entry.id,
-                secondPassProblem =
-                    secondPassProblem(entry, controller.installed[entry.id] == true, inUse, languages),
                 measured = controller.measured[entry.id],
                 onToggle = {
                     expanded = if (isExpanded) expanded - entry.id else expanded + entry.id
@@ -165,8 +154,6 @@ fun ModelsScreen(controller: DictationController) {
                         else -> firstPick = entry to match
                     }
                 },
-                onSecondPass = { on -> controller.chooseSecondPass(if (on) entry else null) },
-                onProblem = { problem = it },
                 onDelete = { pendingDelete = entry },
             )
         }
@@ -174,12 +161,7 @@ fun ModelsScreen(controller: DictationController) {
             for (entry in streaming) renderEntry(entry)
         }
         if (offline.isNotEmpty()) {
-            SectionHeader(
-                text = stringResource(R.string.model_mode_two_pass),
-                hint =
-                    stringResource(R.string.models_second_pass) to
-                        stringResource(R.string.models_second_pass_note),
-            )
+            SectionHeader(text = stringResource(R.string.model_mode_offline))
         }
         Column(modifier = Modifier.selectableGroup()) {
             for (entry in offline) renderEntry(entry)
@@ -229,19 +211,6 @@ fun ModelsScreen(controller: DictationController) {
         )
     }
 
-    problem?.let { message ->
-        AlertDialog(
-            onDismissRequest = { problem = null },
-            title = { Text(stringResource(R.string.models_second_pass)) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(onClick = { problem = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.action_done))
-                }
-            },
-        )
-    }
-
     pendingDelete?.let { entry ->
         DeleteDialog(
             entry = entry,
@@ -254,13 +223,9 @@ fun ModelsScreen(controller: DictationController) {
     }
 }
 
-/** A quiet uppercase label that opens a group of catalog rows, with an
- * optional (i) hint beside it. */
+/** A quiet uppercase label that opens a group of catalog rows. */
 @Composable
-private fun SectionHeader(
-    text: String,
-    hint: Pair<String, String>? = null,
-) {
+private fun SectionHeader(text: String) {
     val colors = LocalBlustrokeColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -274,6 +239,5 @@ private fun SectionHeader(
             letterSpacing = 0.9.sp,
             modifier = Modifier.weight(1f),
         )
-        hint?.let { (title, body) -> InfoHint(title = title, body = body) }
     }
 }

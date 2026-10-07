@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -150,20 +147,18 @@ fun BlustrokeApp(
 
 /**
  * The brand row over every destination: the mark and the app name, the active
- * device after an `@`, and the model pair as a smaller second line, so the
- * machine dictation types into is visible wherever the user is. That line is
- * always one line high — the pair ellipsizes rather than wrapping, and the
- * bar keeps its height while the catalog is empty — and a tap opens a tooltip
- * with the full names. A configured second pass also puts its `x2` badge in
- * the gutter under the mark, so the mode stays visible when the ellipsis
- * hides its name.
+ * device after an `@`, and the model as a smaller second line, so the machine
+ * dictation types into is visible wherever the user is. That line is always
+ * one line high — the name ellipsizes rather than wrapping, and the bar keeps
+ * its height while the catalog is empty — and a tap opens a tooltip with the
+ * full name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BrandBar(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
     val device = controller.devices.active
-    val ui = brandBarState(controller.active?.name, controller.secondPass?.name)
+    val ui = brandBarState(controller.active?.name)
     val tooltipState = rememberTooltipState()
     val scope = rememberCoroutineScope()
     Column(
@@ -226,18 +221,6 @@ private fun BrandBar(controller: DictationController) {
                             },
                         ),
             ) {
-                if (ui.secondPassBadge) {
-                    Text(
-                        text = stringResource(R.string.brand_second_pass_badge),
-                        color = colors.primary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(28.dp),
-                    )
-                } else {
-                    Spacer(Modifier.width(28.dp))
-                }
                 Text(
                     text = ui.line,
                     color = colors.onSurfaceVariant,

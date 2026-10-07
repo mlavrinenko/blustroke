@@ -116,7 +116,7 @@ seed_prefs() {
 seed_prefs
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" \
-    --ez autorun true --es twopass none --es wavfile "$fixture" >/dev/null
+    --ez autorun true --es wavfile "$fixture" >/dev/null
 waited=0
 while [ "$waited" -lt "$timeout_s" ]; do
     adb logcat -d -s BlustrokeProbe:I >"$logfile"
