@@ -256,7 +256,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    bilingual Chinese-English zipformer, both measured on the Honor.
    Windows/macOS layouts and more engines live inside those tasks; opt-in
    diarization landed (docs/android-diarization.md), its quality workstream
-   under `tasks/improve-diarization-quality.typ`, live colors landed (89% window agreement at RTF 0.035), and the diarizer's runs now attribute
+   under `tasks/improve-diarization-quality.typ`, live colors landed (84% window agreement at RTF 0.04), and the diarizer's runs now attribute
    every engine — token times where reported, per-run decodes otherwise — with concurrent runs labelled overlap/uncertain; the
    protocol-version handshake is closed (read-only `0x06` on `…b7e3`, old
    firmware warns instead of dropping Send). Protocol 2 widened the chord's

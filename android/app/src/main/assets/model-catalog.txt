@@ -285,8 +285,8 @@ file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac
 [diarization pyannote-campplus-int8]
 name Pyannote + CAM++ zh-en
 size 30
-rtf 0.08
-memory 185
+rtf 0.06
+memory 155
 default true
 languages en zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
@@ -296,8 +296,8 @@ file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac
 [diarization pyannote-eres2net-int8]
 name Pyannote + ERes2Net
 size 42
-rtf 0.20
-memory 350
+rtf 0.16
+memory 290
 languages zh
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding 3dspeaker_eres2net_base_200k.onnx e2d2048292e055f7b61cdec3db010503f35369b245bf0b3bbad021c9a91e4053 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx
@@ -307,7 +307,7 @@ file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac
 name Pyannote + TitaNet
 size 41
 rtf 0.06
-memory 325
+memory 270
 languages en
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding nemo_en_titanet_small.onnx ad4a1802485d8b34c722d2a9d04249662f2ece5d28a7a039063ca22f515a789e https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/nemo_en_titanet_small.onnx
@@ -316,8 +316,8 @@ file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac
 [diarization pyannote-wespeaker-int8]
 name Pyannote + WeSpeaker
 size 28
-rtf 0.20
-memory 210
+rtf 0.17
+memory 170
 languages en
 match 0.75
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
@@ -338,6 +338,6 @@ file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac
 [separator sepformer-wsj02mix-int8]
 name SepFormer int8
 size 30
-rtf 2.1
-memory 210
+rtf 0.17
+memory 170
 file model sepformer_int8.onnx c28ef4168295b182fbf4b18b3c5743d649d39cbf7e0eee8b0e49a653f35bcb5e https://huggingface.co/dellusional/sepformer-wsj02mix-int8-onnx/resolve/main/sepformer_int8.onnx

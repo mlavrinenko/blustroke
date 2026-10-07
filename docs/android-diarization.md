@@ -34,8 +34,8 @@ speakers' runs concur is marked overlap/uncertain, never guessed onto one of
 them. A word in a short gap falls to the nearest run edge, because the
 segmentation is quantised; beyond that it stays unlabelled. A family without
 token times — the pinned Whisper and Moonshine exports — decodes each run's
-audio as its own unit, so every word carries its run's speaker by
-construction. The labels ride the word timeline.
+audio as its own unit and takes the run's text as one word spanning it, so the
+speaker rides the whole run. The labels ride the word timeline.
 
 Live colours run a cheaper layer: every second the last 1.5 s of speech is
 embedded through the same session book and published as a provisional run. A
@@ -104,33 +104,32 @@ session, and Stop, Close or New session drops the pass at the next window.
 ## Measurement
 
 Measured on the Honor (BMH-AN10, Android 10) with the streaming int8 zipformer
-resident and greedy decoding, over `sample-four-voices.wav` (English, Russian,
-Chinese, Spanish, one turn per voice, 42.5 s):
+resident and greedy decoding over `sample-four-voices.wav` (en, ru, zh, es; 42.5 s):
 
 | engine | cap | diarization RTF | per-segment latency | peak RSS | bundle delta | word accuracy |
 | --- | --- | --- | --- | --- | --- | --- |
-| streaming only | — | — | — | 350 MB | — | — |
-| CAM++ | 8 | 0.077 | 63–1072 ms | 533 MB | +184 MB | 85/85 (100%) |
-| CAM++ | 2 | 0.077 | 62–1088 ms | 534 MB | +185 MB | 40/85 (47%) |
-| ERes2Net | 8 | 0.197 | 62–2846 ms | 707 MB | +357 MB | 85/85 (100%) |
-| ERes2Net | 2 | 0.199 | 63–2883 ms | 697 MB | +347 MB | 40/85 (47%) |
-| TitaNet | 8 | 0.065 | 63–883 ms | 671 MB | +320 MB | 85/85 (100%) |
-| TitaNet | 2 | 0.064 | 63–883 ms | 677 MB | +326 MB | 40/85 (47%) |
-| WeSpeaker | 8 | 0.201 | 64–2912 ms | 561 MB | +210 MB | 85/85 (100%) |
-| WeSpeaker | 2 | 0.201 | 62–2914 ms | 560 MB | +209 MB | 40/85 (47%) |
+| streaming only | — | — | — | 350–355 MB | — | — |
+| CAM++ | 8 | 0.064 | 63–1064 ms | 508–510 MB | +153–157 MB | 84/84 (100%) |
+| CAM++ | 2 | 0.065 | 63–1078 ms | 507 MB | +154 MB | 40/84 (48%) |
+| ERes2Net | 8 | 0.161 | 63–2807 ms | 644 MB | +292 MB | 84/84 (100%) |
+| ERes2Net | 2 | 0.162 | 63–2810 ms | 642 MB | +290 MB | 40/84 (48%) |
+| TitaNet | 8 | 0.055 | 63–852 ms | 616 MB | +266 MB | 84/84 (100%) |
+| TitaNet | 2 | 0.055 | 62–868 ms | 621 MB | +271 MB | 40/84 (48%) |
+| WeSpeaker | 8 | 0.165 | 63–2896 ms | 521 MB | +168 MB | 84/84 (100%) |
+| WeSpeaker | 2 | 0.164 | 63–2850 ms | 523 MB | +170 MB | 40/84 (48%) |
 
-**CAM++ is the recommended default**: it separates all four voices at the
-smallest delta and is the only bilingual (en + zh) embedder. TitaNet is the
-fastest but carries ~135 MB more; ERes2Net is the slowest and heaviest;
-WeSpeaker needs its measured `match 0.75` (at 0.5 the Chinese and Spanish
-voices merged into the English one, 40/85). Every cap 2 run reads 40/85: four
-voices cannot fit two slots, so the score shows the cap folding, not quality.
-The streaming-only baseline measured 348–351 MB on repeat runs and repeated
-CAM++ runs kept the delta within ±3 MB. The live layer agreed with the final
-labels on 33/37 voiced windows (89%) at cap 8 and 16/37 (43%) at cap 2, at
-RTF 0.035; a man/woman live-probe run scored 57/62 words (91.9%).
+**CAM++ is the recommended default**: it separates all four voices at a small
+delta and is the only bilingual (en + zh) embedder. TitaNet is the fastest but
+carries ~110 MB more; ERes2Net is the slowest and heaviest; WeSpeaker needs
+its measured `match 0.75`. Every cap 2 run reads 40/84: four voices cannot fit
+two slots, so the score shows the cap folding, not quality. The streaming-only
+baseline measured 350–355 MB on repeat runs and a repeated CAM++ cap 8 run
+kept its RTF identical and its delta within 4 MB. The live layer agreed with
+the final labels on 31/37 voiced windows (83.8%) at cap 8 and 15/37 (40.5%)
+at cap 2, at RTF 0.041; only CAM++ and ERes2Net hold up (30/37), while TitaNet
+minted a fifth voice (25/37) and WeSpeaker filled all eight slots (7/37).
 
-The catalog rounds the two cap runs (`rtf`/`memory`: CAM++ 0.08/185, ERes2Net 0.20/350, TitaNet 0.06/325, WeSpeaker 0.20/210); reproduce with:
+The catalog rounds the two cap runs (`rtf`/`memory`: CAM++ 0.06/155, ERes2Net 0.16/290, TitaNet 0.06/270, WeSpeaker 0.17/170); reproduce with:
 
 ```
 just android model pyannote-campplus-int8    # host: fetch a bundle
@@ -173,11 +172,10 @@ Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
 easy case, and two renders of one engine do not separate at all, hence the
 distinct per-language voices. The four-voice fixture tests that they stay
 apart; the two-voice fixtures that one voice keeps its number across segments.
-Overlapping speech was measured twice in October 2026: NVIDIA's multitalker
-parakeet int8 ran at RTF 0.97 on a desktop for two speakers, short of the
-Honor, and the 6 MB streaming TSE candidate was withdrawn. The SepFormer pass
-that did fit is opt-in and measured in
-[android-overlap.md](android-overlap.md); far-field audio is still unmeasured.
+Overlapping speech: NVIDIA's multitalker parakeet int8 ran at RTF 0.97 on a
+desktop for two speakers, short of the Honor, and the 6 MB streaming TSE
+candidate was withdrawn. The SepFormer pass that did fit is opt-in and
+measured in [android-overlap.md](android-overlap.md); far-field is unmeasured.
 
 ## Limits
 
@@ -185,16 +183,18 @@ that did fit is opt-in and measured in
   known voice, or a match that fills the window, is coloured sooner.
 - A window spanning a turn boundary embeds a mix, so rapid turns can take a
   wrong provisional colour until the accurate pass corrects it.
-- The live layer costs the measured RTF 0.035 while listening; switch it off
+- The live layer costs the measured RTF 0.041 while listening; switch it off
   to restore the offline-only cost.
 - A later window can recolor words already read; the twenty-second window
   keeps that to the last utterances.
 - The whole-session pass reads the recording as it was when it started, so
   audio the microphone appends during the pass keeps its live labels.
-- An engine is 28–42 MB on disk and adds 185–350 MB resident; segmentation
-  costs 0.06–0.20x live (0.31–0.32x for a stored-session pass), hence opt-in.
+- An engine is 28–42 MB on disk and adds 125–290 MB resident; segmentation
+  costs 0.06–0.17x live (0.31–0.32x for a stored-session pass), hence opt-in.
+- A short second voice between two turns of one speaker can fold into that
+  speaker: the 1.1 s `sample-interruption.wav` interjection measured one local
+  speaker under all four embedders, so the fixture records the limit.
 - `OfflineSpeakerDiarization` reports no overlap label of its own: a region
   where two runs concur is marked overlap/uncertain, or resolved by the
-  separated streams when that pass is on
-  ([android-overlap.md](android-overlap.md)).
+  separated streams ([android-overlap.md](android-overlap.md)).
 - The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.
