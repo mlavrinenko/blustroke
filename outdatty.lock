@@ -156,7 +156,7 @@ groups:
       android/app/src/test/java/com/blustroke/app/DeviceBookTest.kt: 72cac1a5e14223e2e06622fecb48728728d9f3dc41b8e7b759a5592694ee856f
       android/app/src/test/java/com/blustroke/app/DeviceMatchTest.kt: beaf20db68bd2cb5600ac03ca504680e0c40a56881fc5371be3de4ccb4216633
       android/app/src/test/java/com/blustroke/app/DiarizationExportTest.kt: 1f90a82db12a579885c587d2e1766fd23e3279a4bee84604990fd7cc84bc3828
-      android/app/src/test/java/com/blustroke/app/DiarizationPassTest.kt: a552ae61c53736d67be4a5d22474ddb77c9be435219fe079f9d57a02decb5536
+      android/app/src/test/java/com/blustroke/app/DiarizationPassTest.kt: db2f413f8b2816af71453e5cce1cb66ccd84ba36cb78e1cf8aca8afd5656fe1f
       android/app/src/test/java/com/blustroke/app/DiarizationPrefsTest.kt: 4e373a42d4d5d930185c3b9a8cc6c1b785f8948f4bb9e95f9edb62bb84b81e4e
       android/app/src/test/java/com/blustroke/app/DiarizationTest.kt: 2db2da0c3efd4b255134e5604103297cffe5c363d8816f0fbf47db28c1739ba7
       android/app/src/test/java/com/blustroke/app/FrameTransportTest.kt: c115498c059a3ffaa61ac7e43a599289b2160189c08ca34602f0492884f93b36

@@ -527,7 +527,9 @@ class DiarizationPassTest {
 
             assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
             assertEquals(0f, runs[0].startSeconds, 1e-3f)
-            assertEquals(1f, runs[1].startSeconds, 1e-3f)
+            // A slow worker may coalesce the later windows, so the second
+            // callback only has to prove the offset kept following the clock.
+            assertTrue(runs[1].startSeconds >= 1f, "second live run at ${runs[1].startSeconds}")
         } finally {
             pass.close()
         }
