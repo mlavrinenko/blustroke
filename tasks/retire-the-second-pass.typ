@@ -4,7 +4,11 @@
   title: "Retire the second pass",
   priority: 5,
   tags: ("android", "stt", "diarization"),
-  status: proposed(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[SecondPass.kt, SecondPassTest.kt and docs/android-two-pass.md deleted; OfflineDecoder/OfflineResult moved into OfflineSession.kt; ModelMode.TWO\_PASS renamed OFFLINE and the catalog token 2pass -> offline (five entries plus header comments); the service's second-pass wiring, LinkSession.holdRevision/revisionHeld/revise, WarmModels.SecondPassKey and its slot, StartupTiming's second parameter, Device.secondPassEligible/resolveSecondPassModel, DiarizationPrefs's second model, the row/screen/brand-bar fields and the twopass probe extra are gone; SessionJson no longer writes secondPass and still reads and drops the stale key, pinned by SessionStoreTest 'a sidecar carrying the retired secondPass setting still opens'; strings removed in all three locales with model\_mode\_offline added; just android test, just check and just fix-check green with every gate rule fresh; outdatty.lock re-confirmed android-build.],
   links: parent("drop-the-second-pass-and-let-any-model-dictate.typ")
     + depends-on("build-the-offline-decode-queue.typ"),
 )
@@ -23,16 +27,16 @@ RAM for both models. The WAV probe has a `twopass` extra to run one, and
 
 == TO-BE
 
-  There is no second pass: one selected model is the whole story, and the
-  offline engine that later replaces it is the next task. `ModelChoice` carries
-  only `activeId`, the decoding mode and the segment cap; `StartupTiming`
-  keys a start by one model; `WarmModels` holds one streaming slot;
-  `LinkSession` only commits a typed segment (no held-revision state);
-  `estimatedDiarizationRssMb` takes the one active model; the model row draws
-  the active radio alone and an offline entry simply has no radio until the
-  engine task; the brand bar carries one name and no badge. `OfflineDecoder`
-  and `OfflineResult` move out of `SecondPass.kt` into `OfflineSession.kt`,
-  their natural home. Session JSON stops writing `secondPass` and reads the
+There is no second pass: one selected model is the whole story, and the
+offline engine that later replaces it is the next task. `ModelChoice` carries
+only `activeId`, the decoding mode and the segment cap; `StartupTiming`
+keys a start by one model; `WarmModels` holds one streaming slot;
+`LinkSession` only commits a typed segment (no held-revision state);
+`estimatedDiarizationRssMb` takes the one active model; the model row draws
+the active radio alone and an offline entry simply has no radio until the
+engine task; the brand bar carries one name and no badge. `OfflineDecoder`
+and `OfflineResult` move out of `SecondPass.kt` into `OfflineSession.kt`,
+their natural home. Session JSON stops writing `secondPass` and reads the
 stale field only to drop it, so an old session still loads. `SecondPass`,
 `SecondPassTest`, its helpers, strings and probe extras are deleted;
 `docs/android-two-pass.md` is retired and `docs/android-accuracy.md`,
