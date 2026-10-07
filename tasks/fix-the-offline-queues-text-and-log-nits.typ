@@ -4,7 +4,11 @@
   title: "Fix the offline queue's text and log nits",
   priority: 5,
   tags: ("android", "stt"),
-  status: accepted(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    8,
+  )[CJK-aware unit join; one speaker line per window; index KDoc],
 )
 
 == AS-IS
