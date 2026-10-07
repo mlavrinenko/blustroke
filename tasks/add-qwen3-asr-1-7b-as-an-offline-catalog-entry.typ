@@ -4,7 +4,7 @@
   title: "Add Qwen3-ASR-1.7B as an offline catalog entry",
   priority: 3,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: wip(2026, 10, 7),
   links: depends-on(
     "add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ",
   ),
