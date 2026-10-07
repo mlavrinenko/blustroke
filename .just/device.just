@@ -34,8 +34,7 @@ net-up:
 
 # net-down leaves the phone USB-only: only the cable reopens Wi-Fi adb.
 
-# Close the Wi-Fi listener, restarting adbd on USB, and let the phone sleep
-# again: the Wi-Fi link is the session the screen hold covers.
+# Close the Wi-Fi listener, restarting adbd on USB, and end the session's screen hold.
 net-down:
     scripts/android-awake.sh release
     scripts/device-net.sh down

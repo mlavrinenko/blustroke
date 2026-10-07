@@ -255,7 +255,7 @@ groups:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
       .just/android.just: 66e77ce11a73974e588f146a075df635bdeee7e73c009140c180446cd2a33dbc
-      .just/device.just: 112c9da12db5064a14ef11fc526df8fa4364b44f103b836027e2ed23d075d437
+      .just/device.just: cc55877cd5cbb56cb5203567d53a9fd0453753f525129d5f438a3e2d92cf6259
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: 3fa33510cf79ea9890bda4db0c158685e3920b19604085b8a3cafda8ba4500fa
