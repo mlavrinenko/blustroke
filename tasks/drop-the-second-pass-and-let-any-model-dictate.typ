@@ -4,7 +4,11 @@
   title: "Drop the second pass and let any model dictate",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 9, 30),
+  status: done(
+    2026,
+    10,
+    7,
+  )[All three phases landed: build-the-offline-decode-queue, retire-the-second-pass and dictate-with-an-offline-engine. One model backs dictation, the second pass is gone, and an offline family decodes silero-VAD windows in order, typing each as its decode returns; the Honor ran a fast (Whisper base.en, RTF 0.30) and a slower-than-real-time model (Whisper small, RTF 1.21) with the backlog drained and the text diarized. Doc and ROADMAP claims were updated by the phases.],
   links: depends-on(
     "make-the-maximum-segment-length-configurable.typ",
     "record-measured-rtf-per-model-on-this-phone.typ",
