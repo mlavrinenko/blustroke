@@ -4,7 +4,11 @@
   title: "Add the Qwen3-ASR offline family and its tokenizer directory",
   priority: 3,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[Qwen3-ASR 0.6B int8 is a pickable offline engine: ModelFiles/ModelStore handle a directory role, offlineModelConfig builds OfflineQwen3AsrModelConfig, and the catalog pins the ModelScope export (RTF 0.59, 1912 MB, init 5.2 s).],
   links: depends-on("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 
