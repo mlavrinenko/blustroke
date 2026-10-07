@@ -4,7 +4,7 @@
   title: "Bump linecop to 0.7.0 and correct the pattern note",
   priority: 3,
   tags: (),
-  status: proposed(2026, 10, 3),
+  status: done(2026, 10, 7)[linecop --version prints 0.7.0; just check passed],
 )
 
 == AS-IS
