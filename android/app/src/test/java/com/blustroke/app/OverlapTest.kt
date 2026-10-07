@@ -2,6 +2,8 @@ package com.blustroke.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Pins the overlap patches and the stream attribution that replaces runs. */
@@ -60,7 +62,9 @@ class OverlapTest {
 
     @Test
     fun `chained overlaps merge into one patch`() {
-        val runs = listOf(run(0f, 2.5f, 1), run(1.5f, 3f, 2), run(2.5f, 4f, 1))
+        // The two overlaps genuinely overlap each other, so the chain — not a
+        // mere touch — is what merges them.
+        val runs = listOf(run(0f, 2.5f, 1), run(1.5f, 3f, 2), run(2.3f, 4f, 1))
 
         val patches = overlapPatches(runs, padSeconds = 0f)
 
@@ -68,6 +72,45 @@ class OverlapTest {
         assertTrue(kotlin.math.abs(patches[0].startSeconds - 1.5f) < 1e-3f, "${patches[0]}")
         assertTrue(kotlin.math.abs(patches[0].endSeconds - 3f) < 1e-3f, "${patches[0]}")
         assertEquals(setOf(1, 2), patches[0].speakers)
+    }
+
+    @Test
+    fun `spans that only touch stay separate`() {
+        // Two adjacent concurrences meet exactly at 1 s; that instant is a
+        // turn boundary, not four voices talking at once.
+        val runs = listOf(run(0f, 1f, 1), run(0.5f, 1f, 2), run(1f, 2f, 3), run(1f, 1.5f, 4))
+
+        val spans = overlapSpans(runs)
+
+        assertEquals(2, spans.size)
+        assertTrue(kotlin.math.abs(spans[0].startSeconds - 0.5f) < 1e-3f, "${spans[0]}")
+        assertTrue(kotlin.math.abs(spans[0].endSeconds - 1f) < 1e-3f, "${spans[0]}")
+        assertTrue(kotlin.math.abs(spans[1].startSeconds - 1f) < 1e-3f, "${spans[1]}")
+        assertTrue(kotlin.math.abs(spans[1].endSeconds - 1.5f) < 1e-3f, "${spans[1]}")
+    }
+
+    @Test
+    fun `a word mostly inside one run keeps its speaker`() {
+        val runs = listOf(run(0f, 10f, 1), run(9f, 11f, 2))
+
+        val labelled = labelWords(listOf(RecognizedWord("mostly", 1f, 9.5f)), runs).single()
+
+        // 8.5 s of the word are speaker 1's alone; the concurrent span [9, 10]
+        // touches only its tail.
+        assertEquals(1, labelled.speaker)
+        assertFalse(labelled.overlap)
+    }
+
+    @Test
+    fun `a word the concurrence covers as much of is overlap`() {
+        val runs = listOf(run(0f, 10f, 1), run(9f, 11f, 2))
+
+        val labelled = labelWords(listOf(RecognizedWord("both", 9.1f, 9.9f)), runs).single()
+
+        // Inside the span [9, 10] each run and the concurrence cover the same
+        // 0.8 s, so the word is marked uncertain.
+        assertNull(labelled.speaker)
+        assertTrue(labelled.overlap)
     }
 
     @Test

@@ -12,9 +12,11 @@ import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -82,14 +84,17 @@ fun speakerAt(
 }
 
 /**
- * [words] with each word labelled from [runs]. A word inside a span where two
- * different speakers' runs concur is marked [RecognizedWord.overlap] and keeps
- * no speaker: simultaneous speech is never guessed onto one voice. Every other
- * word takes the run that covers it, and a word no run claims keeps the label
- * an earlier pass (or the live layer) gave it, so a pass that cannot hear a
- * quiet word — pyannote finds no run for it — never blanks a colour it already
- * had. A null-speaker gap run counts as claiming its word, which therefore
- * stays unlabelled: gap speech is decoded, never attributed.
+ * [words] with each word labelled from [runs]. A word the concurrence covers
+ * at least as much as its single best run is marked [RecognizedWord.overlap]
+ * and keeps no speaker: simultaneous speech is never guessed onto one voice.
+ * A word one run covers more than the concurrence keeps that run's speaker, so
+ * a word mostly inside one voice is not blanked by the sliver of an adjacent
+ * overlap. Every other word takes the run that covers it, and a word no run
+ * claims keeps the label an earlier pass (or the live layer) gave it, so a
+ * pass that cannot hear a quiet word — pyannote finds no run for it — never
+ * blanks a colour it already had. A null-speaker gap run counts as claiming
+ * its word, which therefore stays unlabelled: gap speech is decoded, never
+ * attributed.
  */
 fun labelWords(
     words: List<RecognizedWord>,
@@ -100,11 +105,11 @@ fun labelWords(
     }
     val concurrent = overlapSpans(runs)
     return words.map { word ->
-        val covered = concurrent.any { word.startSeconds < it.endSeconds && word.endSeconds > it.startSeconds }
-        if (covered) {
+        val best = bestCoveringRun(word, runs)
+        if (best != null && concurrentCoverage(word, concurrent) >= best.second) {
             word.copy(speaker = null, overlap = true)
         } else {
-            val speaker = speakerAt(word, runs)
+            val speaker = best?.first?.speaker ?: speakerAt(word, runs)
             if (speaker != null) word.copy(speaker = speaker, overlap = false) else word
         }
     }
@@ -152,6 +157,47 @@ private fun cut(
     }
     return pieces
 }
+
+/**
+ * The run covering the largest span of [word] and the seconds it covers, or
+ * null when no run covers the word at all. The speaker of a word the
+ * concurrence does not dominate comes from here.
+ */
+private fun bestCoveringRun(
+    word: RecognizedWord,
+    runs: List<SpeakerRun>,
+): Pair<SpeakerRun, Float>? {
+    var best: SpeakerRun? = null
+    var covered = 0f
+    for (run in runs) {
+        val seconds = coveredSeconds(word.startSeconds, word.endSeconds, run.startSeconds, run.endSeconds)
+        if (seconds > covered) {
+            best = run
+            covered = seconds
+        }
+    }
+    return best?.let { it to covered }
+}
+
+/** How many seconds of [word] the [spans] cover in total. */
+private fun concurrentCoverage(
+    word: RecognizedWord,
+    spans: List<OverlapSpan>,
+): Float {
+    var covered = 0f
+    for (span in spans) {
+        covered += coveredSeconds(word.startSeconds, word.endSeconds, span.startSeconds, span.endSeconds)
+    }
+    return covered
+}
+
+/** The seconds `[leftStart, leftEnd)` and `[rightStart, rightEnd)` share. */
+private fun coveredSeconds(
+    leftStart: Float,
+    leftEnd: Float,
+    rightStart: Float,
+    rightEnd: Float,
+): Float = max(0f, min(leftEnd, rightEnd) - max(leftStart, rightStart))
 
 /**
  * The session's speaker set: one running centroid per speaker, matched by
@@ -817,6 +863,7 @@ class DiarizationPass internal constructor(
     private val liveEnabled: Boolean = false,
     onLive: (SpeakerRun) -> Unit = {},
     segmentCap: SegmentCap = SegmentCap.TEN,
+    private val splitTimeoutMillis: Long = SPLIT_TIMEOUT_SECONDS * 1000L,
 ) {
     /**
      * Where a live run goes. A warm pass outlives the service instance that
@@ -1124,8 +1171,10 @@ class DiarizationPass internal constructor(
      * frame-attributed patch is good under token times and too short to
      * transcribe on its own. The caller is an offline decode worker, never
      * this pass's worker, so the wait cannot deadlock. Null when the pass is
-     * closed, the session generation moved, the wait timed out or the process
-     * failed, letting the caller fall back to one whole-window decode.
+     * closed, the session generation moved, the wait timed out, the wait was
+     * interrupted or the process failed, letting the caller fall back to one
+     * whole-window decode. The wait is [splitTimeoutMillis], injectable so
+     * tests drive it in milliseconds.
      */
     fun split(samples: FloatArray): List<SpeakerRun>? {
         if (closed) {
@@ -1142,15 +1191,28 @@ class DiarizationPass internal constructor(
                 }
             }.onFailure { onWarn("diarization: split failed", it) }
                 .getOrNull() ?: return null
-        return runCatching { task.get(SPLIT_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
-            .onFailure {
-                // A timed-out wait is not a task that ran: drop it while it is
-                // still queued, so a long session pass cannot leave a pile of
-                // stale splits behind it. A call already inside the engine
-                // cannot be stopped and finishes into nobody.
-                task.cancel(false)
-                onWarn("diarization: split failed", it)
-            }.getOrNull()
+        return try {
+            task.get(splitTimeoutMillis, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            // The caller's thread keeps its interrupt: the wait ending early
+            // is not this pass's business.
+            Thread.currentThread().interrupt()
+            task.cancel(false)
+            onLog("diarization: split interrupted; whole-window decode")
+            null
+        } catch (_: TimeoutException) {
+            // A timed-out wait is not a task that ran: drop it while it is
+            // still queued, so a long session pass cannot leave a pile of
+            // stale splits behind it. A call already inside the engine
+            // cannot be stopped and finishes into nobody. The designed
+            // fallback is the caller's whole-window decode, not a failure.
+            task.cancel(false)
+            onLog("diarization: split timed out after ${splitTimeoutMillis}ms; whole-window decode")
+            null
+        } catch (failed: ExecutionException) {
+            onWarn("diarization: split failed", failed)
+            null
+        }
     }
 
     /** Processes the newest pending window until none is left; one task only. */

@@ -4,7 +4,9 @@ import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,10 +29,12 @@ class DiarizationPassTest {
     private class FakeDiarizer(
         private val provisionalBody: (FloatArray) -> Int? = { null },
         private val segmentRunsBody: ((FloatArray) -> List<SpeakerRun>)? = null,
+        private val segmentBody: ((FloatArray) -> List<SpeakerRun>)? = null,
         private val speechBody: (FloatArray) -> List<SpeakerRun> = { emptyList() },
         private val body: (FloatArray) -> List<SpeakerRun> = { listOf(SpeakerRun(0f, 1f, 1)) },
     ) : Diarizer {
         val processed = CopyOnWriteArrayList<FloatArray>()
+        val segmented = CopyOnWriteArrayList<FloatArray>()
         val provisionalProcessed = CopyOnWriteArrayList<FloatArray>()
         val resets = AtomicInteger()
         val resetDone = CountDownLatch(1)
@@ -44,6 +48,18 @@ class DiarizationPassTest {
         override fun segmentRuns(samples: FloatArray): List<SpeakerRun> = segmentRunsBody?.invoke(samples) ?: process(samples)
 
         override fun speechRegions(samples: FloatArray): List<SpeakerRun> = speechBody(samples)
+
+        /**
+         * [segmentBody] scripts the split's runs directly; without it the
+         * interface's own merge of [segmentRuns] and [speechRegions] runs, so
+         * both knobs work.
+         */
+        override fun segment(samples: FloatArray): List<SpeakerRun> {
+            segmented.add(samples)
+            segmentBody?.let { return it(samples) }
+            val runs = segmentRuns(samples)
+            return (runs + uncoveredSpeech(runs, speechRegions(samples))).sortedBy { it.startSeconds }
+        }
 
         override fun provisional(samples: FloatArray): Int? {
             provisionalProcessed.add(samples)
@@ -67,6 +83,72 @@ class DiarizationPassTest {
         level: Float = 0.5f,
     ) {
         repeat(seconds * 10) { pass.append(FloatArray(SECOND / 10) { level }) }
+    }
+
+    /** Waits for [thread] to park in [state], so a test acts on a real wait. */
+    private fun awaitState(
+        thread: Thread,
+        state: Thread.State,
+    ) {
+        val deadline = System.nanoTime() + WAIT_SECONDS * 1_000_000_000
+        while (thread.state != state && System.nanoTime() < deadline) {
+            Thread.sleep(1)
+        }
+        assertEquals(state, thread.state, "thread never reached $state")
+    }
+
+    /**
+     * A fake whose worker call counts [started] down and then blocks until
+     * [mayFinish], so a test can hold the split queue behind it.
+     */
+    private fun blockingDiarizer(
+        started: CountDownLatch,
+        mayFinish: CountDownLatch,
+    ): FakeDiarizer =
+        FakeDiarizer(
+            body = { samples ->
+                if (samples[0] == 1f) {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                }
+                listOf(SpeakerRun(0f, 1f, 1))
+            },
+            segmentBody = { listOf(SpeakerRun(0f, 1f, 1)) },
+        )
+
+    /**
+     * A pass whose worker is blocked inside a first submission until
+     * [mayFinish], so a later split queues behind it.
+     */
+    private fun heldPass(
+        started: CountDownLatch,
+        mayFinish: CountDownLatch,
+    ): DiarizationPass {
+        val pass = DiarizationPass(blockingDiarizer(started, mayFinish), clock = { 0L }, splitTimeoutMillis = WAIT_SECONDS * 1000)
+        pass.append(FloatArray(SECOND) { 1f })
+        pass.submit(1) { _, _ -> }
+        assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        return pass
+    }
+
+    /** One split on its own thread: the thread, its result and its final interrupt state. */
+    private class SplitRun(
+        pass: DiarizationPass,
+    ) {
+        val result = AtomicReference<List<SpeakerRun>?>(null)
+        val interrupted = AtomicBoolean(false)
+        val thread =
+            Thread {
+                result.set(pass.split(FloatArray(SECOND) { 2f }))
+                interrupted.set(Thread.currentThread().isInterrupted)
+            }
+    }
+
+    /** Starts one [DiarizationPass.split] on its own thread; the caller holds the wait. */
+    private fun splitInBackground(pass: DiarizationPass): SplitRun {
+        val run = SplitRun(pass)
+        run.thread.start()
+        return run
     }
 
     @Test
@@ -192,6 +274,112 @@ class DiarizationPassTest {
         pass.close()
 
         assertNull(pass.split(FloatArray(SECOND)))
+    }
+
+    @Test
+    fun `a timed-out split returns null and a later split still works`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer = blockingDiarizer(started, mayFinish)
+        val logs = CopyOnWriteArrayList<String>()
+        val warns = CopyOnWriteArrayList<String>()
+        val pass =
+            DiarizationPass(
+                diarizer,
+                clock = { 0L },
+                onLog = { logs.add(it) },
+                onWarn = { message, _ -> warns.add(message) },
+                splitTimeoutMillis = 500,
+            )
+        try {
+            pass.append(FloatArray(SECOND) { 1f })
+            pass.submit(1) { _, _ -> }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            assertNull(pass.split(FloatArray(SECOND) { 2f }))
+
+            // The expected fallback is an info-level note, not a failure.
+            assertTrue(logs.any { it.contains("timed out") }, logs.toString())
+            assertTrue(warns.isEmpty(), warns.toString())
+
+            mayFinish.countDown()
+            assertEquals(listOf(SpeakerRun(0f, 1f, 1)), pass.split(FloatArray(SECOND) { 3f }))
+            // The timed-out task was cancelled while queued, so the later
+            // split is the only one that reached the diarizer.
+            assertEquals(1, diarizer.segmented.size)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `close while a split waits returns null without hanging`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val pass = heldPass(started, mayFinish)
+        try {
+            val run = splitInBackground(pass)
+            awaitState(run.thread, Thread.State.TIMED_WAITING)
+            pass.close()
+            mayFinish.countDown()
+            run.thread.join(WAIT_SECONDS * 1000)
+
+            assertFalse(run.thread.isAlive, "the split hung after close")
+            assertNull(run.result.get())
+        } finally {
+            mayFinish.countDown()
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `a generation moved during a split drops the result`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val diarizer =
+            FakeDiarizer(
+                segmentBody = {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    listOf(SpeakerRun(0f, 1f, 1))
+                },
+            )
+        val result = AtomicReference<List<SpeakerRun>?>(null)
+        val pass = DiarizationPass(diarizer, clock = { 0L }, splitTimeoutMillis = WAIT_SECONDS * 1000)
+        try {
+            val splitter = Thread { result.set(pass.split(FloatArray(SECOND))) }
+            splitter.start()
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            pass.invalidate()
+            mayFinish.countDown()
+            splitter.join(WAIT_SECONDS * 1000)
+
+            assertFalse(splitter.isAlive)
+            assertNull(result.get())
+        } finally {
+            mayFinish.countDown()
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `an interrupted split restores the thread's interrupt flag`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val pass = heldPass(started, mayFinish)
+        try {
+            val run = splitInBackground(pass)
+            run.thread.interrupt()
+            run.thread.join(WAIT_SECONDS * 1000)
+
+            assertFalse(run.thread.isAlive)
+            assertNull(run.result.get())
+            assertTrue(run.interrupted.get(), "the interrupt flag was not restored")
+        } finally {
+            mayFinish.countDown()
+            pass.close()
+        }
     }
 
     @Test

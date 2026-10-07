@@ -4,7 +4,7 @@
   title: "Tighten the overlap word edges",
   priority: 4,
   tags: ("android", "stt"),
-  status: proposed(2026, 10, 7),
+  status: accepted(2026, 10, 7),
 )
 
 == AS-IS

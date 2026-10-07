@@ -40,11 +40,14 @@ internal data class OverlapSpan(
 
 /**
  * Every span where two runs of different speakers overlap, merged into
- * disjoint clusters and carrying the speakers that concur. Runs of one speaker
- * do not overlap in time; a speaker that takes a second turn after another has
- * no span. A null-speaker gap run is not an attribution: it never marks a word
- * overlap. This is the raw concurrence: [overlapPatches] pads and caps it for
- * separation, and [labelWords] marks it uncertain.
+ * disjoint clusters and carrying the speakers that concur. Only genuinely
+ * overlapping spans merge, so a tiled boundary — two runs that merely touch —
+ * is not a concurrence; a chain of overlaps through a shared stretch still
+ * comes out as one cluster. Runs of one speaker do not overlap in time; a
+ * speaker that takes a second turn after another has no span. A null-speaker
+ * gap run is not an attribution: it never marks a word overlap. This is the
+ * raw concurrence: [overlapPatches] pads and caps it for separation, and
+ * [labelWords] marks it uncertain.
  */
 internal fun overlapSpans(runs: List<SpeakerRun>): List<OverlapSpan> {
     val attributed = runs.mapNotNull { run -> run.speaker?.let { run to it } }
@@ -69,7 +72,7 @@ internal fun overlapSpans(runs: List<SpeakerRun>): List<OverlapSpan> {
     val merged = mutableListOf<OverlapSpan>()
     for (span in spans.sortedBy { it.startSeconds }) {
         val last = merged.lastOrNull()
-        if (last != null && span.startSeconds <= last.endSeconds) {
+        if (last != null && span.startSeconds < last.endSeconds) {
             merged[merged.size - 1] =
                 OverlapSpan(last.startSeconds, max(last.endSeconds, span.endSeconds), last.speakers + span.speakers)
         } else {

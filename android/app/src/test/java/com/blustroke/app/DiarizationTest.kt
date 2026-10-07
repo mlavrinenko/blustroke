@@ -64,7 +64,7 @@ class DiarizationTest {
     @Test
     fun `a word where two runs overlap is marked overlap, never one speaker`() {
         val runs = listOf(run(0f, 2f, 1), run(1f, 3f, 2))
-        val labelled = labelWords(listOf(word("both", 0.5f, 1.5f), word("later", 2f, 2.5f)), runs)
+        val labelled = labelWords(listOf(word("both", 1f, 1.5f), word("later", 2f, 2.5f)), runs)
 
         assertNull(labelled[0].speaker)
         assertTrue(labelled[0].overlap)
