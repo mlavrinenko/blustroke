@@ -1,0 +1,251 @@
+package com.blustroke.app
+
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * Pins [OfflineQueue]'s ordering and lifecycle with a fake decoder and an
+ * in-memory slicer, so the rules around the offline backlog are tested without
+ * the native recognizer, the session recording or an Android runtime.
+ */
+class OfflineQueueTest {
+    private companion object {
+        /** One 100 ms chunk at 16 kHz. */
+        const val CHUNK = SherpaSession.SAMPLE_RATE / 10
+
+        const val WAIT_SECONDS = 5L
+    }
+
+    /** A decoder the test scripts; [decoded] keeps the audio of every call. */
+    private class ScriptedDecoder(
+        private val onTranscribe: (FloatArray) -> OfflineResult = { OfflineResult("text") },
+    ) : OfflineDecoder {
+        val decoded = CopyOnWriteArrayList<FloatArray>()
+        val released = CountDownLatch(1)
+
+        override fun transcribe(samples: FloatArray): OfflineResult {
+            decoded.add(samples)
+            return onTranscribe(samples)
+        }
+
+        override fun release() {
+            released.countDown()
+        }
+    }
+
+    /** The fed audio behind a [SpanAudio], sliced by sample range like the file. */
+    private class Tape(
+        private val audio: FloatArray,
+    ) : SpanAudio {
+        val slices = CopyOnWriteArrayList<AudioSpan>()
+
+        override fun slice(span: AudioSpan): FloatArray? {
+            slices.add(span)
+            val from = span.fromSample.toInt()
+            val to = span.toSample.toInt()
+            return if (from in 0..audio.size && to in from..audio.size) audio.copyOfRange(from, to) else null
+        }
+    }
+
+    /** Waits until the queue's backlog is [count], failing after a bound. */
+    private fun awaitPending(
+        queue: OfflineQueue,
+        count: Int,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
+        while (queue.pending != count && System.nanoTime() < deadline) {
+            Thread.sleep(5)
+        }
+        assertEquals(count, queue.pending)
+    }
+
+    @Test
+    fun `results keep submission order and carry span and words`() {
+        val decoder = ScriptedDecoder { OfflineResult("text-${it[0].toInt()}", listOf(RecognizedWord("w", 0f, 0.1f))) }
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val all = CountDownLatch(3)
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                onResult = {
+                    results.add(it)
+                    all.countDown()
+                },
+            )
+        try {
+            for (index in 0 until 3) {
+                queue.enqueue(
+                    AudioSpan(index * CHUNK.toLong(), (index + 1) * CHUNK.toLong()),
+                    FloatArray(CHUNK) { index.toFloat() },
+                )
+            }
+            assertTrue(all.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf("text-0", "text-1", "text-2"), results.map { it.text })
+            assertEquals(listOf(0L, 1L, 2L), results.map { it.index })
+            assertEquals(AudioSpan(CHUNK.toLong(), 2L * CHUNK), results[1].span)
+            assertEquals(0.1, results[0].seconds, 1e-9)
+            assertEquals(1, results[0].words.size)
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `a span without held audio is sliced from the recording`() {
+        val audio = FloatArray(3 * CHUNK) { it.toFloat() }
+        val tape = Tape(audio)
+        val decoder = ScriptedDecoder { OfflineResult("sliced") }
+        val done = CountDownLatch(1)
+        val queue = OfflineQueue(decoder, tape, clock = { 0L }, onResult = { done.countDown() })
+        try {
+            queue.enqueue(AudioSpan(CHUNK.toLong(), 3L * CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf(AudioSpan(CHUNK.toLong(), 3L * CHUNK)), tape.slices)
+            assertEquals(audio.copyOfRange(CHUNK, 3 * CHUNK).toList(), decoder.decoded.single().toList())
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `a null slice logs the skip and the queue still drains`() {
+        val warnings = CopyOnWriteArrayList<String>()
+        val decoder = ScriptedDecoder()
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                onWarn = { message, _ -> warnings.add(message) },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()))
+            awaitPending(queue, 0)
+            assertTrue(decoder.decoded.isEmpty())
+            assertTrue(warnings.single().startsWith("offline: no audio for span"))
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `invalidate during an in-flight decode delivers nothing`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val decoder =
+            ScriptedDecoder {
+                started.countDown()
+                mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                OfflineResult("late")
+            }
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val reports = CopyOnWriteArrayList<Pair<Double, Long>>()
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                onDecode = { seconds, elapsed -> reports.add(seconds to elapsed) },
+                onResult = { results.add(it) },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            queue.enqueue(AudioSpan(CHUNK.toLong(), 2L * CHUNK), FloatArray(CHUNK))
+            queue.invalidate()
+            mayFinish.countDown()
+
+            awaitPending(queue, 0)
+            assertTrue(results.isEmpty())
+            assertTrue(reports.isEmpty())
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `pending falls to zero as the queue drains`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val decoder =
+            ScriptedDecoder {
+                if (it[0] == 1f) {
+                    started.countDown()
+                    mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                }
+                OfflineResult("done")
+            }
+        val all = CountDownLatch(3)
+        val queue = OfflineQueue(decoder, SpanAudio { null }, clock = { 0L }, onResult = { all.countDown() })
+        try {
+            for (index in 0 until 3) {
+                queue.enqueue(
+                    AudioSpan(index * CHUNK.toLong(), (index + 1) * CHUNK.toLong()),
+                    FloatArray(CHUNK) { (index + 1).toFloat() },
+                )
+            }
+            assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(3, queue.pending)
+
+            mayFinish.countDown()
+            assertTrue(all.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            awaitPending(queue, 0)
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `close queues the release behind an in-flight decode`() {
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val decoder =
+            ScriptedDecoder {
+                started.countDown()
+                mayFinish.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                OfflineResult("late")
+            }
+        val queue = OfflineQueue(decoder, SpanAudio { null }, clock = { 0L })
+        queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+        assertTrue(started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+        queue.close()
+        assertFalse(decoder.released.await(200, TimeUnit.MILLISECONDS))
+
+        mayFinish.countDown()
+        assertTrue(decoder.released.await(WAIT_SECONDS, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `a completed decode reports its audio seconds and wall time`() {
+        val ticks = AtomicLong(0)
+        val reported = CopyOnWriteArrayList<Pair<Double, Long>>()
+        val done = CountDownLatch(1)
+        val queue =
+            OfflineQueue(
+                ScriptedDecoder(),
+                SpanAudio { null },
+                clock = { ticks.addAndGet(250) },
+                onDecode = { seconds, elapsed ->
+                    reported.add(seconds to elapsed)
+                    done.countDown()
+                },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(0.1, reported.single().first, 1e-9)
+            assertEquals(250L, reported.single().second)
+        } finally {
+            queue.close()
+        }
+    }
+}
