@@ -4,7 +4,11 @@
   title: "Build the offline decode queue",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[SpeechSegmenter.kt: a SpeechDetector seam over sherpa's Vad and a SherpaSpeechDetector.build that sets silero maxSpeechDuration from SegmentCap (UNTIL\_PAUSE -> SherpaSession.NO\_SEGMENT\_CAP\_SECONDS); SpeechSegmenter consumes 100 ms chunks on an absolute sample cursor, emits closed AudioSpans from the detector's own segments, force-closes at the cap's quiet point through QuietCut, hard-cuts at the cap, flushes the tail on stop and releases the detector. OfflineQueue.kt: AudioSpan/SpanAudio/OfflineSegment plus a one-worker queue that decodes serially through OfflineDecoder, taking passed audio or a SpanAudio slice, warning and skipping a null slice, reporting (seconds, elapsedMs) and the RTF log, delivering in submission order, dropping queued and in-flight work on invalidate, and queueing the decoder release behind an in-flight decode on close. 13 hermetic JVM tests (6 segmenter: several windows, quiet cut, hard cap, UNTIL\_PAUSE, exact adjacent concatenation, stop flush/release; 7 queue: order and payload, slicing, null-slice skip, invalidate mid-decode, pending to zero, close-behind-decode, RTF report) all pass; just android test green (2m16s); just check green with every gate rule fresh; outdatty.lock re-confirmed android-build.],
   links: parent("drop-the-second-pass-and-let-any-model-dictate.typ"),
 )
 
