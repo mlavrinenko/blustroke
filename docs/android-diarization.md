@@ -184,7 +184,12 @@ NVIDIA's multitalker parakeet int8 (parakeet-rs plus Nemotron-3 diarization)
 ran at RTF 0.97 on a desktop with four threads for two speakers and 1.34 GB
 peak RSS, several times short of the Honor, and the 6 MB streaming TSE
 candidate was withdrawn by its author — so two people talking at once still
-take one speaker's color. Far-field audio is still unmeasured.
+take one speaker's color. A second measurement the same month found an
+offline separator that works: SepFormer-WHAMR int8 (Apache-2.0, 30 MB)
+scores +10.4 dB average SI-SNRi on the same fixture with each stream ~29 dB
+down on the other source, but at RTF ~2 on the Honor it is a future opt-in
+pass on short overlap patches, not wired in. Far-field audio is still
+unmeasured.
 
 ## Limits
 
