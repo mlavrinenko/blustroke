@@ -101,9 +101,13 @@ recorded decision to keep overlap/uncertain.
   synthetic fixture on TTS voices is not a verdict on NVIDIA's model, but it
   is not a quality win over the existing path either.
 - MossFormer2 is out by the time-box: neither candidate came in cheap.
-- Decision: no candidate fits. Overlap/uncertain stands and no task changes;
-  the overlap label in `diarize-transcripts-from-any-engine.typ` stays, and
+- Decision: no candidate fits. Overlap/uncertain stands; the overlap label in
+  `diarize-transcripts-from-any-engine.typ` stays, and
   `docs/android-diarization.md` records the no-go.
+- A follow-up search on 2026-10-07 found the remaining phone-sized routes —
+  SepFormer-WHAMR ONNX (Apache-2.0), OpenSpeakerBeam-SS (MIT) and a
+  MossFormer2-SS 16K int8 ONNX — filed as
+  `spike-an-offline-separator-for-overlapped-speech.typ`.
 
 == Non-goals
 
