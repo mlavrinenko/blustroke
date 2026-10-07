@@ -8,44 +8,41 @@ opt-in diarization mode's design, models, costs and measurement.
 With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
 and the overflow menu gains **Copy diarization**, **Save diarization** and
-**Re-diarize…**. The mode is off by default, costs the chosen engine's 28–42 MB
-download and a measured 185–350 MB of extra resident memory (the bundle deltas
-below), and changes nothing when off — no colors, no menu items, no bundle
-loaded. With **Live colours** on (the default), the words still being
-recognized get a provisional colour within about two seconds; off, they stay
-uncoloured until the segment ends.
+**Re-diarize…**. Off by default, it costs the chosen engine's 28–42 MB download
+and a measured 185–350 MB extra resident memory, and changes nothing when off.
+**Live colours** (the default) gives words still being recognized a provisional
+colour within about two seconds; off, they stay uncoloured until the segment
+ends.
 
 ## How a segment gets its speakers
 
 The service keeps the last twenty seconds of session audio and submits that
 window at the endpoint to one diarization worker; a submission replaces any
-window still waiting, so the worker never queues a backlog and the newest
-window wins. sherpa-onnx's `OfflineSpeakerDiarization` (pyannote segmentation,
-speaker embeddings, fast cosine clustering) returns local speaker runs for the
-window, which gives a quiet or short turn its neighbours' context. The app
-embeds each of a local speaker's longest runs separately (up to 6 s in total),
-averages the normalized vectors, and maps them through a session book of
-running cosine centroids: a close match keeps the speaker's number, an
-unmatched voice takes the next number while the cap has room, and past the cap
-the nearest speaker wins. There is no weak-join band: a voice below the match
-threshold is a different speaker, not a doubtful version of an existing one.
-The numbers are session-stable, so a voice keeps its color across segments; a
-new session starts the book over.
+window still waiting, so the worker never queues a backlog. sherpa-onnx's
+`OfflineSpeakerDiarization` (pyannote segmentation, speaker embeddings, fast
+cosine clustering) returns local speaker runs for the window, giving a quiet
+or short turn its neighbours' context. The app embeds each local speaker's
+longest runs separately (up to 6 s in total), averages the normalized vectors,
+and maps them through a session book of running cosine centroids: a close
+match keeps the speaker's number, an unmatched voice takes the next number
+while the cap has room, and past the cap the nearest speaker wins. Below the
+match threshold a voice is a different speaker, not a doubtful version of an
+existing one. The numbers are session-stable, so a voice keeps its color
+across segments; a new session starts the book over.
 
 Runs are matched to the words in the window by maximum overlap (the nearest
-run edge within 0.25 s when a word falls in a gap, and the segment's dominant
-speaker when the word falls between runs), so a later pass can recolor the last
-utterances as well as label the newest one. The labels ride the word timeline;
-the second pass rewrites the segment's words and keeps the labels.
+run edge within 0.25 s in a gap, the segment's dominant speaker between runs),
+so a later pass can recolor the last utterances as well as label the newest
+one. The labels ride the word timeline; the second pass keeps them.
 
-Live colours run a second, cheaper layer: every second the last 1.5 s of
-speech is embedded through the same session book and published as a provisional
-run. A window counts as speech only after the RMS floor and the bundle's Silero
-VAD, so room tone and a quiet trailing breath never reach the extractor. Any
-new voice, the first included, is held for two matching windows; a match to a
-known speaker is named at once. The run colours the in-progress words and rides
-into the segment, where the accurate pass overwrites it. The layer shares the
-single worker and its guards, so Clear and Undo drop it too.
+Live colours run a cheaper layer: every second the last 1.5 s of speech is
+embedded through the same session book and published as a provisional run. A
+window counts as speech only after the RMS floor and the bundle's Silero VAD,
+so room tone and a quiet trailing breath never reach the extractor. Any new
+voice, the first included, is held for two matching windows; a known voice is
+named at once. The run colours the in-progress words and rides into the
+segment, where the accurate pass overwrites it. The layer shares the worker,
+so Clear and Undo drop it too.
 
 ## Models
 
@@ -95,14 +92,13 @@ The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
 installed engines; running one reads the session's stored `audio.pcm` through
 `SessionStore` and covers the whole recording. It maps through the same session
 book and cap as the live pass, so a re-diarization colours speakers the way
-dictation did — a cap of two yields at most two speakers. The RAM gate only
-picks the form: when the recording's float copy fits a quarter of the app's
-heap class and the engine plus the copy fit 75% of free memory, one pass
-segments the whole recording; otherwise it is read in 30 s windows through a
-fresh engine's book. Either way the runs land on the session clock and are
-applied through `labelAll`; one window is held at a time, so the peak does not
-grow with the session, the screen shows a measured fill, and Stop, Close or New
-session drops the pass at the next window.
+dictation did — a cap of two yields at most two speakers. The RAM gate picks
+the form: when the recording's float copy fits a quarter of the app's heap
+class and the engine plus the copy fit 75% of free memory, one pass segments
+the whole recording; otherwise it is read in 30 s windows through a fresh
+engine's book. Either way the runs land on the session clock through `labelAll`;
+one window is held at a time, so the peak does not grow with the session, and
+Stop, Close or New session drops the pass at the next window.
 
 ## Measurement
 
@@ -126,12 +122,11 @@ per voice, 42.5 s):
 **CAM++ is the recommended default**: it separates all four voices at the
 smallest delta and is the only bilingual (en + zh) embedder. TitaNet is the
 fastest but carries ~135 MB more; ERes2Net is the slowest and heaviest;
-WeSpeaker needs its measured `match 0.75` (at the 0.5 default the Chinese and
-Spanish voices merged into the English one, 40/85). Every cap 2 run reads 40/85:
-four voices cannot fit two slots, so the score shows the cap folding, not
-quality. The streaming-only baseline measured 348–351 MB on repeat runs (a
-first run after an install can read ~285 MB) and repeated CAM++ runs kept the
-delta within ±3 MB. The live layer over the same fixture agreed with the final
+WeSpeaker needs its measured `match 0.75` (at 0.5 the Chinese and Spanish
+voices merged into the English one, 40/85). Every cap 2 run reads 40/85: four
+voices cannot fit two slots, so the score shows the cap folding, not quality.
+The streaming-only baseline measured 348–351 MB on repeat runs and repeated
+CAM++ runs kept the delta within ±3 MB. The live layer agreed with the final
 labels on 33/37 voiced windows (89%) at cap 8 and 16/37 (43%) at cap 2, at
 RTF 0.035; a man/woman live-probe run scored 57/62 words (91.9%).
 
@@ -149,9 +144,8 @@ DIARIZE_FIXTURE=sample-two-voices-en-ru.wav just android diarize-probe pyannote-
 `just android diarize-probe [BUNDLE] [CAP…]` seeds each cap and restores the
 phone's preferences on exit; BUNDLE defaults to the catalog's `default true`
 engine, the fixture to `sample-four-voices.wav` — four turns over four TTS
-voices (English aiden, Russian ryan, Chinese vivian, Spanish serena) with a
-`.turns` table. The probe pairs each logged word with the turn its time falls
-in and scores the best mapping of observed ids to the fixture's;
+voices with a `.turns` table. The probe pairs each logged word with the turn
+its time falls in and scores the best mapping of observed ids to the fixture's;
 `DIARIZE_FIXTURE` picks another fixture; `just android live-probe [BUNDLE] [CAP]`
 synthesizes a man/woman one and drives it through the live pass end to end.
 
@@ -179,17 +173,12 @@ Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
 easy case, and two renders of one engine do not separate at all, hence the
 distinct per-language voices. The four-voice fixture tests that they stay
 apart; the two-voice fixtures that one voice keeps its number across segments.
-Overlapping speech was measured in October 2026 and stays unseparated:
-NVIDIA's multitalker parakeet int8 (parakeet-rs plus Nemotron-3 diarization)
-ran at RTF 0.97 on a desktop with four threads for two speakers and 1.34 GB
-peak RSS, several times short of the Honor, and the 6 MB streaming TSE
-candidate was withdrawn by its author — so two people talking at once still
-take one speaker's color. A second measurement the same month found an
-offline separator that works: SepFormer-WHAMR int8 (Apache-2.0, 30 MB)
-scores +10.4 dB average SI-SNRi on the same fixture with each stream ~29 dB
-down on the other source, but at RTF ~2 on the Honor it is a future opt-in
-pass on short overlap patches, not wired in. Far-field audio is still
-unmeasured.
+Overlapping speech was measured twice in October 2026: NVIDIA's multitalker
+parakeet int8 (parakeet-rs plus Nemotron-3 diarization) ran at RTF 0.97 on a
+desktop for two speakers, short of the Honor, and the 6 MB streaming TSE
+candidate was withdrawn by its author. The SepFormer pass that did fit is
+wired in as an opt-in and measured in
+[android-overlap.md](android-overlap.md). Far-field audio is still unmeasured.
 
 ## Limits
 
@@ -206,5 +195,6 @@ unmeasured.
 - An engine is 28–42 MB on disk and adds 185–350 MB resident; segmentation
   costs 0.06–0.20x live (0.31–0.32x for a stored-session pass), hence opt-in.
 - `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
-  once are attributed to one of them.
+  once take one of them, or the separated streams when that pass is on
+  ([android-overlap.md](android-overlap.md)).
 - The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.

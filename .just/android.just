@@ -71,7 +71,7 @@ alert:
 # returning.
 
 # Install the debug APK on the device `adb devices` reports.
-install: build
+install: separator-native build
     scripts/android-alert.sh
     adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
     adb shell pm install -r /data/local/tmp/blustroke.apk
@@ -127,6 +127,12 @@ sherpa_android_sha256 := "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc
 sherpa_tag := "v1.13.8"
 sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 
+# Android NDK r27d (clang 18, the same line the shipped onnxruntime was built
+# with) for the separator JNI shim. The sha256 matches Google's published SHA1
+# for android-ndk-r27d-linux.zip; the zip is fetched once into android/.cache.
+separator_ndk_url := "https://dl.google.com/android/repository/android-ndk-r27d-linux.zip"
+separator_ndk_sha256 := "601246087a682d1944e1e16dd85bc6e49560fe8b6d61255be2829178c8ed15d9"
+
 # Streaming zipformer English 2023-06-26 transducers: the int8 default and the
 # fp32 encoder variant. The file names, URLs and sha256 pins live in the
 # tracked asset the app also reads
@@ -146,6 +152,10 @@ models_root := "android/models/sherpa"
 # Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.
 sherpa:
     scripts/android-sherpa.sh "{{ sherpa_android_url }}" "{{ sherpa_android_sha256 }}" "{{ sherpa_tag }}" "{{ sherpa_repo }}"
+
+# Build the separator JNI shim with the pinned NDK against the app's own onnxruntime.
+separator-native: sherpa
+    scripts/android-separator-native.sh "{{ separator_ndk_url }}" "{{ separator_ndk_sha256 }}"
 
 # MODEL is a model id, a diarization bundle id, `all`, or the default `default`
 # (the recognizer the app falls back to). A helper for the model recipes, not a
@@ -234,6 +244,15 @@ probe: sherpa samples models install push-models
 # Measure the diarization bundle on the attached phone headlessly.
 diarize-probe *ARGS:
     scripts/android-diarization-probe.sh {{ ARGS }}
+
+# The separator is opt-in too: `just android model sepformer-wsj02mix-int8`
+# and `push-models` first, plus `just android samples` for the overlap
+# fixture. It scores the word labels inside the separated patches against the
+# fixture's source texts, the only ground truth an overlap admits.
+
+# Measure the overlapped-speech separator on the attached phone headlessly.
+separator-probe *ARGS:
+    scripts/android-separator-probe.sh {{ ARGS }}
 
 # Synthesize a two-voice (man/woman) fixture, drive the app's live diarization
 # pass over it in real time and score the colours that appeared while speaking

@@ -286,6 +286,83 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun parse_separators_reads_the_entry() {
+        val entry =
+            ModelCatalog
+                .parseSeparators(
+                    """
+                    [separator sep]
+                    name SepFormer int8
+                    size 30
+                    rtf 2.1
+                    memory 210
+                    file model sepformer_int8.onnx deadbeef https://example.test/sep
+                    """.trimIndent(),
+                ).single()
+
+        assertEquals("sep", entry.id)
+        assertEquals("SepFormer int8", entry.name)
+        assertEquals(30, entry.sizeMb)
+        assertEquals(210, entry.memoryMb)
+        assertEquals(2.1, entry.rtf)
+        assertEquals(ModelFile("model", "sepformer_int8.onnx", "deadbeef", "https://example.test/sep"), entry.file)
+        assertEquals(listOf(entry.file), entry.files)
+    }
+
+    @Test
+    fun parse_separators_allows_none() {
+        assertTrue(ModelCatalog.parseSeparators(text).isEmpty())
+    }
+
+    @Test
+    fun parse_separators_rejects_a_wrong_or_missing_file() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseSeparators(
+                """
+                [separator sep]
+                name X
+                size 1
+                memory 1
+                file embedding sep.onnx a u
+                """.trimIndent(),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseSeparators(
+                """
+                [separator sep]
+                name X
+                size 1
+                memory 1
+                """.trimIndent(),
+            )
+        }
+    }
+
+    @Test
+    fun parse_separators_rejects_an_unknown_key() {
+        assertFailsWith<IllegalArgumentException> {
+            ModelCatalog.parseSeparators(
+                """
+                [separator sep]
+                name X
+                size 1
+                memory 1
+                default true
+                file model sep.onnx a u
+                """.trimIndent(),
+            )
+        }
+    }
+
+    @Test
+    fun parse_models_ignore_a_separator_section() {
+        val entries = ModelCatalog.parse("$text\n\n[separator sep]\nname X\nsize 1\nmemory 1\nfile model sep.onnx a u", names)
+
+        assertEquals(2, entries.size)
+    }
+
+    @Test
     fun parse_rejects_an_unknown_section_kind() {
         assertFailsWith<IllegalArgumentException> {
             ModelCatalog.parse(

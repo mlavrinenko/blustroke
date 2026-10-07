@@ -36,7 +36,13 @@
 # per-language picks, never one engine voice pitched around: two renders of
 # one engine do not separate.
 #
-# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|all> [OUTDIR]
+# `overlap` is the separator fixture: two voices mixed over each other, with
+# a turn table whose turns overlap and a `.texts` table (`start end speaker
+# text`) the separator probe scores against — a word inside an overlap
+# belongs to the source whose text carries it, which a turn table alone
+# cannot say.
+#
+# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|all> [OUTDIR]
 #
 # OUTDIR defaults to android/models next to this repository. An existing
 # fixture is left alone; --force regenerates it. Exits non-zero on an
@@ -82,7 +88,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -160,6 +166,7 @@ all)
     two=1
     two_en_ru=1
     four_voices=1
+    overlap=1
     ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
 two)
@@ -174,12 +181,16 @@ four-voices)
     targets=()
     four_voices=1
     ;;
+overlap)
+    targets=()
+    overlap=1
+    ;;
 '' | -h | --help)
     usage
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices, overlap or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
@@ -307,6 +318,65 @@ four_voices() {
         1 "${sources[0]}" 2 "${sources[1]}" 3 "${sources[2]}" 4 "${sources[3]}"
 }
 
+# Two voices over each other: the man's sentence from zero and the woman's
+# starting two seconds before it ends. The gains differ on purpose (man 0.4,
+# woman 0.8): the recognizer follows the louder voice through an overlap, so
+# an even mix transcribes only the first speaker and the probe would never
+# see a word the separator could recolour. Beside the WAV go the overlapping
+# turn table and the `.texts` table the separator probe scores against.
+overlap_fixture() {
+    local out="$outdir/sample-overlap.wav"
+    local turns="$outdir/sample-overlap.turns"
+    local texts="$outdir/sample-overlap.texts"
+    if [ -f "$out" ] && [ -f "$turns" ] && [ -f "$texts" ] && [ -z "$force" ]; then
+        echo "say: $out exists, keeping it (use --force to regenerate)"
+        return
+    fi
+    local man_text="The quick brown fox jumps over the lazy dog. I will send the report before the meeting starts."
+    local woman_text="I left the keys on the kitchen table this morning. Please call me when you reach the office."
+    synthesize "$(voice_for en)" "$man_text" "$rawdir/overlap-man.wav"
+    synthesize serena "$woman_text" "$rawdir/overlap-woman.wav"
+    python3 - "$rawdir/overlap-man.wav" "$rawdir/overlap-woman.wav" "$out" "$turns" "$texts" "$man_text" "$woman_text" <<'PY'
+import array
+import sys
+import wave
+
+man_path, woman_path, out, turns_path, texts_path, man_text, woman_text = sys.argv[1:8]
+MAN_GAIN, WOMAN_GAIN = 0.4, 0.8
+
+
+def load(path):
+    with wave.open(path, "rb") as source:
+        return source.getframerate(), array.array("h", source.readframes(source.getnframes()))
+
+
+rate, man = load(man_path)
+woman_rate, woman = load(woman_path)
+if rate != woman_rate or rate != 16000:
+    raise SystemExit(f"expected two 16 kHz clips, got {rate} and {woman_rate}")
+overlap = int(2.0 * rate)
+start = len(man) - overlap
+total = max(len(man), start + len(woman))
+mixed = array.array("h", [0]) * total
+for i, sample in enumerate(man):
+    mixed[i] += int(sample * MAN_GAIN)
+for i, sample in enumerate(woman):
+    mixed[start + i] += int(sample * WOMAN_GAIN)
+with wave.open(out, "wb") as sink:
+    sink.setnchannels(1)
+    sink.setsampwidth(2)
+    sink.setframerate(rate)
+    sink.writeframes(mixed.tobytes())
+with open(turns_path, "w", encoding="utf-8") as handle:
+    handle.write(f"0.00 {len(man) / rate:.2f} 1\n")
+    handle.write(f"{start / rate:.2f} {total / rate:.2f} 2\n")
+with open(texts_path, "w", encoding="utf-8") as handle:
+    handle.write(f"0.00 {len(man) / rate:.2f} 1 {man_text}\n")
+    handle.write(f"{start / rate:.2f} {total / rate:.2f} 2 {woman_text}\n")
+print(f"say: wrote {out}, {turns_path} and {texts_path} [{total / rate:.2f}s, {overlap / rate:.1f}s overlap]")
+PY
+}
+
 if [ -n "${two:-}" ]; then
     two_voices
 fi
@@ -317,4 +387,8 @@ fi
 
 if [ -n "${four_voices:-}" ]; then
     four_voices
+fi
+
+if [ -n "${overlap:-}" ]; then
+    overlap_fixture
 fi

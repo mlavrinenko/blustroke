@@ -175,6 +175,27 @@ data class DiarizationBundle(
 }
 
 /**
+ * One optional separator the app can download: the SepFormer ONNX that splits
+ * an overlapped patch into two streams. Like a diarization bundle it is not a
+ * recognizer — no mode, no family — and it is one file. [memoryMb] is the
+ * peak RSS a 2 s patch adds, measured on the Honor, and [rtf] its four-thread
+ * separation speed; both scale with the patch, which is why the pass cuts
+ * short patches instead of whole windows.
+ */
+data class SeparatorEntry(
+    val id: String,
+    val name: String,
+    val sizeMb: Int,
+    val memoryMb: Int,
+    val rtf: Double,
+    val file: ModelFile,
+) {
+    /** The one file this entry installs, as the shared download machinery wants. */
+    val files: List<ModelFile>
+        get() = listOf(file)
+}
+
+/**
  * One selectable model from the tracked catalog: its identity, what it costs,
  * what it recognizes in [languages], the [files] to fetch, and whether it is
  * the fallback default.
@@ -216,8 +237,12 @@ data class ModelEntry(
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
 
+    /** The role a separator's one file carries. */
+    const val SEPARATOR_ROLE: String = "model"
+
     private const val MODEL_SECTION = "model"
     private const val DIARIZATION_SECTION = "diarization"
+    private const val SEPARATOR_SECTION = "separator"
 
     /** One section header plus the lines under it, still unparsed. */
     private class Section(
@@ -295,6 +320,61 @@ object ModelCatalog {
     }
 
     /**
+     * Parses every `[separator <id>]` entry; throws when an id repeats or a
+     * section carries anything but one `model` file. An empty list is legal:
+     * the catalog then carries no separator and the feature stays unavailable.
+     */
+    fun parseSeparators(text: String): List<SeparatorEntry> {
+        val entries = sections(text).filter { it.kind == SEPARATOR_SECTION }.map(::parseSeparator)
+        require(entries.map { it.id }.toSet().size == entries.size) { "duplicate separator id" }
+        return entries
+    }
+
+    /** Parses one separator section: metadata and the one model file. */
+    private fun parseSeparator(section: Section): SeparatorEntry {
+        var name = section.id
+        var sizeMb = 0
+        var memoryMb = 0
+        var rtf = 0.0
+        val files = mutableListOf<ModelFile>()
+        for (line in section.lines) {
+            val space = line.indexOf(' ')
+            require(space > 0) { "malformed separator catalog line: $line" }
+            val key = line.substring(0, space)
+            val rest = line.substring(space + 1).trim()
+            when (key) {
+                "name" -> {
+                    name = rest
+                }
+
+                "size" -> {
+                    sizeMb = rest.toInt()
+                }
+
+                "memory" -> {
+                    memoryMb = rest.toInt()
+                }
+
+                "rtf" -> {
+                    rtf = rest.toDouble()
+                }
+
+                "file" -> {
+                    files.add(parseFile(rest, line))
+                }
+
+                else -> {
+                    throw IllegalArgumentException("unknown separator catalog key '$key': $line")
+                }
+            }
+        }
+        require(files.size == 1 && files[0].role == SEPARATOR_ROLE) {
+            "separator '${section.id}' needs one $SEPARATOR_ROLE file"
+        }
+        return SeparatorEntry(section.id, name, sizeMb, memoryMb, rtf, files[0])
+    }
+
+    /**
      * Splits [text] into its `[kind id]` sections, so each parser sees only
      * the lines it owns and an unknown section kind fails both. Content before
      * any header is an error.
@@ -319,7 +399,7 @@ object ModelCatalog {
                 val space = head.indexOf(' ')
                 require(space > 0) { "malformed catalog section: $line" }
                 kind = head.substring(0, space)
-                require(kind == MODEL_SECTION || kind == DIARIZATION_SECTION) {
+                require(kind == MODEL_SECTION || kind == DIARIZATION_SECTION || kind == SEPARATOR_SECTION) {
                     "unknown catalog section '$kind': $line"
                 }
                 id = head.substring(space + 1).trim()
@@ -537,4 +617,8 @@ object ModelCatalog {
     /** Loads [ASSET] and parses its diarization bundles. */
     fun loadDiarizations(assets: AssetManager): List<DiarizationBundle> =
         assets.open(ASSET).bufferedReader().use { parseDiarizations(it.readText()) }
+
+    /** Loads [ASSET] and parses its separator entries; empty when it carries none. */
+    fun loadSeparators(assets: AssetManager): List<SeparatorEntry> =
+        assets.open(ASSET).bufferedReader().use { parseSeparators(it.readText()) }
 }

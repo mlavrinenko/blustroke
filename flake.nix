@@ -173,6 +173,10 @@
             # that call provider APIs. Its default ruleset is used as-is.
             gitleaks
             just
+            # `just android separator-native` extracts the pinned NDK zip;
+            # Info-ZIP restores the toolchain's symlinks and mode bits, which
+            # python3's zipfile -e does not.
+            unzip
             # `just layouts` reads xkeyboard-config through xkbcli and loads
             # libxkbcommon for the keysym-to-Unicode table; python3 runs the
             # generator. The sentencepiece module drives

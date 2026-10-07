@@ -234,4 +234,22 @@ class DiarizationTest {
         assertEquals(0f, rms(FloatArray(10)))
         assertEquals(0.5f, rms(FloatArray(10) { 0.5f }), 1e-6f)
     }
+
+    @Test
+    fun `matchAmong picks the closest candidate and mints nothing`() {
+        val book = SpeakerBook(cap = 2)
+        assertEquals(1, book.assign(floatArrayOf(1f, 0f, 0f)))
+        assertEquals(2, book.assign(floatArrayOf(0f, 1f, 0f)))
+
+        val match = book.matchAmong(setOf(1, 2), floatArrayOf(0.9f, 0.1f, 0f))
+
+        assertEquals(1, match?.first)
+        assertTrue(match!!.second > 0.9f, "${match.second}")
+        assertEquals(2, book.size)
+
+        // A vector unlike either candidate still only picks one of them.
+        val stranger = book.matchAmong(setOf(1, 2), floatArrayOf(0f, 0f, 1f))
+        assertTrue(stranger!!.first == 1 || stranger.first == 2, "${stranger.first}")
+        assertEquals(2, book.size)
+    }
 }

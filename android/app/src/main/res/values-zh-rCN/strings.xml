@@ -93,6 +93,9 @@
     <string name="diarization_speakers">最多说话人</string>
     <string name="diarization_live">实时颜色</string>
     <string name="diarization_live_note">在识别过程中为词语着色，短语结束后再校正。</string>
+    <string name="diarization_separate">分离重叠语音</string>
+    <string name="diarization_separate_note">为两位说话人共同覆盖的词重新着色：下载 %1$d MB，额外约 %2$d MB 内存，每次重叠需数秒。</string>
+    <string name="diarization_separate_unavailable">此版本不可用。</string>
     <string name="diarization_speaker">说话人 %1$d</string>
     <string name="diarization_colors_note">未修改时颜色跟随主题。与文字对比度低于 4.5:1 的颜色会被拒绝。</string>
     <string name="diarization_colors_reset">重置颜色</string>

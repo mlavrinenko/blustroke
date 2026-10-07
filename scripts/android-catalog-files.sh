@@ -2,8 +2,8 @@
 #
 # `just android catalog-files MODEL` — print the selected catalog entries as
 # `id role name sha256 url` lines. MODEL is a model id, a diarization bundle
-# id, `all`, or the default `default` (the recognizer the app falls back to).
-# A helper for the model recipes, not a user-facing command.
+# id, a separator id, `all`, or the default `default` (the recognizer the app
+# falls back to). A helper for the model recipes, not a user-facing command.
 set -euo pipefail
 
 model=$1
@@ -12,7 +12,7 @@ catalog=$2
 awk -v want="$model" '
     /^[[:space:]]*#/ { next }
     /^[[:space:]]*$/ { next }
-    /^\[(model|diarization) / { id = $2; sub(/\]$/, "", id); next }
+    /^\[(model|diarization|separator) / { id = $2; sub(/\]$/, "", id); next }
     $1 == "default" && $2 == "true" { def = id; next }
     $1 == "file" {
         n[id]++

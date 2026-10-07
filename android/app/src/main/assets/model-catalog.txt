@@ -54,6 +54,11 @@
 # Omitted tuning keys take those defaults; the measurement recipe replaces
 # them per bundle with measured values.
 #
+# A separator is a `[separator <id>]` section with `name`, `size`, `rtf`,
+# `memory` and one `file model <name> <sha256> <url>` line. It is neither a
+# recognizer nor a bundle: the one optional ONNX the overlapped-speech switch
+# downloads, and the catalog carries at most one.
+#
 # Blank lines and `#` comments are skipped. A malformed line is an error.
 
 [model zipformer-en-int8]
@@ -313,3 +318,21 @@ match 0.75
 file segmentation model.int8.onnx d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.int8.onnx
 file embedding wespeaker_en_voxceleb_resnet34.onnx 5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94 https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/wespeaker_en_voxceleb_resnet34.onnx
 file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+
+# The optional overlapped-speech separator: a SepFormer (speechbrain
+# architecture, Apache-2.0) that splits one short patch of two overlapping
+# voices into two streams, which the diarization pass embeds and maps back to
+# the session book. This is the dynamically quantized int8 export of
+# speechbrain/sepformer-wsj02mix (29.9 MB); the spike's own quantization of
+# the noise-trained WHAMR model is not hosted, and the WHAMR fp32 export is
+# too slow for the phone (measured RTF 7.4 at two threads against this one's
+# 3.5). `rtf` is the Honor's four-thread figure over a 2 s patch and `memory`
+# its peak RSS for that patch; both scale with the patch. It is downloaded
+# only when Settings -> Diarization -> Separate overlapped speech is turned
+# on.
+[separator sepformer-wsj02mix-int8]
+name SepFormer int8
+size 30
+rtf 2.1
+memory 210
+file model sepformer_int8.onnx c28ef4168295b182fbf4b18b3c5743d649d39cbf7e0eee8b0e49a653f35bcb5e https://huggingface.co/dellusional/sepformer-wsj02mix-int8-onnx/resolve/main/sepformer_int8.onnx

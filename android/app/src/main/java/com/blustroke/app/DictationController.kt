@@ -133,6 +133,14 @@ class DictationController(
     var diarizationLive by mutableStateOf(true)
         private set
 
+    /** The catalog's optional separator, or null when it carries none. */
+    var separatorEntry by mutableStateOf<SeparatorEntry?>(null)
+        private set
+
+    /** Whether overlapped words are recoloured from separated streams. */
+    var diarizationSeparate by mutableStateOf(false)
+        private set
+
     var diarizationFormat by mutableStateOf(DiarizationFormat.TEXT)
         private set
 
@@ -361,15 +369,17 @@ class DictationController(
         diarizationEnabled = diarizationPrefs.enabled()
         diarizationCap = diarizationPrefs.cap()
         diarizationLive = diarizationPrefs.liveColors()
+        diarizationSeparate = diarizationPrefs.separateOverlap()
         diarizationFormat = diarizationPrefs.format()
         diarizationColors = List(MAX_SPEAKERS) { diarizationPrefs.color(it) }
         sessionKeep = sessionPrefs.keepRecordings()
         hotwords.refresh(devices.active?.id)
         val base = modelDir()
+        val separator = separatorEntry
         modelThread =
             Thread {
                 ModelSelection.migrateLegacy(base, entries)
-                val missing = verifyAll(base, entries, diarizationBundles)
+                val missing = verifyAll(base, entries, diarizationBundles, separator)
                 activity.runOnUiThread {
                     if (generation != modelGeneration) return@runOnUiThread
                     applyStatus(missing)
@@ -378,17 +388,19 @@ class DictationController(
     }
 
     /**
-     * The missing or corrupt files of every catalog entry plus every
-     * diarization bundle, keyed by id: the map [applyStatus] and a finished
-     * download both need.
+     * The missing or corrupt files of every catalog entry, every diarization
+     * bundle and the optional separator, keyed by id: the map [applyStatus]
+     * and a finished download both need.
      */
     private fun verifyAll(
         base: File,
         entries: List<ModelEntry>,
         bundles: List<DiarizationBundle>,
+        separator: SeparatorEntry? = null,
     ): Map<String, List<ModelFile>> =
         entries.associate { it.id to ModelSelection.missing(base, it) } +
-            bundles.associate { it.id to ModelSelection.missing(base, it) }
+            bundles.associate { it.id to ModelSelection.missing(base, it) } +
+            (separator?.let { listOf(it.id to ModelSelection.missing(base, it.id, it.files)) } ?: emptyList())
 
     /** Applies a fresh per-entry missing map. Main thread only. */
     private fun applyStatus(missing: Map<String, List<ModelFile>>) {
@@ -414,6 +426,7 @@ class DictationController(
             val bundles = ModelCatalog.loadDiarizations(activity.assets)
             diarizationBundles = bundles
             diarizationBundle = resolveDiarization(bundles, diarizationPrefs.bundleId())
+            separatorEntry = ModelCatalog.loadSeparators(activity.assets).firstOrNull()
             loaded
         }.getOrElse {
             Log.e(TAG, "cannot load the speech model catalog", it)
@@ -429,6 +442,12 @@ class DictationController(
     /** Fetches every missing file of [bundle], then re-verifies the catalog. */
     fun startDiarizationDownload(bundle: DiarizationBundle) {
         startDownload(bundle.id, bundle.name, bundle.files)
+    }
+
+    /** Fetches the optional separator's model, then re-verifies the catalog. */
+    fun startSeparatorDownload() {
+        val entry = separatorEntry ?: return
+        startDownload(entry.id, entry.name, entry.files)
     }
 
     /**
@@ -477,7 +496,7 @@ class DictationController(
                             }
                         },
                     )
-                    val missing = verifyAll(base, catalog, diarizationBundles)
+                    val missing = verifyAll(base, catalog, diarizationBundles, separatorEntry)
                     activity.runOnUiThread {
                         if (generation != modelGeneration) return@runOnUiThread
                         downloadingId = null
@@ -601,6 +620,18 @@ class DictationController(
         diarizationPrefs.setLiveColors(live)
         diarizationLive = live
         appendLog(if (live) "diarization live colors on" else "diarization live colors off")
+    }
+
+    /**
+     * Persists the overlapped-speech switch. Turning it on is the caller's cue
+     * to offer the separator's download; the service builds the model on the
+     * next session and falls back to the plain runs when it cannot.
+     */
+    fun chooseDiarizationSeparate(separate: Boolean) {
+        if (diarizationPrefs.separateOverlap() == separate) return
+        diarizationPrefs.setSeparateOverlap(separate)
+        diarizationSeparate = separate
+        appendLog(if (separate) "diarization: separate overlaps on" else "diarization: separate overlaps off")
     }
 
     /**
@@ -771,6 +802,18 @@ class DictationController(
         }
         dir.delete()
         appendLog("deleted the diarization models")
+        refreshModel()
+    }
+
+    /** Deletes the optional separator's model; the switch keeps its state. */
+    fun deleteSeparator() {
+        val entry = separatorEntry ?: return
+        val dir = ModelSelection.modelDir(modelDir(), entry.id)
+        for (file in entry.files) {
+            File(dir, file.name).delete()
+        }
+        dir.delete()
+        appendLog("deleted the separator model")
         refreshModel()
     }
 
@@ -1735,9 +1778,38 @@ class DictationController(
      */
     private fun probeDiarizer(base: File): Diarization? {
         val (bundle, dir) = probeDiarizationPlan(base) ?: return null
-        return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog) }
+        return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog, probeSeparator(base)) }
             .onFailure { appendLog("diarization ${bundle.id}: ${reason(it)}") }
             .getOrNull()
+    }
+
+    /**
+     * The separator the probe should hold, or null when the switch is off,
+     * this build carries no shim, the catalog has no entry or its model is not
+     * installed. Each miss logs why, so a probe run says what it measured.
+     */
+    private fun probeSeparator(base: File): Separator? {
+        if (!diarizationSeparate) {
+            return null
+        }
+        if (!NativeSeparator.available) {
+            appendLog("separator: this build carries no runtime")
+            return null
+        }
+        val entry =
+            separatorEntry ?: run {
+                appendLog("separator: the catalog carries none")
+                return null
+            }
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val missing = ModelStore.absent(dir, entry.files)
+        if (missing.isNotEmpty()) {
+            appendLog("separator ${entry.id}: missing ${missing.joinToString()}")
+            return null
+        }
+        return NativeSeparator
+            .build(File(dir, entry.file.name).absolutePath)
+            ?.also { appendLog("separator: ${entry.id} on") }
     }
 
     /**

@@ -93,6 +93,9 @@
     <string name="diarization_speakers">Максимум говорящих</string>
     <string name="diarization_live">Живые цвета</string>
     <string name="diarization_live_note">Раскрашивает слова, пока они ещё распознаются, и уточняет их после конца фразы.</string>
+    <string name="diarization_separate">Разделять наложение голосов</string>
+    <string name="diarization_separate_note">Перекрашивает слова, которые покрывают два говорящих: загрузка %1$d МБ, около %2$d МБ дополнительной памяти и несколько секунд на каждое наложение.</string>
+    <string name="diarization_separate_unavailable">Недоступно в этой сборке.</string>
     <string name="diarization_speaker">Говорящий %1$d</string>
     <string name="diarization_colors_note">Цвета следуют теме, пока вы не измените их. Цвет с контрастом ниже 4.5:1 к тексту отклоняется.</string>
     <string name="diarization_colors_reset">Сбросить цвета</string>

@@ -884,7 +884,7 @@ class DictationService : Service() {
                 // A missing or unloadable second-pass model disables the mode
                 // for this session instead of failing dictation.
                 buildSecondPass(secondPassPlan, derived, segmentCap)
-                buildDiarization(diarizationPlan, segmentCap)
+                buildDiarization(diarizationPlan, segmentCap, base)
                 openSessionRecording()
             } finally {
                 poller.interrupt()
@@ -1637,11 +1637,12 @@ class DictationService : Service() {
     private fun buildDiarization(
         plan: Pair<DiarizationBundle, File>?,
         segmentCap: SegmentCap,
+        base: File,
     ) {
         diarizationKey = null
         val (bundle, dir) = plan ?: return
         val prefs = DiarizationPrefs(this)
-        val key = WarmModels.DiarizationKey(bundle.id, prefs.cap(), prefs.liveColors(), segmentCap)
+        val key = WarmModels.DiarizationKey(bundle.id, prefs.cap(), prefs.liveColors(), segmentCap, prefs.separateOverlap())
         diarizationKey = key
         diarization =
             WarmModels.takeDiarization(key)
@@ -1654,13 +1655,53 @@ class DictationService : Service() {
                     ::warnSession,
                     key.live,
                     segmentCap,
+                    planSeparator(base),
                 )
         diarization?.setLiveSink(::applyLive)
         diarization?.reset()
         // The live ring shares the word timeline; a carried restart moved the
         // session clock past zero, so it starts where the transcript resumes.
         diarization?.setLiveOrigin(sherpa?.sessionSeconds() ?: 0f)
-        diarization?.let { logInfo("diarization: ${bundle.id} enabled, cap ${key.cap}${if (key.live) ", live" else ""}") }
+        diarization?.let {
+            logInfo(
+                "diarization: ${bundle.id} enabled, cap ${key.cap}${if (key.live) ", live" else ""}" +
+                    if (key.separate) ", separate overlaps" else "",
+            )
+        }
+    }
+
+    /**
+     * The optional separator the current preferences ask for, or null when the
+     * switch is off, this build carries no shim, the catalog has no entry or
+     * its model is not installed. Dictation continues without it in every
+     * case; the reason is logged once.
+     */
+    private fun planSeparator(base: File): Separator? {
+        val prefs = DiarizationPrefs(this)
+        if (!prefs.separateOverlap()) {
+            return null
+        }
+        if (!NativeSeparator.available) {
+            logWarn("diarization: this build carries no separator runtime; overlaps stay as they are")
+            return null
+        }
+        val entry =
+            runCatching { ModelCatalog.loadSeparators(assets).firstOrNull() }
+                .onFailure { logWarn("diarization: cannot read the separator catalog", it) }
+                .getOrNull() ?: return null
+        val dir = ModelSelection.modelDir(base, entry.id)
+        val missing = ModelStore.absent(dir, entry.files)
+        if (missing.isNotEmpty()) {
+            logWarn("diarization: separator ${entry.id} is missing ${missing.joinToString()}; overlaps stay as they are")
+            return null
+        }
+        return NativeSeparator
+            .build(File(dir, entry.file.name).absolutePath)
+            ?.also { logInfo("diarization: separator ${entry.id} on") }
+            ?: run {
+                logWarn("diarization: separator ${entry.id} failed to load; overlaps stay as they are")
+                null
+            }
     }
 
     /**

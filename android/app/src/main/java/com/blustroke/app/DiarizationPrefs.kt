@@ -136,6 +136,18 @@ class DiarizationPrefs(
         prefs.edit().putBoolean(KEY_LIVE, live).apply()
     }
 
+    /**
+     * Whether overlapped words are recoloured from separated streams: an
+     * offline SepFormer pass on a short patch per overlap, off by default
+     * because it costs a model download, ~210 MB of peak RSS and seconds per
+     * patch.
+     */
+    fun separateOverlap(): Boolean = prefs.getBoolean(KEY_SEPARATE, false)
+
+    fun setSeparateOverlap(separate: Boolean) {
+        prefs.edit().putBoolean(KEY_SEPARATE, separate).apply()
+    }
+
     /** The `#RRGGBB` override for speaker [slot] (0-based), or null. */
     fun color(slot: Int): String? {
         require(slot in 0 until MAX_SPEAKERS) { "speaker slot out of range: $slot" }
@@ -171,6 +183,7 @@ class DiarizationPrefs(
         const val KEY_ENABLED = "diarization_enabled"
         const val KEY_CAP = "diarization_speakers"
         const val KEY_LIVE = "diarization_live"
+        const val KEY_SEPARATE = "diarization_separate"
         const val KEY_FORMAT = "diarization_format"
         const val KEY_BUNDLE = "diarization_bundle"
 

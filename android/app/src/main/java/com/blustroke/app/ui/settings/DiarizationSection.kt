@@ -43,8 +43,10 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.DiarizationBundle
 import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationController
+import com.blustroke.app.DownloadState
 import com.blustroke.app.MAX_SPEAKERS
 import com.blustroke.app.MIN_SPEAKERS
+import com.blustroke.app.NativeSeparator
 import com.blustroke.app.R
 import com.blustroke.app.diarizationFits
 import com.blustroke.app.estimatedDiarizationRssMb
@@ -57,8 +59,8 @@ import com.blustroke.app.ui.toHexString
 
 /**
  * Settings -> Diarization: the opt-in switch with its RAM refusal, the engine
- * list, the speaker cap, the eight theme-checked colours and the export
- * format.
+ * list, the speaker cap, the live-colour layer, the optional overlapped-speech
+ * separator, the eight theme-checked colours and the export format.
  *
  * The switch is the only gate: off is the default, and a device whose
  * available memory cannot carry the estimated stack is told why instead of
@@ -134,6 +136,7 @@ fun DiarizationSection(controller: DictationController) {
                 EngineList(controller) { confirmDelete = it }
                 SpeakerCapRow(controller)
                 LiveRow(controller)
+                SeparateRow(controller)
                 SpeakerColors(controller)
                 FormatPicker(controller)
             }
@@ -242,23 +245,8 @@ private fun BundleRow(
             }
         }
         when {
-            download?.verifying == true -> {
-                Text(
-                    text = stringResource(R.string.model_state_verifying),
-                    color = colors.info,
-                    fontSize = 12.sp,
-                )
-            }
-
             download != null -> {
-                Text(
-                    text =
-                        progressPercent(download.done, download.total)
-                            ?.let { stringResource(R.string.model_percent, it) }
-                            ?: "…",
-                    color = colors.info,
-                    fontSize = 12.sp,
-                )
+                DownloadProgressLabel(download)
             }
 
             installed -> {
@@ -292,6 +280,27 @@ private fun BundleRow(
             }
         }
     }
+}
+
+/**
+ * The label a row shows while a download runs: the verifying state, else its
+ * percent. The engine rows and the separator row share it.
+ */
+@Composable
+private fun DownloadProgressLabel(download: DownloadState) {
+    val colors = LocalBlustrokeColors.current
+    Text(
+        text =
+            if (download.verifying) {
+                stringResource(R.string.model_state_verifying)
+            } else {
+                progressPercent(download.done, download.total)
+                    ?.let { stringResource(R.string.model_percent, it) }
+                    ?: "…"
+            },
+        color = colors.info,
+        fontSize = 12.sp,
+    )
 }
 
 /** The 2..8 speaker cap stepper; the engine never names more than the cap. */
@@ -341,6 +350,85 @@ private fun LiveRow(controller: DictationController) {
             checked = controller.diarizationLive,
             onCheckedChange = { controller.chooseDiarizationLive(it) },
         )
+    }
+}
+
+/**
+ * The overlapped-speech separator: an offline SepFormer pass on a short patch
+ * around each overlap, off by default. Turning the switch on downloads the
+ * model; the note names the download, the memory and the latency, so the cost
+ * is visible before it is paid.
+ */
+@Composable
+private fun SeparateRow(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val entry = controller.separatorEntry
+    val installed = entry != null && controller.installed[entry.id] == true
+    val download = controller.downloadState?.takeIf { it.entryId == entry?.id }
+    val error = controller.downloadFailure?.takeIf { it.entryId == entry?.id }?.message
+    val available = NativeSeparator.available && entry != null
+
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.diarization_separate), fontSize = 14.sp)
+            Text(
+                text =
+                    if (entry == null || !NativeSeparator.available) {
+                        stringResource(R.string.diarization_separate_unavailable)
+                    } else {
+                        stringResource(R.string.diarization_separate_note, entry.sizeMb, entry.memoryMb)
+                    },
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            error?.let {
+                Text(
+                    text = stringResource(R.string.model_download_failed, it),
+                    color = colors.error,
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        when {
+            !available -> {
+                Unit
+            }
+
+            download != null -> {
+                DownloadProgressLabel(download)
+            }
+
+            controller.diarizationSeparate && !installed -> {
+                Button(
+                    onClick = { controller.startSeparatorDownload() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(if (error == null) R.string.model_download_short else R.string.model_retry))
+                }
+            }
+
+            else -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(
+                        checked = controller.diarizationSeparate,
+                        onCheckedChange = { want ->
+                            controller.chooseDiarizationSeparate(want)
+                            if (want && !installed) controller.startSeparatorDownload()
+                        },
+                    )
+                    if (installed) {
+                        IconButton(onClick = { controller.deleteSeparator() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.diarization_delete),
+                                tint = colors.error,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

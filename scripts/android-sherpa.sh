@@ -38,4 +38,4 @@ kapi="android/app/src/main/java/com/k2fsa/sherpa/onnx"
 mkdir -p "$kapi" android/third_party/sherpa-onnx
 cp -f "$src/sherpa-onnx/kotlin-api/"*.kt "$kapi"/
 cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
-echo "sherpa-onnx $tag: $(ls "$jni"/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
+echo "sherpa-onnx $tag: $(ls "$tmp"/jniLibs/arm64-v8a/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"

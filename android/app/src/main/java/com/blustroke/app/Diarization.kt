@@ -220,6 +220,23 @@ class SpeakerBook(
         }
     }
 
+    /**
+     * The speaker among [candidates] closest to [embedding] and its
+     * similarity, or null when none has a centroid or the vector is
+     * degenerate. The separated streams match this way instead of [assign]:
+     * the overlap already names the two candidates, so a polluted stream must
+     * neither mint a third speaker nor drag a centroid. Nothing is absorbed.
+     */
+    fun matchAmong(
+        candidates: Collection<Int>,
+        embedding: FloatArray,
+    ): Pair<Int, Float>? {
+        val unit = normalize(embedding) ?: return null
+        return candidates
+            .mapNotNull { id -> centroids[id]?.let { id to cosine(it, unit) } }
+            .maxByOrNull { it.second }
+    }
+
     /** Forgets every speaker; the next voice is Speaker 1 again. */
     fun reset() {
         centroids.clear()
@@ -324,6 +341,7 @@ class Diarization private constructor(
     private val sampleRate: Int,
     private val vad: Vad? = null,
     private val onLog: (String) -> Unit = {},
+    private val separator: Separator? = null,
 ) : Diarizer {
     companion object {
         /** Threads each ONNX session gets; the phone has cores to spare. */
@@ -331,6 +349,13 @@ class Diarization private constructor(
 
         /** Longest audio per local speaker used for one embedding. */
         private const val MAX_EMBED_SECONDS: Float = 6f
+
+        /**
+         * The similarity a separated stream must reach against one of the
+         * overlap's two speakers. Below it the stream is a mix the separation
+         * did not resolve, and the pyannote runs stay.
+         */
+        private const val STREAM_MATCH_FLOOR: Float = 0.3f
 
         /**
          * Builds the engine from one catalog [bundle]'s directory and tuning.
@@ -343,6 +368,7 @@ class Diarization private constructor(
             bundle: DiarizationBundle,
             cap: Int,
             onLog: (String) -> Unit = {},
+            separator: Separator? = null,
         ): Diarization {
             val segmentation = File(dir, bundle.segmentation.name).absolutePath
             val embedding = File(dir, bundle.embedding.name).absolutePath
@@ -396,6 +422,7 @@ class Diarization private constructor(
                 sampleRate = diarizer.sampleRate(),
                 vad = vad,
                 onLog = onLog,
+                separator = separator,
             )
         }
     }
@@ -419,7 +446,69 @@ class Diarization private constructor(
                 named.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value ?: "-"}" },
             ),
         )
-        return runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
+        val labelled = runs.mapNotNull { run -> named[run.speaker]?.let { SpeakerRun(run.start, run.end, it) } }
+        return separateOverlaps(samples, labelled)
+    }
+
+    /**
+     * Replaces every overlap of two session speakers with runs read off the
+     * separated streams: a short patch around the overlap is separated, each
+     * stream embedded through the session book, and the patch's frames
+     * attributed to the louder stream. A missing separator, a failed run, two
+     * streams that map to one speaker, or frames no stream wins all keep the
+     * pyannote runs, so the pass never colours worse than the max-overlap
+     * guess. Off by default; nothing here runs while the switch is off.
+     */
+    private fun separateOverlaps(
+        samples: FloatArray,
+        runs: List<SpeakerRun>,
+    ): List<SpeakerRun> {
+        val separator = separator ?: return runs
+        val patches = overlapPatches(runs).filter { patchInBounds(samples, it) }
+        if (patches.isEmpty()) {
+            return runs
+        }
+        var result = runs
+        for (patch in patches) {
+            val slice = slicePatch(samples, patch) ?: continue
+            val startedAt = System.nanoTime()
+            val streams =
+                runCatching { separator.separate(slice) }
+                    .onFailure { onLog("diarization: separation failed: ${it.message}") }
+                    .getOrNull()
+            val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
+            if (streams == null || streams.size != 2) {
+                continue
+            }
+            val first = streams[0].let { audio -> embed(audio)?.let { book.matchAmong(patch.speakers, it) } }
+            val second = streams[1].let { audio -> embed(audio)?.let { book.matchAmong(patch.speakers, it) } }
+            if (first == null || second == null || first.first == second.first || first.second < STREAM_MATCH_FLOOR ||
+                second.second < STREAM_MATCH_FLOOR
+            ) {
+                onLog(
+                    "diarization: streams at %.2fs matched %s and %s; runs kept".format(
+                        patch.startSeconds,
+                        first?.let { "%d (%.2f)".format(it.first, it.second) } ?: "-",
+                        second?.let { "%d (%.2f)".format(it.first, it.second) } ?: "-",
+                    ),
+                )
+                continue
+            }
+            result = attributedRuns(result, patch, streams, listOf(first.first, second.first))
+            onLog(
+                "diarization: separated %.2fs at %.2fs in %dms (RTF %.2f), streams %d (%.2f) and %d (%.2f)".format(
+                    patch.seconds(),
+                    patch.startSeconds,
+                    elapsedMs,
+                    elapsedMs / 1000.0 / patch.seconds(),
+                    first.first,
+                    first.second,
+                    second.first,
+                    second.second,
+                ),
+            )
+        }
+        return result
     }
 
     /**
@@ -456,6 +545,7 @@ class Diarization private constructor(
     }
 
     override fun release() {
+        runCatching { separator?.release() }
         runCatching { vad?.release() }
         runCatching { extractor.release() }
         runCatching { diarizer.release() }
@@ -673,9 +763,10 @@ class DiarizationPass internal constructor(
             onWarn: (String, Throwable?) -> Unit,
             live: Boolean = false,
             segmentCap: SegmentCap = SegmentCap.TEN,
+            separator: Separator? = null,
         ): DiarizationPass? {
             val engine =
-                runCatching { Diarization.build(dir, bundle, cap, onLog) }
+                runCatching { Diarization.build(dir, bundle, cap, onLog, separator) }
                     .onFailure { onWarn("diarization: ${bundle.id} failed to load; continuing without", it) }
                     .getOrNull() ?: return null
             return DiarizationPass(engine, clock, onLog, onWarn, { dir, bundle, cap ->

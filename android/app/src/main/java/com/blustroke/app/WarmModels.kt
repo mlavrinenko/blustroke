@@ -37,13 +37,15 @@ internal object WarmModels {
      * What the diarizer was built from; the cap is baked into its speaker book
      * and [live] picks whether the provisional layer runs, so toggling either
      * rebuilds rather than reusing a pass with the old setting. [segmentCap]
-     * sizes its fallback segment buffer the same way.
+     * sizes its fallback segment buffer the same way, and [separate] whether
+     * the separator model is held beside the diarizer.
      */
     data class DiarizationKey(
         val modelId: String,
         val cap: Int,
         val live: Boolean,
         val segmentCap: SegmentCap,
+        val separate: Boolean,
     )
 
     private val streaming = WarmSlot<SherpaSession> { it.release() }
