@@ -4,7 +4,11 @@
   title: "Harden the offline split's wait",
   priority: 4,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    8,
+  )[split wait is interrupt-correct and info-logged; timeout injectable, with timeout, close and generation tests],
 )
 
 == AS-IS
