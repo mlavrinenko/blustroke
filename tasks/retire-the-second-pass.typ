@@ -23,14 +23,16 @@ RAM for both models. The WAV probe has a `twopass` extra to run one, and
 
 == TO-BE
 
-There is no second pass: one selected model is the whole story, and the
-offline engine that later replaces it is the next task. `ModelChoice` carries
-only `activeId` and the segment cap; `StartupTiming` keys a start by one
-model; `WarmModels` holds one streaming slot; `LinkSession` only commits a
-typed segment (no held-revision state); `estimatedDiarizationRssMb` takes the
-one active model; the model row draws the active radio alone and an offline
-entry simply has no radio until the engine task; the brand bar carries one
-name and no badge. Session JSON stops writing `secondPass` and reads the
+  There is no second pass: one selected model is the whole story, and the
+  offline engine that later replaces it is the next task. `ModelChoice` carries
+  only `activeId`, the decoding mode and the segment cap; `StartupTiming`
+  keys a start by one model; `WarmModels` holds one streaming slot;
+  `LinkSession` only commits a typed segment (no held-revision state);
+  `estimatedDiarizationRssMb` takes the one active model; the model row draws
+  the active radio alone and an offline entry simply has no radio until the
+  engine task; the brand bar carries one name and no badge. `OfflineDecoder`
+  and `OfflineResult` move out of `SecondPass.kt` into `OfflineSession.kt`,
+  their natural home. Session JSON stops writing `secondPass` and reads the
 stale field only to drop it, so an old session still loads. `SecondPass`,
 `SecondPassTest`, its helpers, strings and probe extras are deleted;
 `docs/android-two-pass.md` is retired and `docs/android-accuracy.md`,
@@ -53,9 +55,10 @@ state without it.
   brand-bar parameters and the `models_second_pass*`/`brand_second_pass_badge`
   strings (all three locales), and the `second_pass_model` seed in
   `scripts/android-screens.sh`; drop `--es twopass` from the probe scripts.
-+ Delete `SecondPass.kt` and `SecondPassTest.kt`; fold the probe's useful
-  measurement path into the streaming probe or drop it with the mode; retire
-  `docs/android-two-pass.md` and update the docs and `ROADMAP.md`.
+  + Delete `SecondPass.kt` and `SecondPassTest.kt`; move `OfflineDecoder` and
+    `OfflineResult` into `OfflineSession.kt`; fold the probe's useful
+    measurement path into the streaming probe or drop it with the mode; retire
+    `docs/android-two-pass.md` and update the docs and `ROADMAP.md`.
 + Run `just android test`, `just android check` and `just fix-check`.
 
 
