@@ -51,6 +51,8 @@ internal object SessionJson {
                 .append(seconds(word.endSeconds))
                 .append(", \"speaker\": ")
                 .append(word.speaker?.toString() ?: "null")
+                .append(", \"overlap\": ")
+                .append(word.overlap)
                 .append("}")
         }
         out.append(if (meta.words.isEmpty()) "],\n" else "\n  ],\n")
@@ -118,7 +120,8 @@ internal object SessionJson {
         val start = (map["start"] as? Double)?.toFloat() ?: return null
         val end = (map["end"] as? Double)?.toFloat() ?: return null
         val speaker = map["speaker"]?.let { it as? Double ?: return null }?.toInt()
-        return RecognizedWord(wordText, start, end, speaker)
+        val overlap = map["overlap"] as? Boolean ?: false
+        return RecognizedWord(wordText, start, end, speaker, overlap)
     }
 
     private fun send(value: Any?): SendEvent? {

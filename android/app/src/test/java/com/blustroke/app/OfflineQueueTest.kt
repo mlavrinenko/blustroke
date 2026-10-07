@@ -24,6 +24,7 @@ class OfflineQueueTest {
 
     /** A decoder the test scripts; [decoded] keeps the audio of every call. */
     private class ScriptedDecoder(
+        override val reportsTokenTimes: Boolean = true,
         private val onTranscribe: (FloatArray) -> OfflineResult = { OfflineResult("text") },
     ) : OfflineDecoder {
         val decoded = CopyOnWriteArrayList<FloatArray>()
@@ -63,6 +64,65 @@ class OfflineQueueTest {
             Thread.sleep(5)
         }
         assertEquals(count, queue.pending)
+    }
+
+    @Test
+    fun `a decoder without token times decodes each run as its own unit`() {
+        val audio = FloatArray(CHUNK) { it.toFloat() }
+        val decoder =
+            ScriptedDecoder(reportsTokenTimes = false) {
+                OfflineResult("part", listOf(RecognizedWord("w", 0f, 0.05f)))
+            }
+        val runs = listOf(SpeakerRun(0f, 0.05f, 7), SpeakerRun(0.05f, 0.1f, 8))
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val done = CountDownLatch(1)
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                runSplitter = { runs },
+                onResult = {
+                    results.add(it)
+                    done.countDown()
+                },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), audio)
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(2, decoder.decoded.size)
+            assertEquals(2, results.single().words.size)
+            assertEquals(listOf(7, 8), results.single().words.map { it.speaker })
+            assertEquals("part part", results.single().text)
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
+    fun `a decoder with token times ignores the splitter`() {
+        val decoder = ScriptedDecoder { OfflineResult("whole") }
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val done = CountDownLatch(1)
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                runSplitter = { listOf(SpeakerRun(0f, 1f, 1)) },
+                onResult = {
+                    results.add(it)
+                    done.countDown()
+                },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(1, decoder.decoded.size)
+            assertEquals("whole", results.single().text)
+        } finally {
+            queue.close()
+        }
     }
 
     @Test

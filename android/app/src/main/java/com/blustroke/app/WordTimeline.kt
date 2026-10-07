@@ -17,13 +17,17 @@ import java.io.ByteArrayOutputStream
  * compare case-insensitively. Times come from the token timestamps the sherpa
  * results carry; the streaming token times are quantized to
  * [WordTimeline.FRAME_SECONDS]. [speaker] is the session's speaker number
- * once diarization has labelled the word, null while it has not.
+ * once diarization has labelled the word, null while it has not. [overlap] is
+ * true when two speakers' runs concur over the word: simultaneous speech is
+ * labelled uncertain rather than guessed onto one voice, and [speaker] stays
+ * null for such a word.
  */
 data class RecognizedWord(
     val text: String,
     val startSeconds: Float,
     val endSeconds: Float,
     val speaker: Int? = null,
+    val overlap: Boolean = false,
 )
 
 /** This word's span moved onto a timeline that starts [seconds] later. */
@@ -63,7 +67,10 @@ object WordTimeline {
         timestamps: FloatArray,
         segmentSeconds: Float,
     ): List<RecognizedWord> {
-        if (tokens.isEmpty()) {
+        if (tokens.isEmpty() || timestamps.size < tokens.size) {
+            // A family without token times (the pinned Whisper and Moonshine
+            // exports) has no word timeline at all; the caller decodes the
+            // diarizer's runs as its units instead of guessing times here.
             return emptyList()
         }
         val found = mutableListOf<Pair<String, Float>>()

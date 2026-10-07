@@ -103,4 +103,11 @@ class OfflineSessionTest {
             offlineModelConfig(entry(ModelFamily.TRANSDUCER)) { path(it) }
         }
     }
+
+    @Test
+    fun `only sense voice is declared to report token times`() {
+        assertEquals(true, ModelFamily.SENSE_VOICE.reportsTokenTimes)
+        assertEquals(false, ModelFamily.WHISPER.reportsTokenTimes)
+        assertEquals(false, ModelFamily.MOONSHINE.reportsTokenTimes)
+    }
 }

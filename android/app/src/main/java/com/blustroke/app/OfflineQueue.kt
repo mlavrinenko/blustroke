@@ -71,6 +71,12 @@ data class OfflineSegment(
  * in-flight decode, then lets the worker die; this call is not blocked by the
  * decode, and no result is delivered after it.
  *
+ * A decoder that reports no token times cannot place a word in time, so
+ * [runSplitter] is asked for the diarizer's runs and each run is decoded as
+ * its own unit, giving every word the speaker of the run it came from by
+ * construction. The splitter runs on the worker, so it may block; null, no
+ * runs or an empty split falls back to one whole-span decode.
+ *
  * The threading discipline: one single-threaded executor, generation-guarded
  * before and after the engine call, callbacks on the worker, never on the
  * audio thread.
@@ -79,6 +85,7 @@ class OfflineQueue internal constructor(
     private val decoder: OfflineDecoder,
     private val spanAudio: SpanAudio,
     private val clock: () -> Long,
+    private val runSplitter: ((FloatArray) -> List<SpeakerRun>?)? = null,
     private val onLog: (String) -> Unit = {},
     private val onWarn: (String, Throwable?) -> Unit = { _, _ -> },
     private val onDecode: (seconds: Double, elapsedMs: Long) -> Unit = { _, _ -> },
@@ -132,7 +139,7 @@ class OfflineQueue internal constructor(
         if (closed) {
             return
         }
-        val request = Request(span, audio, nextIndex.getAndIncrement(), generation.get())
+        val request = Request(span, audio, generation.get())
         outstanding.incrementAndGet()
         waiting[request] = span.samples
         runCatching { worker.execute { decode(request) } }
@@ -169,8 +176,8 @@ class OfflineQueue internal constructor(
             }
             val seconds = samples.size.toDouble() / SherpaSession.SAMPLE_RATE
             val started = clock()
-            val result =
-                runCatching { decoder.transcribe(samples) }
+            val results =
+                runCatching { transcribe(samples) }
                     .onFailure { onWarn("offline: decode failed", it) }
                     .getOrNull() ?: return
             val elapsed = clock() - started
@@ -179,12 +186,54 @@ class OfflineQueue internal constructor(
             }
             onLog("offline: %.2fs audio in %dms (RTF %.2f)".format(seconds, elapsed, elapsed / 1000.0 / seconds))
             onDecode(seconds, elapsed)
-            onResult(OfflineSegment(result.text, result.words, request.index, request.span, seconds))
+            for (result in results) {
+                onResult(OfflineSegment(result.text, result.words, nextIndex.getAndIncrement(), request.span, seconds))
+            }
         } finally {
             inFlight.set(0)
             waiting.remove(request)
             outstanding.decrementAndGet()
         }
+    }
+
+    /**
+     * The results of one span: one whole-span decode when the decoder reports
+     * token times, else one per diarizer run so each word carries its run's
+     * speaker. The split falls back to the whole span when there is no
+     * splitter, no runs or no usable slice, so a failed split never loses
+     * audio.
+     */
+    private fun transcribe(samples: FloatArray): List<OfflineResult> {
+        val runs =
+            runSplitter
+                ?.takeIf { !decoder.reportsTokenTimes }
+                ?.invoke(samples)
+                ?.filter { it.endSeconds > it.startSeconds }
+                ?.sortedBy { it.startSeconds }
+        if (runs.isNullOrEmpty()) {
+            return listOf(decoder.transcribe(samples))
+        }
+        val parts = mutableListOf<Pair<SpeakerRun, OfflineResult>>()
+        for (run in runs) {
+            val slice = sliceRun(samples, run) ?: continue
+            parts.add(run to decoder.transcribe(slice))
+        }
+        if (parts.isEmpty()) {
+            return listOf(decoder.transcribe(samples))
+        }
+        val words = parts.flatMap { (run, result) -> result.words.map { it.shifted(run.startSeconds) } }
+        val text = parts.map { it.second.text.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+        return listOf(OfflineResult(text, labelWords(words, runs)))
+    }
+
+    /** One run's audio inside the span, or null when it maps to nothing. */
+    private fun sliceRun(
+        samples: FloatArray,
+        run: SpeakerRun,
+    ): FloatArray? {
+        val from = (run.startSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(0, samples.size)
+        val to = (run.endSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(from, samples.size)
+        return if (to > from) samples.copyOfRange(from, to) else null
     }
 
     /**
@@ -202,11 +251,10 @@ class OfflineQueue internal constructor(
         worker.shutdown()
     }
 
-    /** One queued span: its audio, submission index and generation. */
+    /** One queued span: its audio and generation. */
     private class Request(
         val span: AudioSpan,
         val audio: FloatArray?,
-        val index: Long,
         val generation: Int,
     )
 }

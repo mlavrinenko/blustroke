@@ -14,6 +14,7 @@ import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -38,14 +39,16 @@ internal fun SpeakerRun.shifted(seconds: Float): SpeakerRun = copy(startSeconds 
 /**
  * How far outside a word's span a run still claims it. The segmentation is
  * quantised to its own window grid, so a word clipped at a run edge would
- * otherwise fall between two runs and lose its colour.
+ * otherwise fall between two runs and lose its colour. This is an edge
+ * tolerance only: a word in a wider gap is never guessed onto a run.
  */
 const val LABEL_GAP_SECONDS: Float = 0.25f
 
 /**
  * The speaker whose run overlaps [word] most; a word in a short gap falls
  * back to the nearest run edge within [LABEL_GAP_SECONDS]. Null when no run is
- * close enough, which is how a non-speech stretch keeps the default colour.
+ * close enough. The runs are the attribution authority: a word between runs is
+ * never guessed onto a dominant speaker.
  */
 fun speakerAt(
     word: RecognizedWord,
@@ -76,10 +79,13 @@ fun speakerAt(
 }
 
 /**
- * [words] with each word labelled from [runs]. A word no run claims keeps the
- * label an earlier pass (or the live layer) gave it, so a pass that cannot
- * hear a quiet word — pyannote finds no run for it — never blanks a colour it
- * already had; a word that arrives unlabelled stays null.
+ * [words] with each word labelled from [runs]. A word inside a span where two
+ * different speakers' runs concur is marked [RecognizedWord.overlap] and keeps
+ * no speaker: simultaneous speech is never guessed onto one voice. Every other
+ * word takes the run that covers it, and a word no run claims keeps the label
+ * an earlier pass (or the live layer) gave it, so a pass that cannot hear a
+ * quiet word — pyannote finds no run for it — never blanks a colour it already
+ * had.
  */
 fun labelWords(
     words: List<RecognizedWord>,
@@ -88,27 +94,16 @@ fun labelWords(
     if (runs.isEmpty()) {
         return words
     }
-    val dominant = dominantSpeaker(runs)
-    val spanStart = runs.minOf { it.startSeconds }
-    val spanEnd = runs.maxOf { it.endSeconds }
+    val concurrent = overlapSpans(runs)
     return words.map { word ->
-        val speaker =
-            speakerAt(word, runs)
-                ?: dominant.takeIf { word.endSeconds >= spanStart && word.startSeconds <= spanEnd }
-        word.copy(speaker = speaker ?: word.speaker)
+        val covered = concurrent.any { word.startSeconds < it.endSeconds && word.endSeconds > it.startSeconds }
+        if (covered) {
+            word.copy(speaker = null, overlap = true)
+        } else {
+            val speaker = speakerAt(word, runs)
+            if (speaker != null) word.copy(speaker = speaker, overlap = false) else word
+        }
     }
-}
-
-/** The speaker covering the most time, or null when there are no runs. */
-internal fun dominantSpeaker(runs: List<SpeakerRun>): Int? {
-    if (runs.isEmpty()) {
-        return null
-    }
-    val totals = HashMap<Int, Float>()
-    for (run in runs) {
-        totals[run.speaker] = (totals[run.speaker] ?: 0f) + (run.endSeconds - run.startSeconds)
-    }
-    return totals.maxByOrNull { it.value }?.key
 }
 
 /**
@@ -745,6 +740,13 @@ class DiarizationPass internal constructor(
          */
         const val LIVE_MIN_RMS = 0.005f
 
+        /**
+         * How long [split] waits for the worker before giving up. A window
+         * pass at the measured RTF is seconds; past this the pass is wedged
+         * and the caller's whole-window decode is the safer fallback.
+         */
+        private const val SPLIT_TIMEOUT_SECONDS: Long = 15L
+
         /** One live hop in samples. */
         private val LIVE_HOP_SAMPLES = (LIVE_HOP_SECONDS * SherpaSession.SAMPLE_RATE).toInt()
 
@@ -976,6 +978,30 @@ class DiarizationPass internal constructor(
                 }
         }
         return true
+    }
+
+    /**
+     * Runs the diarizer over one offline decode window synchronously on the
+     * worker and returns its runs, so an engine that reports no token times
+     * can decode each run as its own unit. The caller is an offline decode
+     * worker, never this pass's worker, so the wait cannot deadlock. Null when
+     * the pass is closed, the session generation moved, the wait timed out or
+     * the process failed, letting the caller fall back to one whole-window
+     * decode.
+     */
+    fun split(samples: FloatArray): List<SpeakerRun>? {
+        if (closed) {
+            return null
+        }
+        val generation = sequence.get()
+        return runCatching {
+            worker
+                .submit<List<SpeakerRun>?> {
+                    if (generation != sequence.get()) return@submit null
+                    diarizer.process(samples)
+                }.get(SPLIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }.onFailure { onWarn("diarization: split failed", it) }
+            .getOrNull()
     }
 
     /** Processes the newest pending window until none is left; one task only. */

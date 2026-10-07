@@ -166,11 +166,14 @@ data class DiarizationBundle(
         /** Speech probability at or above which the live VAD passes a window. */
         const val DEFAULT_VAD: Float = 0.5f
 
-        /** A run shorter than this is breath, not a turn. */
-        const val DEFAULT_MIN_ON: Float = 0.3f
+        /**
+         * A run shorter than this is breath, not a turn. The native filter is
+         * strictly greater, so a 0.3 s interjection needs a floor below it.
+         */
+        const val DEFAULT_MIN_ON: Float = 0.2f
 
         /** Gaps shorter than this are inside one turn. */
-        const val DEFAULT_MIN_OFF: Float = 0.5f
+        const val DEFAULT_MIN_OFF: Float = 0.4f
     }
 }
 

@@ -156,7 +156,7 @@ class SessionStoreTest {
         val words =
             listOf(
                 RecognizedWord("Hello", 0.32f, 0.6f, 1),
-                RecognizedWord("there", 0.6f, 0.94f, 2),
+                RecognizedWord("both", 0.6f, 0.94f, null, overlap = true),
                 RecognizedWord("tail", 0.94f, 1.2f, null),
             )
         val settings = SessionSettings("zipformer-en-int8", "pyannote-campplus-int8", 8, "json")

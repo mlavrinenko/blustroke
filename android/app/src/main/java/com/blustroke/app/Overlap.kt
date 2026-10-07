@@ -31,19 +31,22 @@ internal data class OverlapPatch(
     val speakers: Set<Int> = emptySet(),
 )
 
+/** One raw stretch where two runs of different speakers concur. */
+internal data class OverlapSpan(
+    val startSeconds: Float,
+    val endSeconds: Float,
+    val speakers: Set<Int> = emptySet(),
+)
+
 /**
  * Every span where two runs of different speakers overlap, merged into
- * disjoint clusters, padded by [padSeconds] and cut at [maxSeconds] centred on
- * the cluster. Runs of one speaker do not overlap in time; a speaker that
- * takes a second turn after another has no patch. The caller clamps the
- * patches to the audio it holds.
+ * disjoint clusters and carrying the speakers that concur. Runs of one speaker
+ * do not overlap in time; a speaker that takes a second turn after another has
+ * no span. This is the raw concurrence: [overlapPatches] pads and caps it for
+ * separation, and [labelWords] marks it uncertain.
  */
-internal fun overlapPatches(
-    runs: List<SpeakerRun>,
-    maxSeconds: Float = OVERLAP_PATCH_SECONDS,
-    padSeconds: Float = OVERLAP_PAD_SECONDS,
-): List<OverlapPatch> {
-    val spans = mutableListOf<Triple<Float, Float, MutableSet<Int>>>()
+internal fun overlapSpans(runs: List<SpeakerRun>): List<OverlapSpan> {
+    val spans = mutableListOf<OverlapSpan>()
     for (i in runs.indices) {
         for (j in i + 1 until runs.size) {
             val left = runs[i]
@@ -54,34 +57,46 @@ internal fun overlapPatches(
             val start = max(left.startSeconds, right.startSeconds)
             val end = min(left.endSeconds, right.endSeconds)
             if (end > start) {
-                spans.add(Triple(start, end, mutableSetOf(left.speaker, right.speaker)))
+                spans.add(OverlapSpan(start, end, setOf(left.speaker, right.speaker)))
             }
         }
     }
     if (spans.isEmpty()) {
         return emptyList()
     }
-    val merged = mutableListOf<Triple<Float, Float, MutableSet<Int>>>()
-    for (span in spans.sortedBy { it.first }) {
+    val merged = mutableListOf<OverlapSpan>()
+    for (span in spans.sortedBy { it.startSeconds }) {
         val last = merged.lastOrNull()
-        if (last != null && span.first <= last.second) {
-            last.third.addAll(span.third)
-            merged[merged.size - 1] = Triple(last.first, max(last.second, span.second), last.third)
+        if (last != null && span.startSeconds <= last.endSeconds) {
+            merged[merged.size - 1] =
+                OverlapSpan(last.startSeconds, max(last.endSeconds, span.endSeconds), last.speakers + span.speakers)
         } else {
             merged.add(span)
         }
     }
-    return merged.map { (start, end, speakers) ->
-        val paddedStart = start - padSeconds
-        val paddedEnd = end + padSeconds
+    return merged
+}
+
+/**
+ * [overlapSpans] padded by [padSeconds] and cut at [maxSeconds] centred on the
+ * cluster, so one separation stays bounded. The caller clamps the patches to
+ * the audio it holds.
+ */
+internal fun overlapPatches(
+    runs: List<SpeakerRun>,
+    maxSeconds: Float = OVERLAP_PATCH_SECONDS,
+    padSeconds: Float = OVERLAP_PAD_SECONDS,
+): List<OverlapPatch> =
+    overlapSpans(runs).map { span ->
+        val paddedStart = span.startSeconds - padSeconds
+        val paddedEnd = span.endSeconds + padSeconds
         if (paddedEnd - paddedStart <= maxSeconds) {
-            OverlapPatch(paddedStart, paddedEnd, speakers)
+            OverlapPatch(paddedStart, paddedEnd, span.speakers)
         } else {
-            val middle = (start + end) / 2f
-            OverlapPatch(middle - maxSeconds / 2f, middle + maxSeconds / 2f, speakers)
+            val middle = (span.startSeconds + span.endSeconds) / 2f
+            OverlapPatch(middle - maxSeconds / 2f, middle + maxSeconds / 2f, span.speakers)
         }
     }
-}
 
 /**
  * [original] with the [patch] span replaced by runs read off the separated

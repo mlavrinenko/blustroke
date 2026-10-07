@@ -3,6 +3,7 @@ package com.blustroke.app
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -45,11 +46,48 @@ class DiarizationTest {
     }
 
     @Test
-    fun `a word between runs falls back to the nearest edge`() {
+    fun `a word in a short gap falls back to the nearest run edge`() {
         val runs = listOf(run(0f, 2f, 1), run(2.5f, 3f, 2))
 
         assertEquals(1, speakerAt(word("a", 2.05f, 2.15f), runs))
         assertEquals(2, speakerAt(word("b", 2.35f, 2.45f), runs))
+    }
+
+    @Test
+    fun `a word beyond the edge tolerance is claimed by neither`() {
+        val runs = listOf(run(0f, 1f, 1), run(3f, 4f, 2))
+
+        assertNull(speakerAt(word("a", 1.6f, 1.8f), runs))
+        assertNull(speakerAt(word("b", 2.2f, 2.4f), runs))
+    }
+
+    @Test
+    fun `a word where two runs overlap is marked overlap, never one speaker`() {
+        val runs = listOf(run(0f, 2f, 1), run(1f, 3f, 2))
+        val labelled = labelWords(listOf(word("both", 0.5f, 1.5f), word("later", 2f, 2.5f)), runs)
+
+        assertNull(labelled[0].speaker)
+        assertTrue(labelled[0].overlap)
+        assertEquals(2, labelled[1].speaker)
+        assertFalse(labelled[1].overlap)
+    }
+
+    @Test
+    fun `a word outside the overlap keeps its run's speaker`() {
+        val runs = listOf(run(0f, 2f, 1), run(1f, 3f, 2))
+
+        assertEquals(1, speakerAt(word("early", 0f, 0.5f), runs))
+        assertEquals(2, speakerAt(word("late", 2.5f, 3f), runs))
+    }
+
+    @Test
+    fun `a later pass clears an overlap mark it can attribute`() {
+        val marked = listOf(word("a", 0f, 0.5f).copy(overlap = true))
+
+        val labelled = labelWords(marked, listOf(run(0f, 1f, 4)))
+
+        assertEquals(4, labelled.single().speaker)
+        assertFalse(labelled.single().overlap)
     }
 
     @Test
@@ -119,11 +157,11 @@ class DiarizationTest {
     }
 
     @Test
-    fun `a word in a wide gap takes the dominant speaker and a tail word stays null`() {
+    fun `a word in a wide gap is never given the dominant speaker`() {
         val words = listOf(word("a", 2.5f, 2.6f), word("b", 4.5f, 4.6f))
         val labelled = labelWords(words, listOf(run(0f, 2f, 1), run(3f, 4f, 2)))
 
-        assertEquals(1, labelled[0].speaker)
+        assertNull(labelled[0].speaker)
         assertNull(labelled[1].speaker)
     }
 

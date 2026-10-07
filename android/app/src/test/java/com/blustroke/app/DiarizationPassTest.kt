@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -81,6 +82,28 @@ class DiarizationPassTest {
         } finally {
             pass.close()
         }
+    }
+
+    @Test
+    fun `split runs the diarizer synchronously and returns its runs`() {
+        val diarizer = FakeDiarizer { listOf(SpeakerRun(0.1f, 0.4f, 3)) }
+        val pass = DiarizationPass(diarizer, clock = { 0L })
+        try {
+            val runs = pass.split(FloatArray(SECOND) { 0.5f })
+
+            assertEquals(listOf(SpeakerRun(0.1f, 0.4f, 3)), runs)
+            assertEquals(SECOND, diarizer.processed.single().size)
+        } finally {
+            pass.close()
+        }
+    }
+
+    @Test
+    fun `split returns null after close`() {
+        val pass = DiarizationPass(FakeDiarizer(), clock = { 0L })
+        pass.close()
+
+        assertNull(pass.split(FloatArray(SECOND)))
     }
 
     @Test

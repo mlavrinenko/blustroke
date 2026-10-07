@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.dictate
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
 import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
 import com.blustroke.app.LinkState
@@ -432,9 +433,29 @@ class DictateStateTest {
     }
 
     @Test
+    fun `an overlap word is underlined and takes no palette colour`() {
+        val words =
+            listOf(
+                RecognizedWord("BOTH", 0f, 1f, speaker = null, overlap = true),
+                RecognizedWord("THERE", 1f, 2f, speaker = 2),
+            )
+        val display = interleaveTranscript("Both there", words, emptyList())
+        assertEquals(listOf(true, false), display.spans.filterIsInstance<SpeechSpan>().map { it.overlap })
+
+        val annotated = annotatedTranscript(display, listOf(Color.Red, Color.Green)) { SEND_BADGE }
+
+        val overlap = annotated.spanStyles.single { it.start == 0 }
+        assertEquals(TextDecoration.Underline, overlap.item.textDecoration)
+        assertEquals(Color.Unspecified, overlap.item.color)
+        val second = annotated.spanStyles.single { it.start == 5 }
+        assertEquals(Color.Green, second.item.color)
+    }
+
+    @Test
     fun `speaker labels gate the diarization export`() {
         assertFalse(hasSpeakerLabels(listOf(RecognizedWord("ONE", 0f, 1f))))
         assertTrue(hasSpeakerLabels(listOf(RecognizedWord("ONE", 0f, 1f, speaker = 2))))
+        assertTrue(hasSpeakerLabels(listOf(RecognizedWord("ONE", 0f, 1f, overlap = true))))
         assertFalse(hasSpeakerLabels(emptyList()))
     }
 

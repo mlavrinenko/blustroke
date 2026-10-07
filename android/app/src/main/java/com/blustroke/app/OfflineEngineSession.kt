@@ -94,12 +94,20 @@ class OfflineEngineSession internal constructor(
     @Volatile
     private var useRecording: () -> Boolean = { true }
 
+    /**
+     * The per-session diarizer-run splitter for a decoder without token times;
+     * null while diarization is off or the engine reports times itself.
+     */
+    @Volatile
+    private var runSplitter: ((FloatArray) -> List<SpeakerRun>?)? = null
+
     /** The serial decode queue; slices [spanAudio] on its own worker. */
     private val queue: OfflineQueue =
         OfflineQueue(
             decoder = decoder,
             spanAudio = { span -> spanAudio?.slice(span) },
             clock = clock,
+            runSplitter = { samples -> runSplitter?.invoke(samples) },
             onLog = onLog,
             onWarn = onWarn,
             onDecode = { seconds, elapsedMs -> onDecode?.invoke(seconds, elapsedMs) },
@@ -128,17 +136,19 @@ class OfflineEngineSession internal constructor(
         val linked: Boolean,
     )
 
-    /** Rebinds the per-session audio source, link probe and RTF sink. */
+    /** Rebinds the per-session audio source, link probe, RTF sink and run splitter. */
     fun begin(
         spanAudio: SpanAudio,
         linkNow: () -> Boolean,
         onDecode: (Double, Long) -> Unit,
         useRecording: () -> Boolean,
+        runSplitter: ((FloatArray) -> List<SpeakerRun>?)? = null,
     ) {
         this.spanAudio = spanAudio
         this.linkNow = linkNow
         this.onDecode = onDecode
         this.useRecording = useRecording
+        this.runSplitter = runSplitter
     }
 
     @Synchronized

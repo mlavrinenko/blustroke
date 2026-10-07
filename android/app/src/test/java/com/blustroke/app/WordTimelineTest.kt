@@ -60,6 +60,12 @@ class WordTimelineTest {
     }
 
     @Test
+    fun `tokens without timestamps have no timeline`() {
+        assertTrue(WordTimeline.fromTokens(listOf(" HELLO", " WORLD"), FloatArray(0), 1.0f).isEmpty())
+        assertTrue(WordTimeline.fromTokens(listOf(" HELLO", " WORLD"), floatArrayOf(0.1f), 1.0f).isEmpty())
+    }
+
+    @Test
     fun `a single token still ends at the segment or one frame later`() {
         val long = WordTimeline.fromTokens(listOf(" HEY"), floatArrayOf(0.2f), 0.5f)
         val short = WordTimeline.fromTokens(listOf(" HEY"), floatArrayOf(0.2f), 0.1f).single()

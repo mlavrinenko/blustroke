@@ -16,7 +16,8 @@ class DiarizationExportTest {
         start: Float,
         end: Float,
         speaker: Int? = null,
-    ) = RecognizedWord(text, start, end, speaker)
+        overlap: Boolean = false,
+    ) = RecognizedWord(text, start, end, speaker, overlap)
 
     @Test
     fun `turns group consecutive words by speaker and slice the transcript`() {
@@ -36,6 +37,41 @@ class DiarizationExportTest {
             ),
             DiarizationExport.turns(words, "Hello there hi you"),
         )
+    }
+
+    @Test
+    fun `a 0_3 second interjection is its own turn`() {
+        val words =
+            listOf(
+                word("HELLO", 0f, 0.5f, speaker = 1),
+                word("WAIT", 0.6f, 0.9f, speaker = 2),
+                word("MORE", 0.9f, 1.4f, speaker = 1),
+            )
+
+        val turns = DiarizationExport.turns(words, "Hello wait more")
+
+        assertEquals(listOf(1, 2, 1), turns.map { it.speaker })
+        assertEquals("Speaker 1: Hello\nSpeaker 2: wait\nSpeaker 1: more\n", DiarizationExport.text(turns))
+    }
+
+    @Test
+    fun `an overlap word is an uncertain turn in text and JSON`() {
+        val words =
+            listOf(
+                word("HELLO", 0f, 0.5f, speaker = 1),
+                word("BOTH", 0.5f, 0.9f, speaker = null, overlap = true),
+                word("BYE", 0.9f, 1.4f, speaker = 2),
+            )
+
+        val turns = DiarizationExport.turns(words, "Hello both bye")
+
+        assertEquals(listOf(1, null, 2), turns.map { it.speaker })
+        assertEquals(listOf(false, true, false), turns.map { it.overlap })
+        assertEquals(
+            "Speaker 1: Hello\n[overlap] both\nSpeaker 2: bye\n",
+            DiarizationExport.text(turns),
+        )
+        assertEquals(turns, parseTurns(DiarizationExport.json(turns)))
     }
 
     @Test
@@ -69,7 +105,7 @@ class DiarizationExportTest {
         val root = parseRoot(DiarizationExport.json(turns))
 
         assertEquals("blustroke-diarization", root["format"])
-        assertEquals(1.0, root["version"])
+        assertEquals(2.0, root["version"])
         assertEquals(listOf(1.0, 2.0), root["speakers"])
         assertEquals(turns, parseTurns(DiarizationExport.json(turns)))
     }
@@ -109,6 +145,7 @@ class DiarizationExportTest {
                 endSeconds = (turn["end"] as Double).toFloat(),
                 speaker = (turn["speaker"] as? Double)?.toInt(),
                 text = turn["text"] as String,
+                overlap = turn["overlap"] as? Boolean ?: false,
             )
         }
     }

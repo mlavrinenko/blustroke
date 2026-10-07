@@ -900,6 +900,7 @@ class DictationService : Service() {
                             measuredModels.record(active.id, elapsedMs / 1000.0 / seconds, peakRssMb())
                         },
                         useRecording = { sessionWriter != null },
+                        runSplitter = diarization?.let { pass -> { samples -> pass.split(samples) } },
                     )
                 }
             } finally {

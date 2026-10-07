@@ -88,7 +88,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|interruption|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -167,6 +167,7 @@ all)
     two_en_ru=1
     four_voices=1
     overlap=1
+    interruption=1
     ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
 two)
@@ -185,12 +186,16 @@ overlap)
     targets=()
     overlap=1
     ;;
+interruption)
+    targets=()
+    interruption=1
+    ;;
 '' | -h | --help)
     usage
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices, overlap or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices, overlap, interruption or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
@@ -235,22 +240,23 @@ for lang in "${targets[@]}"; do
     echo "say: wrote $out [$lang, model=$TTS_MODEL voice=$voice]"
 done
 
-# The diarization fixtures: turns over distinct voices, 2.5 s of silence
-# between them, with the turn table the probe scores against. The turns are
-# concatenated here rather than by sox/ffmpeg so the same code writes the
-# boundaries it knows. $1 is the output stem, then alternating speaker/path
-# pairs: `voices_fixture sample-two-voices 1 "$en" 2 "$zh" 1 "$en"`.
+# The diarization fixtures: turns over distinct voices, [gap] seconds of
+# silence between them, with the turn table the probe scores against. The
+# turns are concatenated here rather than by sox/ffmpeg so the same code
+# writes the boundaries it knows. $1 is the output stem, $2 the gap, then
+# alternating speaker/path pairs: `voices_fixture sample-two-voices 2.5 1 "$en" 2 "$zh" 1 "$en"`.
 
 voices_fixture() {
     local stem="$1"
-    shift
+    local gap="$2"
+    shift 2
     local out="$outdir/$stem.wav"
     local turns="$outdir/$stem.turns"
     if [ -f "$out" ] && [ -f "$turns" ] && [ -z "$force" ]; then
         echo "say: $out exists, keeping it (use --force to regenerate)"
         return
     fi
-    python3 - "$out" "$turns" 2.5 "$@" <<'PY'
+    python3 - "$out" "$turns" "$gap" "$@" <<'PY'
 import sys
 import wave
 
@@ -291,7 +297,7 @@ two_voices() {
     for source in "$en" "$zh"; do
         [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en zh' first"
     done
-    voices_fixture sample-two-voices 1 "$en" 2 "$zh" 1 "$en"
+    voices_fixture sample-two-voices 2.5 1 "$en" 2 "$zh" 1 "$en"
 }
 
 # English, Russian, English: the mixed-language fixture.
@@ -301,7 +307,7 @@ two_voices_en_ru() {
     for source in "$en" "$ru"; do
         [ -f "$source" ] || die "missing $source; run 'scripts/say.sh en ru' first"
     done
-    voices_fixture sample-two-voices-en-ru 1 "$en" 2 "$ru" 1 "$en"
+    voices_fixture sample-two-voices-en-ru 2.5 1 "$en" 2 "$ru" 1 "$en"
 }
 
 # English, Russian, Chinese, Spanish: one turn per voice, the four-language
@@ -314,8 +320,20 @@ four_voices() {
         [ -f "$path" ] || die "missing $path; run 'scripts/say.sh en ru zh es' first"
         sources+=("$path")
     done
-    voices_fixture sample-four-voices \
+    voices_fixture sample-four-voices 2.5 \
         1 "${sources[0]}" 2 "${sources[1]}" 3 "${sources[2]}" 4 "${sources[3]}"
+}
+
+# A short second-voice interjection between two parts of the first voice's
+# turn, with 0.4 s gaps: the fixture pins that a sub-second turn survives as
+# its own turn instead of being bridged into the pause. ryan is the second
+# English voice (aiden reads the en clip), so the two speakers stay distinct.
+interruption_fixture() {
+    local en="$outdir/$(file_for en)"
+    [ -f "$en" ] || die "missing $en; run 'scripts/say.sh en' first"
+    local interjection="$rawdir/interruption-interjection.wav"
+    synthesize ryan "No, wait!" "$interjection"
+    voices_fixture sample-interruption 0.4 1 "$en" 2 "$interjection" 1 "$en"
 }
 
 # Two voices over each other: the man's sentence from zero and the woman's
@@ -391,4 +409,8 @@ fi
 
 if [ -n "${overlap:-}" ]; then
     overlap_fixture
+fi
+
+if [ -n "${interruption:-}" ]; then
+    interruption_fixture
 fi

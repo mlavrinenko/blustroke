@@ -5,15 +5,16 @@ the optional pass that separates a short overlap patch and recolours its words.
 
 ## What it does
 
-A word two speakers cover takes the colour of the max-overlap run, which is a
-guess that is wrong for one of them. With **Settings -> Diarization ->
-Separate overlapped speech** on, the accurate pass cuts a 2 s patch around each
-overlap of two session speakers, runs the pinned SepFormer int8 ONNX over it,
-embeds each stream through the same speaker extractor, matches the two
-embeddings to the patch's two session speakers, and replaces the patch's runs
-with runs read off the streams: every 50 ms frame goes to the stream that leads
-the other by 6 dB, and a frame no stream wins keeps the run it had. The switch
-is off by default and downloads the model when it is turned on.
+An overlap — a region where two session speakers' runs concur — is labelled
+overlap/uncertain by default: the stack cannot tell the voices apart, so it
+never guesses one of them. With **Settings -> Diarization -> Separate
+overlapped speech** on, the accurate pass cuts a 2 s patch around each overlap
+of two session speakers, runs the pinned SepFormer int8 ONNX over it, embeds
+each stream through the same speaker extractor, matches the two embeddings to
+the patch's two session speakers, and replaces the patch's runs with runs read
+off the streams: every 50 ms frame goes to the stream that leads the other by
+6 dB, and a frame no stream wins keeps the run it had. The switch is off by
+default and downloads the model when it is turned on.
 
 ## The model
 
@@ -35,15 +36,20 @@ is the word-level ground truth):
 
 | pass | overall | in the patch | patch wall | peak RSS |
 | --- | --- | --- | --- | --- |
-| max overlap | 20/23 (87%) | 2/4 (50%) | — | 350 MB |
+| max overlap (historical) | 20/23 (87%) | 2/4 (50%) | — | 350 MB |
 | separated | 22/23 (96%) | 3/4 (75%) | 3.7 s (RTF 1.9) | 646 MB |
 
+The first row predates the uncertain label: an overlap word then took the
+max-overlap run's colour. Today the same words are labelled overlap/uncertain
+and the probe scores them as misses, so the separated row is the comparison
+that matters.
+
 A word is scored against the source text that carries it, so only words unique
-to one sentence count (23 of the fixture's 26). The separator fixed `ON`, which
-the max-overlap guess gave the man, and could not fix `KEYS`: the recognizer's
-timestamp for a garbled word does not always land on the voice that produced
-it, and the frame rule follows the audio, not the token. Both runs label the
-words outside the patch identically. Reproduce with:
+to one sentence count (23 of the fixture's 26). The separator fixed `ON`,
+which the old max-overlap guess gave the man, and could not fix `KEYS`: the
+recognizer's timestamp for a garbled word does not always land on the voice
+that produced it, and the frame rule follows the audio, not the token. Both
+runs label the words outside the patch identically. Reproduce with:
 
 ```
 just android model sepformer-wsj02mix-int8
@@ -67,7 +73,7 @@ keeps the full log in `var/separator-probe.log`.
   live colouring cannot use it.
 - The streams are matched to the overlap's two session speakers and never mint
   a third; a patch whose streams do not match two different speakers is
-  dropped and the max-overlap runs stay.
+  dropped and the overlap stays uncertain.
 - The recognizer's timestamps in a garble can name one speaker's word at the
   other's speech, and the frame rule colours by the audio.
 - The JNI shim links against the app's own `libonnxruntime.so`; without

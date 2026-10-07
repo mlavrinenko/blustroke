@@ -7,12 +7,16 @@ import java.util.Locale
  * clock. [speaker] is the 1-based session speaker number, or null for a tail
  * the diarizer has not labelled yet; such a turn is written without a name
  * rather than dropped, because its words are still part of the transcript.
+ * [overlap] marks a turn where two speakers' runs concur: it is written as
+ * uncertain and carries no speaker, because the stack cannot separate the
+ * voices.
  */
 data class SpeakerTurn(
     val startSeconds: Float,
     val endSeconds: Float,
     val speaker: Int?,
     val text: String,
+    val overlap: Boolean = false,
 )
 
 /**
@@ -47,7 +51,10 @@ object DiarizationExport {
         val turns = mutableListOf<SpeakerTurn>()
         var start = 0
         for (index in 1..ranges.size) {
-            val changed = index == ranges.size || kept[index].speaker != kept[start].speaker
+            val changed =
+                index == ranges.size ||
+                    kept[index].speaker != kept[start].speaker ||
+                    kept[index].overlap != kept[start].overlap
             if (changed) {
                 val first = ranges[start]
                 val last = ranges[index - 1]
@@ -57,6 +64,7 @@ object DiarizationExport {
                         endSeconds = kept[index - 1].endSeconds,
                         speaker = kept[start].speaker,
                         text = transcript.substring(first.first, last.last + 1),
+                        overlap = kept[start].overlap,
                     ),
                 )
                 start = index
@@ -65,10 +73,15 @@ object DiarizationExport {
         return turns
     }
 
-    /** Speaker-labelled text, one turn per line; an unlabelled turn keeps the bare text. */
+    /** Speaker-labelled text, one turn per line; an uncertain turn is tagged. */
     fun text(turns: List<SpeakerTurn>): String =
         turns.joinToString(separator = "\n", postfix = if (turns.isEmpty()) "" else "\n") { turn ->
-            val label = turn.speaker?.let { "Speaker $it: " }.orEmpty()
+            val label =
+                when {
+                    turn.overlap -> "[overlap] "
+                    turn.speaker != null -> "Speaker ${turn.speaker}: "
+                    else -> ""
+                }
             label + turn.text
         }
 
@@ -77,7 +90,7 @@ object DiarizationExport {
         val out = StringBuilder()
         out.append("{\n")
         out.append("  \"format\": \"blustroke-diarization\",\n")
-        out.append("  \"version\": 1,\n")
+        out.append("  \"version\": 2,\n")
         out.append("  \"speakers\": [")
         out.append(
             turns
@@ -97,6 +110,8 @@ object DiarizationExport {
                 .append(seconds(turn.endSeconds))
                 .append(", \"speaker\": ")
                 .append(turn.speaker?.toString() ?: "null")
+                .append(", \"overlap\": ")
+                .append(turn.overlap)
                 .append(", \"text\": \"")
                 .append(escapeJson(turn.text))
                 .append("\"}")

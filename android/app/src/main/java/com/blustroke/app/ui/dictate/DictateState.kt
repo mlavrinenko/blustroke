@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import com.blustroke.app.DiarizationExport
 import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
@@ -430,8 +431,8 @@ fun diarizationFileName(
     return "blustroke-diarization-$stamp.${DiarizationExport.formatOf(format).extension}"
 }
 
-/** Whether any word carries a speaker, i.e. the diarization controls have something to export. */
-fun hasSpeakerLabels(words: List<RecognizedWord>): Boolean = words.any { it.speaker != null }
+/** Whether any word carries a speaker or an overlap, i.e. the diarization controls have something to export. */
+fun hasSpeakerLabels(words: List<RecognizedWord>): Boolean = words.any { it.speaker != null || it.overlap }
 
 /** The keyboard glyph that prefixes every send badge. */
 const val SEND_GLYPH: String = "⌨"
@@ -442,11 +443,12 @@ sealed interface TranscriptSpan {
     val end: Int
 }
 
-/** A run of recognized words; [speaker] colours it when known. */
+/** A run of recognized words; [speaker] colours it when known, [overlap] marks concurrent runs. */
 data class SpeechSpan(
     override val start: Int,
     override val end: Int,
     val speaker: Int?,
+    val overlap: Boolean = false,
 ) : TranscriptSpan
 
 /** A sent keystroke; [outcome] tints its badge. */
@@ -525,7 +527,7 @@ fun interleaveTranscript(
         }
         val start = builder.length
         builder.append(text, range.first, range.last + 1)
-        spans.add(SpeechSpan(start, builder.length, covered[position].speaker))
+        spans.add(SpeechSpan(start, builder.length, covered[position].speaker, covered[position].overlap))
         lastEnd = range.last + 1
     }
     if (covered.isNotEmpty()) {
@@ -537,8 +539,10 @@ fun interleaveTranscript(
 /**
  * The transcript as an [AnnotatedString]: each word whose speaker is known
  * takes that speaker's palette colour, cycling the palette from its first
- * slot, and each send badge gets its fill and tint from [badge]. Unlabelled
- * words, separators and anything else keep the default colour.
+ * slot, each overlap word is underlined and left uncoloured — two voices at
+ * once are uncertain, never one of them — and each send badge gets its fill
+ * and tint from [badge]. Unlabelled words, separators and anything else keep
+ * the default colour.
  */
 fun annotatedTranscript(
     display: TranscriptDisplay,
@@ -549,6 +553,10 @@ fun annotatedTranscript(
     for (span in display.spans) {
         when (span) {
             is SpeechSpan -> {
+                if (span.overlap) {
+                    builder.addStyle(SpanStyle(textDecoration = TextDecoration.Underline), span.start, span.end)
+                    continue
+                }
                 val speaker = span.speaker ?: continue
                 if (palette.isEmpty()) continue
                 builder.addStyle(

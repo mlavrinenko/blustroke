@@ -256,15 +256,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contrast-checked. **Copy diarization** and **Save diarization** join the
   Dictate overflow with `text` and `json` formats on the session clock.
   Design, costs and the Honor measurement: docs/android-diarization.md.
-- Android: recognizer results carry a word timeline beside the transcript —
-  per-word times on the session clock, speaker labels when diarization is on —
-  and `just android diarize-probe` measures the bundle headlessly over the
-  synthetic two-voice fixture; `--es wavfile <name>` picks a WAV-probe fixture.
+- Android: recognizer results carry a word timeline beside the transcript
+  (per-word times, speaker labels when diarization is on), and
+  `just android diarize-probe` measures the bundle headlessly over a fixture.
 - Android diarization quality: the engine is a choice (CAM++, ERes2Net, TitaNet,
   WeSpeaker) with per-bundle tuning, the speaker book no longer merges distinct
-  voices, a late pass labels its own segment, the last twenty seconds feed a
-  coalescing window that recolors the latest utterances, and **Re-diarize…**
-  re-runs the whole stored recording with any installed engine.
+  voices, a late pass labels its own segment, the last twenty seconds recolor
+  the latest utterances, **Re-diarize…** re-runs the whole stored recording,
+  and the diarizer's runs attribute any engine's words — token times where
+  reported, per-run decodes otherwise — with concurrent runs labelled
+  overlap/uncertain and a 0.2 s run floor so a 0.3 s interjection is a turn.
 - Android recorded sessions: every Listen session is written to app-private
   storage (PCM audio plus a JSON sidecar) by default, and the Sessions tab
   opens, continues, renames and deletes them, singly or all at once; re-diarizing

@@ -185,4 +185,36 @@ class OfflineEngineSessionTest {
         val recognition = awaitEndpoint(session)
         assertEquals("Stored text next", recognition.display)
     }
+
+    @Test
+    fun `a decoder without token times decodes each diarizer run as its own unit`() {
+        val decoder =
+            object : OfflineDecoder {
+                override val reportsTokenTimes = false
+
+                override fun transcribe(samples: FloatArray) =
+                    OfflineResult("RUN", listOf(RecognizedWord("run", 0f, samples.size / 16000f)))
+
+                override fun release() = Unit
+            }
+        val session =
+            OfflineEngineSession(
+                decoder = decoder,
+                segmenter = SpeechSegmenter(CapSpeechDetector(0.5f)),
+                memory = SessionAudio(5f),
+                clock = { 0L },
+            )
+        session.begin(
+            spanAudio = SpanAudio { null },
+            linkNow = { true },
+            onDecode = { _, _ -> },
+            useRecording = { false },
+            runSplitter = { listOf(SpeakerRun(0f, 0.25f, 1), SpeakerRun(0.25f, 0.5f, 2)) },
+        )
+
+        val recognition = awaitEndpoint(session)
+
+        assertEquals("Run run", recognition.segment)
+        assertEquals(listOf(1, 2), recognition.segmentWords.map { it.speaker })
+    }
 }

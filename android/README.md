@@ -189,10 +189,11 @@ corrects itself. The uppercase English tokenizer's result is lowercased and
 sentence-cased once by the pure `CaseNormalizer`, so transcript and wire agree.
 A segment stays far under the 1023-byte frame limit; a pathological overrun is
 split at a word boundary (logged), never truncated.
-With **Settings -> Diarization** on, the segment audio is also diarized and
-the Dictate words take a per-speaker color, with **Copy/Save diarization** and
-**Re-diarize…** (engine picker) in the menu; models, gate and measured cost
-are in [docs/android-diarization.md](../docs/android-diarization.md).
+With **Settings -> Diarization** on, the Dictate words take a per-speaker
+color: the diarizer's runs attribute any engine's words (token times, or a
+per-run decode when the engine reports none), and a region two runs share is
+underlined overlap/uncertain, never one voice. **Copy/Save diarization** and
+**Re-diarize…** are in the menu; docs/android-diarization.md has the rest.
 **Pause** releases the mic and every dongle key, keeping the link, the
 recognizer warm (`WarmModels`), the transcript, words, sends and session
 binding on screen; **Resume** appends to the same recording. **Unload model**

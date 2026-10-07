@@ -13,8 +13,9 @@ import java.io.File
 /**
  * One offline decode: the recognized text and the word timeline that came with
  * it, token times relative to the segment's start. A family that reports no
- * token timestamps (Whisper without the flag) returns an empty timeline; the
- * caller keeps whatever the live session already had.
+ * token timestamps (the pinned Whisper and Moonshine exports) returns an empty
+ * timeline; [OfflineDecoder.reportsTokenTimes] tells the queue to decode the
+ * diarizer's runs as its units so every word still carries a speaker.
  */
 data class OfflineResult(
     val text: String,
@@ -29,6 +30,15 @@ data class OfflineResult(
 interface OfflineDecoder {
     /** Recognizes one whole segment of 16 kHz mono floats. */
     fun transcribe(samples: FloatArray): OfflineResult
+
+    /**
+     * Whether [transcribe] returns word times. False means the result's
+     * timeline is empty and the caller must cut the audio into the diarizer's
+     * runs and decode each as its own unit; the family decides, not the
+     * result, because a whole decode is wasted otherwise.
+     */
+    val reportsTokenTimes: Boolean
+        get() = true
 
     /** Releases the native recognizer. Must not race a [transcribe]. */
     fun release()
@@ -46,6 +56,7 @@ interface OfflineDecoder {
  */
 class OfflineSession private constructor(
     private val recognizer: OfflineRecognizer,
+    override val reportsTokenTimes: Boolean,
 ) : OfflineDecoder {
     companion object {
         /** The rate [transcribe] feeds; the app records and resamples to it. */
@@ -75,7 +86,7 @@ class OfflineSession private constructor(
             val start = SystemClock.elapsedRealtime()
             val recognizer = OfflineRecognizer(config = config)
             onLog("offline ${entry.id} ready in ${SystemClock.elapsedRealtime() - start}ms")
-            return OfflineSession(recognizer)
+            return OfflineSession(recognizer, entry.family.reportsTokenTimes)
         }
     }
 
@@ -107,6 +118,17 @@ class OfflineSession private constructor(
         recognizer.release()
     }
 }
+
+/**
+ * Whether an offline [ModelFamily] fills the recognizer's token timestamps.
+ * SenseVoice always does. Whisper does only from models exported with
+ * attention outputs, which the pinned `csukuangfj/sherpa-onnx-whisper-*`
+ * files are not — a re-exported catalog entry needs
+ * `enableTokenTimestamps = true` in [offlineModelConfig] and this property
+ * flipped with it. Moonshine never does.
+ */
+internal val ModelFamily.reportsTokenTimes: Boolean
+    get() = this == ModelFamily.SENSE_VOICE
 
 /**
  * The sherpa model config for one offline [entry], resolving each role through

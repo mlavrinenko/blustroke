@@ -7,12 +7,12 @@ opt-in diarization mode's design, models, costs and measurement.
 
 With **Settings -> Diarization** on, every finalized segment is diarized after
 its words are typed: the Dictate transcript colors each word by its speaker,
-and the overflow menu gains **Copy diarization**, **Save diarization** and
+underlines a word two speakers cover at once as overlap/uncertain, and the
+overflow menu gains **Copy diarization**, **Save diarization** and
 **Re-diarize…**. Off by default, it costs the chosen engine's 28–42 MB download
-and a measured 185–350 MB extra resident memory, and changes nothing when off.
-**Live colours** (the default) gives words still being recognized a provisional
-colour within about two seconds; off, they stay uncoloured until the segment
-ends.
+and 185–350 MB extra resident memory, and changes nothing when off. **Live
+colours** (the default) gives words still being recognized a provisional colour
+within about two seconds; off, they stay uncoloured until the segment ends.
 
 ## How a segment gets its speakers
 
@@ -20,29 +20,30 @@ The service keeps the last twenty seconds of session audio and submits that
 window at the endpoint to one diarization worker; a submission replaces any
 window still waiting, so the worker never queues a backlog. sherpa-onnx's
 `OfflineSpeakerDiarization` (pyannote segmentation, speaker embeddings, fast
-cosine clustering) returns local speaker runs for the window, giving a quiet
-or short turn its neighbours' context. The app embeds each local speaker's
-longest runs separately (up to 6 s in total), averages the normalized vectors,
-and maps them through a session book of running cosine centroids: a close
-match keeps the speaker's number, an unmatched voice takes the next number
-while the cap has room, and past the cap the nearest speaker wins. Below the
-match threshold a voice is a different speaker, not a doubtful version of an
-existing one. The numbers are session-stable, so a voice keeps its color
-across segments; a new session starts the book over.
+cosine clustering) returns local speaker runs with the neighbours' context.
+The app embeds each local speaker's longest runs separately (up to 6 s),
+averages the normalized vectors, and maps them through a session book of
+running cosine centroids: a close match keeps the speaker's number, an
+unmatched voice takes the next number while the cap has room, and past the cap
+the nearest speaker wins. The numbers are session-stable, so a voice keeps its
+color across segments; a new session starts the book over.
 
-Runs are matched to the words in the window by maximum overlap (the nearest
-run edge within 0.25 s in a gap, the segment's dominant speaker between runs),
-so a later pass can recolor the last utterances as well as label the newest
-one. The labels ride the word timeline.
+Attribution is the runs', not a span heuristic: a word takes the speaker of the
+run its token times overlap most, and a word inside a region where two
+speakers' runs concur is marked overlap/uncertain, never guessed onto one of
+them. A word in a short gap falls to the nearest run edge, because the
+segmentation is quantised; beyond that it stays unlabelled. A family without
+token times — the pinned Whisper and Moonshine exports — decodes each run's
+audio as its own unit, so every word carries its run's speaker by
+construction. The labels ride the word timeline.
 
 Live colours run a cheaper layer: every second the last 1.5 s of speech is
 embedded through the same session book and published as a provisional run. A
 window counts as speech only after the RMS floor and the bundle's Silero VAD,
-so room tone and a quiet trailing breath never reach the extractor. Any new
-voice, the first included, is held for two matching windows; a known voice is
-named at once. The run colours the in-progress words and rides into the
-segment, where the accurate pass overwrites it. The layer shares the worker,
-so Clear and Undo drop it too.
+so room tone never reaches the extractor. Any new voice, the first included,
+is held for two matching windows; a known voice is named at once. The run
+colours the in-progress words and rides into the segment, where the accurate
+pass overwrites it; Clear and Undo drop it with the worker.
 
 ## Models
 
@@ -62,15 +63,15 @@ differs in the speaker-embedding extractor. The catalog carries four, and
 Fetch one like any model — `just android model pyannote-campplus-int8`, then
 `just android push-models`; `just android probe` does not fetch it. Each bundle
 also carries its tuning (`threshold`, `match`, `min_duration_on`,
-`min_duration_off`); the defaults apply where it omits them, and one override
-is measured — WeSpeaker's `match 0.75`, its 0.5 having merged the Chinese voices.
+`min_duration_off`); the defaults — 0.2 s and 0.4 s — apply where it omits
+them, so a 0.3 s interjection is a turn, not a bridged pause. One override is
+measured: WeSpeaker's `match 0.75`, its 0.5 having merged the Chinese voices.
 
 ## Settings and the RAM gate
 
 - The switch is refused when the estimated stack — the active model plus the
-  chosen engine — would exceed 75% of the device's **available** memory; the
-  refusal names both figures. The bundle's figure is the measured extra peak
-  RSS below, not a vendor claim.
+  chosen engine — would exceed 75% of available memory; the refusal names both
+  figures. The bundle's figure is the measured extra peak RSS below.
 - **Engine** lists every bundle with its install state and a radio; choosing
   one changes the download and the RAM estimate. Each engine downloads and
   deletes on its own.
@@ -79,9 +80,10 @@ is measured — WeSpeaker's `match 0.75`, its 0.5 having merged the Chinese voic
 - **Colors**: eight slots, each defaulting to a palette checked for WCAG AA
   contrast against the current theme surface; a custom hex below 4.5:1 is
   refused, and **Reset colors** returns to the defaults.
-- **Export format**: `text` (`Speaker 1: …` lines) or `json`, with the sorted
-  `speakers` and per-turn `start`, `end`, `speaker` and `text`. Both sit on the
-  session clock and come from one registry, so another format is one entry.
+- **Export format**: `text` (`Speaker 1: …` lines, `[overlap] …` for an
+  uncertain turn) or `json` (version 2, with the sorted `speakers` and per-turn
+  `start`, `end`, `speaker`, `overlap` and `text`). Both sit on the session
+  clock and come from one registry, so another format is one entry.
 
 Copy and Save diarization are disabled until at least one word carries a
 label. **Stop listening** clears the transcript, so export while listening.
@@ -90,22 +92,20 @@ label. **Stop listening** clears the transcript, so export while listening.
 
 The Dictate menu carries **Re-diarize…** while diarization is on. It lists the
 installed engines; running one reads the session's stored `audio.pcm` through
-`SessionStore` and covers the whole recording. It maps through the same session
-book and cap as the live pass, so a re-diarization colours speakers the way
-dictation did — a cap of two yields at most two speakers. The RAM gate picks
-the form: when the recording's float copy fits a quarter of the app's heap
-class and the engine plus the copy fit 75% of free memory, one pass segments
-the whole recording; otherwise it is read in 30 s windows through a fresh
-engine's book. Either way the runs land on the session clock through `labelAll`;
-one window is held at a time, so the peak does not grow with the session, and
-Stop, Close or New session drops the pass at the next window.
+`SessionStore` and covers the whole recording, mapping through the same session
+book and cap as the live pass, so a cap of two yields at most two speakers. The
+RAM gate picks the form: when the recording's float copy fits a quarter of the
+app's heap class and the engine plus the copy fit 75% of free memory, one pass
+segments the whole recording; otherwise it is read in 30 s windows through a
+fresh engine's book. Either way the runs land on the session clock through
+`labelAll`; one window is held at a time, so the peak does not grow with the
+session, and Stop, Close or New session drops the pass at the next window.
 
 ## Measurement
 
 Measured on the Honor (BMH-AN10, Android 10) with the streaming int8 zipformer
-resident and greedy decoding, over the synthetic four-voice
-fixture (`sample-four-voices.wav`: English, Russian, Chinese, Spanish, one turn
-per voice, 42.5 s):
+resident and greedy decoding, over `sample-four-voices.wav` (English, Russian,
+Chinese, Spanish, one turn per voice, 42.5 s):
 
 | engine | cap | diarization RTF | per-segment latency | peak RSS | bundle delta | word accuracy |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -146,7 +146,8 @@ phone's preferences on exit; BUNDLE defaults to the catalog's `default true`
 engine, the fixture to `sample-four-voices.wav` — four turns over four TTS
 voices with a `.turns` table. The probe pairs each logged word with the turn
 its time falls in and scores the best mapping of observed ids to the fixture's;
-`DIARIZE_FIXTURE` picks another fixture; `just android live-probe [BUNDLE] [CAP]`
+`DIARIZE_FIXTURE` picks another fixture (`sample-interruption.wav` puts a short
+second voice between two turns); `just android live-probe [BUNDLE] [CAP]`
 synthesizes a man/woman one and drives it through the live pass end to end.
 
 ### Re-diarizing a stored session
@@ -162,23 +163,21 @@ and label coverage; the store it reads is in
 | 12 min | one pass | 0.31 | +276 MB | 144/144 words, speakers 1–2 |
 | 30 min | 30 s windows | 0.32 | +241 MB | 360/361 words, speakers 1–2 |
 
-Both runs label the first and last words; the 30-minute run's extra word is one
-the live recognizer added from the microphone while listening, not a gap. Both
-forms map through the session book, so the cap holds; the windowed form can
-still split a turn at a window edge. The pass is thermal-sensitive: after an
-hour of inference the same 12-minute pass measured RTF 0.97, so treat 0.30–0.32
-as the cool-device figure.
+Both runs label the first and last words; the 30-minute run's extra word came
+from the microphone while listening, not a gap. Both forms map through the
+session book, so the cap holds; the windowed form can still split a turn at a
+window edge. The pass is thermal-sensitive: after an hour of inference the same
+12-minute pass measured RTF 0.97, so treat 0.30–0.32 as the cool figure.
 
 Accuracy here is a fixture contract, not a field guarantee: clean TTS is the
 easy case, and two renders of one engine do not separate at all, hence the
 distinct per-language voices. The four-voice fixture tests that they stay
 apart; the two-voice fixtures that one voice keeps its number across segments.
 Overlapping speech was measured twice in October 2026: NVIDIA's multitalker
-parakeet int8 (parakeet-rs plus Nemotron-3 diarization) ran at RTF 0.97 on a
-desktop for two speakers, short of the Honor, and the 6 MB streaming TSE
-candidate was withdrawn by its author. The SepFormer pass that did fit is
-wired in as an opt-in and measured in
-[android-overlap.md](android-overlap.md). Far-field audio is still unmeasured.
+parakeet int8 ran at RTF 0.97 on a desktop for two speakers, short of the
+Honor, and the 6 MB streaming TSE candidate was withdrawn. The SepFormer pass
+that did fit is opt-in and measured in
+[android-overlap.md](android-overlap.md); far-field audio is still unmeasured.
 
 ## Limits
 
@@ -194,7 +193,8 @@ wired in as an opt-in and measured in
   audio the microphone appends during the pass keeps its live labels.
 - An engine is 28–42 MB on disk and adds 185–350 MB resident; segmentation
   costs 0.06–0.20x live (0.31–0.32x for a stored-session pass), hence opt-in.
-- `OfflineSpeakerDiarization` reports no overlap labels; two people talking at
-  once take one of them, or the separated streams when that pass is on
+- `OfflineSpeakerDiarization` reports no overlap label of its own: a region
+  where two runs concur is marked overlap/uncertain, or resolved by the
+  separated streams when that pass is on
   ([android-overlap.md](android-overlap.md)).
 - The book's match threshold is fixture-tuned (0.5 CAM++/ERes2Net/TitaNet, 0.75 WeSpeaker); field tuning is open.

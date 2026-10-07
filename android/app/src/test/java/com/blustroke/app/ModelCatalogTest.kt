@@ -173,6 +173,12 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun `the default run floor keeps a 0_3 second interjection`() {
+        assertTrue(DiarizationBundle.DEFAULT_MIN_ON < 0.3f)
+        assertTrue(DiarizationBundle.DEFAULT_MIN_OFF in 0.3f..0.5f)
+    }
+
+    @Test
     fun parse_diarizations_reads_an_optional_vad() {
         val bundle =
             ModelCatalog
