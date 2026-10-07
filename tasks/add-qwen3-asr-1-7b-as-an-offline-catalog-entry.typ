@@ -4,7 +4,11 @@
   title: "Add Qwen3-ASR-1.7B as an offline catalog entry",
   priority: 3,
   tags: ("android", "stt"),
-  status: wip(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    7,
+  )[Pinned the ModelScope 1.7B int8 export, measured it on the Honor and recorded RTF 1.12 / 3028 MB / init 9.4 s in the entry.],
   links: depends-on(
     "add-the-qwen3-asr-offline-family-and-its-tokenizer-directory.typ",
   ),
