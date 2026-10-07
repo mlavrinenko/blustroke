@@ -4,7 +4,11 @@
   title: "Tighten the overlap word edges",
   priority: 4,
   tags: ("android", "stt"),
-  status: accepted(2026, 10, 7),
+  status: done(
+    2026,
+    10,
+    8,
+  )[coverage decides overlap words; touching spans stay separate; tests on both sides of the rule],
 )
 
 == AS-IS
