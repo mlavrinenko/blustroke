@@ -145,6 +145,65 @@ class OfflineQueueTest {
     }
 
     @Test
+    fun `decode units cut overlapping runs into exclusive and shared stretches`() {
+        val units = decodeUnits(listOf(SpeakerRun(0f, 2f, 1), SpeakerRun(1f, 3f, 2)))
+
+        assertEquals(
+            listOf(
+                DecodeUnit(0f, 1f, 1),
+                DecodeUnit(1f, 2f, null),
+                DecodeUnit(2f, 3f, 2),
+            ),
+            units,
+        )
+    }
+
+    @Test
+    fun `decode units merge adjacent runs of one speaker`() {
+        val units = decodeUnits(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(1f, 2f, 1)))
+
+        assertEquals(listOf(DecodeUnit(0f, 2f, 1)), units)
+    }
+
+    @Test
+    fun `decode units keep disjoint runs apart and skip the gaps`() {
+        val units = decodeUnits(listOf(SpeakerRun(0f, 1f, 1), SpeakerRun(2f, 3f, 2)))
+
+        assertEquals(listOf(DecodeUnit(0f, 1f, 1), DecodeUnit(2f, 3f, 2)), units)
+    }
+
+    @Test
+    fun `overlapping runs decode their shared audio once`() {
+        val decoder = ScriptedDecoder(reportsTokenTimes = false)
+        val results = CopyOnWriteArrayList<OfflineSegment>()
+        val done = CountDownLatch(1)
+        val queue =
+            OfflineQueue(
+                decoder,
+                SpanAudio { null },
+                clock = { 0L },
+                runSplitter = { listOf(SpeakerRun(0f, 0.08f, 1), SpeakerRun(0.04f, 0.1f, 2)) },
+                onResult = {
+                    results.add(it)
+                    done.countDown()
+                },
+            )
+        try {
+            queue.enqueue(AudioSpan(0, CHUNK.toLong()), FloatArray(CHUNK))
+            assertTrue(done.await(WAIT_SECONDS, TimeUnit.SECONDS))
+
+            // The shared [0.04, 0.08) is one decode, not one per run.
+            assertEquals(3, decoder.decoded.size)
+            assertEquals(listOf(640, 640, 320), decoder.decoded.map { it.size })
+            val words = results.single().words
+            assertEquals(listOf(1, null, 2), words.map { it.speaker })
+            assertEquals(listOf(false, true, false), words.map { it.overlap })
+        } finally {
+            queue.close()
+        }
+    }
+
+    @Test
     fun `a decoder with token times ignores the splitter`() {
         val decoder = ScriptedDecoder { OfflineResult("whole") }
         val results = CopyOnWriteArrayList<OfflineSegment>()

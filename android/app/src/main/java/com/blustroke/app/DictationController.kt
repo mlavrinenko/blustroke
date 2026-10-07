@@ -1505,13 +1505,17 @@ class DictationController(
     /**
      * The WAV probe for an offline engine: the same [OfflineEngineSession] the
      * service runs, fed at real-time cadence so the queue's backlog and the
-     * model's decode RTF are the production ones. Each closed window, the
-     * drain and the final transcript go to the log, and the decode RTF is
-     * stored per model as the probe measurement.
+     * model's decode RTF are the production ones. When diarization is on, the
+     * same [DiarizationPass] the service wires in is passed as the queue's
+     * run splitter, so the probe exercises the split path end to end — the
+     * pass's worker, generation and timeout included. Each closed window, the
+     * drain, its speaker labels and the final transcript go to the log, and
+     * the decode RTF is stored per model as the probe measurement.
      */
     private fun runOfflineWav(
         entry: ModelEntry,
         dir: File,
+        base: File,
         samples: FloatArray,
     ) {
         val vad = entry.files.firstOrNull { it.role == "vad" }?.let { File(dir, it.name) }
@@ -1525,6 +1529,7 @@ class DictationController(
                 onLog = { appendLog(it) },
                 onWarn = { message, t -> appendLog(message + (t?.let { ": ${reason(it)}" } ?: "")) },
             )
+        val pass = probeDiarizationPass(base)
         var decodeSeconds = 0.0
         var decodeElapsedMs = 0L
         var audioSamples = 0L
@@ -1542,6 +1547,7 @@ class DictationController(
                     appendLog("offline decode: %.2fs in %dms (RTF %.2f)".format(seconds, elapsedMs, elapsedMs / 1000.0 / seconds))
                 },
                 useRecording = { false },
+                runSplitter = pass?.let { built -> { audio -> built.split(audio) } },
             )
             var i = 0
             while (running && i < samples.size) {
@@ -1563,6 +1569,7 @@ class DictationController(
             display = engine.finish()
         } finally {
             engine.release()
+            pass?.close()
         }
         val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
         val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
@@ -1584,8 +1591,23 @@ class DictationController(
             return count
         }
         appendLog("offline segment %d: %s".format(count + 1, recognition.segment))
+        if (recognition.segmentWords.isNotEmpty()) {
+            appendLog(labelLine(recognition.segmentWords))
+        }
         return count + 1
     }
+
+    /**
+     * The probe's `text:speaker@start-end` label line for [words], whose times
+     * are session-absolute, so a fixture's turn table scores the labels without
+     * the probe restating where each segment began. Shared by the streaming and
+     * offline probes.
+     */
+    private fun labelLine(words: List<RecognizedWord>): String =
+        "diarization labels: " +
+            words.joinToString(" ") {
+                "${it.text}:${it.speaker ?: "-"}@%.2f-%.2f".format(it.startSeconds, it.endSeconds)
+            }
 
     /**
      * The probe's hotword vocab file, or null when the list is empty, the
@@ -1636,7 +1658,7 @@ class DictationController(
         )
         val dir = ModelSelection.modelDir(base, entry.id)
         if (!entry.isStreaming) {
-            runOfflineWav(entry, dir, samples)
+            runOfflineWav(entry, dir, base, samples)
             return
         }
         val session =
@@ -1788,6 +1810,28 @@ class DictationController(
     }
 
     /**
+     * The production pass the offline probe wires in, or null when diarization
+     * is off or its engine is missing. Unlike [probeDiarizer] this is the
+     * service's own [DiarizationPass], so the offline queue blocks on its
+     * worker exactly as it does in production and the split path is what runs.
+     */
+    private fun probeDiarizationPass(base: File): DiarizationPass? {
+        val (bundle, dir) = probeDiarizationPlan(base) ?: return null
+        return runCatching {
+            DiarizationPass.build(
+                dir,
+                bundle,
+                diarizationCap,
+                clock = { SystemClock.elapsedRealtime() },
+                onLog = ::appendLog,
+                onWarn = { message, t -> appendLog(message + (t?.let { ": ${reason(it)}" } ?: "")) },
+                separator = probeSeparator(base),
+            )
+        }.onFailure { appendLog("diarization ${bundle.id}: ${reason(it)}") }
+            .getOrNull()
+    }
+
+    /**
      * The separator the probe should hold, or null when the switch is off,
      * this build carries no shim, the catalog has no entry or its model is not
      * installed. Each miss logs why, so a probe run says what it measured.
@@ -1891,15 +1935,7 @@ class DictationController(
         )
         if (words.isNotEmpty()) {
             val labelled = labelWords(words, runs.map { it.shifted(base) })
-            appendLog(
-                "diarization labels: " +
-                    labelled.joinToString(" ") {
-                        // The times are session-absolute, so the turn table a
-                        // fixture ships can score the labels without the probe
-                        // restating where each segment began.
-                        "${it.text}:${it.speaker ?: "-"}@%.2f-%.2f".format(it.startSeconds, it.endSeconds)
-                    },
-            )
+            appendLog(labelLine(labelled))
         }
     }
 

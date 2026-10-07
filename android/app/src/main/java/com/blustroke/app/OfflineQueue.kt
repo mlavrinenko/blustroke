@@ -72,10 +72,11 @@ data class OfflineSegment(
  * decode, and no result is delivered after it.
  *
  * A decoder that reports no token times cannot place a word in time, so
- * [runSplitter] is asked for the diarizer's runs and each run is decoded as
- * its own unit, giving every word the speaker of the run it came from by
- * construction. The splitter runs on the worker, so it may block; null, no
- * runs or an empty split falls back to one whole-span decode.
+ * [runSplitter] is asked for the diarizer's runs and the span is cut into
+ * [DecodeUnit]s: a run's exclusive audio decodes once with its speaker, and a
+ * stretch two runs concur over decodes once with none, so shared audio is
+ * never read twice. The splitter runs on the worker, so it may block; null,
+ * no runs or an empty split falls back to one whole-span decode.
  *
  * The threading discipline: one single-threaded executor, generation-guarded
  * before and after the engine call, callbacks on the worker, never on the
@@ -213,9 +214,10 @@ class OfflineQueue internal constructor(
 
     /**
      * The results of one span: one whole-span decode when [runs] is null, else
-     * one per diarizer run so each word carries its run's speaker. A run whose
-     * slice maps to nothing is skipped; a split that leaves no usable slice
-     * falls back to the whole span, so a failed split never loses audio.
+     * one per [DecodeUnit], so a word carries the speaker of the run that
+     * covers it and shared audio is read once. A unit whose slice maps to
+     * nothing is skipped; a split that leaves no usable slice falls back to
+     * the whole span, so a failed split never loses audio.
      */
     private fun transcribe(
         samples: FloatArray,
@@ -224,25 +226,29 @@ class OfflineQueue internal constructor(
         if (runs == null) {
             return listOf(decoder.transcribe(samples))
         }
-        val parts = mutableListOf<Pair<SpeakerRun, OfflineResult>>()
-        for (run in runs) {
-            val slice = sliceRun(samples, run) ?: continue
-            parts.add(run to decoder.transcribe(slice))
+        val units = decodeUnits(runs)
+        if (units.isEmpty()) {
+            return listOf(decoder.transcribe(samples))
+        }
+        val parts = mutableListOf<Pair<DecodeUnit, OfflineResult>>()
+        for (unit in units) {
+            val slice = sliceUnit(samples, unit) ?: continue
+            parts.add(unit to decoder.transcribe(slice))
         }
         if (parts.isEmpty()) {
             return listOf(decoder.transcribe(samples))
         }
         val words =
-            parts.flatMap { (run, result) ->
+            parts.flatMap { (unit, result) ->
                 if (result.words.isNotEmpty()) {
-                    result.words.map { it.shifted(run.startSeconds) }
+                    result.words.map { it.shifted(unit.startSeconds) }
                 } else {
-                    // A family without token times returns text only: the run
-                    // is the unit, so its whole span carries the run's speaker.
+                    // A family without token times returns text only: the unit
+                    // is the decode, so its whole span carries its text.
                     result.text
                         .trim()
                         .takeIf { it.isNotEmpty() }
-                        ?.let { listOf(RecognizedWord(it, run.startSeconds, run.endSeconds)) }
+                        ?.let { listOf(RecognizedWord(it, unit.startSeconds, unit.endSeconds)) }
                         .orEmpty()
                 }
             }
@@ -250,13 +256,13 @@ class OfflineQueue internal constructor(
         return listOf(OfflineResult(text, labelWords(words, runs)))
     }
 
-    /** One run's audio inside the span, or null when it maps to nothing. */
-    private fun sliceRun(
+    /** One unit's audio inside the span, or null when it maps to nothing. */
+    private fun sliceUnit(
         samples: FloatArray,
-        run: SpeakerRun,
+        unit: DecodeUnit,
     ): FloatArray? {
-        val from = (run.startSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(0, samples.size)
-        val to = (run.endSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(from, samples.size)
+        val from = (unit.startSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(0, samples.size)
+        val to = (unit.endSeconds * SherpaSession.SAMPLE_RATE).toInt().coerceIn(from, samples.size)
         return if (to > from) samples.copyOfRange(from, to) else null
     }
 
@@ -281,4 +287,48 @@ class OfflineQueue internal constructor(
         val audio: FloatArray?,
         val generation: Int,
     )
+}
+
+/**
+ * One stretch of a span to decode as a unit: a run's exclusive audio carries
+ * its [speaker], a stretch two speakers' runs concur over carries null and is
+ * decoded once for both. Times are relative to the span.
+ */
+internal data class DecodeUnit(
+    val startSeconds: Float,
+    val endSeconds: Float,
+    val speaker: Int?,
+)
+
+/**
+ * [runs] cut into the stretches a decoder without token times reads without
+ * hearing any sample twice. Every elementary interval between run edges
+ * becomes the single covering run's unit, or a null-speaker unit when several
+ * runs concur; adjacent units of one speaker merge, so a turn broken by a
+ * short concurrence stays as few decodes as the audio allows. Audio no run
+ * covers makes no unit, exactly as no run used to.
+ */
+internal fun decodeUnits(runs: List<SpeakerRun>): List<DecodeUnit> {
+    val sorted = runs.filter { it.endSeconds > it.startSeconds }.sortedBy { it.startSeconds }
+    if (sorted.isEmpty()) {
+        return emptyList()
+    }
+    val edges = sorted.flatMap { listOf(it.startSeconds, it.endSeconds) }.distinct().sorted()
+    val units = mutableListOf<DecodeUnit>()
+    for (index in 0 until edges.size - 1) {
+        val start = edges[index]
+        val end = edges[index + 1]
+        val covering = sorted.filter { it.startSeconds <= start && it.endSeconds >= end }
+        if (covering.isEmpty()) {
+            continue
+        }
+        val speaker = covering.map { it.speaker }.distinct().singleOrNull()
+        val last = units.lastOrNull()
+        if (last != null && last.endSeconds == start && last.speaker == speaker) {
+            units[units.size - 1] = last.copy(endSeconds = end)
+        } else {
+            units.add(DecodeUnit(start, end, speaker))
+        }
+    }
+    return units
 }

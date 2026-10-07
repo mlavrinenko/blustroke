@@ -9,6 +9,10 @@
 # reports the aggregate diarization RTF, the per-segment latency, the peak RSS
 # against the baseline and the word-level speaker accuracy against the
 # fixture's turn table. The user's preferences are restored on exit.
+# `DIARIZE_MODEL` seeds `active_model` instead of the phone's pick: point it at
+# a pinned offline entry (`whisper-base-en-int8`) to run the same probe through
+# the offline engine, whose production split path decodes each diarizer unit;
+# the report then reads the offline decode lines and scores the same labels.
 #
 # The device must already carry the app, the active model, the chosen
 # diarization bundle and the fixture: `just android model <bundle-id>`, then
@@ -33,6 +37,7 @@ cd "$repo"
 
 pkg=com.blustroke.app
 fixture=${DIARIZE_FIXTURE:-sample-four-voices.wav}
+model=${DIARIZE_MODEL:-}
 turns="android/models/${fixture%.wav}.turns"
 catalog=android/app/src/main/assets/model-catalog.txt
 dest=/sdcard/Android/data/$pkg/files
@@ -112,7 +117,8 @@ seed_prefs() { # $1 enabled (true/false), $2 cap, $3 bundle
         "diarization_enabled=$1" \
         "diarization_speakers=$2" \
         "diarization_bundle=$3" \
-        diarization_live=true
+        diarization_live=true \
+        ${model:+active_model=$model}
     rm -f "$patched"
 }
 
@@ -125,7 +131,7 @@ run_probe() { # $1 enabled, $2 cap
     local waited=0
     while [ "$waited" -lt "$timeout_s" ]; do
         adb logcat -d -s BlustrokeProbe:I >"$logfile"
-        if grep -q 'RTF(wall/audio)' "$logfile"; then
+        if grep -q 'RTF(wall/audio)\|offline audio' "$logfile"; then
             return 0
         fi
         sleep 2
@@ -151,6 +157,23 @@ for line in lines:
     if match:
         segments.append((float(match.group(1)), int(match.group(2))))
 
+# The offline engine logs one decode per unit, and its final line carries the
+# run's wall time, backlog and peak; the same label lines score the same way.
+offline = None
+for line in lines:
+    match = re.search(
+        r"offline audio ([0-9.]+)s wall ([0-9.]+)s RTF\(decode\) ([0-9.]+) "
+        r"max backlog ([0-9.]+)s peakRSS ([0-9.]+)MB",
+        line,
+    )
+    if match:
+        offline = [float(group) for group in match.groups()]
+decodes = []
+for line in lines:
+    match = re.search(r"offline decode: ([0-9.]+)s in ([0-9]+)ms", line)
+    if match:
+        decodes.append((float(match.group(1)), int(match.group(2))))
+
 words = []
 for line in lines:
     if "diarization labels: " not in line:
@@ -175,17 +198,22 @@ for line in lines:
     if match:
         peak = float(match.group(1))
 
-if not segments:
+if not segments and offline is None:
     print(f"cap {cap}: no diarization segment lines; the probe never diarized")
     sys.exit(1)
 if not words:
     print(f"cap {cap}: no labelled words; the probe diarized but the transcript was empty")
     sys.exit(1)
 
-audio = sum(seconds for seconds, _ in segments)
-wall = sum(ms for _, ms in segments) / 1000.0
-latencies = [ms for _, ms in segments]
-rtf = wall / audio if audio else 0.0
+if offline is not None:
+    audio, wall, rtf, backlog, peak = offline
+    latencies = [ms for _, ms in decodes]
+else:
+    audio = sum(seconds for seconds, _ in segments)
+    wall = sum(ms for _, ms in segments) / 1000.0
+    latencies = [ms for _, ms in segments]
+    rtf = wall / audio if audio else 0.0
+    backlog = 0.0
 
 
 def score(items):
@@ -223,10 +251,17 @@ def score(items):
 matched, total, observed_ids, mapping = score(words)
 accuracy = matched / total if total else 0.0
 
-print(
-    f"cap {cap}: {len(segments)} segment(s), audio {audio:.2f}s, diarization wall {wall:.2f}s, "
-    f"RTF {rtf:.3f}, latency {min(latencies)}-{max(latencies)}ms"
-)
+span = f"{min(latencies)}-{max(latencies)}ms" if latencies else "-"
+if offline is not None:
+    print(
+        f"cap {cap}: {len(decodes)} decode(s), audio {audio:.2f}s, decode wall {wall:.2f}s, "
+        f"RTF {rtf:.3f}, latency {span}, max backlog {backlog:.1f}s"
+    )
+else:
+    print(
+        f"cap {cap}: {len(segments)} segment(s), audio {audio:.2f}s, diarization wall {wall:.2f}s, "
+        f"RTF {rtf:.3f}, latency {span}"
+    )
 print(f"cap {cap}: peak RSS {peak:.0f} MB (streaming-only {baseline:.0f} MB, bundle +{peak - baseline:.0f} MB)")
 print(
     f"cap {cap}: speaker accuracy {matched}/{total} words ({accuracy * 100:.1f}%), "

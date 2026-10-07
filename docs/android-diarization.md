@@ -33,9 +33,9 @@ run its token times overlap most, and a word inside a region where two
 speakers' runs concur is marked overlap/uncertain, never guessed onto one of
 them. A word in a short gap falls to the nearest run edge, because the
 segmentation is quantised; beyond that it stays unlabelled. A family without
-token times — the pinned Whisper and Moonshine exports — decodes each run's
-audio as its own unit and takes the run's text as one word spanning it, so the
-speaker rides the whole run. The labels ride the word timeline.
+token times — the pinned Whisper and Moonshine exports — decodes a run's
+exclusive audio and a shared stretch once, each as one word spanning its
+unit, so shared audio is never read twice. The labels ride the word timeline.
 
 Live colours run a cheaper layer: every second the last 1.5 s of speech is
 embedded through the same session book and published as a provisional run. A
@@ -117,6 +117,9 @@ resident and greedy decoding over `sample-four-voices.wav` (en, ru, zh, es; 42.5
 | TitaNet | 2 | 0.055 | 62–868 ms | 621 MB | +271 MB | 40/84 (48%) |
 | WeSpeaker | 8 | 0.165 | 63–2896 ms | 521 MB | +168 MB | 84/84 (100%) |
 | WeSpeaker | 2 | 0.164 | 63–2850 ms | 523 MB | +170 MB | 40/84 (48%) |
+| offline: whisper-base-en + CAM++ | 8 | 0.335* | 678–1523 ms | 641 MB | +133 MB | 11/11 (100%) |
+
+\* The offline row's RTF is the engine's decode, not the diarization pass.
 
 **CAM++ is the recommended default**: it separates all four voices at a small
 delta and is the only bilingual (en + zh) embedder. TitaNet is the fastest but
@@ -138,13 +141,13 @@ just android probe                           # build, install, push everything
 just android diarize-probe                   # measure the default engine
 just android diarize-probe pyannote-titanet-int8 8   # or one engine and cap
 DIARIZE_FIXTURE=sample-two-voices-en-ru.wav just android diarize-probe pyannote-wespeaker-int8 8
+DIARIZE_MODEL=whisper-base-en-int8 just android diarize-probe pyannote-campplus-int8 8  # offline split path
 ```
 
 `just android diarize-probe [BUNDLE] [CAP…]` seeds each cap and restores the
 phone's preferences on exit; BUNDLE defaults to the catalog's `default true`
-engine, the fixture to `sample-four-voices.wav` — four turns over four TTS
-voices with a `.turns` table. The probe pairs each logged word with the turn
-its time falls in and scores the best mapping of observed ids to the fixture's;
+engine, the fixture to `sample-four-voices.wav`, four turns over four TTS
+voices. The probe scores each word's speaker against the fixture's turn table;
 `DIARIZE_FIXTURE` picks another fixture (`sample-interruption.wav` puts a short
 second voice between two turns); `just android live-probe [BUNDLE] [CAP]`
 synthesizes a man/woman one and drives it through the live pass end to end.
@@ -183,14 +186,11 @@ measured in [android-overlap.md](android-overlap.md); far-field is unmeasured.
   known voice, or a match that fills the window, is coloured sooner.
 - A window spanning a turn boundary embeds a mix, so rapid turns can take a
   wrong provisional colour until the accurate pass corrects it.
-- The live layer costs the measured RTF 0.041 while listening; switch it off
-  to restore the offline-only cost.
-- A later window can recolor words already read; the twenty-second window
-  keeps that to the last utterances.
+- The live layer costs RTF 0.041 while listening; switch it off for the offline-only cost.
+- A later window can recolor words already read; the 20 s window limits that.
 - The whole-session pass reads the recording as it was when it started, so
   audio the microphone appends during the pass keeps its live labels.
-- An engine is 28–42 MB on disk and adds 125–290 MB resident; segmentation
-  costs 0.06–0.17x live (0.31–0.32x for a stored-session pass), hence opt-in.
+- An engine is 28–42 MB on disk, adds 125–290 MB resident, and costs 0.06–0.17x live; hence opt-in.
 - A short second voice between two turns can fold into the first: the 1.1 s
   `sample-interruption.wav` interjection measured one local speaker everywhere.
 - A decoder without token times decodes only the diarizer's runs, so speech
