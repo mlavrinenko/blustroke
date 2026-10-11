@@ -14,11 +14,16 @@ allow = "direnv allow"
 [[pre-merge]]
 gate = "direnv exec . just check"
 
+# The dev shell keeps GRADLE_USER_HOME inside the checkout, so a daemon a build
+# left running rewrites android/.gradle/daemon after the worktree is gone and
+# leaves an orphan directory. Stop it first; this runs inside that worktree.
+[[pre-remove]]
+gradle = "direnv exec . bash -c 'cd android && ./gradlew --stop -q' >/dev/null 2>&1 || true"
+
 # Runs inside the worktree being removed, so the gate records step into the
 # primary checkout and import from here (`mmz --import` refuses its own
 # checkout). A copied record is still judged against the primary's tree, so a
 # branch that did not land cannot make a gate read fresh there. It may not fail
-# the merge, which has already landed. An mmz without `--import` (the primary's
-# own pin, until it carries this flake) logs "unknown option" and carries nothing.
+# the merge, which has already landed.
 [[pre-remove]]
 records = "cd {{ primary_worktree_path }} && direnv exec . mmz --import {{ worktree_path }} || true"

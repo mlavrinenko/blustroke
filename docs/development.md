@@ -66,9 +66,9 @@ just land                           # in the worktree: gate, fast-forward main, 
 `.config/wt.toml` holds the hooks, so a clone needs only nix and direnv. A new
 worktree gets its `.envrc` allowed. `just land` runs `just check` first (a gate
 that already passed in the worktree is a memoized no-op), refuses a dirty tree,
-and fast-forwards after rebasing onto main. Removing the worktree imports its
-mmz records into the primary checkout, which still judges each against its own
-tree.
+and fast-forwards after rebasing onto main. Removing the worktree stops its
+Gradle daemon, then imports its mmz records into the primary checkout, which
+still judges each against its own tree.
 
 ## Android assets
 
