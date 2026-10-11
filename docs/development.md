@@ -52,6 +52,24 @@ is [firmware.md](firmware.md): the `just fw flash` recipe is the maintainer path
 while a released image is verified against its published sha256 and flashed
 with `nrfdfu` on a machine with no clone or Nix.
 
+## Worktrees
+
+Delegated work runs in a sibling worktree, made and landed by
+[worktrunk](https://worktrunk.dev), which the dev shell carries:
+
+```bash
+just fork speaker-labels            # ../blustroke.speaker-labels, branched from main
+just fork speaker-labels --base=@   # branch from this checkout's HEAD instead
+just land                           # in the worktree: gate, fast-forward main, remove it
+```
+
+`.config/wt.toml` holds the hooks, so a clone needs only nix and direnv. A new
+worktree gets its `.envrc` allowed. `just land` runs `just check` first (a gate
+that already passed in the worktree is a memoized no-op), refuses a dirty tree,
+and fast-forwards after rebasing onto main. Removing the worktree imports its
+mmz records into the primary checkout, which still judges each against its own
+tree.
+
 ## Android assets
 
 The app builds against pinned assets that are never committed; fetch them once:

@@ -23,6 +23,10 @@ detail in the code or in `docs/`.
   waits for the human's fingerprint, and the input recipes and probes check
   and ask themselves, so the request never repeats inside one session. Run
   these yourself and never ask the user to run a command.
+- Delegate in a worktree: `just fork <slug>` branches from main (`--base=@` for
+  HEAD) into `../blustroke.<slug>`, and `just land`, run there, gates it with
+  `just check` and fast-forwards main. Never a bare `wt merge`, and the hooks
+  live in [.config/wt.toml](.config/wt.toml).
 - Every arm of `just check` is `just mmz <subgate>`, memoized on its declared
   inputs; a new arm needs its rule in [.mmz/config.yaml](.mmz/config.yaml).
   Never wrap an arm in `chronic`: a hit is quiet, a miss must stream.
