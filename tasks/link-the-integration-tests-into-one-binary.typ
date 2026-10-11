@@ -4,7 +4,7 @@
   title: "Link the integration tests into one binary",
   priority: 5,
   tags: ("tests",),
-  status: proposed(2026, 10, 11),
+  status: wip(2026, 10, 11),
 )
 
 == AS-IS

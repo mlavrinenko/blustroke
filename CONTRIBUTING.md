@@ -42,19 +42,20 @@ directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. O
 ## Testing
 
 - Unit tests live inline in a `#[cfg(test)] mod tests` block next to the code they exercise.
-- CLI and integration tests live in `tests/` and drive the built binary with
+- CLI and integration tests live in `tests/it/` and drive the built binary with
   [`assert_cmd`](https://docs.rs/assert_cmd) + [`predicates`](https://docs.rs/predicates)
-  (see `tests/cli.rs`).
+  (see `tests/it/cli.rs`). They link into one `it` binary: a new file needs a
+  `mod` line in `tests/it/main.rs`, and a file directly in `tests/` would build
+  an executable of its own.
 - Run the full suite with `just test` — [cargo-nextest](https://nexte.st), one
   process per test, so a panic or a hang is isolated; a green run prints its
   summary and a failure prints in full. `just cover` instruments the same
   runner, and both read the output level from `.config/nextest.toml`. There is
-  no doctest pass: the tree has no doctests, and a crate that grows one adds
-  the pass with it.
+  no doctest pass until a crate grows a doctest.
 - As a file approaches the linecop limit, `just fix-check` ejects its inline
   `#[cfg(test)]` module into a sibling `_tests.rs` file via
   [ejectest](https://github.com/mlavrinenko/ejectest), driven by `linecop --baseline`.
-  This keeps source files under the limit without losing the inline-test workflow.
+  This keeps source files under the limit and the tests inline.
 - Kotlin is linted by ktlint and detekt (`just android lint`, a `just check`
   arm) and compiles with `allWarningsAsErrors`; `just android fmt` fixes.
 - The Android `:proto` codec mirror is a plain `kotlin("jvm")` module — no SDK
@@ -132,11 +133,10 @@ worth knowing:
   delete its record under `.mmz/cache/` (gitignored via `.mmz/.gitignore`).
 - `just status` (`mmz --status`) prints every rule's freshness as a table — what
   a `just check` would re-run, and whether the pre-commit hook would pass now.
-- In a brand-new clone there is no `Cargo.lock` yet; cargo writes it during the
-  first `just check`, so the arms that declare it record a pre-lock digest and
-  miss once more on the second run. "A no-op re-run is a full hit" holds from
-  the third run onward. Nothing to fix — just do not read that first miss as a
-  broken cache.
+- A brand-new clone has no `Cargo.lock`; cargo writes it during the first
+  `just check`, so the arms that declare it record a pre-lock digest and miss
+  once more on the second run. A no-op re-run is a full hit from the third on;
+  that first miss is not a broken cache.
 
 ## Copy-Paste Gate
 

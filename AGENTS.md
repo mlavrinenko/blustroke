@@ -42,7 +42,7 @@ detail in the code or in `docs/`.
   after touching dependencies. `just test` is the gate, through nextest;
   `just cover` then `just crap`, and a CRAP finding is fixed with tests or
   less branching, never a raised threshold.
-- Tests: inline `#[cfg(test)]` units and `tests/` CLI tests, per
+- Tests: inline `#[cfg(test)]` units and `tests/it/` CLI tests (one binary), per
   [CONTRIBUTING.md](CONTRIBUTING.md); finish with `just fix-check` green.
 - The dev shell carries the toolchain and loads itself when the `.envrc` is
   allowed, including in non-interactive shells — run project commands bare, not
