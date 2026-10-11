@@ -231,29 +231,26 @@ install-hooks:
     chmod +x .githooks/pre-commit
     echo "installed .githooks"
 
-# Stand up a worktree for a delegated agent: a new branch off BASE (default
-# HEAD) at `../blustroke-<slug>`, `direnv allow`-ed and loaded once. It refuses
-# a dirty HEAD, because `git worktree add` copies commits, never the working
-# tree, and reports a base behind or diverged from this checkout. Why the base
-# is read back and why the worktree is a sibling is in scripts/fork.sh;
-# `BLUSTROKE_FORK_ROOT` moves the worktrees, `BLUSTROKE_FORK_DIRTY_OK=1` waives
-# the dirty-HEAD refusal.
+# `wt` puts the worktree beside this checkout and branches from main; pass
+# `--base=@` to branch from HEAD instead. Extra flags go to `wt switch`. The
+# `pre-start` hook in .config/wt.toml `direnv allow`s the new worktree.
 
-# Stand up a ready worktree on a new branch off BASE.
+# Fork a sibling worktree on a new branch.
 [no-exit-message]
-fork SLUG BASE='HEAD':
-    scripts/fork.sh "{{ SLUG }}" "{{ BASE }}"
+[positional-arguments]
+fork SLUG *ARGS:
+    wt switch --create --yes "$@"
 
-# Take a delegated worktree back down, the inverse of `fork`: assert the
-# branch's memoized gate (`mmz --is-fresh --tag gate`, read from the worktree,
-# never run here), fast-forward this checkout onto it, remove the worktree. It
-# refuses a dirty worktree and a non-fast-forward branch, and has no waiver —
-# the in-place argument is in scripts/integrate.sh.
+# Run in the worktree. `--no-squash --no-commit` keeps each commit as written and
+# refuses a dirty tree instead of committing it; the `pre-merge` hook in
+# .config/wt.toml runs `just check` before the fast-forward, and `pre-remove`
+# imports the gate records into this checkout. Extra flags go to `wt merge`.
 
-# Assert a branch's gate, fast-forward onto it, drop its worktree.
+# Gate, fast-forward the branch onto main and remove its worktree.
 [no-exit-message]
-integrate BRANCH:
-    scripts/integrate.sh "{{ BRANCH }}"
+[positional-arguments]
+land *ARGS:
+    wt merge --no-squash --no-commit --yes "$@"
 
 # --- developer aids ----------------------------------------------------------
 

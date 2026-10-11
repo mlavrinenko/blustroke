@@ -64,6 +64,7 @@ groups:
       - scripts/**
       - .mmz/config.yaml
       - .config/nextest.toml
+      - .config/wt.toml
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md

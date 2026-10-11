@@ -92,10 +92,12 @@ scopes:
   # outdatty's own config + lock. Every dependent outdatty re-reads is covered
   # by `rust`/`firmware`/`docs`/`gates-meta` (outdatty.lock hashes their
   # content), so a dependent edit busts through those scopes; a raw lock or
-  # group-config edit busts here.
+  # group-config edit busts here. `.config/wt.toml` is a `dev-docs` source that
+  # no gate runs, so only this arm can notice its edit.
   outdatty-config:
     - "outdatty.yaml"
     - "outdatty.lock"
+    - ".config/wt.toml"
 
   # Markdown linecop size-checks, plus what outdatty tracks as dependents.
   # If CLAUDE.md is a symlink to AGENTS.md, that is one inode — list it once.

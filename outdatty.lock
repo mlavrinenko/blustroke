@@ -242,7 +242,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: 20b2a2b356183d71bddb59c13a6eace287c342e9420fe993124156e8f00c236c
     dependents:
-      AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
+      AGENTS.md: 6566db879947e9640937a0bbaed7ed19b9e218e7571f2924b551e4af0a422f6f
       ROADMAP.md: a94b43883c052fa2e41138af5f9d966fc9b777fe33c09afe3ef3aacaab18f2a5
       docs/android-accuracy.md: 85c59d93c536b5838153bea0989629004ece9563c1f186e6bed975b524eeeed2
       docs/android-diarization.md: 801ccd20c6ca75244176a2c5fe46cbbe19f2cc4eba9bc148c76411e97d1d8b54
@@ -255,18 +255,19 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: cee4e1417ff5be480d53d4df0eb4508afcead99ff0c2cf5b84d229b069f25af1
-      docs/development.md: 1522e5e4057f875301d74ab5b6cad5ce0a6205da4a2f40c55febc462fcc46524
+      docs/development.md: f5ed126773b7a7f4e4b4d602ac9c72b88cea1f3bf65ab675d02432c6289017f3
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
+      .config/wt.toml: 7591d615caea84131528d6d39cdcde89a5d49a3dc9bf491035d39031fb00683c
       .just/android.just: 983bf5e6e47a166d5932e258ee2b0ba328d8557c2900b1d4720ea86481a3ca37
       .just/device.just: cc55877cd5cbb56cb5203567d53a9fd0453753f525129d5f438a3e2d92cf6259
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
-      .mmz/config.yaml: 3fa33510cf79ea9890bda4db0c158685e3920b19604085b8a3cafda8ba4500fa
-      Justfile: ddf35586b12b623c7d49f62af221111aeebe3e20ec6be52891a95bc2b081866f
-      flake.nix: f22c85641e8af5735b1a0516aa6403aeebfd9655092198d712dbd3a393f382bf
+      .mmz/config.yaml: b568ba5657e9ef31a4a0bc3fdb513d46b5db450fcbeca02287865222177b2d40
+      Justfile: 3e0bfb2ad35ae49b772fd1c8741e5a4de02a0b77daee2995943844707a884a9c
+      flake.nix: d4bb48ba39785f6b3870c6f995927ed1248f19155e374793591e0813442f8e7c
       scripts/android-alert.sh: 572c9880fac5dc3ce824c6a02746456f108b4c82c1cafa1a04939ae1a6c88e2e
       scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
       scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
@@ -298,10 +299,8 @@ groups:
       scripts/dongle-state.sh: 29cfbd7a042c8bafb2d56e2068fb06be1660fc4a8f811c344fe5ab740cdd2e67
       scripts/fetch-references.sh: 8883f1258fd959cf6f1a82287d6f9fe226fe6ed5724d2ae551666e5d3f48583f
       scripts/fetch.sh: 71de37525aee62f445d7f5a24b9f69736dd082f7ec9c6dbef47b7391a1792271
-      scripts/fork.sh: d3dbfe1622afd40b19e4aa154aee10b78cd2bbf8540ca3f395d1fcc7e74570ba
       scripts/generate-layouts.py: 6d7423d54eba48a4bcab498d46f62128439f18ba75474044f025dedad42bbc9b
       scripts/gradle.sh: 4f9028ce11257ffc4d726bb6ab1ee9bdab78497d4942f1252da4d093e7fc5efb
-      scripts/integrate.sh: a863039a73b6cc8e2fb58d32031c92325d731c79ee2a262025b6428e710c0bb8
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
       scripts/layouts.tsv: e90adb6e747962bd75c2b1d9f1e76c81e1ffa090b04da718b59abcbe77503955
@@ -313,9 +312,9 @@ groups:
       scripts/say.sh: d6b5d34f9a188d31b2d0e83099553b410e5b294f476814d7e3afec7950f7dc33
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
-      CONTRIBUTING.md: cf05987ebc8ca371c189fc710a8d6dc73b37c70b5880ed3b47df8ce3c5e909f9
-      docs/development.md: 1522e5e4057f875301d74ab5b6cad5ce0a6205da4a2f40c55febc462fcc46524
+      AGENTS.md: 6566db879947e9640937a0bbaed7ed19b9e218e7571f2924b551e4af0a422f6f
+      CONTRIBUTING.md: 2576af92a8d732ec9b5e9f3472863243aa4f56d2b900e4dadeffadb0c95b90f1
+      docs/development.md: f5ed126773b7a7f4e4b4d602ac9c72b88cea1f3bf65ab675d02432c6289017f3
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:
@@ -334,8 +333,8 @@ groups:
       firmware/src/main.rs: 6f5beb1c23cb659b80c6669f6f9c61da2ab3e33d536b17aad1c06029114452c8
       firmware/src/store.rs: 94f463ab827186beedcf3ae0dbb2252868292cce3d669bcfbb7a82ebe098b81a
     dependents:
-      AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
-      CONTRIBUTING.md: cf05987ebc8ca371c189fc710a8d6dc73b37c70b5880ed3b47df8ce3c5e909f9
+      AGENTS.md: 6566db879947e9640937a0bbaed7ed19b9e218e7571f2924b551e4af0a422f6f
+      CONTRIBUTING.md: 2576af92a8d732ec9b5e9f3472863243aa4f56d2b900e4dadeffadb0c95b90f1
       docs/firmware.md: db490aab5321b96e81ab9215f1971668263687db0dc301317f80136025f7f2eb
   gate-scripts:
     source:
@@ -372,10 +371,8 @@ groups:
       scripts/dongle-state.sh: 29cfbd7a042c8bafb2d56e2068fb06be1660fc4a8f811c344fe5ab740cdd2e67
       scripts/fetch-references.sh: 8883f1258fd959cf6f1a82287d6f9fe226fe6ed5724d2ae551666e5d3f48583f
       scripts/fetch.sh: 71de37525aee62f445d7f5a24b9f69736dd082f7ec9c6dbef47b7391a1792271
-      scripts/fork.sh: d3dbfe1622afd40b19e4aa154aee10b78cd2bbf8540ca3f395d1fcc7e74570ba
       scripts/generate-layouts.py: 6d7423d54eba48a4bcab498d46f62128439f18ba75474044f025dedad42bbc9b
       scripts/gradle.sh: 4f9028ce11257ffc4d726bb6ab1ee9bdab78497d4942f1252da4d093e7fc5efb
-      scripts/integrate.sh: a863039a73b6cc8e2fb58d32031c92325d731c79ee2a262025b6428e710c0bb8
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
       scripts/layout-positions.tsv: f8a7a67103911b37d5c8fe4b23c551b3fb13ec2099e23f5705248f03345826b3
       scripts/layouts.tsv: e90adb6e747962bd75c2b1d9f1e76c81e1ffa090b04da718b59abcbe77503955
@@ -387,10 +384,10 @@ groups:
       scripts/say.sh: d6b5d34f9a188d31b2d0e83099553b410e5b294f476814d7e3afec7950f7dc33
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: 7d556c387f4fd360cc7ce33d7bd9f27273a5c4ad2c06af7cfff9b3b976951fe9
+      AGENTS.md: 6566db879947e9640937a0bbaed7ed19b9e218e7571f2924b551e4af0a422f6f
   layout-corpus:
     source:
-      flake.lock: 999121a259432defe8a78929763230602df2dce390393e3852558ed8cb855500
+      flake.lock: 05c080611a39a115c92ab5e72da024a2da9af290b4f0275240ea3df241a132f1
     dependents:
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
   proto-docs:
