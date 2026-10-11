@@ -267,7 +267,7 @@ groups:
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: b568ba5657e9ef31a4a0bc3fdb513d46b5db450fcbeca02287865222177b2d40
       Justfile: 3e0bfb2ad35ae49b772fd1c8741e5a4de02a0b77daee2995943844707a884a9c
-      flake.nix: d4bb48ba39785f6b3870c6f995927ed1248f19155e374793591e0813442f8e7c
+      flake.nix: a08b7c45b27e10a1a08d20a7e007d0c62f82a1d4fb18a1a28d0dc6df351ca9d0
       scripts/android-alert.sh: 572c9880fac5dc3ce824c6a02746456f108b4c82c1cafa1a04939ae1a6c88e2e
       scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
       scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
@@ -387,7 +387,7 @@ groups:
       AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
   layout-corpus:
     source:
-      flake.lock: 05c080611a39a115c92ab5e72da024a2da9af290b4f0275240ea3df241a132f1
+      flake.lock: 847d2122245bf1bce3d5d44913f4618ce8abd5b15a4c23081998c43a5ef2c825
     dependents:
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
   proto-docs:
