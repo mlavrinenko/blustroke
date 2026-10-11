@@ -23,9 +23,9 @@
 == TO-BE
 
 - The session line carries two icon actions, each with a content
-  description: **New session** (unchanged: save the open recording, reset
-  the recognizer and keep dictating into a fresh recording) and **Close
-  session** (save the open recording, clear the transcript, words, sends and
+  description: *New session* (unchanged: save the open recording, reset
+  the recognizer and keep dictating into a fresh recording) and *Close
+  session* (save the open recording, clear the transcript, words, sends and
   session line from the screen, and drop the recording binding). Close
   leaves the dongle link alone and stops the mic only when it was live, so
   closing a paused or idle session is safe.

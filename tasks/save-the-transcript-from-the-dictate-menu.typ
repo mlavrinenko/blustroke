@@ -13,8 +13,8 @@
 
 == AS-IS
 
-The Dictate overflow menu carries **Copy transcript**, **Clear transcript** and
-**Delete last phrase**; Copy is the only way text leaves the app, and a
+The Dictate overflow menu carries *Copy transcript*, *Clear transcript* and
+*Delete last phrase*; Copy is the only way text leaves the app, and a
 clipboard is one paste away from being lost. There is no file the user can
 keep, and on scoped storage (minSdk 29) the app cannot write a shared
 location without the user choosing one.
@@ -22,7 +22,7 @@ location without the user choosing one.
 
 == TO-BE
 
-A **Save transcript** item sits directly under **Copy transcript**, disabled
+A *Save transcript* item sits directly under *Copy transcript*, disabled
 on an empty transcript like Copy. It opens the system document picker
 (`ActivityResultContracts.CreateDocument("text/plain")`) with a minute-stamped
 suggested name (`blustroke-transcript-YYYYMMDD-HHmm.txt`) and writes the

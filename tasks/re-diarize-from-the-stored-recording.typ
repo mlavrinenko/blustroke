@@ -16,7 +16,7 @@
 
 == AS-IS
 
-**Re-diarize…** runs the ten-minute in-memory `SessionAudio` through the
+*Re-diarize…* runs the ten-minute in-memory `SessionAudio` through the
 engine's global clustering; a longer session keeps its old labels before
 the cut.
 

@@ -73,7 +73,7 @@
 
 == Outcome
 
-- On the Honor: the 7.12 s sample recogniser ran at **RTF 0.089-0.093** (~11x
+- On the Honor: the 7.12 s sample recogniser ran at *RTF 0.089-0.093* (~11x
   real time), 29-30 ms partial latency, 319-321 MB peak RSS (`VmHWM`), with
   recogniser init 3.1-3.4 s.
 - The mic path paced at audio rate (RTF 1.009) but captured silence while the

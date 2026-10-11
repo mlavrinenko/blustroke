@@ -52,7 +52,7 @@ battery the foreground service costs.
 
 == Outcome
 
-- Default engine is **sherpa-onnx** with the streaming zipformer English
+- Default engine is *sherpa-onnx* with the streaming zipformer English
   2023-06-26 int8 model. On the Honor it beats Moonshine by ~5x in real time
   (RTF 0.086-0.092 vs 0.437-0.451), ~6x in partial latency (28.5-30.0 ms vs
   187-194 ms) and ~120 MB in peak RSS (315-319 MB vs 436-443 MB), at the cost

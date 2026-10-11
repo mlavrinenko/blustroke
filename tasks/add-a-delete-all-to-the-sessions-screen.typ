@@ -23,7 +23,7 @@ Clearing the phone's recordings means opening each row's menu in turn.
 
 == TO-BE
 
-A **Delete all** control sits beside **New session** in the Sessions tab
+A *Delete all* control sits beside *New session* in the Sessions tab
 header, behind a confirm that names how many recordings leave. It removes
 every session directory and drops the current binding, so the next Listen
 records fresh. It is refused while a live session is recording, like the

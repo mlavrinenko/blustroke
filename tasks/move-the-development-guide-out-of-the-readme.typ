@@ -45,7 +45,7 @@
 
 - README (107 -> 80 lines) is product-facing: the quick start is the user path
   (build the firmware, flash it, install the app, pair, dictate, download a
-  model in **Models**), and the old Development section and the asset recipe
+  model in *Models*), and the old Development section and the asset recipe
   list are gone. `docs/development.md` (71 lines) carries the dev shell, the
   build/test/gate recipes, the Android asset recipes and the host CLI, and
   links `docs/firmware.md` and `android/README.md` for their detail.
