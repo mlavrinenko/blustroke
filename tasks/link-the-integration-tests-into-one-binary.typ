@@ -4,7 +4,11 @@
   title: "Link the integration tests into one binary",
   priority: 5,
   tags: ("tests",),
-  status: wip(2026, 10, 11),
+  status: done(
+    2026,
+    10,
+    11,
+  )[one it test binary beside proto's golden; 50 tests as before],
 )
 
 == AS-IS
