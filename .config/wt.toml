@@ -18,6 +18,7 @@ gate = "direnv exec . just check"
 # primary checkout and import from here (`mmz --import` refuses its own
 # checkout). A copied record is still judged against the primary's tree, so a
 # branch that did not land cannot make a gate read fresh there. It may not fail
-# the merge, which has already landed.
+# the merge, which has already landed. An mmz without `--import` (the primary's
+# own pin, until it carries this flake) logs "unknown option" and carries nothing.
 [[pre-remove]]
 records = "cd {{ primary_worktree_path }} && direnv exec . mmz --import {{ worktree_path }} || true"

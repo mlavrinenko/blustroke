@@ -4,7 +4,7 @@
   title: "Replace just fork and just integrate with worktrunk",
   priority: 5,
   tags: ("tooling",),
-  status: wip(2026, 10, 11),
+  status: done(2026, 10, 11),
 )
 
 == AS-IS

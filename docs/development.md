@@ -58,7 +58,7 @@ Delegated work runs in a sibling worktree, made and landed by
 [worktrunk](https://worktrunk.dev), which the dev shell carries:
 
 ```bash
-just fork speaker-labels            # ../blustroke.speaker-labels, branched from main
+just fork speaker-labels            # a sibling worktree, branched from main
 just fork speaker-labels --base=@   # branch from this checkout's HEAD instead
 just land                           # in the worktree: gate, fast-forward main, remove it
 ```
