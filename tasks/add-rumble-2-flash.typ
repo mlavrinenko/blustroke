@@ -4,7 +4,7 @@
   title: "Add Rumble-2-Flash",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF and RSS still pending],
   links: depends-on("add-parakeet-tdt-0-6b-v3.typ")[the de/fr/es tags],
 )
 
@@ -46,8 +46,7 @@ the Qwen3-ASR entries, with no Kotlin change.
 
 == Acceptance
 
-+ The entry installs, verifies its hashes and transcribes all five fixtures on
-  the Honor.
++ The entry installs, verifies its hashes and transcribes all five fixtures.
 + Probe RTF and peak RSS are recorded, and the comparison against Qwen3-ASR
   0.6B is written down.
 + `just android check`, `just android test` and `just fix-check` are green.

@@ -315,6 +315,24 @@ file tokenizer tokenizer/tokenizer_config.json 4942d005604266809309cabc9f4e9cb89
 # engine, so punctuation and digits survive and the casing does not. The
 # 236 MB download is smaller than Whisper small; the peak RSS is unmeasured,
 # and a 220M encoder plus an RNNT decoder should land near 800 MB to 1 GB.
+[model rumble-2-flash]
+name Rumble-2-Flash int8
+size 628
+mode offline
+family qwen3-asr
+languages en ru de fr es
+file conv-frontend conv_frontend.onnx 4d705c520fc7cd77faed8443ca62adb342378b64582d342a89d60a8b9567b0cd https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/conv_frontend.onnx
+file encoder encoder.int8.onnx 929b6873de1261ef9fa50a8c875fd0af44bb095d042ecb67c7d1db93c3254cae https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/encoder.int8.onnx
+file decoder decoder.int8.onnx cce835bdd140e68fb1e7fdae13b54f39137c835545176418e9798cc60d7d1caa https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/decoder.int8.onnx
+file tokenizer tokenizer/added_tokens.json ca825ba68681938616256c9a740b1bf1a5c226b64f0c65fb1abec023eeb6145e https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/added_tokens.json
+file tokenizer tokenizer/config.json d26bf65930f3a74b44a781ddb007cd206cacb080b618f9ec96ce05392cb7f166 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/config.json
+file tokenizer tokenizer/generation_config.json 14c323ea60f6cb2638bb5a9265aee48a12856df12bdd18a18e86c4642f05e117 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/generation_config.json
+file tokenizer tokenizer/merges.txt ca57770275b525f8766ed68bf4b2d1d66b85adc41b06d8b5686cc3ca2b808aa9 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/merges.txt
+file tokenizer tokenizer/special_tokens_map.json ced5ccb5336053ae8516dfb0dbab8498dfff73150d67d5a29f403471bba8d988 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/special_tokens_map.json
+file tokenizer tokenizer/tokenizer.json 60d63d6d615abcf61470a29a74b8c7434a96f87f2e97bca710cb767e076c0040 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/tokenizer.json
+file tokenizer tokenizer/tokenizer_config.json aff598d797fad6076b5cae243cdec760d3502f20aa5754f3c7f55ae4877fc5cb https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/tokenizer_config.json
+file tokenizer tokenizer/vocab.json c5e356c0638515539c196bca5da724fcf35a91fceaf1a2204c2a7193adc21059 https://huggingface.co/csukuangfj/sherpa-onnx-rumble-2-flash-int8-2026-12-04/resolve/main/tokenizer/vocab.json
+
 [model gigaam-v4-ru-en]
 name GigaAM v4 ru-en
 size 236

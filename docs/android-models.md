@@ -85,48 +85,10 @@ The 198–348 MB entries are the low-risk half: none is a bigger download than
 the Whisper small entry the app already ships. The 628–651 MB entries are the
 same size class as Qwen3-ASR 0.6B, which the phone already runs at 0.59 RTF.
 
-## GigaAM v4, measured on the emulator
+## What each entry measured
 
-The x86_64 AVD runs the same APK and the same native engine, so it settles
-transcript quality without the phone. It cannot settle RTF or RSS: those stay
-unmeasured until the Honor runs the entry. On `sample-ru.wav` (8.00 s):
-
-| Model | Transcript |
-| --- | --- |
-| GigaAM v4 | Быстрая коричневая лиса прыгает через ленивую собаку. Bluestroke распознает речь на телефоне и печатает её на компьютере. |
-| t-one-ru | Быстрая коричневая леса прыгает через ленивую собаку блюстрог распознает речь на телефоне и печатает ее на компьютере |
-
-GigaAM gets the word (`лиса`, not `леса`), the brand (`Bluestroke`, not
-`блюстрог`), the `ё`, and the sentence punctuation and capital; T-one gets none
-of those. On `sample.wav` GigaAM drops the opening "The quick" and spells the
-brand `Bluestroke`, so English is usable but weaker than Russian.
-
-The emulator's numbers rank nothing: 0.12 decode RTF and 479 MB peak RSS for
-GigaAM against 0.085 and 625 MB for T-one. The phone's are the ones that count.
-
-## Parakeet TDT 0.6B v3, measured on the emulator
-
-The accuracy flagship transcribes all five layouts on the x86_64 AVD at
-0.21–0.27 decode RTF and 919–943 MB peak RSS, the heaviest entry the app
-carries. The brand is mangled in every language (`Blusstroke`, `Blue stroke`,
-`Louis stroke`, `Blastroke`, `Блюстроук`): the fixtures are synthetic TTS, which
-is out of domain. German loses the casing and punctuation on the second
-sentence, and French hallucinates `la table` where the fixture says `le tape`.
-Russian is weaker than GigaAM — `Быстрые коричневые леса` against GigaAM's
-`Быстрая коричневая лиса` — so GigaAM stays the Russian pick.
-
-## Beam on an offline transducer, measured on the emulator
-
-`nemo-transducer` honors the Settings choice now. On the x86_64 AVD:
-
-| Entry | Greedy RTF | Beam RTF | Transcript change |
-| --- | --- | --- | --- |
-| gigaam-v4-ru-en | 0.117 | 0.153 | none |
-| parakeet-tdt-0-6b-v3 | 0.226 | 0.326 | `Blusstroke` → `Blustroke` |
-
-Beam costs 30–44% more decode time. It fixed one word on Parakeet and nothing
-on GigaAM, so greedy stays the default and beam is the lever a user pulls when
-a word matters.
+The per-entry transcripts, RTF and RSS live in
+[android-model-measurements.md](android-model-measurements.md).
 
 ## Ruled out
 

@@ -1,0 +1,63 @@
+# Android model measurements
+
+What each catalog entry actually did on the x86_64 AVD, and what that settles.
+The landscape, the candidates and the catalog rules live in
+[android-models.md](android-models.md); this page is the evidence.
+
+The AVD runs the same APK and the same native engine, so it settles transcript
+quality without the phone. It cannot settle RTF or RSS: those stay unmeasured
+until the Honor runs the entry, and the catalog's `rtf` and `memory` keys stay
+unset until then.
+
+## GigaAM v4
+
+On `sample-ru.wav` (8.00 s):
+
+| Model | Transcript |
+| --- | --- |
+| GigaAM v4 | Быстрая коричневая лиса прыгает через ленивую собаку. Bluestroke распознает речь на телефоне и печатает её на компьютере. |
+| t-one-ru | Быстрая коричневая леса прыгает через ленивую собаку блюстрог распознает речь на телефоне и печатает ее на компьютере |
+
+GigaAM gets the word (`лиса`, not `леса`), the brand (`Bluestroke`, not
+`блюстрог`), the `ё`, and the sentence punctuation and capital; T-one gets none
+of those. On `sample.wav` GigaAM drops the opening "The quick" and spells the
+brand `Bluestroke`, so English is usable but weaker than Russian.
+
+The emulator's numbers rank nothing: 0.12 decode RTF and 479 MB peak RSS for
+GigaAM against 0.085 and 625 MB for T-one. The phone's are the ones that count.
+
+## Parakeet TDT 0.6B v3
+
+The accuracy flagship transcribes all five layouts on the x86_64 AVD at
+0.21–0.27 decode RTF and 919–943 MB peak RSS, the heaviest entry the app
+carries. The brand is mangled in every language (`Blusstroke`, `Blue stroke`,
+`Louis stroke`, `Blastroke`, `Блюстроук`): the fixtures are synthetic TTS, which
+is out of domain. German loses the casing and punctuation on the second
+sentence, and French hallucinates `la table` where the fixture says `le tape`.
+Russian is weaker than GigaAM — `Быстрые коричневые леса` against GigaAM's
+`Быстрая коричневая лиса` — so GigaAM stays the Russian pick.
+
+## Beam on an offline transducer
+
+`nemo-transducer` honors the Settings choice now. On the x86_64 AVD:
+
+| Entry | Greedy RTF | Beam RTF | Transcript change |
+| --- | --- | --- | --- |
+| gigaam-v4-ru-en | 0.117 | 0.153 | none |
+| parakeet-tdt-0-6b-v3 | 0.226 | 0.326 | `Blusstroke` → `Blustroke` |
+
+Beam costs 30–44% more decode time. It fixed one word on Parakeet and nothing
+on GigaAM, so greedy stays the default and beam is the lever a user pulls when
+a word matters.
+
+## Rumble-2-Flash
+
+Rumble is 29% faster and 30% lighter than Qwen3-ASR 0.6B, spells the brand
+right in English, and keeps `речь на телефоне` where Qwen3-ASR hears `речной
+телефон`. It emits a `Language <name>.` prefix the app does not strip — twice
+on French, and Spanish ends on `Language none,`. That prefix is the price.
+
+| Entry | RTF | Peak RSS | English | Russian |
+| --- | --- | --- | --- | --- |
+| rumble-2-flash | 0.665 | 1035 MB | Language english. The quick brown fox… Bluestroke… | Language russian. Быстрые коричневые лиса… речь на телефоне… |
+| qwen3-asr-0.6b | 0.930 | 1470 MB | The quick brown fox… Blustroke… | Быстрая коричневая лиса… речной телефон… |
