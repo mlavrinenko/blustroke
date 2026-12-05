@@ -256,12 +256,12 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: cee4e1417ff5be480d53d4df0eb4508afcead99ff0c2cf5b84d229b069f25af1
-      docs/development.md: d986994ba110e26ae7b3626e40cf457e7cc422fb4266ea5912fd10e011adb09e
+      docs/development.md: eaff48a3f2b70da30ec72c4301db4652724b31b46498b164e1ebc827fae236b2
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
-      .config/wt.toml: 942e32be7fc34283c8e47cd4e337eb270d07c0070009be546e956a03385a0938
+      .config/wt.toml: 00db48015cef9bded465493850a4137f9b8269d12d91717509991f7b891c1c9d
       .just/android.just: 983bf5e6e47a166d5932e258ee2b0ba328d8557c2900b1d4720ea86481a3ca37
       .just/device.just: cc55877cd5cbb56cb5203567d53a9fd0453753f525129d5f438a3e2d92cf6259
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
@@ -315,7 +315,7 @@ groups:
     dependents:
       AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
       CONTRIBUTING.md: 2576af92a8d732ec9b5e9f3472863243aa4f56d2b900e4dadeffadb0c95b90f1
-      docs/development.md: d986994ba110e26ae7b3626e40cf457e7cc422fb4266ea5912fd10e011adb09e
+      docs/development.md: eaff48a3f2b70da30ec72c4301db4652724b31b46498b164e1ebc827fae236b2
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:

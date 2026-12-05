@@ -8,6 +8,15 @@
 [[pre-start]]
 allow = "direnv allow"
 
+# The dev shell keeps ANDROID_USER_HOME inside the checkout, so a worktree's
+# first build mints a fresh debug keystore. An APK signed by a key the phone
+# has never seen trips Huawei's AppGuard ("Threat detected") and then fails
+# the install with INSTALL_FAILED_UPDATE_INCOMPATIBLE, because the package
+# name already belongs to the primary checkout's key. The debug certificate
+# is an identity, not build state: share the primary's.
+[[pre-start]]
+keystore = "bash -c 'src={{ primary_worktree_path }}/android/.android/debug.keystore; dst={{ worktree_path }}/android/.android; [ -f \"$src\" ] && mkdir -p \"$dst\" && ln -sf \"$src\" \"$dst/debug.keystore\" || true'"
+
 # The gate. `just check` is memoized by mmz, so a gate that already passed in
 # this worktree is a no-op and a stale one runs. No `mt check --commits` step:
 # `[commits] rules` in .mindtape/config.toml is empty, so it would check nothing.

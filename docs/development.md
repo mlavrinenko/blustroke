@@ -64,11 +64,15 @@ just land                           # in the worktree: gate, fast-forward main, 
 ```
 
 `.config/wt.toml` holds the hooks, so a clone needs only nix and direnv. A new
-worktree gets its `.envrc` allowed. `just land` runs `just check` first (a gate
-that already passed in the worktree is a memoized no-op), refuses a dirty tree,
-and fast-forwards after rebasing onto main. Removing the worktree stops its
-Gradle daemon, then imports its mmz records into the primary checkout, which
-still judges each against its own tree.
+worktree gets its `.envrc` allowed and the primary checkout's debug keystore
+linked in: the dev shell keeps `ANDROID_USER_HOME` inside each checkout, so
+without the link every worktree mints its own signing key, and an APK signed by
+a key the phone has never seen trips Huawei's AppGuard and then fails the
+install with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. `just land` runs `just check`
+first (a gate that already passed in the worktree is a memoized no-op), refuses
+a dirty tree, and fast-forwards after rebasing onto main. Removing the worktree
+stops its Gradle daemon, then imports its mmz records into the primary checkout,
+which still judges each against its own tree.
 
 ## Android assets
 
