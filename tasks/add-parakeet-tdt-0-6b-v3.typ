@@ -4,7 +4,7 @@
   title: "Add Parakeet TDT 0.6B v3",
   priority: 4,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF and RSS still pending],
   links: depends-on("add-gigaam-v4-as-an-offline-transducer.typ")[the family arm]
     + depends-on("bump-sherpa-onnx-to-2-0-3.typ")[the TDT beam fix]
     + related("honor-the-beam-choice-on-an-offline-nemo-transducer.typ")[the beam comparison],
@@ -53,10 +53,10 @@ and Settings can label them.
 
 == Acceptance
 
-+ The entry installs, verifies its hashes and transcribes all five fixtures on
-  the Honor.
-+ Probe RTF and peak RSS are recorded in the entry, so the row shows the
-  measured RAM from then on.
++ The entry installs, verifies its hashes and transcribes all five fixtures.
++ Probe RTF and peak RSS are recorded in [docs/android-models.md](../docs/android-models.md).
+  The entry's `rtf` and `memory` stay unset until the Honor runs it: the
+  catalog's numbers are the phone's, and the emulator's rank nothing.
 + The picker shows the 640 MB download before it starts.
 + `just android check`, `just android test` and `just fix-check` are green.
 

@@ -104,6 +104,17 @@ brand `Bluestroke`, so English is usable but weaker than Russian.
 The emulator's numbers rank nothing: 0.12 decode RTF and 479 MB peak RSS for
 GigaAM against 0.085 and 625 MB for T-one. The phone's are the ones that count.
 
+## Parakeet TDT 0.6B v3, measured on the emulator
+
+The accuracy flagship transcribes all five layouts on the x86_64 AVD at
+0.21–0.27 decode RTF and 919–943 MB peak RSS, the heaviest entry the app
+carries. The brand is mangled in every language (`Blusstroke`, `Blue stroke`,
+`Louis stroke`, `Blastroke`, `Блюстроук`): the fixtures are synthetic TTS, which
+is out of domain. German loses the casing and punctuation on the second
+sentence, and French hallucinates `la table` where the fixture says `le tape`.
+Russian is weaker than GigaAM — `Быстрые коричневые леса` against GigaAM's
+`Быстрая коричневая лиса` — so GigaAM stays the Russian pick.
+
 ## Ruled out
 
 - **Cohere Transcribe.** 2B parameters and a 2.7 GB download for 14 languages;
