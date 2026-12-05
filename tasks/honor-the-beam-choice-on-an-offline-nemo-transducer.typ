@@ -4,7 +4,7 @@
   title: "Honor the beam choice on an offline NeMo transducer",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF still pending],
   links: depends-on("bump-sherpa-onnx-to-2-0-3.typ")[the TDT beam fix]
     + depends-on("add-gigaam-v4-as-an-offline-transducer.typ")[the family]
     + depends-on("add-parakeet-tdt-0-6b-v3.typ")[the second model to compare],

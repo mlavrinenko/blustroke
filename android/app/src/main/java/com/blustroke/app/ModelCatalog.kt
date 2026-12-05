@@ -82,18 +82,16 @@ enum class ModelFamily(
             }
 
     /**
-     * True when the family's decoder can run `modified_beam_search`. Only a
-     * streaming transducer has the per-token joiner that path needs; T-one's
-     * CTC decoder is greedy-only in sherpa-onnx, so a beam choice can never be
-     * honored there and the Settings control refuses it. A NeMo transducer
-     * could beam, but the offline path does not read the choice yet, so it
-     * stays greedy.
+     * True when the family's decoder can run `modified_beam_search`. A
+     * transducer has the per-token joiner that path needs, streaming or
+     * offline; T-one's CTC decoder is greedy-only in sherpa-onnx, so a beam
+     * choice can never be honored there and the Settings control refuses it.
      */
     val canBeam: Boolean
         get() =
             when (this) {
-                TRANSDUCER -> true
-                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER -> false
+                TRANSDUCER, NEMO_TRANSDUCER -> true
+                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
             }
 
     companion object {

@@ -1631,6 +1631,7 @@ class DictationController(
         dir: File,
         base: File,
         samples: FloatArray,
+        decoding: DecodingMode,
     ) {
         val vad = entry.files.firstOrNull { it.role == "vad" }?.let { File(dir, it.name) }
         val engine =
@@ -1640,6 +1641,7 @@ class DictationController(
                 derivedLanguages().firstOrNull(),
                 prefs.segmentCap(),
                 vad,
+                decoding = decoding,
                 onLog = { appendLog(it) },
                 onWarn = { message, t -> appendLog(message + (t?.let { ": ${reason(it)}" } ?: "")) },
             )
@@ -1772,7 +1774,7 @@ class DictationController(
         )
         val dir = ModelSelection.modelDir(base, entry.id)
         if (!entry.isStreaming) {
-            runOfflineWav(entry, dir, base, samples)
+            runOfflineWav(entry, dir, base, samples, decoding)
             return
         }
         val session =

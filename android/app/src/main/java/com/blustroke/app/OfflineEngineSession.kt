@@ -47,7 +47,8 @@ class OfflineEngineSession internal constructor(
          * Builds the engine for [entry]'s files under [modelDir]: the offline
          * recognizer, the silero segmenter when [vadFile] is installed (else
          * the cap-only fallback), and the decode queue. [languageHint] is the
-         * active device's first language, for a multilingual Whisper entry.
+         * active device's first language, for a multilingual Whisper entry;
+         * [decoding] reaches only a [ModelFamily.canBeam] family.
          * Blocks while the recognizer loads and must stay off the main thread.
          */
         fun build(
@@ -56,10 +57,11 @@ class OfflineEngineSession internal constructor(
             languageHint: Language?,
             cap: SegmentCap,
             vadFile: File?,
+            decoding: DecodingMode = DecodingMode.GREEDY,
             onLog: (String) -> Unit = {},
             onWarn: (String, Throwable?) -> Unit = { _, _ -> },
         ): OfflineEngineSession {
-            val decoder = OfflineSession.build(modelDir, entry, languageHint, onLog)
+            val decoder = OfflineSession.build(modelDir, entry, languageHint, decoding, onLog)
             val segmenter =
                 vadFile?.let { SpeechSegmenter.build(it, cap, onLog, onWarn) }
                     ?: SpeechSegmenter.capOnly(cap, onLog, onWarn)

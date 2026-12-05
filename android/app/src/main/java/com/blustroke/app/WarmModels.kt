@@ -25,14 +25,16 @@ internal object WarmModels {
 
     /**
      * What an offline engine was built from: the model, the device language
-     * hint its Whisper entry takes, and the segment cap baked into its
-     * segmenter. The link and audio bindings are per session and rebound by
-     * [OfflineEngineSession.begin], so they are not part of the key.
+     * hint its Whisper entry takes, the segment cap baked into its segmenter,
+     * and the decoding method baked into its recognizer. The link and audio
+     * bindings are per session and rebound by [OfflineEngineSession.begin], so
+     * they are not part of the key.
      */
     data class OfflineKey(
         val modelId: String,
         val languageTag: String?,
         val cap: SegmentCap,
+        val decoding: DecodingMode,
     )
 
     /**

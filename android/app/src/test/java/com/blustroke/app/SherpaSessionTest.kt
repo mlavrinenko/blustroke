@@ -76,6 +76,22 @@ class SherpaSessionTest {
     }
 
     @Test
+    fun `nemo transducer honors beam with the measured four active paths`() {
+        assertEquals(
+            "modified_beam_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.NEMO_TRANSDUCER, DecodingMode.BEAM),
+        )
+    }
+
+    @Test
+    fun `nemo transducer greedy keeps one best path`() {
+        assertEquals(
+            "greedy_search" to SherpaSession.BEAM_PATHS,
+            SherpaSession.decodingConfig(ModelFamily.NEMO_TRANSDUCER, DecodingMode.GREEDY),
+        )
+    }
+
+    @Test
     fun `hotwords force beam on a transducer even when greedy is chosen`() {
         assertEquals(
             "modified_beam_search" to SherpaSession.BEAM_PATHS,

@@ -71,19 +71,25 @@ class OfflineSession private constructor(
          * [languageHint] is the active device's first language and only reaches
          * a multilingual Whisper entry, whose decode would otherwise
          * auto-detect from the segment alone; a focused entry keeps its pin.
+         * [decoding] reaches only a [ModelFamily.canBeam] family, through the
+         * same guard the streaming path uses.
          */
         fun build(
             modelDir: File,
             entry: ModelEntry,
             languageHint: Language? = null,
+            decoding: DecodingMode = DecodingMode.GREEDY,
             onLog: (String) -> Unit = {},
         ): OfflineSession {
             require(entry.mode == ModelMode.OFFLINE) { "${entry.id} is not an offline entry" }
             val files = ModelFiles(modelDir, entry)
+            val (method, paths) = SherpaSession.decodingConfig(entry.family, decoding)
             val config =
                 OfflineRecognizerConfig(
                     featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
                     modelConfig = offlineModelConfig(entry, languageHint, files::get),
+                    decodingMethod = method,
+                    maxActivePaths = paths,
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OfflineRecognizer(config = config)

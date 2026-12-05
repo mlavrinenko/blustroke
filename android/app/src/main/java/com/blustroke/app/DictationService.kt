@@ -910,7 +910,7 @@ class DictationService : Service() {
                                 onLog = ::logSession,
                             )
                 } else {
-                    val key = WarmModels.OfflineKey(active.id, derived.firstOrNull()?.tag, segmentCap)
+                    val key = WarmModels.OfflineKey(active.id, derived.firstOrNull()?.tag, segmentCap, decoding)
                     offlineKey = key
                     val warm = WarmModels.takeOffline(key)
                     warm?.reset()
@@ -923,6 +923,7 @@ class DictationService : Service() {
                                 derived.firstOrNull(),
                                 segmentCap,
                                 vadFile = vadFile(dir, active),
+                                decoding = decoding,
                                 onLog = ::logSession,
                                 onWarn = ::logWarn,
                             )
@@ -1633,6 +1634,7 @@ class DictationService : Service() {
                             derived.firstOrNull(),
                             cap,
                             vadFile,
+                            decoding = ModelPrefs(this).decoding(),
                             onLog = ::logInfo,
                             onWarn = ::logWarn,
                         )

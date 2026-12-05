@@ -115,6 +115,19 @@ sentence, and French hallucinates `la table` where the fixture says `le tape`.
 Russian is weaker than GigaAM — `Быстрые коричневые леса` against GigaAM's
 `Быстрая коричневая лиса` — so GigaAM stays the Russian pick.
 
+## Beam on an offline transducer, measured on the emulator
+
+`nemo-transducer` honors the Settings choice now. On the x86_64 AVD:
+
+| Entry | Greedy RTF | Beam RTF | Transcript change |
+| --- | --- | --- | --- |
+| gigaam-v4-ru-en | 0.117 | 0.153 | none |
+| parakeet-tdt-0-6b-v3 | 0.226 | 0.326 | `Blusstroke` → `Blustroke` |
+
+Beam costs 30–44% more decode time. It fixed one word on Parakeet and nothing
+on GigaAM, so greedy stays the default and beam is the lever a user pulls when
+a word matters.
+
 ## Ruled out
 
 - **Cohere Transcribe.** 2B parameters and a 2.7 GB download for 14 languages;
