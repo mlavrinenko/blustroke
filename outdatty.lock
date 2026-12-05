@@ -9,7 +9,7 @@ groups:
       android/app/src/main/assets/hotwords/librispeech-500.vocab: 11d4bcb8761bcebd9068c0432ae53a3effad9fb3b8b949111d9b8f3d38700b0d
       android/app/src/main/assets/hotwords/zh-en-500.vocab: e5200c6958f696273fd841621681036e8ee1c5a7adc4eea14cab7762b050158a
       android/app/src/main/assets/languages.txt: 0d77336a4431e5e611404a6d3b484548b9ba70904298ab991962399a3761b3c8
-      android/app/src/main/assets/model-catalog.txt: ef4061e2603956aa8e529dc4ad650d52a723f4eeda633f2dd5358d66e1516446
+      android/app/src/main/assets/model-catalog.txt: 75d1697e31e22a5f866a8e6118ee423e442963c71f1e83540a439ff5e5ca2da8
       android/app/src/main/cpp/separator_jni.c: a3530ec3e993d33def49fc0c8549953b7a8d3f0e833c90797a3f6b2ff6145b9f
       android/app/src/main/java/com/blustroke/app/CaseNormalizer.kt: 6826d74c2f3b960e634c37c6b1f1e632ee0727c1c03ba15842ed9c5b468caa60
       android/app/src/main/java/com/blustroke/app/CommandController.kt: 96858262b731813be653617f59b5e4dede2a75dd55d95ad98e0659f6b5583f52
