@@ -23,6 +23,7 @@
 # push-models`). TAIL_SECONDS defaults to 3: the pause after playback that lets
 # the last endpoint close before the stop tap.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"

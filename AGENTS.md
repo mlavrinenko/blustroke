@@ -51,7 +51,10 @@ detail in the code or in `docs/`.
 - The dev shell carries the toolchain and loads itself when the `.envrc` is
   allowed, including in non-interactive shells — run project commands bare, not
   wrapped in `direnv exec .`. A missing tool means the `.envrc` is blocked: run
-  `direnv allow`.
+  `direnv allow`. It also resolves the state root to the primary checkout's
+  `var/state`, so a worktree owns only build output: never put an AVD, a
+  keystore, a cache or a fetched model inside one, and run `just doctor` when a
+  device or a path looks wrong.
 - A Nix build that starts compiling the world is a substituter problem until
   proven otherwise: never add or switch to a mirror to route around a slow or
   unreachable cache — a partial mirror turns a minutes-long substitute into

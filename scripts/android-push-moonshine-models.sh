@@ -5,6 +5,7 @@
 # `just android push-models`, different applicationId; the Moonshine probe app
 # knows only the English `sample.wav`.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 moonshine_dir=$1
 dest=/sdcard/Android/data/com.blustroke.moonshine/files

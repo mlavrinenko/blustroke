@@ -29,6 +29,7 @@
 # docs/android-diarization.md and the bundle's `rtf` and `memory` catalog
 # lines.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"

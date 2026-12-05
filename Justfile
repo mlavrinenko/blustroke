@@ -42,6 +42,16 @@ mod fw '.just/firmware.just'
 default:
     @just --list --list-submodules
 
+# --- environment -------------------------------------------------------------
+
+# The state root is the primary checkout's var/state, never a worktree: an
+# AVD, a keystore or a 2.7 GB NDK cache that lives in a worktree dies with
+# `just land`. `just doctor` asserts that, and that the device is unambiguous.
+
+# Check the shared state root, the keystore, the AVD and the attached device.
+doctor:
+    scripts/android-doctor.sh
+
 # --- gate set ----------------------------------------------------------------
 
 # Run fixes, then all checks.

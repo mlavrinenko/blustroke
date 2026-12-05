@@ -7,6 +7,7 @@
 # run by hand. MESSAGE overrides the install wording, which the unlock wait
 # uses to ask for the keyguard instead.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 message=${1:-Approve the app install on the phone}
 

@@ -6,6 +6,7 @@
 #
 # The device must carry a debuggable build (`run-as`).
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"

@@ -234,12 +234,27 @@
             # a hooksPath edit is picked up live. Quiet: log noise would
             # print on every shell a contributor opens.
             just install-hooks > /dev/null 2>&1
-            # Keep Gradle and the SDK's per-user state inside the checkout
-            # (both gitignored) instead of $HOME, so a build is reproducible
-            # per-clone and leaves no host-wide residue.
+            # State that costs more than a minute to recreate lives in the
+            # primary checkout's gitignored var/state, never in a worktree:
+            # `just land` removes a worktree, and an AVD, a keystore or a
+            # 2.7 GB NDK cache must not go with it. `--git-common-dir` is the
+            # primary's .git from any worktree, so its parent is the one
+            # directory that outlives them all. Build output stays local.
             androidRepo=$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")
-            export GRADLE_USER_HOME="$androidRepo/android/.gradle"
-            export ANDROID_USER_HOME="$androidRepo/android/.android"
+            androidPrimary=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$androidRepo/.git")")
+            export BLUSTROKE_STATE="$androidPrimary/var/state"
+            export GRADLE_USER_HOME="$BLUSTROKE_STATE/gradle"
+            export ANDROID_USER_HOME="$BLUSTROKE_STATE/android"
+            export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+            # The debug certificate is an identity, not build state: an APK
+            # signed by a key the phone has never seen trips Huawei's AppGuard
+            # and then fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE. Carry the
+            # pre-shared-home keystore over once, so the app already installed
+            # keeps updating.
+            if [ ! -f "$ANDROID_USER_HOME/debug.keystore" ] && [ -f "$androidPrimary/android/.android/debug.keystore" ]; then
+                mkdir -p "$ANDROID_USER_HOME"
+                cp "$androidPrimary/android/.android/debug.keystore" "$ANDROID_USER_HOME/debug.keystore"
+            fi
             # Where `just android screens` finds the emulator binary and its
             # system image. ANDROID_HOME stays on the app SDK so Gradle keeps
             # compiling against platform 36; the script points the SDK tools

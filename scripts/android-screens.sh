@@ -64,9 +64,11 @@ if adb devices | grep -q "^$serial[[:space:]]"; then
     exit 1
 fi
 
-# Project-local AVD home, so the emulator never reads or writes ~/.android or
-# the Gradle-owned android/.android.
-export ANDROID_USER_HOME="$repo/var/android"
+# Its own AVD home under the shared state root: the screens AVD must not be
+# the dev AVD of the same name, whose installed app and seeded preferences
+# would make a screenshot depend on what the last probe did. The state root is
+# the primary checkout's var/state, so the AVD survives `just land`.
+export ANDROID_USER_HOME="${BLUSTROKE_STATE:-$repo/var/state}/screens"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 export ANDROID_HOME="$ANDROID_EMULATOR_HOME"
 export ANDROID_SDK_ROOT="$ANDROID_EMULATOR_HOME"

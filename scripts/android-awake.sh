@@ -27,6 +27,7 @@
 # `scripts/android-awake.sh hold|release|wait [ARG]` runs one directly, which
 # is what the `just device` recipes call.
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 AWAKE_MINUTES=${AWAKE_MINUTES:-30}
 

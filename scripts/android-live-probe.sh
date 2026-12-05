@@ -27,6 +27,7 @@
 #
 # Usage: scripts/android-live-probe.sh [BUNDLE] [CAP]
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"

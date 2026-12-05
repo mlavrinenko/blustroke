@@ -7,6 +7,10 @@ set quiet := true
 set ignore-comments := true
 set working-directory := '..'
 
+# Every recipe that talks to a device goes through the resolver, so a phone and
+# an emulator attached at once is a clear error rather than a wrong target.
+adb := "scripts/android-device.sh adb"
+
 # Every Kotlin source ktlint owns: the app's own package (the vendored sherpa
 # API under `com/k2fsa` is disabled in `.editorconfig`), the `:proto` and
 # `:moonshine` modules, and the Gradle scripts. Quoted because ktlint expands
@@ -73,9 +77,9 @@ alert:
 # Install the debug APK on the device `adb devices` reports.
 install: separator-native build
     scripts/android-alert.sh
-    adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
-    adb shell pm install -r /data/local/tmp/blustroke.apk
-    adb shell rm -f /data/local/tmp/blustroke.apk
+    {{ adb }} push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
+    {{ adb }} shell pm install -r /data/local/tmp/blustroke.apk
+    {{ adb }} shell rm -f /data/local/tmp/blustroke.apk
 
 # `build` assembles both application modules, so the APK is already there;
 # push then `pm install` for the same on-device-confirmation reason `install`
@@ -84,9 +88,9 @@ install: separator-native build
 # Install the Moonshine probe APK.
 install-moonshine: build
     scripts/android-alert.sh
-    adb push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
-    adb shell pm install -r /data/local/tmp/blustroke-moonshine.apk
-    adb shell rm -f /data/local/tmp/blustroke-moonshine.apk
+    {{ adb }} push android/moonshine/build/outputs/apk/debug/moonshine-debug.apk /data/local/tmp/blustroke-moonshine.apk
+    {{ adb }} shell pm install -r /data/local/tmp/blustroke-moonshine.apk
+    {{ adb }} shell rm -f /data/local/tmp/blustroke-moonshine.apk
 
 # Build the debug APK, boot a project-local x86_64 AVD, walk the three
 # destinations into var/screens/<destination>.png, then capture the brand bar's
@@ -100,16 +104,23 @@ install-moonshine: build
 screens: build
     scripts/android-screens.sh
 
+# The AVD lives in the shared state root, so `just land` cannot take it with a
+# worktree. Idempotent: an existing AVD is left alone.
+
+# Create the shared x86_64 AVD and print its boot command.
+avd:
+    scripts/android-avd.sh
+
 # Ctrl-C to stop. Use this when the app says "no dongle": the scan lines show
 # whether the phone's radio sees anything at all, before blaming the dongle.
 
 # Follow the app's logcat tags (link, service, probe).
 logs:
-    adb logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
+    {{ adb }} logcat -v time -s BlustrokeProbe BlustrokeLink BlustrokeService BlustrokeDictation
 
 # Show the devices adb sees and whether each is authorized.
 devices:
-    adb devices -l
+    {{ adb }} devices -l
 
 # --- pinned assets -----------------------------------------------------------
 # Every model payload is pinned by URL and sha256. `sherpa` and `models` are

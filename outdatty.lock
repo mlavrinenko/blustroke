@@ -251,7 +251,7 @@ groups:
       android/third_party/sherpa-onnx/LICENSE: 83cb3a2fcf829b6138e095b083016c34ddcdfa07b68d38782722c14fcf85ace6
       android/third_party/sherpa-onnx/README.md: d24561ef2a5f4d396d9e6882d68faa59cb0dd4fb42b98b21b0228aa8dcbde988
     dependents:
-      AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
+      AGENTS.md: e7586160aa243a710b230380d659712695b4c66b01653e1bc00cf122259cadc6
       ROADMAP.md: c59663bcf3b21ff126d27edcf0af275b787af5c7333caf600067b56b7b4358bd
       docs/android-accuracy.md: 5b6b9404774c15d6d4239b372ba9dd58366924c929c219e2558353de105bcd15
       docs/android-diarization.md: 801ccd20c6ca75244176a2c5fe46cbbe19f2cc4eba9bc148c76411e97d1d8b54
@@ -266,38 +266,42 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: cee4e1417ff5be480d53d4df0eb4508afcead99ff0c2cf5b84d229b069f25af1
-      docs/development.md: eaff48a3f2b70da30ec72c4301db4652724b31b46498b164e1ebc827fae236b2
+      docs/development.md: e2513f98ef1ad75b9a5c577380c9b967709e3967a65a077d789e1a68f347a6f4
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:
       .config/nextest.toml: b0b52417ded837c8a68fa399f303959ed1f7a0b88d230cd33a1a4b74626f63cb
-      .config/wt.toml: 00db48015cef9bded465493850a4137f9b8269d12d91717509991f7b891c1c9d
-      .just/android.just: 511cd3c8c7bc1f33c88a205ea31f2fec3b7201aee0fc7267cfbd9a8cf55e0f64
+      .config/wt.toml: 8004eeedc4a902040da90b830e9336246d04cda6db2ab71412eb3ac47ff6bfdc
+      .just/android.just: 6245a9b327a242b9041ae880e38579deffc372d22cf35c2f621a55e2d247c4c4
       .just/device.just: cc55877cd5cbb56cb5203567d53a9fd0453753f525129d5f438a3e2d92cf6259
       .just/dongle.just: 9f841876b5eba2631950e57d211488272930fef3a997c5953c39679a9d1be08f
       .just/firmware.just: 61bdf13ef10df7ce159fe722cd46c0efd35dd09039abbe2b67692792f4bb2339
       .mmz/config.yaml: b568ba5657e9ef31a4a0bc3fdb513d46b5db450fcbeca02287865222177b2d40
-      Justfile: 3e0bfb2ad35ae49b772fd1c8741e5a4de02a0b77daee2995943844707a884a9c
-      flake.nix: a08b7c45b27e10a1a08d20a7e007d0c62f82a1d4fb18a1a28d0dc6df351ca9d0
-      scripts/android-alert.sh: 572c9880fac5dc3ce824c6a02746456f108b4c82c1cafa1a04939ae1a6c88e2e
-      scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
-      scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
-      scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: e016d5fac9065bd2cc1299d97b8d3ad96d7ae7169ba589d66cef12e9099dee20
-      scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
-      scripts/android-live-probe.sh: 1a3c97e84fde97db88e94f36e3d77f3062088cd5e51c58bea2dd4b550fc6b2c3
-      scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
+      Justfile: 3976680a7f3fcbb382050332db88cc8c37c8431274d80e27c907629de98739b1
+      flake.nix: 09d0e4907917ebb6e8feccd22570595fe23ffc3304c89fadd493f3ac57072de3
+      scripts/android-alert.sh: 7281a0d1eeabac704931a7e2f624a4be236335187a2f52aaed2c3069b1a28564
+      scripts/android-avd.sh: 4bf7ee47e3fdb0d3091c0d38b2b5ed2f30265e38508b429d4ed07619a9d2009c
+      scripts/android-awake.sh: 21609b7415f68908ca9c8a955601ee6b7bbda7ef5b07e69260663a93cd71effe
+      scripts/android-catalog-files.sh: 8e7bf00d844f79ddc0cb14e337ac7068ccefae078759f113ad15c21fe63996b9
+      scripts/android-device-fixtures.sh: e46c779101650b7e7c51d23323c8979cdb480c84dd0952d0590460c4d1de3384
+      scripts/android-device.sh: 48abaecd43895ee1e448f4f520ed13a41cfb35c3b9035d8a2b8b28ac6c9ad157
+      scripts/android-diarization-probe.sh: 438ed4aabf59bd37e640a8b518a5e3faf06b211a514d596f8dd172d3043ffbf4
+      scripts/android-doctor.sh: df4622b86090863e408ca6953665b2ac22d5ec2a63c5dc29d2eae1e946881208
+      scripts/android-emulator-guard.sh: 59f54c066a6ac5a4a8075399b894f3cb142a382c203690cdafb3b647f5eb7cbe
+      scripts/android-hotwords-vocab.sh: 5ff5286c3af9206ecc1bcc7fbfa5beedd94bd92d3f940a1c9b46008b2267eaa3
+      scripts/android-live-probe.sh: e5886b5b903a93b71d862668b15291dfdfb19aee9d164b9730d245a37ec0bb05
+      scripts/android-models.sh: 95c5f95761a1d92a746e83a7aa602be3e7c91e7b2970140f8886975b9c89ae31
       scripts/android-moonshine-models.sh: 5a6d2f9e75d99321f1966b06e6f9f4165a1a3026cb575369a68a769e2ff816f7
       scripts/android-prefs.sh: d973f92fc28f0e339add459eb29e83745d0c5a58f91e8cf3692b76dbb560281b
-      scripts/android-push-models.sh: 70566766c8b3b3195e97a31a99df0ceb14a65a94830afb70c072f42563dcc7c5
-      scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
-      scripts/android-record-session.sh: 78c71e73550c5e7bedccff019ebba1a729c3ce66d5ead93d4fa5f6b3c7a9d2d3
-      scripts/android-rediarize-probe.sh: a2ac6b705c81efef9c676554459054f9a8ca5dc3d42e79db3c58ddae91cc9bad
-      scripts/android-screens.sh: 000610c6be68b5444ec03a17703a8bd9555cee37b86fa45db184d6b0931f4dcd
-      scripts/android-separator-native.sh: a9e21855825ab49f14f6e3e3af8b6a8e1dba8696b0332de9098965a66c48075e
-      scripts/android-separator-probe.sh: b24b2edf3eb8b44f742ebbeea559429edf55f7623c494495b23d94f8a97f85ba
-      scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f
-      scripts/android-sherpa.sh: a963023025538eb5ae8f05a8925838f09bcb32bbdd757b923a1f9ba652ff8448
+      scripts/android-push-models.sh: da51aca02f8e99f8a0dcc4626a4b4630469be65ca1c031b5095dcd3a7e9587d6
+      scripts/android-push-moonshine-models.sh: 22b0a8fb798661113b6f7102fd9a4e76aff6d6d3c4bd71f5b5020ac32c570ce9
+      scripts/android-record-session.sh: b90ea0dcff5c65587b84c3863943499698223e65a3148edbf76e0a99178b16ef
+      scripts/android-rediarize-probe.sh: d7fb235a3c34df042a6ec42776e00ac62d0ba85f3d05b8f38b8c47783fd6d0f8
+      scripts/android-screens.sh: 1437951a162b16c0e6e072daaa23ed460f5d57b7f7523e8f0b33173e49f84f82
+      scripts/android-separator-native.sh: b0d23dcd040259cbf48f3e47af6875a0fa88a7a422cd7352bf167f47abadce43
+      scripts/android-separator-probe.sh: 65a9e8cbd4e18f5ab1ff038505858203f5188134c2fd98b327e8888622d23f56
+      scripts/android-sessions.sh: 5a10175cf014b7022d0eb2c7e90d3d308a64e01386e407662a7c1fc0b16bb9d4
+      scripts/android-sherpa.sh: c746094f5eeb05f8bca27c26ef4ba7b24d2032509443726b79c48bacad55c5f4
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: d1f641c0bf0fdb68a0ba216d005e9b57952715ed6dab19beddbabf8d10879615
@@ -323,9 +327,9 @@ groups:
       scripts/say.sh: d6b5d34f9a188d31b2d0e83099553b410e5b294f476814d7e3afec7950f7dc33
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
+      AGENTS.md: e7586160aa243a710b230380d659712695b4c66b01653e1bc00cf122259cadc6
       CONTRIBUTING.md: 2576af92a8d732ec9b5e9f3472863243aa4f56d2b900e4dadeffadb0c95b90f1
-      docs/development.md: eaff48a3f2b70da30ec72c4301db4652724b31b46498b164e1ebc827fae236b2
+      docs/development.md: e2513f98ef1ad75b9a5c577380c9b967709e3967a65a077d789e1a68f347a6f4
       docs/references.md: 462e20cb840fff05e0919ac7460277b786aed66891ea8cf57b13d6e676d9f715
   firmware-build:
     source:
@@ -344,32 +348,36 @@ groups:
       firmware/src/main.rs: 6f5beb1c23cb659b80c6669f6f9c61da2ab3e33d536b17aad1c06029114452c8
       firmware/src/store.rs: 94f463ab827186beedcf3ae0dbb2252868292cce3d669bcfbb7a82ebe098b81a
     dependents:
-      AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
+      AGENTS.md: e7586160aa243a710b230380d659712695b4c66b01653e1bc00cf122259cadc6
       CONTRIBUTING.md: 2576af92a8d732ec9b5e9f3472863243aa4f56d2b900e4dadeffadb0c95b90f1
       docs/firmware.md: db490aab5321b96e81ab9215f1971668263687db0dc301317f80136025f7f2eb
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
       .gitleaksignore: 366d72877e8cd29d23825ffb0603959a90557342908719f15993aa6bb0107af3
-      scripts/android-alert.sh: 572c9880fac5dc3ce824c6a02746456f108b4c82c1cafa1a04939ae1a6c88e2e
-      scripts/android-awake.sh: 9bed35b54365721dea8b6a16d468567ae8b3b081cbfbc5377ed08ada996b9d9f
-      scripts/android-catalog-files.sh: 4cd12f6d07c6d3de4239c5819415456042d93c6a22c789f4a2b7fd6817501f40
-      scripts/android-device-fixtures.sh: 06183a21c827a4a0c93b6bc82af72ca5979b0c9401753715d96c76a85efd1dee
-      scripts/android-diarization-probe.sh: e016d5fac9065bd2cc1299d97b8d3ad96d7ae7169ba589d66cef12e9099dee20
-      scripts/android-hotwords-vocab.sh: 28d1295a4700d04b985d0f6f416dfcd42f2d0a75b7147db2048050dc90cbdf39
-      scripts/android-live-probe.sh: 1a3c97e84fde97db88e94f36e3d77f3062088cd5e51c58bea2dd4b550fc6b2c3
-      scripts/android-models.sh: 58928bef2edbe03a6bc54d7139ebbab4ba950941bfe6ae832dc5d2fb6e82851a
+      scripts/android-alert.sh: 7281a0d1eeabac704931a7e2f624a4be236335187a2f52aaed2c3069b1a28564
+      scripts/android-avd.sh: 4bf7ee47e3fdb0d3091c0d38b2b5ed2f30265e38508b429d4ed07619a9d2009c
+      scripts/android-awake.sh: 21609b7415f68908ca9c8a955601ee6b7bbda7ef5b07e69260663a93cd71effe
+      scripts/android-catalog-files.sh: 8e7bf00d844f79ddc0cb14e337ac7068ccefae078759f113ad15c21fe63996b9
+      scripts/android-device-fixtures.sh: e46c779101650b7e7c51d23323c8979cdb480c84dd0952d0590460c4d1de3384
+      scripts/android-device.sh: 48abaecd43895ee1e448f4f520ed13a41cfb35c3b9035d8a2b8b28ac6c9ad157
+      scripts/android-diarization-probe.sh: 438ed4aabf59bd37e640a8b518a5e3faf06b211a514d596f8dd172d3043ffbf4
+      scripts/android-doctor.sh: df4622b86090863e408ca6953665b2ac22d5ec2a63c5dc29d2eae1e946881208
+      scripts/android-emulator-guard.sh: 59f54c066a6ac5a4a8075399b894f3cb142a382c203690cdafb3b647f5eb7cbe
+      scripts/android-hotwords-vocab.sh: 5ff5286c3af9206ecc1bcc7fbfa5beedd94bd92d3f940a1c9b46008b2267eaa3
+      scripts/android-live-probe.sh: e5886b5b903a93b71d862668b15291dfdfb19aee9d164b9730d245a37ec0bb05
+      scripts/android-models.sh: 95c5f95761a1d92a746e83a7aa602be3e7c91e7b2970140f8886975b9c89ae31
       scripts/android-moonshine-models.sh: 5a6d2f9e75d99321f1966b06e6f9f4165a1a3026cb575369a68a769e2ff816f7
       scripts/android-prefs.sh: d973f92fc28f0e339add459eb29e83745d0c5a58f91e8cf3692b76dbb560281b
-      scripts/android-push-models.sh: 70566766c8b3b3195e97a31a99df0ceb14a65a94830afb70c072f42563dcc7c5
-      scripts/android-push-moonshine-models.sh: fff7b3af51b7db5279646677fc54f531be591003f40e7cb3e64702e1d9e21b25
-      scripts/android-record-session.sh: 78c71e73550c5e7bedccff019ebba1a729c3ce66d5ead93d4fa5f6b3c7a9d2d3
-      scripts/android-rediarize-probe.sh: a2ac6b705c81efef9c676554459054f9a8ca5dc3d42e79db3c58ddae91cc9bad
-      scripts/android-screens.sh: 000610c6be68b5444ec03a17703a8bd9555cee37b86fa45db184d6b0931f4dcd
-      scripts/android-separator-native.sh: a9e21855825ab49f14f6e3e3af8b6a8e1dba8696b0332de9098965a66c48075e
-      scripts/android-separator-probe.sh: b24b2edf3eb8b44f742ebbeea559429edf55f7623c494495b23d94f8a97f85ba
-      scripts/android-sessions.sh: 4ecad02a44b6888393bc15bd5c3a869b4045f22d9a3bf45c4b75ed2956bbd83f
-      scripts/android-sherpa.sh: a963023025538eb5ae8f05a8925838f09bcb32bbdd757b923a1f9ba652ff8448
+      scripts/android-push-models.sh: da51aca02f8e99f8a0dcc4626a4b4630469be65ca1c031b5095dcd3a7e9587d6
+      scripts/android-push-moonshine-models.sh: 22b0a8fb798661113b6f7102fd9a4e76aff6d6d3c4bd71f5b5020ac32c570ce9
+      scripts/android-record-session.sh: b90ea0dcff5c65587b84c3863943499698223e65a3148edbf76e0a99178b16ef
+      scripts/android-rediarize-probe.sh: d7fb235a3c34df042a6ec42776e00ac62d0ba85f3d05b8f38b8c47783fd6d0f8
+      scripts/android-screens.sh: 1437951a162b16c0e6e072daaa23ed460f5d57b7f7523e8f0b33173e49f84f82
+      scripts/android-separator-native.sh: b0d23dcd040259cbf48f3e47af6875a0fa88a7a422cd7352bf167f47abadce43
+      scripts/android-separator-probe.sh: 65a9e8cbd4e18f5ab1ff038505858203f5188134c2fd98b327e8888622d23f56
+      scripts/android-sessions.sh: 5a10175cf014b7022d0eb2c7e90d3d308a64e01386e407662a7c1fc0b16bb9d4
+      scripts/android-sherpa.sh: c746094f5eeb05f8bca27c26ef4ba7b24d2032509443726b79c48bacad55c5f4
       scripts/cover.sh: 6a99e8bbe62d262e317efe2a7e890fb7fd3cd86d178de94352c255b56d24117e
       scripts/crap.sh: 3daa8b95fcd943d8f648c98dea1a78dcb2a0a3e5409435b70f7f7d46dd69ffd3
       scripts/cut.sh: d1f641c0bf0fdb68a0ba216d005e9b57952715ed6dab19beddbabf8d10879615
@@ -395,7 +403,7 @@ groups:
       scripts/say.sh: d6b5d34f9a188d31b2d0e83099553b410e5b294f476814d7e3afec7950f7dc33
       scripts/secrets-check.sh: 388a4f826d47e8133fbaa6e9575fab7e50a1ac2b38bfefef18794cd458956dc7
     dependents:
-      AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
+      AGENTS.md: e7586160aa243a710b230380d659712695b4c66b01653e1bc00cf122259cadc6
   layout-corpus:
     source:
       flake.lock: 847d2122245bf1bce3d5d44913f4618ce8abd5b15a4c23081998c43a5ef2c825

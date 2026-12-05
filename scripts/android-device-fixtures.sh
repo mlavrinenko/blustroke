@@ -11,6 +11,7 @@
 # not land. It stops when the installed build is older than the APK it just
 # built, so a stale codec cannot drop the fixture.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 pkg=com.blustroke.app
 fixture=android/fixtures/devices.txt

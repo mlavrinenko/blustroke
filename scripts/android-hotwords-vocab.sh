@@ -10,13 +10,13 @@
 set -euo pipefail
 
 catalog=$1
-cache="android/.cache/hotwords"
+cache="${BLUSTROKE_STATE:-android/.cache}/cache/hotwords"
 assets="android/app/src/main/assets/hotwords"
 mkdir -p "$cache" "$assets"
 while read -r id unit asset sha url; do
     model="$cache/$id.bpe.model"
     scripts/fetch.sh "$url" "$model" "$sha"
-    python3 android/.cache/sherpa-onnx/scripts/export_bpe_vocab.py --bpe-model "$model"
+    python3 "${BLUSTROKE_STATE:-android/.cache}/cache/sherpa-onnx/scripts/export_bpe_vocab.py" --bpe-model "$model"
     cp -f "${model%.model}.vocab" "$assets/$asset"
     echo "$asset ($unit, $id): $(sha256sum "$assets/$asset" | cut -d' ' -f1)"
 done < <(awk '

@@ -30,6 +30,27 @@ bare `just` reads as an index; further commentary sits above that line, behind
 a blank one. The grouped view is there when it helps, e.g. `just android
 build` or `just device ui`.
 
+## State
+
+Everything that costs more than a minute to recreate lives in the primary
+checkout's gitignored `var/state`, never in a worktree — `just land` removes a
+worktree, and an AVD, a keystore or a 2.7 GB NDK cache must not go with it:
+
+| Path | Holds |
+| --- | --- |
+| `gradle/` | `GRADLE_USER_HOME`: the distribution and dependency cache |
+| `android/` | `ANDROID_USER_HOME`: the debug keystore and the AVDs |
+| `models/` | catalog files, keyed by their pinned sha256 |
+| `cache/` | the NDK, the sherpa tarball and its checkout |
+
+`git rev-parse --path-format=absolute --git-common-dir` resolves to the
+primary's `.git` from any worktree, so its parent is the one directory that
+outlives them all; build output is the only thing a worktree owns. `just
+doctor` asserts it, and `just fork` runs it as a `pre-start` hook. `just
+android avd` creates the emulator's AVD there and prints its boot command, and
+`scripts/android-device.sh` resolves the device once — `ANDROID_SERIAL` when
+set, else the single attached one, else a failure that lists them.
+
 ## Build, test and gate
 
 ```bash

@@ -13,7 +13,7 @@ sha=$2
 tag=$3
 repo=$4
 
-cache="android/.cache"
+cache="${BLUSTROKE_STATE:-android/.cache}/cache"
 tarball="$cache/$(basename "$url")"
 scripts/fetch.sh "$url" "$tarball" "$sha"
 tmp="$(mktemp -d)"

@@ -22,6 +22,7 @@
 # holds the screen on for the run and, when the phone is locked, buzzes it
 # through android-alert.sh and waits for the unlock.
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"

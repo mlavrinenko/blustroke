@@ -8,14 +8,14 @@
 [[pre-start]]
 allow = "direnv allow"
 
-# The dev shell keeps ANDROID_USER_HOME inside the checkout, so a worktree's
-# first build mints a fresh debug keystore. An APK signed by a key the phone
-# has never seen trips Huawei's AppGuard ("Threat detected") and then fails
-# the install with INSTALL_FAILED_UPDATE_INCOMPATIBLE, because the package
-# name already belongs to the primary checkout's key. The debug certificate
-# is an identity, not build state: share the primary's.
+# The dev shell resolves GRADLE_USER_HOME, ANDROID_USER_HOME and the AVD home
+# to the primary checkout's var/state, so a worktree owns no state that costs
+# more than a minute to recreate — including the debug keystore, which is an
+# identity: an APK signed by a key the phone has never seen trips Huawei's
+# AppGuard and then fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE. Assert that
+# on every fork, so a worktree is born correct instead of being patched later.
 [[pre-start]]
-keystore = "bash -c 'src={{ primary_worktree_path }}/android/.android/debug.keystore; dst={{ worktree_path }}/android/.android; [ -f \"$src\" ] && mkdir -p \"$dst\" && ln -sf \"$src\" \"$dst/debug.keystore\" || true'"
+doctor = "direnv exec . just doctor"
 
 # The gate. `just check` is memoized by mmz, so a gate that already passed in
 # this worktree is a no-op and a stale one runs. No `mt check --commits` step:
@@ -23,11 +23,18 @@ keystore = "bash -c 'src={{ primary_worktree_path }}/android/.android/debug.keys
 [[pre-merge]]
 gate = "direnv exec . just check"
 
-# The dev shell keeps GRADLE_USER_HOME inside the checkout, so a daemon a build
-# left running rewrites android/.gradle/daemon after the worktree is gone and
-# leaves an orphan directory. Stop it first; this runs inside that worktree.
+# GRADLE_USER_HOME is shared, so a daemon outlives the worktree that started
+# it and keeps that project directory in its pool. Stop it before the
+# directory goes; this runs inside the worktree being removed.
 [[pre-remove]]
 gradle = "direnv exec . bash -c 'cd android && ./gradlew --stop -q' >/dev/null 2>&1 || true"
+
+# The state root keeps the AVD out of worktrees, so this should never fire.
+# It is the tripwire for the failure it prevents: an emulator left running
+# from a deleted AVD keeps working from open file handles, and cannot be
+# restarted once the worktree is gone.
+[[pre-remove]]
+emulator = "direnv exec . scripts/android-emulator-guard.sh {{ worktree_path }}"
 
 # Runs inside the worktree being removed, so the gate records step into the
 # primary checkout and import from here (`mmz --import` refuses its own

@@ -29,7 +29,7 @@ if [ ! -f "$ort" ]; then
     exit 1
 fi
 
-cache=android/.cache
+cache=${BLUSTROKE_STATE:-android/.cache}/cache
 zip="$cache/$(basename "$url")"
 scripts/fetch.sh "$url" "$zip" "$sha"
 

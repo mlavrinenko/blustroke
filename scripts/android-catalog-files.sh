@@ -12,8 +12,12 @@ catalog=$2
 awk -v want="$model" '
     /^[[:space:]]*#/ { next }
     /^[[:space:]]*$/ { next }
-    /^\[(model|diarization|separator) / { id = $2; sub(/\]$/, "", id); next }
-    $1 == "default" && $2 == "true" { def = id; next }
+    /^\[(model|diarization|separator) / { kind = $1; sub(/^\[/, "", kind); id = $2; sub(/\]$/, "", id); next }
+    # `default` is the recognizer the app falls back to, so only a `[model]`
+    # section can claim it. A diarization bundle carries its own `default true`
+    # for the picker, and letting that win made `just android models` fetch the
+    # bundle instead of the recognizer.
+    $1 == "default" && $2 == "true" && kind == "model" { def = id; next }
     $1 == "file" {
         n[id]++
         role[id, n[id]] = $2
