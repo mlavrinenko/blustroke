@@ -2,11 +2,21 @@ package com.blustroke.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Pins the role wiring each catalog family feeds into sherpa config. */
 class SherpaSessionTest {
     private fun path(role: String) = "/models/$role"
+
+    @Test
+    fun `nemotron passes the five catalog tags through and leaves the rest unset`() {
+        for (tag in listOf("en", "ru", "de", "fr", "es")) {
+            assertEquals(tag, nemotronLocale(Language.parse(tag)))
+        }
+        assertNull(nemotronLocale(Language.parse("zh")))
+        assertNull(nemotronLocale(null))
+    }
 
     @Test
     fun `flush silence covers the right context and stays bounded`() {

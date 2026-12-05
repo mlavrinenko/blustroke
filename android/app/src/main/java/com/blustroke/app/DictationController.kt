@@ -1778,7 +1778,15 @@ class DictationController(
             return
         }
         val session =
-            SherpaSession.build(dir, entry, decoding, hotwords, vocab, cap = prefs.segmentCap()) {
+            SherpaSession.build(
+                dir,
+                entry,
+                decoding,
+                hotwords,
+                vocab,
+                cap = prefs.segmentCap(),
+                language = derivedLanguages().firstOrNull(),
+            ) {
                 appendLog(it)
             }
         if (liveProbe) {

@@ -128,6 +128,23 @@ file decoder decoder-epoch-99-avg-1.onnx 2e3b5ec371f8899ee6acd829fd753ba45772df5
 file joiner joiner-epoch-99-avg-1.int8.onnx 1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/joiner-epoch-99-avg-1.int8.onnx
 file tokens tokens.txt a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/main/tokens.txt
 
+# Nemotron 3.5 ASR Streaming 0.6B, 560 ms chunks (NVIDIA, OpenMDW-1.1 — not an
+# OSI license; the app downloads the weights at runtime and never redistributes
+# them). 40 locales with punctuation and casing, and a per-stream language hint
+# through `OnlineStream.setOption("language", …)`: the app maps its five tags
+# to the model's locales and leaves the option unset otherwise, which is the
+# model's auto-detect default.
+[model nemotron-3-5-streaming]
+name Nemotron 3.5 int8
+size 651
+mode streaming
+family transducer
+languages en ru de fr es
+file encoder encoder.int8.onnx 012e9321373af99021415e0b0eb3ec827b4be3153be6f30d9b448fe65e896e68 https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/main/encoder.int8.onnx
+file decoder decoder.int8.onnx 19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0 https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/main/decoder.int8.onnx
+file joiner joiner.int8.onnx 4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/main/joiner.int8.onnx
+file tokens tokens.txt 729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a https://huggingface.co/csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11/resolve/main/tokens.txt
+
 # --- offline entries ----------------------------------------------------------
 # An offline entry backs the engine once it is selected: the service feeds the
 # mic through the silero VAD each one pins as `vad` (the same MIT file and hash

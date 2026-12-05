@@ -893,7 +893,8 @@ class DictationService : Service() {
             val session: EngineSession
             try {
                 if (active.isStreaming) {
-                    val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap)
+                    val locale = nemotronLocale(derived.firstOrNull())
+                    val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap, locale)
                     streamingKey = key
                     val warm = WarmModels.takeStreaming(key)
                     warm?.reset()
@@ -907,6 +908,7 @@ class DictationService : Service() {
                                 hotwords,
                                 hotwordVocab(active, hotwords),
                                 cap = segmentCap,
+                                language = derived.firstOrNull(),
                                 onLog = ::logSession,
                             )
                 } else {

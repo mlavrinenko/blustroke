@@ -63,6 +63,7 @@ class SherpaSession private constructor(
     private val recognizer: OnlineRecognizer,
     hotwords: String,
     private val capSeconds: Float?,
+    locale: String?,
     private val onLog: (String) -> Unit,
 ) : LedgerEngine() {
     companion object {
@@ -108,6 +109,7 @@ class SherpaSession private constructor(
             hotwords: List<Hotword> = emptyList(),
             hotwordVocab: File? = null,
             cap: SegmentCap = SegmentCap.TEN,
+            language: Language? = null,
             onLog: (String) -> Unit = {},
         ): SherpaSession {
             val files = ModelFiles(modelDir, entry)
@@ -140,11 +142,19 @@ class SherpaSession private constructor(
                 )
             val start = SystemClock.elapsedRealtime()
             val recognizer = OnlineRecognizer(config = config)
+            val locale = nemotronLocale(language)
             onLog(
                 "recognizer ready in ${SystemClock.elapsedRealtime() - start}ms" +
-                    " ($method${if (bias) ", hotwords ${hotwords.size}" else ""})",
+                    " ($method${if (bias) ", hotwords ${hotwords.size}" else ""}" +
+                    "${if (locale == null) "" else ", language $locale"})",
             )
-            return SherpaSession(recognizer, if (bias) hotwordStreamText(hotwords) else "", cap.seconds, onLog)
+            return SherpaSession(
+                recognizer,
+                if (bias) hotwordStreamText(hotwords) else "",
+                cap.seconds,
+                locale,
+                onLog,
+            )
         }
 
         /**
@@ -228,7 +238,12 @@ class SherpaSession private constructor(
             }
     }
 
-    private val stream = recognizer.createStream(hotwords)
+    private val stream =
+        recognizer.createStream(hotwords).also { stream ->
+            // A multilingual NeMo transducer takes its language per stream, and
+            // an unset option is the model's auto-detect default.
+            locale?.let { stream.setOption("language", it) }
+        }
     private var committed = ""
     private var partial = ""
 
@@ -522,3 +537,20 @@ class SherpaSession private constructor(
         recognizer.release()
     }
 }
+
+/**
+ * The language a multilingual NeMo transducer stream is told to decode, or
+ * null to leave the option unset and let the model auto-detect.
+ *
+ * The five tags are the ones the catalog entry declares. The encoder's
+ * `prompt_dictionary` metadata carries a bare key for each — `en` 0, `ru` 11,
+ * `de` 9, `fr` 8, `es` 3 — so the tag is already the locale and no expansion
+ * is needed. `es` resolves to the model's generic Spanish (3), not `es-ES`
+ * (2), which is the model's own choice for a request that names no region.
+ * Anything else stays unset: sherpa logs an unsupported language and falls
+ * back to `auto` (101) anyway, so the app does not guess.
+ */
+internal fun nemotronLocale(language: Language?): String? = language?.tag?.takeIf { it in NEMOTRON_LANGUAGES }
+
+/** The tags [nemotronLocale] passes through; the catalog entry's coverage. */
+internal val NEMOTRON_LANGUAGES: Set<String> = setOf("en", "ru", "de", "fr", "es")

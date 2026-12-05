@@ -15,12 +15,17 @@ package com.blustroke.app
  * overflow.
  */
 internal object WarmModels {
-    /** What a streaming session was built from; any change needs a rebuild. */
+    /**
+     * What a streaming session was built from; any change needs a rebuild. The
+     * locale is the language a multilingual NeMo transducer stream was told to
+     * decode, so a device switch rebuilds rather than reusing the old stream.
+     */
     data class StreamingKey(
         val modelId: String,
         val decoding: DecodingMode,
         val hotwords: List<Hotword>,
         val cap: SegmentCap,
+        val locale: String?,
     )
 
     /**

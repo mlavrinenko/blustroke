@@ -61,3 +61,24 @@ on French, and Spanish ends on `Language none,`. That prefix is the price.
 | --- | --- | --- | --- | --- |
 | rumble-2-flash | 0.665 | 1035 MB | Language english. The quick brown fox… Bluestroke… | Language russian. Быстрые коричневые лиса… речь на телефоне… |
 | qwen3-asr-0.6b | 0.930 | 1470 MB | The quick brown fox… Blustroke… | Быстрая коричневая лиса… речной телефон… |
+
+## Nemotron 3.5 ASR Streaming
+
+The first streaming entry that is not English, and the first to take a language
+hint. On the x86_64 AVD, greedy, with the device's first layout set to the
+fixture's language:
+
+| Fixture | Hint | RTF | Peak RSS | Transcript |
+| --- | --- | --- | --- | --- |
+| sample.wav | en | 0.757 | 1054 MB | Quick brown fox jumps over the lazy dog.  Blustroke measures speech recognition on the phone and types it on the computer |
+| sample-ru.wav | ru | 0.641 | 1025 MB | Быстрое коричневое леса прыгает через леневую собаку.  Блюстроук распознает речь на телефоне и печатает ее на компьютере |
+
+Beam costs more: 0.774 English and 0.993 Russian, the latter at the edge of
+real time. The hint reaches the stream — the log names it — and a Russian
+device decoding an English fixture returns mixed-script garbage, which is the
+hint working, not a bug. The model drops the opening "The" on `sample.wav`
+where the zipformer keeps it, and its Russian is weaker than GigaAM's.
+
+The live RTF is unmeasured: the AVD has no microphone, so the probe's decode
+RTF is the bound. 0.64–0.83 holds real time, but only 1.2–1.6×, and the Honor
+is the phone that decides whether the entry stays.

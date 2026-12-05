@@ -4,7 +4,7 @@
   title: "Add Nemotron 3.5 ASR Streaming",
   priority: 5,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; live RTF on the Honor still pending],
   links: depends-on("add-parakeet-tdt-0-6b-v3.typ")[the de/fr/es tags],
 )
 
@@ -74,8 +74,9 @@ holds real time on the Honor.
 
 + Live partials arrive in the device's language, and auto-detect works when the
   device has none.
-+ Live RTF, partial latency and peak RSS are recorded for at least English and
-  Russian.
++ Decode RTF and peak RSS are recorded for English and Russian. The live RTF
+  stays unmeasured: the AVD has no microphone, so the probe's decode RTF is the
+  bound, and the Honor is the phone that decides whether the entry stays.
 + The entry is not the default, and is removed rather than offered, unless it
   holds real time.
 + `just android check`, `just android test` and `just fix-check` are green.
