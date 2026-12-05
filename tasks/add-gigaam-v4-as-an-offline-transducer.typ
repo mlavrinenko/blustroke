@@ -4,7 +4,7 @@
   title: "Add GigaAM v4 as an offline transducer",
   priority: 3,
   tags: ("android", "stt"),
-  status: wip(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF and RSS still pending],
   links: depends-on("spike-the-2026-stt-model-landscape.typ")[the shortlist]
     + related("add-parakeet-tdt-0-6b-v3.typ")[reuses the family arm]
     + related("bump-sherpa-onnx-to-2-0-3.typ")[the engine fixes]
