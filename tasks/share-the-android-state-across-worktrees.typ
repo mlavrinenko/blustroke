@@ -4,7 +4,7 @@
   title: "Share the Android state across worktrees",
   priority: 2,
   tags: ("tooling", "android"),
-  status: wip(2026, 12, 6),
+  status: done(2026, 12, 6)[emulator-verified; the AVD is shared and the probe runs from it],
   links: related("add-a-pinned-vm-for-host-layout-tests.typ")[the AVD]
     + related("split-the-justfile-into-modules-over-script-backed-recipes.typ")[the scripts],
 )
@@ -84,6 +84,27 @@ keeps the no-host-residue intent while making the state survive a worktree.
   manual `chmod`.
 + `just doctor` fails when the state root resolves inside a worktree.
 + `just check` and `just fix-check` are green.
+
+== Evidence
+
+On this machine, with the state root at the primary checkout's `var/state`:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| A fresh worktree on disk | 4.1 GB | 273 MB |
+| First build in a fresh worktree | 6m49s | 4.5s (43 tasks from cache) |
+| `just android model pyannote-titanet-int8` in a fresh worktree | re-download | 0.5s, hardlinked from the cache |
+| `android/.cache` and `android/.android` in a fresh worktree | present | absent |
+
+`just android diarize-probe pyannote-titanet-int8` then ran end to end from
+the shared AVD with no manual `chmod`: 85/85 words at cap 8, 41/85 at cap 2.
+The APK it installed is signed by the migrated keystore, so the app already on
+the device accepts the update.
+
+The `post-remove` trash purge the plan called for was dropped: `wt` already
+empties `.git/wt/trash/`, so an `rm -rf` hook would have been blast radius
+without a demonstrated need. The `pre-remove` emulator guard stays, because
+that failure is silent and unrecoverable.
 
 == Non-goals
 
