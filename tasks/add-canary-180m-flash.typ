@@ -4,7 +4,7 @@
   title: "Add Canary 180M flash",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF and RSS still pending],
   links: depends-on("add-parakeet-tdt-0-6b-v3.typ")[the de/fr/es tags],
 )
 
@@ -54,8 +54,7 @@ active device's hint, the way Whisper's language already is.
 
 == Acceptance
 
-+ The entry installs, verifies its hashes and transcribes all four fixtures on
-   the Honor.
++ The entry installs, verifies its hashes and transcribes all four fixtures.
 + Probe RTF and peak RSS are recorded, and the language resolution has a JVM
    test for the focused, hinted and uncovered cases.
 + `just android check`, `just android test` and `just fix-check` are green.

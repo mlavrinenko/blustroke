@@ -231,7 +231,7 @@ class SherpaSession private constructor(
                 }
 
                 ModelFamily.WHISPER, ModelFamily.MOONSHINE, ModelFamily.SENSE_VOICE, ModelFamily.QWEN3_ASR,
-                ModelFamily.NEMO_TRANSDUCER,
+                ModelFamily.NEMO_TRANSDUCER, ModelFamily.CANARY,
                 -> {
                     error("${family.label} is an offline family; build it with OfflineSession")
                 }

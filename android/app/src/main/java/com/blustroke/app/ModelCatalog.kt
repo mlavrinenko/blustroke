@@ -71,6 +71,7 @@ enum class ModelFamily(
     SENSE_VOICE("sense-voice"),
     QWEN3_ASR("qwen3-asr"),
     NEMO_TRANSDUCER("nemo-transducer"),
+    CANARY("canary"),
     ;
 
     /** True when this family recognizes live and can back the Listen toggle. */
@@ -78,7 +79,7 @@ enum class ModelFamily(
         get() =
             when (this) {
                 TRANSDUCER, TONE_CTC -> true
-                WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER -> false
+                WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER, CANARY -> false
             }
 
     /**
@@ -91,7 +92,7 @@ enum class ModelFamily(
         get() =
             when (this) {
                 TRANSDUCER, NEMO_TRANSDUCER -> true
-                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
+                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, CANARY -> false
             }
 
     companion object {
@@ -105,6 +106,7 @@ enum class ModelFamily(
                 "sense-voice" -> SENSE_VOICE
                 "qwen3-asr" -> QWEN3_ASR
                 "nemo-transducer" -> NEMO_TRANSDUCER
+                "canary" -> CANARY
                 else -> throw IllegalArgumentException("unknown model family: $token")
             }
     }

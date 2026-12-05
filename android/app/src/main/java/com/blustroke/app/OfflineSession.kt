@@ -2,6 +2,7 @@ package com.blustroke.app
 
 import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.OfflineCanaryModelConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig
@@ -237,6 +238,25 @@ internal fun offlineModelConfig(
             )
         }
 
+        ModelFamily.CANARY -> {
+            val language = canaryLanguage(entry, languageHint)
+            OfflineModelConfig(
+                canary =
+                    OfflineCanaryModelConfig(
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        // Dictation, not translation: both sides are the same.
+                        srcLang = language,
+                        tgtLang = language,
+                        usePnc = true,
+                    ),
+                tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
         ModelFamily.TRANSDUCER, ModelFamily.TONE_CTC -> {
             error("${entry.family.label} is a streaming family, not an offline one")
         }
@@ -256,6 +276,21 @@ internal fun whisperLanguage(
         .singleOrNull()
         ?.let { return it.tag }
     return hint?.takeIf { entry.languages.supports(it) }?.tag.orEmpty()
+}
+
+/**
+ * The language Canary decodes with. A focused entry pins its one language; a
+ * multilingual entry takes [hint] when it covers it. Canary has no auto-detect,
+ * so an uncovered hint falls back to `en` rather than Whisper's empty string.
+ */
+internal fun canaryLanguage(
+    entry: ModelEntry,
+    hint: Language?,
+): String {
+    entry.languages.languages
+        .singleOrNull()
+        ?.let { return it.tag }
+    return hint?.takeIf { entry.languages.supports(it) }?.tag ?: "en"
 }
 
 /** One batch pass's outcome: the joined [text] and whether the source ended. */

@@ -147,5 +147,39 @@ class OfflineSessionTest {
         assertEquals(false, ModelFamily.MOONSHINE.reportsTokenTimes)
         assertEquals(false, ModelFamily.QWEN3_ASR.reportsTokenTimes)
         assertEquals(false, ModelFamily.NEMO_TRANSDUCER.reportsTokenTimes)
+        assertEquals(false, ModelFamily.CANARY.reportsTokenTimes)
+    }
+
+    @Test
+    fun `canary takes the hint it covers and falls back to english`() {
+        val multilingual = entry(ModelFamily.CANARY, listOf("en", "de", "fr", "es"))
+
+        assertEquals("de", canaryLanguage(multilingual, Language.parse("de")))
+        assertEquals("en", canaryLanguage(multilingual, Language.parse("ru")))
+        assertEquals("en", canaryLanguage(multilingual, null))
+    }
+
+    @Test
+    fun `canary pins a focused entry whatever the hint says`() {
+        val focused = entry(ModelFamily.CANARY, listOf("de"))
+
+        assertEquals("de", canaryLanguage(focused, Language.parse("en")))
+    }
+
+    @Test
+    fun `canary asks for encoder decoder and tokens with both languages`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.CANARY, listOf("en", "de")), Language.parse("de")) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("encoder", "decoder", "tokens"), asked)
+        assertEquals("/models/encoder", config.canary.encoder)
+        assertEquals("/models/decoder", config.canary.decoder)
+        assertEquals("de", config.canary.srcLang)
+        assertEquals("de", config.canary.tgtLang)
+        assertEquals(true, config.canary.usePnc)
     }
 }
