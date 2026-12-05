@@ -58,7 +58,7 @@ class SpeechSegmenterTest {
         override fun flush() {
             flushes++
             if (speaking && segmentStart >= 0) {
-                segments.addLast(SpeechSegment(segmentStart, FloatArray(fed - segmentStart)))
+                segments.addLast(SpeechSegment(segmentStart.toLong(), FloatArray(fed - segmentStart)))
                 segmentStart = -1
                 speaking = false
             }
@@ -80,7 +80,7 @@ class SpeechSegmenterTest {
             from: Int,
             to: Int,
         ) {
-            segments.addLast(SpeechSegment(from, FloatArray(to - from)))
+            segments.addLast(SpeechSegment(from.toLong(), FloatArray(to - from)))
             segmentStart = -1
         }
     }
@@ -97,13 +97,13 @@ class SpeechSegmenterTest {
         repeat(3) { spans += segmenter.feed(chunk(0.5f)) }
         assertTrue(spans.isEmpty())
 
-        detector.segments.addLast(SpeechSegment(0, FloatArray(3 * CHUNK)))
+        detector.segments.addLast(SpeechSegment(0L, FloatArray(3 * CHUNK)))
         detector.speaking = false
         spans += segmenter.feed(chunk(0.5f))
         assertEquals(listOf(AudioSpan(0, 3L * CHUNK)), spans)
 
         detector.speaking = true
-        detector.segments.addLast(SpeechSegment(5 * CHUNK, FloatArray(2 * CHUNK)))
+        detector.segments.addLast(SpeechSegment((5 * CHUNK).toLong(), FloatArray(2 * CHUNK)))
         detector.speaking = false
         spans += segmenter.feed(chunk(0.5f))
         assertEquals(listOf(AudioSpan(0, 3L * CHUNK), AudioSpan(5L * CHUNK, 7L * CHUNK)), spans)

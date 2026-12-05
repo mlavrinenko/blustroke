@@ -118,12 +118,12 @@ devices:
 # substituted artifact fails the hash check instead of shipping silently. The
 # WAV fixtures are generated, never committed.
 
-# sherpa-onnx v1.13.8 Android release. The tarball carries the arm64-v8a .so
+# sherpa-onnx v2.0.3 Android release. The tarball carries the arm64-v8a .so
 # files; the Kotlin API is a separate checkout at the same tag (there is no
 # Maven artifact and no AAR in the release).
-sherpa_android_url := "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-android.tar.bz2"
-sherpa_android_sha256 := "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc792a6b4f44"
-sherpa_tag := "v1.13.8"
+sherpa_android_url := "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
+sherpa_android_sha256 := "2a30b222abae6d5cf544df4a1c27944279449c25dbb9c755097189cb45db1df0"
+sherpa_tag := "v2.0.3"
 sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 
 # Android NDK r27d (clang 18, the same line the shipped onnxruntime was built

@@ -12,7 +12,7 @@ never across them. Nothing here is measured on the Honor unless it says so.
 
 ## The engine is not the constraint
 
-The app pins sherpa-onnx v1.13.8. Its vendored Kotlin API is byte-identical to
+The app pins sherpa-onnx v2.0.3. Its vendored Kotlin API is byte-identical to
 upstream at that tag, and both the API and the native library already expose
 every offline family the 2026 models need: `canary`, `cohere-transcribe`,
 `omnilingual`, `funasr-nano`, `medasr`, `zipformer-ctc`, `wenet-ctc`,
@@ -22,7 +22,7 @@ family is one enum value, its `streaming` and `canBeam` arms, a `parse` token,
 an `offlineModelConfig` arm, the offline error arm of
 `SherpaSession.modelConfig`, and a catalog entry.
 
-| Family | In v1.13.8 | In the app | First entry |
+| Family | In v2.0.3 | In the app | First entry |
 | --- | --- | --- | --- |
 | transducer, streaming | yes | `TRANSDUCER` | zipformer-en-int8 |
 | tone-ctc, streaming | yes | `TONE_CTC` | t-one-ru |
@@ -118,15 +118,34 @@ GigaAM against 0.085 and 625 MB for T-one. The phone's are the ones that count.
 
 ## The v2.0.3 bump
 
-v1.13.8 is a major version behind (v2.0.3, 2026-11-22). The bump is
-mechanical — the Android tarball has the same shape, and the Kotlin API diff is
-one `words` field, `ctcFstDecoderConfig` and `qnnConfig` — but it buys fixes
-the new families need: the moonshine v2 attention mask, byte-level-BPE
+The app pins v2.0.3 (2026-11-22), up from v1.13.8. The Android tarball has the
+same shape, but the Kotlin API diff is larger than the release notes suggest:
+seven new files (the forced aligner, its config, options and result, two
+alignment types, and the diacritizer), a `words` field on the result,
+`ctcFstDecoderConfig`, `qnnConfig` on three more configs, `htpPerfMode` on
+`QnnConfig`, VoxLock on the denoiser, a `lang()` accessor and pre-phonemized
+input on TTS, and `SpeechSegment.start` widening from `Int` to `Long`. It buys
+the fixes the new families need: the moonshine v2 attention mask, byte-level-BPE
 character loss in the Cohere recognizer, `modified_beam_search` dropping speech
 for NeMo TDT (the offline path does not read the beam choice yet, so that fix
 needs its own change), hotwords for streaming NeMo transducers, and NeMo's
-additive log-zero mel guard. The catalog's `moonshine-base-en-v2` entry
-predates the mask fix, so it is the first thing to re-measure after the bump.
+additive log-zero mel guard.
+
+### Re-measured on the emulator
+
+The bump is behavior-neutral on every entry the app ships. On the x86_64 AVD,
+with the same fixtures:
+
+| Entry | Transcript | RTF (decode) | Peak RSS |
+| --- | --- | --- | --- |
+| zipformer-en-int8 | The quick brown fox jumps over the lazy dog blush stroke measures speech recognition on the phone and types it on the computer | 0.119 | 313 MB |
+| moonshine-base-en-v2 | Brown fox jumps over the lazy dog. Blustroke measures speech recognition on the phone and types it on the computer. | 0.076 | 469 MB |
+| gigaam-v4-ru-en | Быстрая коричневая лиса прыгает через ленивую собаку. Bluestroke распознает речь на телефоне и печатает её на компьютере. | 0.262 | 474 MB |
+| t-one-ru | Быстрая коричневая леса прыгает через ленивую собаку блюстрог распознает речь на телефоне и печатает ее на компьютере | 0.100 | 624 MB |
+
+GigaAM and T-one return the same transcripts as on v1.13.8. The offline path
+still drops the opening "The quick" on `sample.wav` while the streaming
+zipformer keeps it, so that is the segmenter's first window, not the engine.
 
 ## Measuring
 

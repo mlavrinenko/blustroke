@@ -25,10 +25,10 @@ Every payload is pinned by URL and sha256; nothing large is committed. The
 recipes are idempotent — a file whose recorded hash already matches is left
 alone.
 
-- `just android sherpa` downloads the pinned v1.13.8 Android tarball
-  (sha256 `2ff63469…b4f44`), extracts the arm64-v8a `.so` files into the
+- `just android sherpa` downloads the pinned v2.0.3 Android tarball
+  (sha256 `2a30b222…b1df0`), extracts the arm64-v8a `.so` files into the
   gitignored `app/src/main/jniLibs/arm64-v8a/`, and vendors the kotlin-api at
-  tag `v1.13.8` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
+  tag `v2.0.3` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
   Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
   `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
 - `just android models` reads the tracked catalog (`app/src/main/assets/model-
@@ -291,7 +291,7 @@ parity, no hard-coded label.
 
 The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored
 from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) at tag
-`v1.13.8`, Apache-2.0. The license is kept at
+`v2.0.3`, Apache-2.0. The license is kept at
 [third_party/sherpa-onnx/LICENSE](third_party/sherpa-onnx/LICENSE).
 
 The `moonshine` module depends on

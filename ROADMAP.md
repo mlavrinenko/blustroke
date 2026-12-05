@@ -62,7 +62,7 @@ Firmware — nRF52840 (PCA10059), `thumbv7em-none-eabi`, `no_std`:
 
 App — Android (Honor BMH-AN10 first), Kotlin:
 
-- `sherpa-onnx` v1.13.8, Apache-2.0, AAR built from the pinned release tarball
+- `sherpa-onnx` v2.0.3, Apache-2.0, AAR built from the pinned release tarball
   (no Maven artifact); forked from the upstream Android streaming sample:
   `OnlineRecognizer` for live drafts, with the `OfflineRecognizer` path
   arrived at through `OfflineSession` and `OfflineQueue`.
@@ -271,7 +271,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
   relocation, not MPSL. The S140 fallback stays documented but unused.
 - Raw `nrf_mpsl::Flash` is not cancel-safe; bonds go through a journaling layer
   and get a power-cut test.
-- sherpa-onnx has no Maven artifact and churns between releases: pin 1.13.8 and
+- sherpa-onnx has no Maven artifact and churns between releases: pin 2.0.3 and
    vendor the AAR. Its real-time factor on the Honor is measured (RTF ≈0.09)
    and it is the default engine (phase 4).
 - USB HID bus-reset does not notify the HID handler in embassy-usb 0.6.0; our

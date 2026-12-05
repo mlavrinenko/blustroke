@@ -117,7 +117,7 @@ internal class CapSpeechDetector(
 ) : SpeechDetector {
     private val buffer = ArrayList<FloatArray>()
     private var samples = 0
-    private var base = 0
+    private var base = 0L
     private var queued: SpeechSegment? = null
 
     override fun acceptWaveform(samples: FloatArray) {
@@ -331,7 +331,7 @@ class SpeechSegmenter internal constructor(
             if (popped.isFailure) {
                 return spans
             }
-            val from = segment.start.toLong()
+            val from = segment.start
             val to = from + segment.samples.size
             if (to > from) {
                 spans.add(AudioSpan(from, to))

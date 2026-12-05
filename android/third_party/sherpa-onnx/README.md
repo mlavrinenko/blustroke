@@ -1,6 +1,6 @@
 # sherpa-onnx (vendored)
 
-Source: https://github.com/k2-fsa/sherpa-onnx at tag `v1.13.8`.
+Source: https://github.com/k2-fsa/sherpa-onnx at tag `v2.0.3`.
 License: Apache-2.0, see [LICENSE](LICENSE).
 
 `app/src/main/java/com/k2fsa/sherpa/onnx/` is a verbatim copy of the repo's
