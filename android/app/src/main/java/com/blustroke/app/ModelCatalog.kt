@@ -70,6 +70,7 @@ enum class ModelFamily(
     MOONSHINE("moonshine"),
     SENSE_VOICE("sense-voice"),
     QWEN3_ASR("qwen3-asr"),
+    NEMO_TRANSDUCER("nemo-transducer"),
     ;
 
     /** True when this family recognizes live and can back the Listen toggle. */
@@ -77,20 +78,22 @@ enum class ModelFamily(
         get() =
             when (this) {
                 TRANSDUCER, TONE_CTC -> true
-                WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
+                WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER -> false
             }
 
     /**
      * True when the family's decoder can run `modified_beam_search`. Only a
-     * transducer has the per-token joiner that path needs; T-one's CTC decoder
-     * is greedy-only in sherpa-onnx, so a beam choice can never be honored
-     * there and the Settings control refuses it.
+     * streaming transducer has the per-token joiner that path needs; T-one's
+     * CTC decoder is greedy-only in sherpa-onnx, so a beam choice can never be
+     * honored there and the Settings control refuses it. A NeMo transducer
+     * could beam, but the offline path does not read the choice yet, so it
+     * stays greedy.
      */
     val canBeam: Boolean
         get() =
             when (this) {
                 TRANSDUCER -> true
-                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR -> false
+                TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER -> false
             }
 
     companion object {
@@ -103,6 +106,7 @@ enum class ModelFamily(
                 "moonshine" -> MOONSHINE
                 "sense-voice" -> SENSE_VOICE
                 "qwen3-asr" -> QWEN3_ASR
+                "nemo-transducer" -> NEMO_TRANSDUCER
                 else -> throw IllegalArgumentException("unknown model family: $token")
             }
     }

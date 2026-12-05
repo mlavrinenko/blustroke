@@ -8,6 +8,7 @@ import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import java.io.File
 
@@ -126,7 +127,10 @@ class OfflineSession private constructor(
  * attention outputs, which the pinned `csukuangfj/sherpa-onnx-whisper-*`
  * files are not — a re-exported catalog entry needs
  * `enableTokenTimestamps = true` in [offlineModelConfig] and this property
- * flipped with it. Moonshine and Qwen3-ASR never do.
+ * flipped with it. Moonshine and Qwen3-ASR never do. A NeMo transducer is not
+ * declared here: whether the pinned GigaAM export fills the timeline is
+ * unmeasured, and a false negative only costs a per-run decode when the
+ * diarizer splits the span.
  */
 internal val ModelFamily.reportsTokenTimes: Boolean
     get() = this == ModelFamily.SENSE_VOICE
@@ -203,6 +207,24 @@ internal fun offlineModelConfig(
                         // config, not one tokens file.
                         tokenizer = path("tokenizer"),
                     ),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.NEMO_TRANSDUCER -> {
+            OfflineModelConfig(
+                transducer =
+                    OfflineTransducerModelConfig(
+                        encoder = path("encoder"),
+                        decoder = path("decoder"),
+                        joiner = path("joiner"),
+                    ),
+                tokens = path("tokens"),
+                // Without it the recognizer warns `Invalid model_type` and
+                // loads the encoder once more just to read its type.
+                modelType = "nemo_transducer",
                 numThreads = 2,
                 debug = false,
                 provider = "cpu",

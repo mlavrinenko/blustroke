@@ -26,11 +26,13 @@ class SherpaSessionTest {
                 path(it)
             }
 
-        assertEquals(listOf("encoder", "decoder", "joiner", "tokens"), asked)
-        assertEquals("/models/encoder", config.transducer.encoder)
-        assertEquals("/models/decoder", config.transducer.decoder)
-        assertEquals("/models/joiner", config.transducer.joiner)
-        assertEquals("/models/tokens", config.tokens)
+        assertTransducerWiring(
+            asked,
+            config.transducer.encoder,
+            config.transducer.decoder,
+            config.transducer.joiner,
+            config.tokens,
+        )
         assertEquals("", config.toneCtc.model)
     }
 

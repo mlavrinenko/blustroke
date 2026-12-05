@@ -457,6 +457,15 @@ class ModelCatalogTest {
                 file decoder dec.int8.onnx k u
                 file tokenizer tokenizer/vocab.json l v
                 file tokenizer tokenizer/merges.txt m w
+
+                [model nemo]
+                mode offline
+                family nemo-transducer
+                languages ru en
+                file encoder encoder.int8.onnx n x
+                file decoder decoder.onnx o y
+                file joiner joiner.onnx p z
+                file tokens tokens.txt q a
                 """.trimIndent(),
                 names,
             )
@@ -468,13 +477,18 @@ class ModelCatalogTest {
                 ModelFamily.SENSE_VOICE,
                 ModelFamily.WHISPER,
                 ModelFamily.QWEN3_ASR,
+                ModelFamily.NEMO_TRANSDUCER,
             ),
             entries.map { it.family },
         )
-        assertEquals(listOf(true, false, false, false, false), entries.map { it.isStreaming })
+        assertEquals(listOf(true, false, false, false, false, false), entries.map { it.isStreaming })
         assertEquals(ModelMode.OFFLINE, entries[1].mode)
         assertEquals(ModelMode.STREAMING, entries[0].mode)
         assertEquals(2, entries[4].files.count { it.role == "tokenizer" })
+        assertEquals(
+            listOf("encoder", "decoder", "joiner", "tokens"),
+            entries[5].files.map { it.role },
+        )
     }
 
     @Test

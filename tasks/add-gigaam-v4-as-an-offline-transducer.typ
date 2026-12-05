@@ -4,7 +4,7 @@
   title: "Add GigaAM v4 as an offline transducer",
   priority: 3,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: wip(2026, 12, 5),
   links: depends-on("spike-the-2026-stt-model-landscape.typ")[the shortlist]
     + related("add-parakeet-tdt-0-6b-v3.typ")[reuses the family arm]
     + related("bump-sherpa-onnx-to-2-0-3.typ")[the engine fixes]
@@ -67,29 +67,40 @@ with, in Russian and English, with punctuation and casing. It is the first
   `huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`;
   `mode offline`, `family nemo-transducer`, `languages ru en`, `size 236`.
   The three ONNX digests are the repo's LFS oids; `tokens.txt` is not LFS, so
-  write `unpinned` for it and record the hash the fetch prints. Add
-  `nemo-transducer` to the header's `family` list, which is already missing
-  `qwen3-asr`.
+  it went in as `unpinned` and the fetch printed
+  `4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923`, which
+  the entry now pins. Add `nemo-transducer` to the header's `family` list,
+  which is already missing `qwen3-asr`.
 + Add the JVM tests: the catalog parses the entry, and `offlineModelConfig`
   wires the three roles and the tokens.
 + Fetch and install: `just android model gigaam-v4-ru-en`, `just android
   install`, `just android push-models`. The fixtures are already on disk;
-  `just android samples` regenerates them and needs the TTS server.
+  `just android samples` regenerates them and needs the TTS server. The fetch
+  is done and all five pins verified. The install ran on the x86_64 AVD, not
+  the Honor: the pinned tarball ships x86_64 libraries, so copying them into
+  the gitignored `jniLibs/x86_64/` gives the emulator the same engine. The
+  push needs a `chmod -R 777` on `files/models` afterwards, because `adb shell
+  mkdir` creates those directories as `shell:ext_data_rw` and the app is not
+  in that group, so every file reads as missing.
 + Measure with the WAV probe: activate the entry in the picker, then
   `adb shell am start -n com.blustroke.app/.MainActivity --ez autorun true --es wavfile sample-ru.wav`,
   and again with `sample.wav`. The run stores `probe_rtf_<id>` and
   `probe_rss_<id>` in `blustroke.xml`, which the Models row shows as `WAV
-  probe`; copy both into the entry.
+  probe`; copy both into the entry. Done on the emulator for the transcript;
+  its numbers are the emulator's and do not go in the entry.
 + Run one live Listen session with the entry active and record
-  `measured_rtf_<id>` and `measured_rss_<id>` the same way.
+  `measured_rtf_<id>` and `measured_rss_<id>` the same way. Pending: needs the
+  Honor, and the owner has deferred every RTF and RSS measurement.
 + Compare the Russian transcript against `t-one-ru` on the same fixture and
   write the difference into `docs/android-models.md`.
 
 == Acceptance
 
 + The entry installs, verifies its hashes and transcribes the Russian and
-  English fixtures on the Honor, with punctuation and casing.
+  English fixtures, with punctuation and casing. Verified on the x86_64 AVD;
+  the Honor run is pending.
 + Probe RTF, peak RSS and the live RTF are recorded in the catalog entry.
+  Deferred by the owner; the emulator's numbers do not transfer.
 + The Russian transcript beats `t-one-ru` on the same fixture, or the doc says
   why it does not.
 + The entry's catalog comment says that `CaseNormalizer` flattens the e2e

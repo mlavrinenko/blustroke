@@ -28,5 +28,6 @@ class DecodingTest {
         assertFalse(ModelFamily.WHISPER.canBeam)
         assertFalse(ModelFamily.MOONSHINE.canBeam)
         assertFalse(ModelFamily.SENSE_VOICE.canBeam)
+        assertFalse(ModelFamily.NEMO_TRANSDUCER.canBeam)
     }
 }

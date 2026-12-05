@@ -122,10 +122,30 @@ class OfflineSessionTest {
     }
 
     @Test
+    fun `nemo transducer asks for encoder decoder joiner and tokens and names its model type`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.NEMO_TRANSDUCER, listOf("ru", "en"))) {
+                asked += it
+                path(it)
+            }
+
+        assertTransducerWiring(
+            asked,
+            config.transducer.encoder,
+            config.transducer.decoder,
+            config.transducer.joiner,
+            config.tokens,
+        )
+        assertEquals("nemo_transducer", config.modelType)
+    }
+
+    @Test
     fun `only sense voice is declared to report token times`() {
         assertEquals(true, ModelFamily.SENSE_VOICE.reportsTokenTimes)
         assertEquals(false, ModelFamily.WHISPER.reportsTokenTimes)
         assertEquals(false, ModelFamily.MOONSHINE.reportsTokenTimes)
         assertEquals(false, ModelFamily.QWEN3_ASR.reportsTokenTimes)
+        assertEquals(false, ModelFamily.NEMO_TRANSDUCER.reportsTokenTimes)
     }
 }

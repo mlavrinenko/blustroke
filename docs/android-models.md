@@ -30,7 +30,7 @@ an `offlineModelConfig` arm, the offline error arm of
 | moonshine, v1 and v2 | yes | `MOONSHINE` | moonshine-base-en-v2 |
 | sense-voice | yes | `SENSE_VOICE` | sensevoice-zh-en-int8 |
 | qwen3-asr | yes | `QWEN3_ASR` | qwen3-asr-0.6b |
-| nemo-transducer, offline | yes | — | GigaAM, Parakeet |
+| nemo-transducer, offline | yes | `NEMO_TRANSDUCER` | gigaam-v4-ru-en |
 | nemo-ctc | yes | — | GigaAM v2 |
 | canary | yes | — | Canary 180M flash |
 | omnilingual | yes | — | Omnilingual 300M |
@@ -84,6 +84,25 @@ roughly 0.2–0.4 RTF and 800–1100 MB — which is a hypothesis, not a number.
 The 198–348 MB entries are the low-risk half: none is a bigger download than
 the Whisper small entry the app already ships. The 628–651 MB entries are the
 same size class as Qwen3-ASR 0.6B, which the phone already runs at 0.59 RTF.
+
+## GigaAM v4, measured on the emulator
+
+The x86_64 AVD runs the same APK and the same native engine, so it settles
+transcript quality without the phone. It cannot settle RTF or RSS: those stay
+unmeasured until the Honor runs the entry. On `sample-ru.wav` (8.00 s):
+
+| Model | Transcript |
+| --- | --- |
+| GigaAM v4 | Быстрая коричневая лиса прыгает через ленивую собаку. Bluestroke распознает речь на телефоне и печатает её на компьютере. |
+| t-one-ru | Быстрая коричневая леса прыгает через ленивую собаку блюстрог распознает речь на телефоне и печатает ее на компьютере |
+
+GigaAM gets the word (`лиса`, not `леса`), the brand (`Bluestroke`, not
+`блюстрог`), the `ё`, and the sentence punctuation and capital; T-one gets none
+of those. On `sample.wav` GigaAM drops the opening "The quick" and spells the
+brand `Bluestroke`, so English is usable but weaker than Russian.
+
+The emulator's numbers rank nothing: 0.12 decode RTF and 479 MB peak RSS for
+GigaAM against 0.085 and 625 MB for T-one. The phone's are the ones that count.
 
 ## Ruled out
 

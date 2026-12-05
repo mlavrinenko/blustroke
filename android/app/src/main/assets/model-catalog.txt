@@ -16,7 +16,9 @@
 #   family    `transducer` (the default; encoder/decoder/joiner) or `tone-ctc`
 #             (one `model` file, e.g. the Russian T-one) for streaming;
 #             `moonshine` (encoder + merged decoder .ort), `sense-voice` (one
-#             `model` file) or `whisper` (encoder + decoder) for offline
+#             `model` file), `whisper` (encoder + decoder), `nemo-transducer`
+#             (encoder + decoder + joiner) or `qwen3-asr` (conv-frontend,
+#             encoder, decoder and a tokenizer directory) for offline
 #   languages one or more tags from languages.txt; a focused model carries one,
 #             a multilingual model several
 #   mix       `true` when the model switches between those languages inside one
@@ -300,6 +302,30 @@ file decoder model_1.7B/decoder.int8.onnx c43c853fa6e97d08365cb8a5502b360b595cd4
 file tokenizer tokenizer/vocab.json ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/vocab.json
 file tokenizer tokenizer/merges.txt 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5 https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/merges.txt
 file tokenizer tokenizer/tokenizer_config.json 4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c https://modelscope.cn/api/v1/models/zengshuishui/Qwen3-ASR-onnx/repo?Revision=master&FilePath=tokenizer/tokenizer_config.json
+
+# GigaAM v4 ru-en, the first NeMo transducer (SberDevices, MIT code and
+# weights; the ONNX conversion is csukuangfj's, not a SberDevices export).
+# `v4_rnnt` with the e2e head emits punctuation, casing and digits over
+# Russian and English, and the encoder's `is_giga_am=1` makes sherpa's NeMo
+# transducer impl override the feature config to 64 mel bins, `low_freq 0`,
+# `high_freq 8000`, `hann` and no pre-emphasis, so the app's hardcoded 80 is
+# replaced before the first stream exists. The encoder is int8 while the
+# decoder and joiner are fp32, which is the package's shape. `CaseNormalizer`
+# lowercases the e2e head's casing to sentence case, the app's rule for every
+# engine, so punctuation and digits survive and the casing does not. The
+# 236 MB download is smaller than Whisper small; the peak RSS is unmeasured,
+# and a 220M encoder plus an RNNT decoder should land near 800 MB to 1 GB.
+[model gigaam-v4-ru-en]
+name GigaAM v4 ru-en
+size 236
+mode offline
+family nemo-transducer
+languages ru en
+file encoder encoder.int8.onnx fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/main/encoder.int8.onnx
+file decoder decoder.onnx af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2 https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/main/decoder.onnx
+file joiner joiner.onnx 5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/main/joiner.onnx
+file tokens tokens.txt 4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923 https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/main/tokens.txt
+file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 
 # --- diarization bundles ------------------------------------------------------
 # The opt-in speaker diarizer's two models per bundle: a pyannote
