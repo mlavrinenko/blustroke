@@ -244,8 +244,9 @@ groups:
     dependents:
       AGENTS.md: 41344b1784b07985fcf9ba3bbe84fb893e79e460611c047a0db7daebe546ee79
       ROADMAP.md: a94b43883c052fa2e41138af5f9d966fc9b777fe33c09afe3ef3aacaab18f2a5
-      docs/android-accuracy.md: 85c59d93c536b5838153bea0989629004ece9563c1f186e6bed975b524eeeed2
+      docs/android-accuracy.md: 5b6b9404774c15d6d4239b372ba9dd58366924c929c219e2558353de105bcd15
       docs/android-diarization.md: 801ccd20c6ca75244176a2c5fe46cbbe19f2cc4eba9bc148c76411e97d1d8b54
+      docs/android-models.md: c3326b805d7054087f96f6edcb8c41b5d417b51d567f08fe50e37afa09126e17
       docs/android-overlap.md: dfbe714042f42f00ff5e9ff66e77dab7a3651940e120bd6829dd29653767cad4
       docs/android-sessions.md: dd5b0e38b4a5402534c101049b6103d64e07b2e835d42daeea7908f0136a30ee
   cli-docs:
@@ -255,7 +256,7 @@ groups:
       src/main.rs: ff5944055cc72b7841e2312d0aedd4613137dce9ee1cacb3e5a8db47b26b8133
     dependents:
       README.md: cee4e1417ff5be480d53d4df0eb4508afcead99ff0c2cf5b84d229b069f25af1
-      docs/development.md: ede39a61537892fadc089ba32ad955cda08932df834da18b12b99ba92a60ff00
+      docs/development.md: d986994ba110e26ae7b3626e40cf457e7cc422fb4266ea5912fd10e011adb09e
       www/index.html: e77c91435a4f9163fd06f22f4cf827d9b4b5273417aaeb1d1c892c9a465d9dfc
   dev-docs:
     source:

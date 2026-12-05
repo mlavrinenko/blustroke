@@ -122,6 +122,7 @@ groups:
       - ROADMAP.md
       - docs/android-accuracy.md
       - docs/android-diarization.md
+      - docs/android-models.md
       - docs/android-overlap.md
       - docs/android-sessions.md
 

@@ -3,8 +3,11 @@
 [android/README.md](../android/README.md) covers using the app; this page is
 the maintainer's accuracy comparison. The bundled int8 model is weak on
 non-native, accented English; the fp32 encoder (`zipformer-en-fp32`) is the
-higher-accuracy option. A generated TTS clip is not an accent, so the accented
-comparison is a maintainer step and the audio never leaves the device:
+higher-accuracy option. The candidates that would replace it, with their
+published WER and what each costs the app, are in
+[android-models.md](android-models.md). A generated TTS clip is not an accent,
+so the accented comparison is a maintainer step and the audio never leaves the
+device:
 
 1. Fetch and install both models: `just android models`,
    `just android model zipformer-en-fp32`, `just android install`,
