@@ -148,6 +148,7 @@ class OfflineSessionTest {
         assertEquals(false, ModelFamily.QWEN3_ASR.reportsTokenTimes)
         assertEquals(false, ModelFamily.NEMO_TRANSDUCER.reportsTokenTimes)
         assertEquals(false, ModelFamily.CANARY.reportsTokenTimes)
+        assertEquals(false, ModelFamily.OMNILINGUAL.reportsTokenTimes)
     }
 
     @Test
@@ -164,6 +165,20 @@ class OfflineSessionTest {
         val focused = entry(ModelFamily.CANARY, listOf("de"))
 
         assertEquals("de", canaryLanguage(focused, Language.parse("en")))
+    }
+
+    @Test
+    fun `omnilingual asks for the model and tokens`() {
+        val asked = mutableListOf<String>()
+        val config =
+            offlineModelConfig(entry(ModelFamily.OMNILINGUAL)) {
+                asked += it
+                path(it)
+            }
+
+        assertEquals(listOf("model", "tokens"), asked)
+        assertEquals("/models/model", config.omnilingual.model)
+        assertEquals("/models/tokens", config.tokens)
     }
 
     @Test

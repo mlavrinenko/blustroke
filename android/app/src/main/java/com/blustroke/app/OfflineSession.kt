@@ -5,6 +5,7 @@ import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineCanaryModelConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineMoonshineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineOmnilingualAsrCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
@@ -250,6 +251,16 @@ internal fun offlineModelConfig(
                         tgtLang = language,
                         usePnc = true,
                     ),
+                tokens = path("tokens"),
+                numThreads = 2,
+                debug = false,
+                provider = "cpu",
+            )
+        }
+
+        ModelFamily.OMNILINGUAL -> {
+            OfflineModelConfig(
+                omnilingual = OfflineOmnilingualAsrCtcModelConfig(model = path("model")),
                 tokens = path("tokens"),
                 numThreads = 2,
                 debug = false,

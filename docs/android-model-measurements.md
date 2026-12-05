@@ -99,3 +99,22 @@ covers, with the device's first layout set to each:
 
 It drops the opening article on English and French, and German keeps the old
 `telephon` spelling. Russian is out of scope: Canary does not cover it.
+
+## Omnilingual 300M CTC
+
+The coverage entry: one 348 MB CTC model over 1600+ languages with no language
+hint. It transcribes all five fixtures and loses to every dedicated entry on
+all five. On the x86_64 AVD:
+
+| Fixture | RTF | Peak RSS | Transcript |
+| --- | --- | --- | --- |
+| sample.wav | 0.476 | 773 MB | Rown fox jumps over the lazy dog blustroke measures speech recognition on the phone and types it on the computer |
+| sample-ru.wav | 0.418 | 773 MB | Быстрая корищнегое лиса прыгает через ли неевую собаку блюстрок распознает речной телефоне и печатает ее на компьютере |
+| sample-de.wav | 0.395 | 773 MB | Der snelle braune fuchs spring über den fawen hund lustroke er ken sprache af dem telefon un tipsy af dem komputer |
+| sample-fr.wav | 0.462 | 773 MB | Lerapide enard brun saute par-dessus le sien paresseux sro reconnaît la parole sur le téléphone et la tape sur l'ordinateur |
+| sample-es.wav | 0.446 | 801 MB | L rápido zorromarón salta sobre el perro perezoso k reconoce la habla en el teléfono y la escribe en el ordenador |
+
+The failure mode is word boundaries: `Lerapide enard`, `zorromarón`, `er ken`.
+German is the worst — `tipsy af dem komputer` for `tippt sie auf dem computer`.
+It is offered as coverage, never as a default, and a dedicated entry beats it
+on every layout the dongle carries.

@@ -18,8 +18,9 @@
 #             `moonshine` (encoder + merged decoder .ort), `sense-voice` (one
 #             `model` file), `whisper` (encoder + decoder), `nemo-transducer`
 #             (encoder + decoder + joiner), `canary` (encoder + decoder, with a
-#             source and target language) or `qwen3-asr` (conv-frontend,
-#             encoder, decoder and a tokenizer directory) for offline
+#             source and target language), `omnilingual` (one `model` file, no
+#             language hint) or `qwen3-asr` (conv-frontend, encoder, decoder
+#             and a tokenizer directory) for offline
 #   languages one or more tags from languages.txt; a focused model carries one,
 #             a multilingual model several
 #   mix       `true` when the model switches between those languages inside one
@@ -384,6 +385,20 @@ languages en de fr es
 file encoder encoder.int8.onnx 7a75b4e2a5857a6dcc0819503bbe3fad66943db4a3ccf21d3f27c633667d303f https://huggingface.co/csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8/resolve/main/encoder.int8.onnx
 file decoder decoder.int8.onnx e41a2ab9c0c2fe81a1e8ade5a45fb02a74bc4db7d1f91b89a54a25e2cf79cba2 https://huggingface.co/csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8/resolve/main/decoder.int8.onnx
 file tokens tokens.txt 2dae6fc7815f9640645e0c765522b278ee0cef49b482d91f6913e334628d3e77 https://huggingface.co/csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8/resolve/main/tokens.txt
+file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+
+# Omnilingual ASR 300M CTC v2 (Meta, Apache-2.0): one 348 MB CTC model over
+# 1600+ languages with no language hint, so it reads whatever it is given. The
+# `languages` line lists the five tags the app's registry names, not the
+# model's coverage; it is a coverage entry, not a default.
+[model omnilingual-300m-ctc]
+name Omnilingual 300M CTC int8
+size 348
+mode offline
+family omnilingual
+languages en ru de fr es
+file model model.int8.onnx e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12/resolve/main/model.int8.onnx
+file tokens tokens.txt a7a044c52cb29cbe8b0dc1953e92cefd4ca16b0ed968177b6beab21f9a7d0b31 https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12/resolve/main/tokens.txt
 file vad silero_vad.onnx 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
 
 # --- diarization bundles ------------------------------------------------------

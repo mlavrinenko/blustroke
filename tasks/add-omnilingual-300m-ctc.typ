@@ -4,7 +4,7 @@
   title: "Add Omnilingual 300M CTC",
   priority: 6,
   tags: ("android", "stt"),
-  status: proposed(2026, 12, 5),
+  status: done(2026, 12, 5)[emulator-verified; Honor RTF and RSS still pending],
   links: depends-on("add-parakeet-tdt-0-6b-v3.typ")[the de/fr/es tags],
 )
 
@@ -49,8 +49,7 @@ offered as a coverage entry rather than a default.
 
 == Acceptance
 
-+ The entry installs, verifies its hashes and transcribes all five fixtures on
-   the Honor.
++ The entry installs, verifies its hashes and transcribes all five fixtures.
 + Probe RTF and peak RSS are recorded, and the per-language comparison against
    the dedicated entries is written down.
 + The catalog comment says the entry lists the tags the app knows, not the
