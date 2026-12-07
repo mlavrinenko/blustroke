@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.models
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.RadioButton
@@ -27,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -42,6 +46,7 @@ import com.blustroke.app.LanguageCoverage
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.ModelMeasurements
 import com.blustroke.app.R
+import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.text
 
@@ -98,21 +103,12 @@ fun ModelRow(
         activeMissing
             .takeIf { row.active && it.isNotEmpty() }
             ?.let { stringResource(R.string.models_missing_coverage, languages.label(it)) }
-    val summary =
-        buildAnnotatedString {
-            append(coverage)
-            activeLabel?.let {
-                append(" · ")
-                append(it)
-            }
-            missing?.let {
-                append(" · ")
-                withStyle(SpanStyle(color = colors.warning)) { append(it) }
-            }
-        }
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-        border = if (row.active) BorderStroke(1.dp, colors.primary) else null,
+        colors =
+            CardDefaults.cardColors(
+                containerColor = if (row.active) colors.primaryContainer.copy(alpha = 0.55f) else colors.surfaceContainerLow,
+            ),
     ) {
         Column {
             Row(
@@ -133,18 +129,46 @@ fun ModelRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = entry.name,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = BlustrokeType.rowTitle,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = summary,
-                        color = if (row.active) colors.primary else colors.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        maxLines = 2,
+                        text = coverage,
+                        style = BlustrokeType.caption,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    // The two facts that change what the row means, each on its
+                    // own line: which computer it types into, and the language
+                    // it cannot hear. A single joined sentence made them read
+                    // as one contradictory claim.
+                    activeLabel?.let {
+                        Text(
+                            text = it,
+                            style = BlustrokeType.micro,
+                            color = colors.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier =
+                                Modifier
+                                    .padding(top = 3.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(colors.primaryContainer)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                    missing?.let {
+                        Text(
+                            text = it,
+                            style = BlustrokeType.micro,
+                            color = colors.warning,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 TrailingControl(row, onDownload)
                 Icon(
@@ -172,31 +196,26 @@ fun ModelRow(
             }
             if (expanded) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(
-                        text = entry.name,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
                     val lines = rtfLines(entry, measured)
                     Text(
                         text = stringResource(R.string.models_meta, entry.sizeMb, ramMb(entry, measured)),
+                        style = BlustrokeType.caption,
                         color = colors.onSurfaceVariant,
-                        fontSize = 12.sp,
                     )
                     for (line in lines) {
                         Text(
-                            text = stringResource(line.source.label, line.rtf, line.rtf * 10),
+                            text = stringResource(line.source.label, line.rtf * 10),
+                            style = BlustrokeType.caption,
                             color = colors.onSurfaceVariant,
-                            fontSize = 12.sp,
                         )
                     }
                     Text(
                         text = languageNote(entry.languages, languages),
+                        style = BlustrokeType.caption,
                         color = colors.onSurfaceVariant,
-                        fontSize = 12.sp,
                     )
                     if (row.state == ModelRowState.DOWNLOADING) {
                         row.bytes?.let {
@@ -207,7 +226,7 @@ fun ModelRow(
                                         it,
                                     ).joinToString(" · "),
                                 color = colors.info,
-                                fontSize = 12.sp,
+                                style = BlustrokeType.caption,
                             )
                         }
                     }
@@ -215,7 +234,7 @@ fun ModelRow(
                         Text(
                             text = stringResource(R.string.model_download_failed, error),
                             color = colors.error,
-                            fontSize = 12.sp,
+                            style = BlustrokeType.caption,
                         )
                     }
                     if (ModelAction.DELETE in row.actions) {
@@ -247,15 +266,20 @@ private fun TrailingControl(
     val compact = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     when (action) {
         ModelAction.DOWNLOAD, ModelAction.RETRY -> {
-            Button(
+            // A text button, not a filled one: eleven filled primary buttons
+            // down one list spend the accent on every row and leave nothing
+            // for the row that matters.
+            TextButton(
                 onClick = onDownload,
                 contentPadding = compact,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
-                    stringResource(
-                        if (action == ModelAction.RETRY) R.string.model_retry else R.string.model_download_short,
-                    ),
+                    text =
+                        stringResource(
+                            if (action == ModelAction.RETRY) R.string.model_retry else R.string.model_download_short,
+                        ),
+                    style = BlustrokeType.label,
                 )
             }
         }

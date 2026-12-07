@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +38,7 @@ import com.blustroke.app.LayoutEntry
 import com.blustroke.app.LayoutError
 import com.blustroke.app.R
 import com.blustroke.app.StoredLayout
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.proto.Mods
 
@@ -62,7 +62,7 @@ fun KeyboardLayoutsSection(controller: DictationController) {
     var copying by remember { mutableStateOf<StoredLayout?>(null) }
     var refusal by remember { mutableStateOf<LayoutError?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(R.string.keyboard_layouts_title),

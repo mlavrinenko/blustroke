@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!--
-      Unconditional dark theme: no -night/-notnight qualifier, so the system's
-      day/night setting cannot lighten it. The window background is pure black
-      so the launching preview is black (no white flash) and the OLED pixels
-      stay off. Both the probe UI and the Moonshine screen inherit this.
+      The launch theme: milky blue paper, dark status icons. The app's own
+      theme setting is read before the first composition, so this only covers
+      the window behind the splash and the frame before Compose draws. The
+      night twin in values-night carries the same world after dark.
     -->
-    <style name="Theme.Blustroke" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/oled_black</item>
-        <item name="android:colorBackground">@color/oled_black</item>
-        <item name="android:statusBarColor">@color/oled_black</item>
-        <item name="android:navigationBarColor">@color/oled_black</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    <style name="Theme.Blustroke" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 </resources>

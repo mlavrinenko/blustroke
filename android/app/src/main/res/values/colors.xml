@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="oled_black">#FF000000</color>
-    <color name="oled_text">#FFEDEDED</color>
-    <color name="oled_text_dim">#FF9E9E9E</color>
-    <color name="oled_warn">#FFFFB74D</color>
+    <!--
+      The two window colours, spelled here because a resource cannot read the
+      Compose token. They are DesignTokens.light.surface and
+      DesignTokens.dark.surface: the launch preview and the window behind the
+      first frame are the same paper the app draws on, so there is no flash of
+      a colour the app never shows.
+    -->
+    <color name="paper">#FFE9F2F6</color>
+    <color name="water">#FF0A141A</color>
+
+    <!-- The launcher icon's own two colours: ink on paper. -->
+    <color name="icon_paper">#FFE9F2F6</color>
+    <color name="icon_ink">#FF0B5C7A</color>
 </resources>

@@ -44,6 +44,7 @@
     <!-- Appearance mode names. -->
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
     <string name="theme_custom">Custom</string>
 
     <!-- The custom-palette token editor labels. -->
@@ -62,6 +63,10 @@
 
     <!-- Settings: the section list and its screens. -->
     <string name="settings_title">Settings</string>
+    <string name="settings_group_setup">Setup</string>
+    <string name="settings_group_dictation">Dictation</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_support">Support</string>
     <string name="settings_devices_title">Devices</string>
     <string name="settings_devices_summary">Per computer: its keyboard layouts</string>
     <string name="settings_keyboard_layouts_title">Keyboard layouts</string>
@@ -111,7 +116,8 @@
     <string name="settings_sessions_summary">Recordings you can reopen and re-diarize</string>
     <string name="sessions_keep">Keep recordings</string>
     <string name="sessions_note">Every Listen session is written to this phone\'s app storage, so you can reopen it later and re-diarize it with another engine. Recordings never leave the phone; turning this off writes nothing.</string>
-    <string name="sessions_empty">No sessions recorded yet. With recordings on, every Listen session is listed here.</string>
+    <string name="sessions_empty_title">No sessions yet.</string>
+    <string name="sessions_empty">With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
     <string name="sessions_new_confirm">Start a new session? The current recording is saved and the screen clears.</string>
     <string name="sessions_close">Close session</string>
@@ -256,6 +262,8 @@
     <string name="chip_no_link">No link</string>
     <string name="chip_pair_needed">Pair needed</string>
     <string name="chip_old_firmware">Old firmware</string>
+    <string name="dictate_empty_title">Speak, and it types.</string>
+    <string name="dictate_empty_body">Your words appear here as you talk, and type themselves into whatever app is open on your computer.</string>
     <string name="listen">Listen</string>
     <string name="pause">Pause</string>
     <string name="listen_starting">Starting</string>
@@ -274,9 +282,10 @@
     <string name="firmware_word_old">v0 (old — download image)</string>
 
     <!-- Models screen. -->
-    <string name="model_missing">Model “%1$s” files missing (%2$s). Expected in %3$s. Download over Wi-Fi, or push with “just android push-models”.</string>
+    <string name="model_missing">The speech model “%1$s” isn’t on this phone yet.</string>
+    <string name="model_missing_hint">Download it once over Wi-Fi. It stays on the phone — nothing is sent anywhere.</string>
     <string name="model_checking">Checking model files…</string>
-    <string name="model_download">Download active model</string>
+    <string name="model_download">Download model</string>
     <string name="model_download_named">Downloading %1$s…</string>
     <string name="model_download_short">Download</string>
     <string name="model_delete">Delete</string>
@@ -290,10 +299,10 @@
     <string name="model_state_verifying">verifying</string>
     <string name="model_active_badge">active</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · ~%2$.0f\u00A0MB\u00A0RAM</string>
-    <string name="models_rtf_measured">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · measured here</string>
-    <string name="models_rtf_probe">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · WAV probe</string>
-    <string name="models_rtf_reference">RTF %1$.2f · ~ %2$.1f s per 10 s of speech · catalog reference</string>
+    <string name="models_meta">%1$d\u00A0MB download · %2$.0f\u00A0MB memory</string>
+    <string name="models_rtf_measured">%1$.1f s per 10 s of speech · measured on this phone</string>
+    <string name="models_rtf_probe">%1$.1f s per 10 s of speech · from a test recording</string>
+    <string name="models_rtf_reference">%1$.1f s per 10 s of speech · catalog estimate</string>
     <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
@@ -447,7 +456,7 @@
 
     <!-- Settings -> Appearance. -->
     <string name="appearance_title">Appearance</string>
-    <string name="appearance_intro">Dark is the default.</string>
+    <string name="appearance_intro">Light is the paper, dark is the same world at night. System follows your phone.</string>
     <string name="appearance_inherits">Custom inherits from</string>
     <string name="appearance_contrast_note">Text tokens below 4.5:1 are rejected; boundaries below 3:1 warn.</string>
     <string name="appearance_presets">Accent presets</string>

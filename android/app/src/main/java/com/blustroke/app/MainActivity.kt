@@ -51,11 +51,11 @@ class MainActivity : ComponentActivity() {
         // Android 15 enforces edge-to-edge for targetSdk 35+ (AOSP compat
         // change 309578419, Android 16 removes the opt-out); opting in below 35
         // keeps the shell's inset handling one path instead of a version
-        // split. The theme is always dark, so both bars ask for light icons
-        // over a transparent scrim.
+        // split. The bar icons follow the app's own scheme, which BlustrokeTheme
+        // sets on every recomposition; auto here only covers the first frame.
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
         theme = ThemeController(this)

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import com.blustroke.app.Hotword
 import com.blustroke.app.HotwordError
 import com.blustroke.app.R
 import com.blustroke.app.descriptionRes
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -48,7 +48,7 @@ fun HotwordsSection(controller: DictationController) {
     var draft by remember { mutableStateOf("") }
     var refusal by remember { mutableStateOf<HotwordError?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.hotwords_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(

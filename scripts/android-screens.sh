@@ -6,9 +6,10 @@
 # overflow with its export items and the Settings diarization section; a
 # refused keycap send materializes a session so the session line's New/Close
 # icons, their 48 dp targets and their confirms are captured and checked. It
-# then proves the brand bar's model line: a tap on the default entry's line
-# captures the tooltip (model-tip.png). Review evidence, not a gate: it needs
-# /dev/kvm and the first run pays for the AVD and its boot snapshot.
+# then proves the Dictate header names the active model, and finally switches
+# the appearance to Dark to prove the picker repaints the app. Review evidence,
+# not a gate: it needs /dev/kvm and the first run pays for the AVD and its boot
+# snapshot.
 #
 # All emulator state stays inside the checkout's gitignored var/: the AVD, its
 # `screens` snapshot and boot stamp under var/android, the PNGs and the
@@ -47,11 +48,6 @@ overlay_y=1215
 # the icon glyph, midway through it vertically (1080x2400 pixel_6 profile).
 probe_x_offset=48
 probe_y=2200
-# The model line sets its size to 12 sp but inherits Material's bodyLarge
-# 24 sp lineHeight, so one line box is 24 * 2.625 = 63 px on the pinned
-# pixel_6 profile. Two lines are 126 px; a taller node than this means the
-# line wrapped.
-model_line_max_px=90
 # Material's minimum touch target, 48 dp at the pinned profile's 2.625 density.
 touch_target_min_px=126
 
@@ -323,12 +319,29 @@ for node in root.iter("node"):
 PY
 }
 
-# Whether the app's tooltip is on screen. It is a Compose Popup in its own
-# window, so `dumpsys window` sees it even though a uiautomator dump does not.
-tooltip_window() {
-    local windows
-    windows=$(adb_ shell dumpsys window windows 2>/dev/null) || return 1
-    grep -A 4 "Pop-Up Window" <<<"$windows" | grep -q "package=$pkg"
+# The first node whose text contains $1, as `x y w h`; empty when none does.
+find_node_like() {
+    [ -n "$1" ] || return 0
+    python3 - "$tmpdir/window.xml" "$1" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except (ET.ParseError, OSError):
+    sys.exit(0)
+want = sys.argv[2]
+bounds = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+for node in root.iter("node"):
+    if want not in node.get("text", ""):
+        continue
+    match = bounds.match(node.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = (int(part) for part in match.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2, x2 - x1, y2 - y1)
+        break
+PY
 }
 
 # The catalog's display name for entry $1, or the default entry for the
@@ -375,50 +388,6 @@ XML
         exit 1
     }
     sleep 0.5
-}
-
-# Tap the brand bar's model line and capture the tooltip it opens. $1 is the
-# shot name, $2 the line's exact text, and $3 an extra text the same dump must
-# hold. The line must be present and one line high, the tap must
-# open the tooltip's window, and the window must dismiss itself; the PNG is
-# what a reviewer reads.
-capture_model_tooltip() {
-    local name=$1 line=$2 extra=${3:-} found x y w h
-    dump_hierarchy || {
-        echo "android-screens: cannot dump the hierarchy before $name" >&2
-        exit 1
-    }
-    found=$(find_node "$line")
-    [ -n "$found" ] || {
-        echo "android-screens: the model line \"$line\" is not on screen" >&2
-        exit 1
-    }
-    read -r x y w h <<<"$found"
-    [ "$h" -le "$model_line_max_px" ] || {
-        echo "android-screens: the model line is ${h}px high; it wrapped" >&2
-        exit 1
-    }
-    if [ -n "$extra" ]; then
-        [ -n "$(find_node "$extra")" ] || {
-            echo "android-screens: \"$extra\" is not on screen before $name" >&2
-            exit 1
-        }
-    fi
-    adb_ shell input tap "$x" "$y" >/dev/null
-    sleep 0.3
-    tooltip_window || {
-        echo "android-screens: the tap did not open the tooltip for $name" >&2
-        exit 1
-    }
-    shot "$name"
-    # A plain tooltip dismisses itself after 1.5 s; waiting it out proves the
-    # window is not stuck open.
-    sleep 1.3
-    tooltip_window && {
-        echo "android-screens: the tooltip for $name did not dismiss" >&2
-        exit 1
-    }
-    return 0
 }
 
 # The AVD is created once and reused; deleting var/android rebuilds it. pixel_6
@@ -653,6 +622,9 @@ select_destination Settings || {
     echo "android-screens: the Settings destination never became selected" >&2
     exit 1
 }
+# The section list is grouped, so Diarization sits below the fold.
+adb_ shell input swipe 540 1700 540 900 300 >/dev/null
+sleep 0.4
 dump_hierarchy || {
     echo "android-screens: cannot dump the hierarchy for the diarization section" >&2
     exit 1
@@ -669,14 +641,110 @@ shot settings-diarization
 adb_ shell input keyevent KEYCODE_BACK >/dev/null
 sleep 0.3
 
-# The brand bar's model line on a fresh install: the default entry alone, one
-# line high, full in the tooltip.
+# The Dictate header names the model and its languages on one line, and the
+# stroke sits above it. Both are the screen's identity, so a regression there
+# is worth failing on.
+select_destination Dictate || {
+    echo "android-screens: the Dictate destination never became selected" >&2
+    exit 1
+}
 default_name=$(catalog_name default)
 [ -n "$default_name" ] || {
     echo "android-screens: the catalog has no default model name" >&2
     exit 1
 }
-capture_model_tooltip model-tip "$default_name"
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the Dictate header" >&2
+    exit 1
+}
+[ -n "$(find_node_like "$default_name")" ] || {
+    echo "android-screens: the Dictate header does not name the active model" >&2
+    exit 1
+}
+
+# The appearance picker: both schemes, System and Custom, and the proof that
+# choosing Dark repaints the app rather than one screen. It runs last so every
+# capture above stays in the default scheme, which follows the emulator's own
+# day setting.
+select_destination Settings || {
+    echo "android-screens: the Settings destination never became selected" >&2
+    exit 1
+}
+adb_ shell input swipe 540 1700 540 900 300 >/dev/null
+sleep 0.4
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the appearance section" >&2
+    exit 1
+}
+found=$(find_node "Appearance")
+[ -n "$found" ] || {
+    echo "android-screens: the Appearance settings row is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.5
+shot settings-appearance
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the mode chips" >&2
+    exit 1
+}
+found=$(find_node "Dark")
+[ -n "$found" ] || {
+    echo "android-screens: the Dark chip is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.6
+shot settings-appearance-dark
+adb_ shell input keyevent KEYCODE_BACK >/dev/null
+sleep 0.3
+select_destination Dictate || {
+    echo "android-screens: the Dictate destination never became selected" >&2
+    exit 1
+}
+shot dictate-dark
+
+# System follows the phone: flip the emulator's own night setting while the app
+# is in System mode and the page must follow without a restart. The setting is
+# restored before the run ends so the next run starts light.
+select_destination Settings || {
+    echo "android-screens: the Settings destination never became selected" >&2
+    exit 1
+}
+adb_ shell input swipe 540 1700 540 900 300 >/dev/null
+sleep 0.4
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the system mode check" >&2
+    exit 1
+}
+found=$(find_node "Appearance")
+[ -n "$found" ] || {
+    echo "android-screens: the Appearance settings row is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.5
+dump_hierarchy || {
+    echo "android-screens: cannot dump the hierarchy for the System chip" >&2
+    exit 1
+}
+found=$(find_node "System")
+[ -n "$found" ] || {
+    echo "android-screens: the System chip is not on screen" >&2
+    exit 1
+}
+read -r x y w h <<<"$found"
+adb_ shell input tap "$x" "$y" >/dev/null
+sleep 0.5
+adb_ shell cmd uimode night yes >/dev/null
+sleep 1.2
+shot settings-appearance-system-dark
+adb_ shell cmd uimode night no >/dev/null
+sleep 1.2
+shot settings-appearance-system-light
 
 # Build the snapshot on the way out of a cold run, so the next run is warm.
 # Stamping only after a completed save keeps a half-written snapshot from

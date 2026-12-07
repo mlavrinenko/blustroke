@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -34,7 +34,7 @@ fun LanguageSection() {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppLanguageSwitcher.current(context)) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(R.string.settings_language_title),

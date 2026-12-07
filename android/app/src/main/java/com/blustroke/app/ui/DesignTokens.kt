@@ -7,13 +7,12 @@ import com.blustroke.app.R
 /**
  * The semantic colour set, defined once and read by both schemes.
  *
- * Every value here comes from the design prototype's `:root` /
- * `[data-theme="light"]` blocks. Success, warning and info are status colours
- * and are always paired with a ✓ / ! / i glyph in the UI, never colour alone.
+ * Success, warning and info are status colours and are always paired with a
+ * ✓ / ! / i glyph in the UI, never colour alone.
  *
- * Extra roles (`onTertiary`, `onWarning`) are not in the palette brief but are
- * needed to build a complete Material 3 scheme without falling back to M3's
- * purple baseline; they take the prototype's companion values.
+ * Extra roles (`onTertiary`, `onWarning`) are not Material 3 roles but are
+ * needed to build a complete scheme without falling back to M3's purple
+ * baseline; they carry the companion values of the same world.
  */
 data class BlustrokeColors(
     val surface: Color,
@@ -153,68 +152,89 @@ data class BlustrokeColors(
     }
 }
 
-/** The two palettes, dark first because dark is the app default. */
+/**
+ * The two palettes: one world, milk glass by day and glacial water by night.
+ *
+ * The surface is never neutral. Every step of the ramp carries the same cool
+ * blue cast, so the app reads as a sheet of pale blue paper rather than a grey
+ * panel with a blue accent on it. The ink is a deep blue-black, not black, and
+ * the single accent is the ink itself — there is no second hue competing for
+ * "selected".
+ *
+ * Light is the default because the identity is the paper. Dark is the same
+ * world after the lights go out: the paper becomes deep water and the ink
+ * becomes the only thing that glows.
+ *
+ * The light ramp is deliberately not monotonic. A card is a sheet laid on the
+ * page, so `surfaceContainerLow` is *lighter* than `surface`; a sheet, a
+ * toolbar and a keycap are wells cut into it, so `surfaceContainer` and up are
+ * darker. Material's tonal-elevation tint is switched off in the scheme, so
+ * these values are what the screen shows.
+ */
 object DesignTokens {
+    val light: BlustrokeColors =
+        BlustrokeColors(
+            surface = Color(0xFFE9F2F6),
+            surfaceContainerLowest = Color(0xFFFCFEFF),
+            surfaceContainerLow = Color(0xFFF4F9FC),
+            surfaceContainer = Color(0xFFDCE9F1),
+            surfaceContainerHigh = Color(0xFFD2E2EC),
+            surfaceContainerHighest = Color(0xFFC7DAE6),
+            onSurface = Color(0xFF0C1E28),
+            onSurfaceVariant = Color(0xFF3F5866),
+            outline = Color(0xFF4E6A7A),
+            outlineVariant = Color(0xFFAFC5D2),
+            primary = Color(0xFF0B5C7A),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFC3E2F0),
+            onPrimaryContainer = Color(0xFF06384C),
+            secondary = Color(0xFF4A6B7C),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFD3E5EE),
+            onSecondaryContainer = Color(0xFF12303E),
+            tertiary = Color(0xFF8A5A3C),
+            onTertiary = Color(0xFFFFFFFF),
+            error = Color(0xFFA32B2B),
+            onError = Color(0xFFFFFFFF),
+            errorContainer = Color(0xFFF6D9D6),
+            success = Color(0xFF1F6B4A),
+            warning = Color(0xFF8A5A00),
+            onWarning = Color(0xFFFFFFFF),
+            info = Color(0xFF1F5F8A),
+        )
+
     val dark: BlustrokeColors =
         BlustrokeColors(
-            surface = Color(0xFF000000),
-            surfaceContainerLowest = Color(0xFF050506),
-            surfaceContainerLow = Color(0xFF0B0B0E),
-            surfaceContainer = Color(0xFF121216),
-            surfaceContainerHigh = Color(0xFF1B1B20),
-            surfaceContainerHighest = Color(0xFF24242A),
-            onSurface = Color(0xFFE9E9EC),
-            onSurfaceVariant = Color(0xFFB6B6C0),
-            outline = Color(0xFF8E8E99),
-            outlineVariant = Color(0xFF3C3C46),
-            primary = Color(0xFF5BD8C7),
-            onPrimary = Color(0xFF00201B),
-            primaryContainer = Color(0xFF0C3B34),
-            onPrimaryContainer = Color(0xFFB6F5EA),
-            secondary = Color(0xFFA9C7E8),
+            surface = Color(0xFF0A141A),
+            surfaceContainerLowest = Color(0xFF060E13),
+            surfaceContainerLow = Color(0xFF0E1A21),
+            surfaceContainer = Color(0xFF132029),
+            surfaceContainerHigh = Color(0xFF1A2A34),
+            surfaceContainerHighest = Color(0xFF22343F),
+            onSurface = Color(0xFFDCE9F0),
+            onSurfaceVariant = Color(0xFFA3BAC7),
+            outline = Color(0xFF7A93A2),
+            outlineVariant = Color(0xFF2E4350),
+            primary = Color(0xFF7FD4F0),
+            onPrimary = Color(0xFF00323F),
+            primaryContainer = Color(0xFF0E4A5E),
+            onPrimaryContainer = Color(0xFFC3E9F7),
+            secondary = Color(0xFF9FC4D6),
             onSecondary = Color(0xFF0B2233),
-            secondaryContainer = Color(0xFF22384C),
+            secondaryContainer = Color(0xFF1B3A4A),
             onSecondaryContainer = Color(0xFFCFE4FA),
-            tertiary = Color(0xFFD3B8E8),
-            onTertiary = Color(0xFF1D1030),
+            tertiary = Color(0xFFD9B08C),
+            onTertiary = Color(0xFF2A1608),
             error = Color(0xFFFFB4AB),
             onError = Color(0xFF690005),
-            errorContainer = Color(0xFF93000A),
+            // A stain, not a warning light: the send badge is a background span
+            // inside the transcript, so the container has to sit close to the
+            // page. Material's #93000A reads as a red block on this surface.
+            errorContainer = Color(0xFF521A17),
             success = Color(0xFF7EE2A8),
             warning = Color(0xFFFFD166),
             onWarning = Color(0xFF241A00),
             info = Color(0xFF7FB8FF),
-        )
-
-    val light: BlustrokeColors =
-        BlustrokeColors(
-            surface = Color(0xFFFBFAFE),
-            surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFF5F4FA),
-            surfaceContainer = Color(0xFFEEEDF4),
-            surfaceContainerHigh = Color(0xFFE7E6EF),
-            surfaceContainerHighest = Color(0xFFE0DFEA),
-            onSurface = Color(0xFF1B1B21),
-            onSurfaceVariant = Color(0xFF4A4A55),
-            outline = Color(0xFF767680),
-            outlineVariant = Color(0xFFC7C6D2),
-            primary = Color(0xFF00695F),
-            onPrimary = Color(0xFFFFFFFF),
-            primaryContainer = Color(0xFFA5F2E4),
-            onPrimaryContainer = Color(0xFF00201B),
-            secondary = Color(0xFF3A5A7A),
-            onSecondary = Color(0xFFFFFFFF),
-            secondaryContainer = Color(0xFFD2E4F8),
-            onSecondaryContainer = Color(0xFF0B2233),
-            tertiary = Color(0xFF6B4E84),
-            onTertiary = Color(0xFFFFFFFF),
-            error = Color(0xFFBA1A1A),
-            onError = Color(0xFFFFFFFF),
-            errorContainer = Color(0xFFFFDAD6),
-            success = Color(0xFF1E6B3A),
-            warning = Color(0xFF8A5A00),
-            onWarning = Color(0xFFFFFFFF),
-            info = Color(0xFF205FA6),
         )
 }
 

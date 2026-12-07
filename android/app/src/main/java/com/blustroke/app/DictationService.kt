@@ -150,6 +150,9 @@ class DictationService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
 
+        /** Sub-blocks per chunk the stroke reads, so it moves at 40 Hz. */
+        private const val LEVEL_BLOCKS = 4
+
         /** How often to sample peak RSS; a file read per chunk would be waste. */
         private const val RSS_INTERVAL_NANOS = 1_000_000_000L
 
@@ -566,6 +569,7 @@ class DictationService : Service() {
     /** Releases the mic, the worker, the typing session and the sender. */
     private fun releaseSession() {
         listening = false
+        VoiceMeter.reset()
         runCatching { record?.stop() }
         worker?.join(3_000)
         worker = null
@@ -985,6 +989,7 @@ class DictationService : Service() {
                 if (read <= 0) {
                     continue
                 }
+                publishLevel(shorts, read)
                 val epoch = clearEpoch.get()
                 if (epoch != appliedClearEpoch) {
                     appliedClearEpoch = epoch
@@ -1330,6 +1335,25 @@ class DictationService : Service() {
             )
         }
         logInfo("session: opened $id (%.1fs, %d words)".format(meta.seconds, meta.words.size))
+    }
+
+    /**
+     * Publishes the block's loudness for the stroke, in four sub-blocks so the
+     * ribbon moves at 40 Hz instead of stepping once per 100 ms chunk.
+     */
+    private fun publishLevel(
+        shorts: ShortArray,
+        read: Int,
+    ) {
+        val blocks = LEVEL_BLOCKS
+        val per = read / blocks
+        if (per <= 0) {
+            VoiceMeter.publish(VoiceMeter.normalize(shorts, 0, read))
+            return
+        }
+        for (block in 0 until blocks) {
+            VoiceMeter.publish(VoiceMeter.normalize(shorts, block * per, per))
+        }
     }
 
     private fun openRecorder(): AudioRecord? {
@@ -2203,6 +2227,7 @@ class DictationService : Service() {
     private fun fail(message: String) {
         logError(message)
         listening = false
+        VoiceMeter.reset()
         // The link is the keeper's, not the session's, so a failure leaves it
         // for the next session.
         DictationBus.update {

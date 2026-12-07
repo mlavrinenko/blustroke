@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.DictationController
 import com.blustroke.app.R
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -31,7 +31,7 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 @Composable
 fun SessionsSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(R.string.sessions_note),

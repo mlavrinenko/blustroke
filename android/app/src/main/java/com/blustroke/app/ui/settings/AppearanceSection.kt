@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
 import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.ColorContrast
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.ThemeController
@@ -43,15 +44,15 @@ import com.blustroke.app.ui.parseHexColor
 import com.blustroke.app.ui.resolvePalette
 import com.blustroke.app.ui.toHexString
 
-/** The preset accents offered in the custom editor, all light enough for the
- * dark scheme's `onPrimary`. */
+/** The preset accents offered in the custom editor: the ink, then four inks
+ * from the same shelf, each dark enough for a light `onPrimary`. */
 private val presetAccents =
     listOf(
-        Color(0xFF5BD8C7),
-        Color(0xFF7FB8FF),
-        Color(0xFFD3B8E8),
-        Color(0xFFFFD166),
-        Color(0xFFFFB4AB),
+        Color(0xFF0B5C7A),
+        Color(0xFF1F5F8A),
+        Color(0xFF2F6E7E),
+        Color(0xFF5B4B8A),
+        Color(0xFF8A5A3C),
     )
 
 /**
@@ -61,7 +62,7 @@ private val presetAccents =
 @Composable
 fun AppearanceSection(theme: ThemeController) {
     val colors = LocalBlustrokeColors.current
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(stringResource(R.string.appearance_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
@@ -70,7 +71,10 @@ fun AppearanceSection(theme: ThemeController) {
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 for (mode in ThemeMode.entries) {
                     FilterChip(
                         selected = theme.mode == mode,
@@ -290,7 +294,7 @@ private fun deriveDependents(
     backgroundKey: String,
 ) {
     val colors: BlustrokeColors =
-        resolvePalette(theme.mode, theme.customBase, theme.customOverrides).second
+        resolvePalette(theme.mode, theme.customBase, theme.customOverrides, systemDark = false).second
     val background = colors.get(backgroundKey) ?: return
     for (rule in TokenRules.all) {
         if (rule.role != TokenRole.TEXT || rule.against != backgroundKey) continue

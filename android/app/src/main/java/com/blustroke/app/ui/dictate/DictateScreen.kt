@@ -22,16 +22,23 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -96,6 +103,8 @@ import com.blustroke.app.SessionRef
 import com.blustroke.app.chordSupported
 import com.blustroke.app.missingLanguages
 import com.blustroke.app.ui.BlustrokeColors
+import com.blustroke.app.ui.BlustrokeMark
+import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.SpeakerPalette
@@ -178,6 +187,7 @@ fun DictateScreen(
     LaunchedEffect(keybar.keys) { keybarPrefs.save(keybar.keys) }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        DictateHeader(controller)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Transcript(
                 text = state.text,
@@ -220,13 +230,32 @@ fun DictateScreen(
             verb = verb,
             modelReady = modelReady,
             starting = state.startingProgress,
-            transcriptNotEmpty = state.text.isNotEmpty(),
-            undoTappable = undoTappable,
-            undoLabel = undoVerb,
-            unloadable = unloadable,
-            diarization = diarization,
-            diarizationLabels = speakerLabels,
-            reDiarizable = state.words.isNotEmpty() && !diarizing,
+            menu =
+                TranscriptMenuModel(
+                    transcriptNotEmpty = state.text.isNotEmpty(),
+                    diarization = diarization,
+                    diarizationLabels = speakerLabels,
+                    reDiarizable = state.words.isNotEmpty() && !diarizing,
+                    undoTappable = undoTappable,
+                    undoLabel = undoVerb,
+                    unloadable = unloadable,
+                    onUndo = {
+                        if (controller.undoTranscript()) {
+                            val note = if (linked) R.string.undo_phrase_note else R.string.undo_phrase_no_link
+                            Toast.makeText(context, note, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onCopy = { copyTranscript(context, clipboard, controller) },
+                    onSave = { saveLauncher.launch(transcriptFileName(System.currentTimeMillis())) },
+                    onCopyDiarization = { copyDiarization(context, clipboard, controller) },
+                    onSaveDiarization = {
+                        saveDiarizationLauncher.launch(
+                            diarizationFileName(System.currentTimeMillis(), controller.diarizationFormat),
+                        )
+                    },
+                    onReDiarize = { showReDiarize = true },
+                    onUnload = { controller.unloadModel() },
+                ),
             onPillTap = {
                 when (pillTap(state.link)) {
                     PillTap.CONNECT -> controller.connectDongle()
@@ -237,22 +266,6 @@ fun DictateScreen(
             },
             onPillLong = { showSheet = true },
             onListen = { controller.toggleListen() },
-            onUndo = {
-                if (controller.undoTranscript()) {
-                    val note = if (linked) R.string.undo_phrase_note else R.string.undo_phrase_no_link
-                    Toast.makeText(context, note, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onCopy = { copyTranscript(context, clipboard, controller) },
-            onSave = { saveLauncher.launch(transcriptFileName(System.currentTimeMillis())) },
-            onCopyDiarization = { copyDiarization(context, clipboard, controller) },
-            onSaveDiarization = {
-                saveDiarizationLauncher.launch(
-                    diarizationFileName(System.currentTimeMillis(), controller.diarizationFormat),
-                )
-            },
-            onReDiarize = { showReDiarize = true },
-            onUnload = { controller.unloadModel() },
         )
 
         if (diarizing) {
@@ -616,8 +629,8 @@ private fun ModelMismatchWarning(
     }
 }
 
-/** The row's fixed Listen width, so the verb never resizes the control. */
-private val LISTEN_WIDTH = 128.dp
+/** The Listen control's shape: a soft rectangle, not a pill. */
+private val LISTEN_SHAPE = RoundedCornerShape(16.dp)
 
 /** How strongly the Starting wash tints its button; low enough to keep the word crisp. */
 private const val STARTING_WASH_ALPHA = 0.22f
@@ -629,6 +642,82 @@ private const val STARTING_WASH_PERIOD_MS = 1100
 private const val STARTING_FILL_STEP_MS = 250
 
 /**
+ * The Dictate header: the mark and the app's name, the stroke, and one quiet
+ * line naming what the recognizer hears and where the words land.
+ *
+ * The device sits at the top right because it answers the only question the
+ * screen cannot answer by itself — which computer is being typed into. The
+ * model and its languages sit under the stroke, small, because they are a
+ * choice made once, not a thing to read every session.
+ */
+@Composable
+private fun DictateHeader(controller: DictationController) {
+    val colors = LocalBlustrokeColors.current
+    val state = controller.dictation
+    val device = controller.devices.active
+    val entry = controller.active
+    val languages =
+        entry
+            ?.languages
+            ?.languages
+            .orEmpty()
+            .joinToString(", ") { controller.languages.name(it) }
+    val meta = listOfNotNull(languages.takeIf { it.isNotEmpty() }, entry?.name).joinToString(" · ")
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = BlustrokeMark,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(9.dp))
+            Text(
+                text = stringResource(R.string.app_name),
+                style = BlustrokeType.title,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.weight(1f))
+            if (device != null) {
+                Text(
+                    text = device.name,
+                    style = BlustrokeType.caption,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+        VoiceStroke(
+            active = state.phase == DictationBus.Phase.LISTENING,
+            ink = colors.primary,
+            resting = colors.outline,
+            height = 76.dp,
+        )
+        Text(
+            text = meta,
+            style = BlustrokeType.micro,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        )
+    }
+}
+
+/**
  * The controls row: the dongle pill takes the room the icon buttons used to
  * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
  * undo live in one overflow menu instead of three invisible gestures. The pill
@@ -637,6 +726,7 @@ private const val STARTING_FILL_STEP_MS = 250
  * export beside the plain transcript's, enabled once a word has a speaker, and
  * the on-demand re-diarization, enabled once there are words to relabel.
  */
+
 @Composable
 private fun ControlsRow(
     pill: ChipState,
@@ -644,92 +734,119 @@ private fun ControlsRow(
     verb: ListenVerb,
     modelReady: Boolean,
     starting: Float?,
-    transcriptNotEmpty: Boolean,
-    undoTappable: Boolean,
-    undoLabel: Int,
-    unloadable: Boolean,
-    diarization: Boolean,
-    diarizationLabels: Boolean,
-    reDiarizable: Boolean,
+    menu: TranscriptMenuModel,
     onPillTap: () -> Unit,
     onPillLong: () -> Unit,
     onListen: () -> Unit,
-    onUndo: () -> Unit,
-    onCopy: () -> Unit,
-    onSave: () -> Unit,
-    onCopyDiarization: () -> Unit,
-    onSaveDiarization: () -> Unit,
-    onReDiarize: () -> Unit,
-    onUnload: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 10.dp),
     ) {
-        StatusChip(pill, backlog, onPillTap, onPillLong, Modifier.weight(1f))
-        ListenButton(verb, listenEnabled(modelReady), starting, onListen)
-        OverflowMenu(tint = colors.onSurface) { dismiss ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LinkLine(pill, backlog, onPillTap, onPillLong, Modifier.weight(1f))
+            TranscriptMenu(menu)
+        }
+        ListenButton(
+            verb = verb,
+            enabled = listenEnabled(modelReady),
+            starting = starting,
+            onClick = onListen,
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        )
+    }
+}
+
+/**
+ * Everything the transcript menu needs: what it can act on, and what each item
+ * does. One object instead of fourteen parameters, so the controls row can hand
+ * the menu through without restating its whole surface.
+ */
+private class TranscriptMenuModel(
+    val transcriptNotEmpty: Boolean,
+    val diarization: Boolean,
+    val diarizationLabels: Boolean,
+    val reDiarizable: Boolean,
+    val undoTappable: Boolean,
+    val undoLabel: Int,
+    val unloadable: Boolean,
+    val onUndo: () -> Unit,
+    val onCopy: () -> Unit,
+    val onSave: () -> Unit,
+    val onCopyDiarization: () -> Unit,
+    val onSaveDiarization: () -> Unit,
+    val onReDiarize: () -> Unit,
+    val onUnload: () -> Unit,
+)
+
+/**
+ * The transcript's actions behind one overflow: copy, save, the diarization
+ * exports, Delete last phrase and Unload. Each item is disabled rather than
+ * hidden when it cannot act, so the menu's shape does not change under the
+ * user's thumb.
+ */
+@Composable
+private fun TranscriptMenu(menu: TranscriptMenuModel) {
+    val colors = LocalBlustrokeColors.current
+    OverflowMenu(tint = colors.onSurfaceVariant) { dismiss ->
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.copy_transcript)) },
+            enabled = menu.transcriptNotEmpty,
+            onClick = {
+                dismiss()
+                menu.onCopy()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.save_transcript)) },
+            enabled = menu.transcriptNotEmpty,
+            onClick = {
+                dismiss()
+                menu.onSave()
+            },
+        )
+        if (menu.diarization) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.copy_transcript)) },
-                enabled = transcriptNotEmpty,
+                text = { Text(stringResource(R.string.copy_diarization)) },
+                enabled = menu.diarizationLabels,
                 onClick = {
                     dismiss()
-                    onCopy()
+                    menu.onCopyDiarization()
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.save_transcript)) },
-                enabled = transcriptNotEmpty,
+                text = { Text(stringResource(R.string.save_diarization)) },
+                enabled = menu.diarizationLabels,
                 onClick = {
                     dismiss()
-                    onSave()
-                },
-            )
-            if (diarization) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.copy_diarization)) },
-                    enabled = diarizationLabels,
-                    onClick = {
-                        dismiss()
-                        onCopyDiarization()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.save_diarization)) },
-                    enabled = diarizationLabels,
-                    onClick = {
-                        dismiss()
-                        onSaveDiarization()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.rediarize)) },
-                    enabled = reDiarizable,
-                    onClick = {
-                        dismiss()
-                        onReDiarize()
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(undoLabel)) },
-                enabled = undoTappable,
-                onClick = {
-                    dismiss()
-                    onUndo()
+                    menu.onSaveDiarization()
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.unload_model)) },
-                enabled = unloadable,
+                text = { Text(stringResource(R.string.rediarize)) },
+                enabled = menu.reDiarizable,
                 onClick = {
                     dismiss()
-                    onUnload()
+                    menu.onReDiarize()
                 },
             )
         }
+        DropdownMenuItem(
+            text = { Text(stringResource(menu.undoLabel)) },
+            enabled = menu.undoTappable,
+            onClick = {
+                dismiss()
+                menu.onUndo()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.unload_model)) },
+            enabled = menu.unloadable,
+            onClick = {
+                dismiss()
+                menu.onUnload()
+            },
+        )
     }
 }
 
@@ -747,25 +864,35 @@ private fun ListenButton(
     enabled: Boolean,
     starting: Float?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalBlustrokeColors.current
-    Box(modifier = Modifier.width(LISTEN_WIDTH)) {
+    Box(modifier = modifier) {
         Button(
             onClick = onClick,
             enabled = enabled,
+            shape = LISTEN_SHAPE,
             colors =
                 ButtonDefaults.buttonColors(
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                    disabledContainerColor = colors.surfaceContainerHigh,
+                    disabledContentColor = colors.onSurfaceVariant,
                 ),
+            contentPadding = PaddingValues(vertical = 17.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(listenLabel(verb)), fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(
+                text = stringResource(listenLabel(verb)),
+                style = BlustrokeType.label,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
         if (startingProgressVisible(verb)) {
             StartingWash(
                 modifier = Modifier.matchParentSize(),
-                color = colors.onPrimaryContainer,
+                color = colors.onPrimary,
                 fraction = startingFill(verb, starting),
             )
         }
@@ -798,7 +925,7 @@ private fun StartingWash(
     Box(
         modifier =
             modifier
-                .clip(ButtonDefaults.shape)
+                .clip(LISTEN_SHAPE)
                 .drawBehind {
                     drawRect(
                         color = color.copy(alpha = STARTING_WASH_ALPHA),
@@ -921,7 +1048,7 @@ private fun saveDiarization(
  * session phase.
  */
 @Composable
-private fun StatusChip(
+private fun LinkLine(
     state: ChipState,
     backlog: Float,
     onClick: () -> Unit,
@@ -933,26 +1060,25 @@ private fun StatusChip(
     Row(
         modifier =
             modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(colors.surfaceContainer)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusDot(state, color)
         Text(
             text = stringResource(chipLabel(state.noun)),
+            style = BlustrokeType.caption,
             color = colors.onSurface,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
         if (backlog > 0f) {
             Text(
                 text = stringResource(R.string.metric_backlog_value, backlog),
+                style = BlustrokeType.micro,
                 color = colors.onSurfaceVariant,
-                fontSize = 12.sp,
                 maxLines = 1,
             )
         }
@@ -1082,15 +1208,18 @@ private fun Transcript(
 
     Box(modifier = modifier) {
         Text(
-            text = if (display.text.isEmpty()) AnnotatedString("…") else annotated,
-            color = if (display.text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
-            fontSize = 24.sp,
+            text = annotated,
+            style = BlustrokeType.page,
+            color = colors.onSurface,
             modifier =
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(scroll)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
         )
+        if (display.text.isEmpty()) {
+            EmptyPage(Modifier.fillMaxSize())
+        }
         if (jumpPillVisible(follow)) {
             JumpPill(
                 count = follow.unseen,
@@ -1105,7 +1234,44 @@ private fun Transcript(
     }
 }
 
-/** The send badge's fill and glyph tint: sent is calm, failed and no-link warn. */
+/**
+ * The empty page: what the screen says before the first word.
+ *
+ * It teaches the mechanism in two lines — speak, and the words land on the
+ * computer — because the one thing a new user cannot see is the wire between
+ * the phone and the machine. It is set in the page's own serif so the empty
+ * state and the transcript are the same object, not a placeholder and a
+ * result.
+ */
+@Composable
+private fun EmptyPage(modifier: Modifier = Modifier) {
+    val colors = LocalBlustrokeColors.current
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp).padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.dictate_empty_title),
+            style = BlustrokeType.pageInvite,
+            color = colors.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.dictate_empty_body),
+            style = BlustrokeType.body,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The send badge's fill and glyph tint: sent is calm, no-link is a soft stain,
+ * failed is the alarm.
+ *
+ * No-link used to take the warning ochre, which put a brown block in the middle
+ * of a blue page — the one place a second hue appeared, and the loudest thing
+ * in the transcript. The alarm hue now carries both misses, at two intensities,
+ * so the page stays one world.
+ */
 private fun badgeColors(
     outcome: SendOutcome,
     colors: BlustrokeColors,
@@ -1113,7 +1279,7 @@ private fun badgeColors(
     when (outcome) {
         SendOutcome.SENT -> SendBadge(colors.secondaryContainer, colors.onSecondaryContainer)
         SendOutcome.FAILED -> SendBadge(colors.error, colors.onError)
-        SendOutcome.NO_LINK -> SendBadge(colors.warning, colors.onWarning)
+        SendOutcome.NO_LINK -> SendBadge(colors.errorContainer, colors.error)
     }
 
 /**
@@ -1251,8 +1417,8 @@ private fun ModelGate(
         controller.downloadingId != null -> {
             Text(
                 controller.downloadMessage,
+                style = BlustrokeType.caption,
                 color = colors.info,
-                fontSize = 13.sp,
                 modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -1260,8 +1426,8 @@ private fun ModelGate(
         controller.modelPhase == ModelPhase.CHECKING -> {
             Text(
                 stringResource(R.string.model_checking),
+                style = BlustrokeType.caption,
                 color = colors.onSurfaceVariant,
-                fontSize = 13.sp,
                 modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -1272,24 +1438,31 @@ private fun ModelGate(
 
         else -> {
             val entry = controller.active
-            Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Column(
+                modifier =
+                    modifier
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.surfaceContainerLow)
+                        .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
-                    text =
-                        stringResource(
-                            R.string.model_missing,
-                            entry?.name ?: "?",
-                            controller.activeMissing.joinToString(),
-                            controller.modelDir().absolutePath,
-                        ),
-                    color = colors.warning,
-                    fontSize = 13.sp,
+                    text = stringResource(R.string.model_missing, entry?.name ?: "?"),
+                    style = BlustrokeType.rowTitle,
+                    color = colors.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.model_missing_hint),
+                    style = BlustrokeType.caption,
+                    color = colors.onSurfaceVariant,
                 )
                 if (controller.activeError.isNotEmpty()) {
-                    Text(controller.activeError, color = colors.error, fontSize = 13.sp)
+                    Text(controller.activeError, style = BlustrokeType.caption, color = colors.error)
                 }
                 Button(
                     onClick = { entry?.let { controller.startDownload(it) } },
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 ) {
                     Text(
                         stringResource(

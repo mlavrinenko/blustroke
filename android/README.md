@@ -263,9 +263,9 @@ Decoding, Diarization, Sessions, Hotwords, Keys, Commands, Logs, Debug and About
 tapping a row opens that subject alone, with the back gesture or the header's
 Back returning to the list; `ui/settings/SettingsNav.kt` owns the registry and
 the pure navigation, so a new section is one enum value and one `when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
-warning; Appearance holds the dark (the default), light and custom palette
-editor, whose semantic tokens are one Kotlin file (`ui/DesignTokens.kt`) and
-whose custom values are contrast-checked; Keys adds, edits and deletes custom
+warning; Appearance holds light, dark, system (the default, which follows the
+phone) and custom, plus the custom palette editor, whose semantic tokens are
+one Kotlin file (`ui/DesignTokens.kt`) and whose values are contrast-checked; Keys adds, edits and deletes custom
 registry entries (label, hex usage ID, Ctrl/Shift/Alt) beside the fixed
 defaults; Commands holds the trigger list, two global wrapper words and the
 pick-a-key step editor (a trigger phrase plus ordered steps with Ctrl/Shift/Alt

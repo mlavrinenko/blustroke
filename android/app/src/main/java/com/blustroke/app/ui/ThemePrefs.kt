@@ -3,19 +3,32 @@ package com.blustroke.app.ui
 import android.content.Context
 import com.blustroke.app.R
 
-/** The three appearance choices; [CUSTOM] inherits from one of the two bases. */
+/**
+ * The appearance choices: the two schemes, [SYSTEM] to follow the phone's own
+ * night setting, and [CUSTOM], which inherits from one of the two bases.
+ */
 enum class ThemeMode(
     val key: String,
     val labelRes: Int,
 ) {
-    DARK("dark", R.string.theme_dark),
     LIGHT("light", R.string.theme_light),
+    DARK("dark", R.string.theme_dark),
+    SYSTEM("system", R.string.theme_system),
     CUSTOM("custom", R.string.theme_custom),
     ;
 
     companion object {
-        /** Unknown or absent values fall back to dark, the app's default. */
-        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: DARK
+        /**
+         * Unknown or absent values fall back to [SYSTEM]: a fresh install meets
+         * the phone's own choice, and only an explicit pick overrides it.
+         */
+        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: SYSTEM
+
+        /**
+         * The custom palette's base is one of the two schemes, never [SYSTEM]
+         * or [CUSTOM]; an absent value falls back to light.
+         */
+        fun baseFromKey(key: String?): ThemeMode = if (key == DARK.key) DARK else LIGHT
     }
 }
 
@@ -40,7 +53,7 @@ class ThemePrefs(
     fun customBase(): ThemeMode =
         when (mode()) {
             ThemeMode.LIGHT -> ThemeMode.LIGHT
-            else -> ThemeMode.fromKey(prefs.getString(KEY_CUSTOM_BASE, null))
+            else -> ThemeMode.baseFromKey(prefs.getString(KEY_CUSTOM_BASE, null))
         }
 
     fun setCustomBase(base: ThemeMode) {

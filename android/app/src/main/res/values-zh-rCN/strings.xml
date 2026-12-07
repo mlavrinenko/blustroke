@@ -43,6 +43,7 @@
 
     <string name="theme_dark">深色</string>
     <string name="theme_light">浅色</string>
+    <string name="theme_system">系统</string>
     <string name="theme_custom">自定义</string>
 
     <string name="token_surface">表面</string>
@@ -59,6 +60,10 @@
     <string name="token_outline">轮廓</string>
 
     <string name="settings_title">设置</string>
+    <string name="settings_group_setup">设置</string>
+    <string name="settings_group_dictation">听写</string>
+    <string name="settings_group_app">应用</string>
+    <string name="settings_group_support">支持</string>
     <string name="settings_devices_title">设备</string>
     <string name="settings_devices_summary">每台电脑：其键盘布局</string>
     <string name="settings_keyboard_layouts_title">键盘布局</string>
@@ -108,7 +113,8 @@
     <string name="settings_sessions_summary">可重新打开并重新分离说话人的录音</string>
     <string name="sessions_keep">保留录音</string>
     <string name="sessions_note">每次聆听会话都会写入本机应用存储，之后可以重新打开并用其他引擎重新分离说话人。录音不会离开本机；关闭后不会写入任何内容。</string>
-    <string name="sessions_empty">还没有会话。开启录音后，每次聆听会话都会列在这里。</string>
+    <string name="sessions_empty_title">还没有会话。</string>
+    <string name="sessions_empty">开启录音后，每次聆听会话都会列在这里。</string>
     <string name="sessions_new">新建会话</string>
     <string name="sessions_new_confirm">开始新会话？当前录音将保存，屏幕会清空。</string>
     <string name="sessions_close">关闭会话</string>
@@ -244,6 +250,8 @@
     <string name="chip_no_link">无连接</string>
     <string name="chip_pair_needed">需要配对</string>
     <string name="chip_old_firmware">固件过旧</string>
+    <string name="dictate_empty_title">开口说话，文字自现。</string>
+    <string name="dictate_empty_body">您说话时，文字会出现在这里，并自动输入到电脑上打开的任何应用中。</string>
     <string name="listen">聆听</string>
     <string name="pause">暂停</string>
     <string name="listen_starting">正在启动</string>
@@ -260,9 +268,10 @@
     <string name="firmware_word_chords">v%1$d（支持组合键）</string>
     <string name="firmware_word_old">v0（旧版——请下载镜像）</string>
 
-    <string name="model_missing">模型“%1$s”的文件缺失（%2$s）。应在 %3$s。请通过 Wi-Fi 下载，或使用“just android push-models”推送。</string>
+    <string name="model_missing">语音模型“%1$s”尚未安装到这台手机。</string>
+    <string name="model_missing_hint">通过 Wi-Fi 下载一次即可。模型保存在本机——不会发送到任何地方。</string>
     <string name="model_checking">正在检查模型文件…</string>
-    <string name="model_download">下载当前模型</string>
+    <string name="model_download">下载模型</string>
     <string name="model_download_named">正在下载 %1$s…</string>
     <string name="model_download_short">下载</string>
     <string name="model_delete">删除</string>
@@ -276,10 +285,10 @@
     <string name="model_state_verifying">校验中</string>
     <string name="model_active_badge">当前</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0MB · ~%2$.0f\u00A0MB\u00A0内存</string>
-    <string name="models_rtf_measured">RTF %1$.2f · 每 10 秒语音约 %2$.1f 秒 · 本机实测</string>
-    <string name="models_rtf_probe">RTF %1$.2f · 每 10 秒语音约 %2$.1f 秒 · WAV 探测</string>
-    <string name="models_rtf_reference">RTF %1$.2f · 每 10 秒语音约 %2$.1f 秒 · 目录参考值</string>
+    <string name="models_meta">%1$d\u00A0MB 下载 · %2$.0f\u00A0MB 内存</string>
+    <string name="models_rtf_measured">每 10 秒语音约 %1$.1f 秒 · 本机实测</string>
+    <string name="models_rtf_probe">每 10 秒语音约 %1$.1f 秒 · 来自测试录音</string>
+    <string name="models_rtf_reference">每 10 秒语音约 %1$.1f 秒 · 目录估算</string>
     <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>
@@ -426,7 +435,7 @@
     <string name="device_error_last">请至少保留一个设备。</string>
 
     <string name="appearance_title">外观</string>
-    <string name="appearance_intro">默认使用深色。</string>
+    <string name="appearance_intro">浅色是纸，深色是同一个世界的夜晚。「系统」跟随手机设置。</string>
     <string name="appearance_inherits">自定义继承自</string>
     <string name="appearance_contrast_note">低于 4.5:1 的文字颜色会被拒绝；低于 3:1 的边界会发出警告。</string>
     <string name="appearance_presets">强调色预设</string>

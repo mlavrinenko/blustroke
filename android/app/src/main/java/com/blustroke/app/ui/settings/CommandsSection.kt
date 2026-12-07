@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
@@ -37,6 +36,7 @@ import com.blustroke.app.descriptionRes
 import com.blustroke.app.ui.AddButton
 import com.blustroke.app.ui.EditDeleteButtons
 import com.blustroke.app.ui.EditorButtons
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.ModifierToggleChip
 import com.blustroke.app.ui.keys.KeyRegistry
@@ -68,7 +68,7 @@ fun CommandsSection(
     var preRefusal by remember { mutableStateOf<CommandError?>(null) }
     var postRefusal by remember { mutableStateOf<CommandError?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.commands_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(

@@ -8,10 +8,13 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,6 +43,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,9 +52,12 @@ import com.blustroke.app.DictationController
 import com.blustroke.app.ModelEntry
 import com.blustroke.app.R
 import com.blustroke.app.SessionMeta
+import com.blustroke.app.ui.BlustrokeMark
+import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
+import com.blustroke.app.ui.ScreenHeader
 import com.blustroke.app.ui.dictate.audioLive
 import kotlinx.coroutines.delay
 import java.time.ZoneId
@@ -126,42 +134,24 @@ fun SessionsScreen(
         pick?.let { listState.scrollToItem(it.index) }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_sessions_title).uppercase(),
-                color = colors.onSurfaceVariant,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.9.sp,
-                modifier = Modifier.weight(1f),
-            )
-            InfoHint(
-                title = stringResource(R.string.settings_sessions_title),
-                body = stringResource(R.string.sessions_note),
-            )
-            if (state.sessions.isNotEmpty()) {
-                TextButton(onClick = { deletingAll = true }, enabled = !live) {
-                    Text(stringResource(R.string.sessions_delete_all))
+    Column(modifier = Modifier.fillMaxSize()) {
+        ScreenHeader(
+            title = stringResource(R.string.settings_sessions_title),
+            actions = {
+                InfoHint(
+                    title = stringResource(R.string.settings_sessions_title),
+                    body = stringResource(R.string.sessions_note),
+                )
+                TextButton(onClick = {
+                    controller.newSession()
+                    onGoDictate()
+                }) {
+                    Text(stringResource(R.string.sessions_new))
                 }
-            }
-            TextButton(onClick = {
-                controller.newSession()
-                onGoDictate()
-            }) {
-                Text(stringResource(R.string.sessions_new))
-            }
-        }
+            },
+        )
         if (state.sessions.isEmpty()) {
-            Text(
-                text = stringResource(R.string.sessions_empty),
-                color = colors.onSurfaceVariant,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+            EmptySessions(Modifier.fillMaxSize())
             return@Column
         }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
@@ -183,6 +173,17 @@ fun SessionsScreen(
                     onRename = { renaming = meta },
                     onDelete = { deleting = meta },
                 )
+            }
+            // The bulk action lives at the end of the list, not in the header:
+            // it is destructive, rare, and has no business beside New session.
+            item {
+                TextButton(
+                    onClick = { deletingAll = true },
+                    enabled = !live,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 24.dp),
+                ) {
+                    Text(stringResource(R.string.sessions_delete_all), color = colors.error)
+                }
             }
         }
     }
@@ -262,6 +263,45 @@ fun SessionsScreen(
     }
 }
 
+/**
+ * The empty store, said from the middle of the page.
+ *
+ * A list with nothing in it is a composition, not a paragraph stranded under
+ * the header: the mark holds the centre, the title names the state, the body
+ * says what would fill it. The header keeps the one action, so the middle
+ * stays quiet.
+ */
+@Composable
+private fun EmptySessions(modifier: Modifier = Modifier) {
+    val colors = LocalBlustrokeColors.current
+    Column(
+        modifier = modifier.padding(horizontal = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = BlustrokeMark,
+            contentDescription = null,
+            tint = colors.outlineVariant,
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.sessions_empty_title),
+            style = BlustrokeType.title,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.sessions_empty),
+            style = BlustrokeType.body,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 /** The picked row's fade between the primary container tint and its normal one. */
 private const val HIGHLIGHT_FADE_MILLIS = 400
 
@@ -287,7 +327,7 @@ private fun SessionRow(
 ) {
     val colors = LocalBlustrokeColors.current
     val container by animateColorAsState(
-        targetValue = if (highlighted) colors.primaryContainer else colors.surfaceContainer,
+        targetValue = if (highlighted) colors.primaryContainer else colors.surfaceContainerLow,
         animationSpec = tween(HIGHLIGHT_FADE_MILLIS),
         label = "session-highlight",
     )

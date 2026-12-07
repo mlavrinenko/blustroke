@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -18,6 +17,7 @@ import com.blustroke.app.DecodingMode
 import com.blustroke.app.DictationController
 import com.blustroke.app.R
 import com.blustroke.app.SegmentCap
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -33,7 +33,7 @@ fun DecodingSection(controller: DictationController) {
     val entry = controller.active
     val beamAvailable = entry?.family?.canBeam == true
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(R.string.decoding_note),

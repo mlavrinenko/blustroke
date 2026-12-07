@@ -43,6 +43,7 @@
 
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>
+    <string name="theme_system">Системная</string>
     <string name="theme_custom">Своя</string>
 
     <string name="token_surface">Фон</string>
@@ -59,6 +60,10 @@
     <string name="token_outline">Граница</string>
 
     <string name="settings_title">Настройки</string>
+    <string name="settings_group_setup">Настройка</string>
+    <string name="settings_group_dictation">Диктовка</string>
+    <string name="settings_group_app">Приложение</string>
+    <string name="settings_group_support">Поддержка</string>
     <string name="settings_devices_title">Устройства</string>
     <string name="settings_devices_summary">Для каждого ПК: его раскладки</string>
     <string name="settings_keyboard_layouts_title">Раскладки клавиатуры</string>
@@ -108,7 +113,8 @@
     <string name="settings_sessions_summary">Записи, которые можно открыть заново и передиаризировать</string>
     <string name="sessions_keep">Сохранять записи</string>
     <string name="sessions_note">Каждая сессия Listen записывается в хранилище приложения на этом телефоне, чтобы её можно было открыть позже и передиаризировать другим движком. Записи никогда не покидают телефон; при выключенном параметре ничего не записывается.</string>
-    <string name="sessions_empty">Записей пока нет. Если запись включена, каждая сессия Listen появится здесь.</string>
+    <string name="sessions_empty_title">Записей пока нет.</string>
+    <string name="sessions_empty">Если запись включена, каждая сессия Listen появится здесь.</string>
     <string name="sessions_new">Новая сессия</string>
     <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а экран очистится.</string>
     <string name="sessions_close">Закрыть сессию</string>
@@ -247,6 +253,8 @@
     <string name="chip_no_link">Нет связи</string>
     <string name="chip_pair_needed">Нужно сопряжение</string>
     <string name="chip_old_firmware">Старая прошивка</string>
+    <string name="dictate_empty_title">Говорите — и оно печатает.</string>
+    <string name="dictate_empty_body">Ваши слова появляются здесь, пока вы говорите, и сами набираются в любом открытом приложении на компьютере.</string>
     <string name="listen">Слушать</string>
     <string name="pause">Пауза</string>
     <string name="listen_starting">Запуск</string>
@@ -263,9 +271,10 @@
     <string name="firmware_word_chords">v%1$d (аккорды поддерживаются)</string>
     <string name="firmware_word_old">v0 (старая — скачайте образ)</string>
 
-    <string name="model_missing">Файлы модели «%1$s» отсутствуют (%2$s). Ожидаются в %3$s. Скачайте по Wi-Fi или загрузите командой «just android push-models».</string>
+    <string name="model_missing">Речевой модели «%1$s» ещё нет на этом телефоне.</string>
+    <string name="model_missing_hint">Скачайте её один раз по Wi-Fi. Она остаётся на телефоне — ничего никуда не отправляется.</string>
     <string name="model_checking">Проверка файлов модели…</string>
-    <string name="model_download">Скачать активную модель</string>
+    <string name="model_download">Скачать модель</string>
     <string name="model_download_named">Скачивание %1$s…</string>
     <string name="model_download_short">Скачать</string>
     <string name="model_delete">Удалить</string>
@@ -279,10 +288,10 @@
     <string name="model_state_verifying">проверка</string>
     <string name="model_active_badge">активна</string>
     <string name="model_percent">%1$d%%</string>
-    <string name="models_meta">%1$d\u00A0МБ · ~%2$.0f\u00A0МБ\u00A0ОЗУ</string>
-    <string name="models_rtf_measured">RTF %1$.2f · ~ %2$.1f с на 10 с речи · измерено здесь</string>
-    <string name="models_rtf_probe">RTF %1$.2f · ~ %2$.1f с на 10 с речи · WAV-проба</string>
-    <string name="models_rtf_reference">RTF %1$.2f · ~ %2$.1f с на 10 с речи · справочное значение</string>
+    <string name="models_meta">%1$d\u00A0МБ загрузка · %2$.0f\u00A0МБ памяти</string>
+    <string name="models_rtf_measured">%1$.1f с на 10 с речи · измерено на этом телефоне</string>
+    <string name="models_rtf_probe">%1$.1f с на 10 с речи · по тестовой записи</string>
+    <string name="models_rtf_reference">%1$.1f с на 10 с речи · оценка каталога</string>
     <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>
@@ -429,7 +438,7 @@
     <string name="device_error_last">Оставьте хотя бы одно устройство.</string>
 
     <string name="appearance_title">Оформление</string>
-    <string name="appearance_intro">Тёмная тема по умолчанию.</string>
+    <string name="appearance_intro">Светлая — это бумага, тёмная — тот же мир ночью. «Системная» следует за телефоном.</string>
     <string name="appearance_inherits">Своя тема наследует</string>
     <string name="appearance_contrast_note">Текстовые токены ниже 4.5:1 отклоняются; границы ниже 3:1 вызывают предупреждение.</string>
     <string name="appearance_presets">Готовые акценты</string>

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +32,7 @@ import com.blustroke.app.R
 import com.blustroke.app.deviceDraft
 import com.blustroke.app.deviceLanguages
 import com.blustroke.app.deviceSummary
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
@@ -61,7 +61,7 @@ fun DevicesSection(controller: DictationController) {
     fun missingFor(device: Device): List<Language> =
         deviceLanguages(device, layouts).filterNot { controller.active?.languages?.supports(it) ?: true }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (book.devices.isEmpty()) {
                 Text(

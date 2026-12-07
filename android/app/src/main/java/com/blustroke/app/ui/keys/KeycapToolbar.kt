@@ -58,6 +58,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.blustroke.app.R
 import com.blustroke.app.ui.BlustrokeColors
+import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
@@ -258,11 +259,11 @@ private fun KeycapButton(
         Box(
             modifier =
                 Modifier
-                    .height(48.dp)
+                    .height(40.dp)
                     .widthIn(min = 48.dp, max = if (command) 160.dp else Dp.Unspecified)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(tint.background)
-                    .border(1.dp, tint.border, RoundedCornerShape(12.dp))
+                    .border(1.dp, tint.border, RoundedCornerShape(10.dp))
                     .clickable(enabled = !state.editing) {
                         onKeycap(key, state, onState, onSend, onCaps, onCommand)
                     }.padding(horizontal = 10.dp),
@@ -271,8 +272,8 @@ private fun KeycapButton(
             Text(
                 text = if (command) "▶ ${key.label}" else key.label,
                 color = tint.content,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = BlustrokeType.label,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -361,7 +362,7 @@ private fun keycapTint(
         }
 
         else -> {
-            KeycapTint(colors.surfaceContainerHigh, colors.onSurface, colors.outlineVariant)
+            KeycapTint(colors.surfaceContainerHighest, colors.onSurface, Color.Transparent)
         }
     }
 

@@ -6,9 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +23,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -71,19 +79,71 @@ fun StatusBadge(
 @Composable
 fun UiText.text(): String = stringResource(id, *args.toTypedArray())
 
-/** An uppercase section heading, as in the prototype. */
+/**
+ * A destination's own header: its name at display size, with room for the one
+ * or two actions that belong to the whole screen.
+ *
+ * It carries the status bar inset, so a screen that opens with it needs no
+ * other top padding. The name is the screen's context; there is no eyebrow
+ * above it and no brand bar over it.
+ */
+@Composable
+fun ScreenHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val colors = LocalBlustrokeColors.current
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ).padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = BlustrokeType.display,
+            color = colors.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        actions()
+    }
+}
+
+/** A quiet group heading inside a screen. */
 @Composable
 fun SectionTitle(
     text: String,
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = text.uppercase(),
+        text = text,
+        style = BlustrokeType.micro,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.9.sp,
-        modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 18.dp, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 20.dp, bottom = 8.dp),
+    )
+}
+
+/**
+ * A settings group: a sheet laid on the page, lighter than it.
+ *
+ * The filled [Card] default is `surfaceContainerHighest`, which on this page
+ * reads as a slab of blue rather than paper. Every settings section and the
+ * Models rows use this one container, so a group is the same object everywhere.
+ */
+@Composable
+fun GroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = LocalBlustrokeColors.current.surfaceContainerLow),
+        content = content,
     )
 }
 

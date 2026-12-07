@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import com.blustroke.app.R
 import com.blustroke.app.ui.AddButton
 import com.blustroke.app.ui.EditDeleteButtons
 import com.blustroke.app.ui.EditorButtons
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.ModifierToggleChip
 import com.blustroke.app.ui.keys.DEFAULT_REGISTRY_KEYS
@@ -48,7 +48,7 @@ fun KeysSection(controller: KeyRegistryController) {
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<RegistryKey?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.keys_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(

@@ -14,27 +14,27 @@ object SpeakerPalette {
     /** The default colours on a dark surface, bright enough for AA text. */
     val dark: List<Color> =
         listOf(
-            Color(0xFF5BD8C7), // teal
-            Color(0xFFFFD166), // amber
-            Color(0xFF7FB8FF), // blue
-            Color(0xFFFFB4AB), // coral
-            Color(0xFF7EE2A8), // green
-            Color(0xFFD3B8E8), // lilac
-            Color(0xFFA9C7E8), // steel
-            Color(0xFFF2A65A), // orange
+            Color(0xFF7FD4F0), // ink
+            Color(0xFFFFD166), // ochre
+            Color(0xFF7EE2A8), // moss
+            Color(0xFFFF9E8A), // rust
+            Color(0xFFC3A8F0), // plum
+            Color(0xFF6FD8C8), // teal
+            Color(0xFFF2A65A), // sienna
+            Color(0xFFA9C7E8), // slate
         )
 
     /** The default colours on a light surface, dark enough for AA text. */
     val light: List<Color> =
         listOf(
-            Color(0xFF00695F), // teal
-            Color(0xFF8A5A00), // amber
-            Color(0xFF205FA6), // blue
-            Color(0xFFBA1A1A), // coral
-            Color(0xFF1E6B3A), // green
-            Color(0xFF6B4E84), // lilac
-            Color(0xFF3A5A7A), // steel
-            Color(0xFFA34A1F), // orange
+            Color(0xFF0B5C7A), // ink
+            Color(0xFF8A5A00), // ochre
+            Color(0xFF1F6B4A), // moss
+            Color(0xFFA33A2B), // rust
+            Color(0xFF5B4B8A), // plum
+            Color(0xFF2F6E7E), // teal
+            Color(0xFF7A4A1F), // sienna
+            Color(0xFF4A5A6A), // slate
         )
 
     /** True when [colors] is a dark scheme. */

@@ -14,8 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +49,7 @@ import com.blustroke.app.R
 import com.blustroke.app.diarizationFits
 import com.blustroke.app.estimatedDiarizationRssMb
 import com.blustroke.app.ui.ColorContrast
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SpeakerPalette
 import com.blustroke.app.ui.models.progressPercent
@@ -87,58 +86,81 @@ fun DiarizationSection(controller: DictationController) {
                 null
             }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.diarization_note),
-                color = colors.onSurfaceVariant,
-                fontSize = 13.sp,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.diarization_enable),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = controller.diarizationEnabled,
-                    onCheckedChange = { want ->
-                        if (!want) {
-                            refusal = null
-                            controller.chooseDiarization(false)
-                        } else if (bundle == null) {
-                            refusal = context.getString(R.string.diarization_catalog_error)
-                        } else {
-                            val fresh = controller.availableMemoryMb()
-                            val need = estimatedDiarizationRssMb(controller.active, bundle)
-                            if (diarizationFits(need, fresh)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(R.string.diarization_note),
+            color = colors.onSurfaceVariant,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+        GroupCard {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.diarization_enable),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = controller.diarizationEnabled,
+                        onCheckedChange = { want ->
+                            if (!want) {
                                 refusal = null
-                                controller.chooseDiarization(true)
-                                if (!installed) controller.startDiarizationDownload(bundle)
+                                controller.chooseDiarization(false)
+                            } else if (bundle == null) {
+                                refusal = context.getString(R.string.diarization_catalog_error)
                             } else {
-                                refusal = context.getString(R.string.diarization_ram_refusal, need, fresh)
+                                val fresh = controller.availableMemoryMb()
+                                val need = estimatedDiarizationRssMb(controller.active, bundle)
+                                if (diarizationFits(need, fresh)) {
+                                    refusal = null
+                                    controller.chooseDiarization(true)
+                                    if (!installed) controller.startDiarizationDownload(bundle)
+                                } else {
+                                    refusal = context.getString(R.string.diarization_ram_refusal, need, fresh)
+                                }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
+                refusalText?.let {
+                    Text(it, color = colors.error, fontSize = 12.sp, lineHeight = 17.sp)
+                }
             }
-            refusalText?.let {
-                Text(it, color = colors.error, fontSize = 12.sp, lineHeight = 17.sp)
-            }
-            if (controller.diarizationBundles.isEmpty()) {
+        }
+        if (controller.diarizationBundles.isEmpty()) {
+            GroupCard {
                 Text(
                     stringResource(R.string.diarization_catalog_error),
                     color = colors.error,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(14.dp),
                 )
-            } else {
-                EngineList(controller) { confirmDelete = it }
-                SpeakerCapRow(controller)
-                LiveRow(controller)
-                SeparateRow(controller)
-                SpeakerColors(controller)
-                FormatPicker(controller)
+            }
+        } else {
+            GroupCard {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    EngineList(controller) { confirmDelete = it }
+                }
+            }
+            GroupCard {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SpeakerCapRow(controller)
+                    LiveRow(controller)
+                    SeparateRow(controller)
+                }
+            }
+            GroupCard {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    SpeakerColors(controller)
+                }
+            }
+            GroupCard {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    FormatPicker(controller)
+                }
             }
         }
     }
@@ -224,18 +246,21 @@ private fun BundleRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(bundle.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            // Cost and coverage on one line: the languages used to take a line
+            // of their own, which made every row three lines tall and left the
+            // radio floating against the middle of the block.
             Text(
-                text = stringResource(R.string.diarization_meta, bundle.sizeMb, bundle.memoryMb),
+                text =
+                    buildString {
+                        append(stringResource(R.string.diarization_meta, bundle.sizeMb, bundle.memoryMb))
+                        if (bundle.languages.isNotEmpty()) {
+                            append(" · ")
+                            append(bundle.languages.joinToString(", "))
+                        }
+                    },
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
             )
-            if (bundle.languages.isNotEmpty()) {
-                Text(
-                    text = bundle.languages.joinToString(" · "),
-                    color = colors.onSurfaceVariant,
-                    fontSize = 12.sp,
-                )
-            }
             error?.let {
                 Text(
                     text = stringResource(R.string.model_download_failed, it),
@@ -267,7 +292,7 @@ private fun BundleRow(
             }
 
             else -> {
-                Button(
+                TextButton(
                     onClick = { controller.startDiarizationDownload(bundle) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
@@ -400,7 +425,7 @@ private fun SeparateRow(controller: DictationController) {
             }
 
             controller.diarizationSeparate && !installed -> {
-                Button(
+                TextButton(
                     onClick = { controller.startSeparatorDownload() },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {

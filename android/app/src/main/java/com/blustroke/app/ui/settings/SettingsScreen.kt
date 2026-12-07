@@ -6,18 +6,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +48,10 @@ import com.blustroke.app.LinkState
 import com.blustroke.app.LogBus
 import com.blustroke.app.PairingStatus
 import com.blustroke.app.R
+import com.blustroke.app.ui.BlustrokeType
+import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
+import com.blustroke.app.ui.ScreenHeader
 import com.blustroke.app.ui.SectionTitle
 import com.blustroke.app.ui.ThemeController
 import com.blustroke.app.ui.dictate.chipLabel
@@ -159,25 +171,30 @@ fun SettingsScreen(
 /** The section list: one tappable row per [SettingsSection], in declaration order. */
 @Composable
 private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        SectionTitle(stringResource(R.string.settings_title))
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                for ((index, section) in SettingsSection.entries.withIndex()) {
-                    SettingsRow(section, onClick = { onOpen(section) })
-                    if (index != SettingsSection.entries.lastIndex) {
-                        HorizontalDivider()
+    Column(modifier = Modifier.fillMaxSize()) {
+        ScreenHeader(title = stringResource(R.string.settings_title))
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+        ) {
+            for (group in SettingsGroup.entries) {
+                SectionTitle(stringResource(group.titleRes))
+                GroupCard {
+                    val rows = SettingsSection.entries.filter { it.group == group }
+                    for ((index, section) in rows.withIndex()) {
+                        SettingsRow(section, onClick = { onOpen(section) })
+                        if (index != rows.lastIndex) {
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -240,17 +257,26 @@ private fun SectionHeader(
     onBack: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ).padding(start = 4.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_back))
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                tint = LocalBlustrokeColors.current.onSurface,
+            )
         }
         Text(
-            title,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
+            text = title,
+            style = BlustrokeType.title,
+            color = LocalBlustrokeColors.current.onSurface,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
     }
 }
@@ -314,7 +340,7 @@ private fun PairingSection(controller: DictationController) {
         }
     var confirmForget by rememberSaveable { mutableStateOf(false) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(stringResource(linkNoun), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(
@@ -420,7 +446,7 @@ private fun PairingSection(controller: DictationController) {
 @Composable
 private fun DebugSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 stringResource(R.string.debug_tools_note),
@@ -460,7 +486,7 @@ private fun AboutSection(controller: DictationController) {
         }
     val active = controller.active
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GroupCard {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
