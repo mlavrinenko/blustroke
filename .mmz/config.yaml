@@ -64,6 +64,14 @@ scopes:
     - ".editorconfig"
     - "detekt.yml"
 
+  # Vale's config and the repo's own rules and vocabulary. An edit changes what
+  # `just android labels-check` reports, so the arm must not stay fresh across
+  # one. The built style is derived from these plus the pinned flake inputs,
+  # which `gates-meta` already carries.
+  vale-config:
+    - ".config/vale-ui.ini"
+    - ".config/vale/local/**"
+
   # cargo fmt's config — edits change what "formatted" means.
   rust-fmt:
     - "rustfmt.toml"
@@ -191,6 +199,15 @@ commands:
     match: exact
     tags: [gate]
     inputs: [android, gates-meta]
+
+  # Vale over the app's user-visible text, plus the level gate that keeps every
+  # rule at `error`. The strings live under `android`; the config and the local
+  # rules under `vale-config`; the pinned style and the Vale binary come from
+  # the dev shell, which `gates-meta` covers.
+  - name: just android labels-check
+    match: exact
+    tags: [gate]
+    inputs: [android, vale-config, gates-meta]
 
   # The firmware workspace is built outside the root workspace, so its three
   # gates are their own subcommands and rules. `match: exact` keeps each rule's

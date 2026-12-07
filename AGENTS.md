@@ -39,6 +39,11 @@ detail in the code or in `docs/`.
 - Kotlin follows the same "one linter" rule: `just android lint` is the gate,
   `just android fmt` fixes what ktlint reports, and `.editorconfig` and
   `detekt.yml` carry the deliberate exceptions.
+- Every string a user sees lives in the app's `strings.xml` and is a gate:
+  `just android labels-check` holds the English to the Vale rules and the
+  plain-English standard behind them, and `just android labels` writes them
+  all to `var/labels.md` for review. The conventions and the dropped rules
+  are in [docs/ui-text.md](docs/ui-text.md).
 - Protocol and platform claims cite the pinned official documents fetched by
   `just references` into `var/reference/`, indexed by
   [docs/references.md](docs/references.md) — not memory.

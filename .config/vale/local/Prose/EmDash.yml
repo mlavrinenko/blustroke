@@ -1,0 +1,8 @@
+# An em dash in a label. A label is one line with no room for the aside an em
+# dash introduces, so the fix is a comma, a colon or a full stop. The en dash
+# stays out: a range such as `01–FF` is a real one.
+extends: existence
+message: "Use a comma, a colon or a full stop instead of an em dash."
+nonword: true
+tokens:
+  - '—'

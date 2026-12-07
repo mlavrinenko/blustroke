@@ -1,0 +1,30 @@
+# Names whose case is part of the name. Vale.Terms enforces this exact case,
+# and every Prose rule treats these entries as exceptions, so a name never
+# trips the shouting or spelling rule.
+#
+# A common noun stays out: "Diarization" opens a settings section and "dongle"
+# opens a sentence, and Vale.Terms would reject both. Those belong in
+# Prose/words.txt, which is case-insensitive.
+blustroke
+Moonshine
+sherpa-onnx
+nrfdfu
+AltGr
+SW1
+Wi-Fi
+Linux
+Android
+JSON
+RTF
+RSS
+MB
+RAM
+USB
+PC
+LED
+WAV
+ID
+FF
+E0
+E7
+OS

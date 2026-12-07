@@ -65,6 +65,12 @@ groups:
       - .mmz/config.yaml
       - .config/nextest.toml
       - .config/wt.toml
+      # Vale's config, the repo's own rules and the style build. A rule edit
+      # changes what `just android labels-check` reports, and docs/ui-text.md
+      # is the page that explains the rules.
+      - .config/vale-ui.ini
+      - .config/vale/local/**
+      - nix/**
     dependents:
       - CONTRIBUTING.md
       - AGENTS.md
@@ -126,6 +132,8 @@ groups:
       - docs/android-models.md
       - docs/android-overlap.md
       - docs/android-sessions.md
+      # The app's user-visible text is the source this page describes.
+      - docs/ui-text.md
 
   # The layout chord corpus is only as pinned as the nixpkgs that builds its
   # oracle: a moved lock can change what a chord composes, so re-confirm the

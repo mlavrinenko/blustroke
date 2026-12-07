@@ -16,6 +16,25 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Vale's prose rules, pinned by tag. `nix/vale-styles.nix` builds the style
+    # from these revisions, so a rule change is a flake.lock diff and never a
+    # silent edit to what `just android labels-check` enforces.
+    vale-ai-tells = {
+      url = "github:tbhb/vale-ai-tells/v1.37.0";
+      flake = false;
+    };
+    vale-google = {
+      url = "github:vale-cli/Google/v0.7.2";
+      flake = false;
+    };
+    vale-microsoft = {
+      url = "github:vale-cli/Microsoft/v0.15.2";
+      flake = false;
+    };
+    vale-write-good = {
+      url = "github:vale-cli/write-good/v0.4.1";
+      flake = false;
+    };
   };
 
   outputs =
@@ -25,6 +44,10 @@
       naersk,
       nixpkgs,
       rust-overlay,
+      vale-ai-tells,
+      vale-google,
+      vale-microsoft,
+      vale-write-good,
       ...
     }:
     flake-utils.lib.eachDefaultSystem (
@@ -113,6 +136,15 @@
         # mismatched llvm-profdata rejects the profraw format.
         llvm = pkgs.llvmPackages_21.llvm;
 
+        # The Vale style the UI-label gate reads: the pinned upstream rules
+        # with their levels stripped, plus the repo's own rules and vocabulary
+        # from `.config/vale/local/`. The dev shell links it at
+        # `target/vale/styles`, the path `.config/vale-ui.ini` names.
+        valeStyles = pkgs.callPackage ./nix/vale-styles.nix {
+          inherit vale-ai-tells vale-google vale-microsoft vale-write-good;
+          local = ./.config/vale/local;
+        };
+
       in
       {
         # For `nix build` & `nix run`:
@@ -193,6 +225,10 @@
             # Formatting is `just android fmt`.
             ktlint
             detekt
+            # The prose linter for the app's user-visible text. Its style is
+            # the pinned build above, linked into `target/vale/styles` by the
+            # shell hook; `.config/vale-ui.ini` names that path.
+            vale
             nixd
             rust-analyzer
             # btleplug's Linux backend (bluez-async) links libdbus through
@@ -267,6 +303,13 @@
             # image path. Fronting the whole bin also keeps `emulator` and
             # its `adb` at one version.
             export PATH="${androidEmulator.androidsdk}/bin:$PATH"
+            # Vale reads its style from `target/vale/styles`, the path
+            # `.config/vale-ui.ini` names. Relinking on every shell entry is
+            # what carries a rule edit in `.config/vale/local/` into the next
+            # run; `just android labels-check` fails on a stale link rather
+            # than linting the old rules.
+            mkdir -p target/vale
+            ln -sfn ${valeStyles} target/vale/styles
           '';
         };
       }

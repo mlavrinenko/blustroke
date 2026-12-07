@@ -1,0 +1,37 @@
+# All caps in a label. A label is read at a glance, and a shouted word competes
+# with the one next to it instead of supporting it.
+#
+# The keybar's three state words are the exception: they are printed on a
+# drawn keycap, where caps is the affordance rather than emphasis. The rest of
+# the list is a name or an acronym a reader already reads as one word.
+extends: existence
+message: "Don't shout: '%s'. Use sentence case, or drop the word."
+nonword: true
+tokens:
+  - '\b[A-Z][A-Z-]*[A-Z]\b'
+exceptions:
+  - CAPS
+  - EDITING
+  - KEYS
+  - LOCKED
+  - ON
+  - AltGr
+  - Ctrl
+  - E0
+  - E7
+  - FF
+  - ID
+  - JSON
+  - LED
+  - MB
+  - OS
+  - PC
+  - RAM
+  - RSS
+  - RTF
+  - Shift
+  - SW1
+  - USB
+  - US
+  - WAV
+  - Wi-Fi

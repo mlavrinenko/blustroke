@@ -1,0 +1,16 @@
+# A label describes what the app does now. "no longer", "used to" and
+# "formerly" describe a version the reader never saw, and a label has no room
+# to say what replaced it.
+#
+# Bare "now" is deliberately absent. In prose it marks a change, but on a
+# button it is the ordinary word: "Pair now" and "Skip for now" are not
+# history.
+extends: existence
+message: "Leave out history: '%s'. Say what the app does today."
+ignorecase: true
+tokens:
+  - no longer
+  - used to
+  - formerly
+  - anymore
+  - previously

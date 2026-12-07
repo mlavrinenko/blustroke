@@ -284,8 +284,8 @@ so the OLED stays off; Moonshine keeps its own dark screen.
 Language holds the per-app locale: `LocaleManager` on Android 13+ and, below,
 a stored tag applied through `MainActivity.attachBaseContext`, so switching
 re-creates the activity with the chosen `values-ru/` or `values-zh-rCN/`
-resources; `ui/LocalizationTest` guards the extraction — key and placeholder
-parity, no hard-coded label.
+resources; `ui/LocalizationTest` guards the extraction. The English is a gate
+too: see [docs/ui-text.md](../docs/ui-text.md) for Vale and the review pass.
 
 ## Licensing
 

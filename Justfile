@@ -58,16 +58,17 @@ doctor:
 fix-check: eject clippy-fix fmt (android::fmt) check
 
 # Run all checks in parallel (fmt + clippy + tests + unused deps + Kotlin lint
-# + Kotlin compile + file size + drift + copy-paste + privacy + secrets, each
-# also for the separate firmware workspace).
+# + Kotlin compile + the app's user-visible text + file size + drift +
+# copy-paste + privacy + secrets, each also for the separate firmware
+# workspace).
 
 # Run all checks in parallel.
 [parallel]
 check: (mmz "fmt-check") (mmz "clippy") (mmz "test") (mmz "machete") \
-       (mmz "android lint") (mmz "android compile") (mmz "check-file-size") \
-       (mmz "check-dry") (mmz "privacy-check") (mmz "secrets-check") \
-       (mmz "outdatty-check") (mmz "layouts-check") (mmz "fw fmt") \
-       (mmz "fw clippy") (mmz "fw machete")
+       (mmz "android lint") (mmz "android compile") (mmz "android labels-check") \
+       (mmz "check-file-size") (mmz "check-dry") (mmz "privacy-check") \
+       (mmz "secrets-check") (mmz "outdatty-check") (mmz "layouts-check") \
+       (mmz "fw fmt") (mmz "fw clippy") (mmz "fw machete")
 
 # Wrap a just recipe in mmz: `just mmz fmt-check` runs `mmz just fmt-check`. The
 # double hop makes mmz the cache identity (rule name `just <recipe>` in

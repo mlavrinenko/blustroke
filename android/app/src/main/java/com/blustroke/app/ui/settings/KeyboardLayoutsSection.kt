@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -202,7 +203,11 @@ private fun UserLayoutRow(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(layout.name, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         Text(
-            stringResource(R.string.keyboard_layouts_entries_count, layout.entries.size),
+            pluralStringResource(
+                R.plurals.keyboard_layouts_entries_count,
+                layout.entries.size,
+                layout.entries.size,
+            ),
             color = colors.onSurfaceVariant,
             fontSize = 12.sp,
         )

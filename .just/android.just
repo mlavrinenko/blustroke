@@ -64,6 +64,33 @@ fmt:
 # Run the Android gate for app work: the lint plus the compile.
 check: lint compile
 
+# --- user-visible text -------------------------------------------------------
+# Every string the app shows lives in `app/src/main/res/values/strings.xml`,
+# and `ui/LocalizationTest` keeps the locales in step with it. These two
+# recipes are the prose half: `labels` writes the review document, and
+# `labels-check` is the gate.
+
+# The review document is generated, never edited. It reads the default
+# locale's strings.xml and writes var/labels.md, one entry per string with the
+# English first and the key beside it, so the whole app's text reads in one
+# pass and a correction goes back to the XML.
+
+# Write every user-visible string to var/labels.md for review.
+labels:
+    scripts/android-labels.py
+
+# Vale reads the English through its HTML reader, which keeps the file's own
+# line numbers and drops the comments and the `name` attributes. The Markdown
+# reader would read the four-space indent after the first blank line as a code
+# block and skip the rest of the file. scripts/check-vale-levels.sh then holds
+# every rule of the style at `error`, so no rule can sit at a level no gate
+# enforces.
+
+# Check the app's user-visible text with Vale and the level gate.
+labels-check:
+    vale --no-global --config=.config/vale-ui.ini --output=line android/app/src/main/res/values/strings.xml
+    scripts/check-vale-levels.sh
+
 # The install recipes call this first, and it is safe to run by hand.
 
 # Wake the phone, buzz it twice and post a heads-up so a human approves the install.

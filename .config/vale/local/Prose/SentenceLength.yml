@@ -1,0 +1,12 @@
+# A sentence in a label. ASD-STE100 caps a procedural sentence at 20 words and
+# a descriptive one at 25; a label is read at a glance, so this style takes the
+# tighter number for both. The upstream Microsoft rule allows 30, which is a
+# paragraph sentence, not a label.
+#
+# This file replaces that rule in the built style. The count is words, not
+# characters, so a placeholder such as `%1$s` counts once.
+extends: occurrence
+message: "This sentence is too long. Keep it under 20 words: split it, or cut a clause."
+scope: sentence
+max: 20
+token: \b(\w+)\b

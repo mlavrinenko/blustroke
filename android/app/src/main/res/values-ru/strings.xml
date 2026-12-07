@@ -6,8 +6,7 @@
     <string name="channel_dictation">Диктовка</string>
     <string name="notification_starting">Запуск…</string>
     <string name="notification_listening">Слушаю</string>
-    <string name="notification_transcribing">Расшифровка сессии</string>
-    <string name="instructions">1. Вставьте донгл в ПК.\n2. Удерживайте его кнопку (SW1), пока не мигнёт синий светодиод, затем отпустите.\n3. Нажмите «Слушать» и говорите — слова напечатаются на ПК.</string>
+    <string name="notification_transcribing">Идёт расшифровка сессии</string>
 
     <string name="action_back">Назад</string>
     <string name="action_cancel">Отмена</string>
@@ -71,11 +70,11 @@
     <string name="settings_pairing_title">Сопряжение</string>
     <string name="settings_pairing_summary">Подключить, переподключить или забыть донгл</string>
     <string name="settings_appearance_title">Оформление</string>
-    <string name="settings_appearance_summary">Тема, светлая/тёмная и свои цвета</string>
+    <string name="settings_appearance_summary">Тема и свои цвета</string>
     <string name="settings_language_title">Язык</string>
     <string name="settings_language_summary">Язык интерфейса приложения</string>
     <string name="settings_decoding_title">Декодирование</string>
-    <string name="settings_decoding_summary">Как распознаватель выбирает между скоростью и точностью</string>
+    <string name="settings_decoding_summary">Выберите скорость или точность</string>
     <string name="decoding_note">Beam-поиск сравнивает несколько гипотез, прежде чем выбрать одну: немного точнее и немного медленнее. Поддерживают только трансдьюсерные модели.</string>
     <string name="decoding_greedy">Greedy (быстро)</string>
     <string name="decoding_beam">Beam (точнее)</string>
@@ -86,22 +85,22 @@
     <string name="segment_cap_30">30 секунд</string>
     <string name="segment_cap_pause">До паузы</string>
     <string name="settings_diarization_title">Диаризация</string>
-    <string name="settings_diarization_summary">Кто что сказал — дополнительная память и загрузка моделей</string>
-    <string name="diarization_note">Помечает каждое слово говорящим, спустя мгновение после фразы. По умолчанию выключено: режиму нужна дополнительная память во время прослушивания и однократная загрузка моделей.</string>
-    <string name="diarization_enable">Раскрашивать реплики</string>
+    <string name="settings_diarization_summary">Кто что сказал. Нужна дополнительная память и загрузка моделей</string>
+    <string name="diarization_note">Помечает каждое слово говорящим прямо во время речи. По умолчанию выключено. Режиму нужна дополнительная память во время прослушивания и однократная загрузка моделей.</string>
+    <string name="diarization_enable">Раскрашивать слова говорящих</string>
     <string name="diarization_engines">Движок</string>
     <string name="diarization_engines_note">Все движки используют одну модель сегментации и различаются моделью эмбеддингов голоса; выберите ту, что лучше разделяет ваши голоса.</string>
     <string name="diarization_catalog_error">Модели диаризации отсутствуют в каталоге; переустановите приложение.</string>
-    <string name="diarization_ram_refusal">Недостаточно свободной памяти: нужно около %1$d\u00A0МБ, доступно %2$d\u00A0МБ. Закройте другие приложения и попробуйте снова.</string>
-    <string name="diarization_meta">Загрузка %1$d\u00A0МБ · ~%2$d\u00A0МБ ОЗУ</string>
+    <string name="diarization_ram_refusal">Недостаточно свободной памяти: нужно около %1$d\u00A0МБ, но приложение может использовать только три четверти из %2$d\u00A0МБ свободных. Закройте другие приложения и попробуйте снова.</string>
+    <string name="diarization_meta">Загрузка %1$d\u00A0МБ · %2$d\u00A0МБ памяти</string>
     <string name="diarization_installed">установлено</string>
     <string name="diarization_delete">Удалить модели диаризации</string>
     <string name="diarization_delete_message">Удалить модели диаризации с этого телефона? Их можно скачать снова в любой момент.</string>
     <string name="diarization_speakers">Максимум говорящих</string>
     <string name="diarization_live">Живые цвета</string>
-    <string name="diarization_live_note">Раскрашивает слова, пока они ещё распознаются, и уточняет их после конца фразы.</string>
+    <string name="diarization_live_note">Раскрашивает слова, пока вы говорите, и перекрашивает их после конца фразы.</string>
     <string name="diarization_separate">Разделять наложение голосов</string>
-    <string name="diarization_separate_note">Перекрашивает слова, которые покрывают два говорящих: загрузка %1$d МБ, около %2$d МБ дополнительной памяти и несколько секунд на каждое наложение.</string>
+    <string name="diarization_separate_note">Перекрашивает слова, которые два говорящих произносят одновременно. Нужна загрузка %1$d МБ, около %2$d МБ дополнительной памяти и несколько секунд на каждое наложение.</string>
     <string name="diarization_separate_unavailable">Недоступно в этой сборке.</string>
     <string name="diarization_speaker">Говорящий %1$d</string>
     <string name="diarization_colors_note">Цвета следуют теме, пока вы не измените их. Цвет с контрастом ниже 4.5:1 к тексту отклоняется.</string>
@@ -112,13 +111,13 @@
     <string name="settings_sessions_title">Сессии</string>
     <string name="settings_sessions_summary">Записи, которые можно открыть заново и передиаризировать</string>
     <string name="sessions_keep">Сохранять записи</string>
-    <string name="sessions_note">Каждая сессия Listen записывается в хранилище приложения на этом телефоне, чтобы её можно было открыть позже и передиаризировать другим движком. Записи никогда не покидают телефон; при выключенном параметре ничего не записывается.</string>
+    <string name="sessions_note">Каждая сессия Listen сохраняется на этом телефоне. Записи никогда не покидают телефон. Позже сессию можно открыть и передиаризировать другим движком.</string>
     <string name="sessions_empty_title">Записей пока нет.</string>
     <string name="sessions_empty">Если запись включена, каждая сессия Listen появится здесь.</string>
     <string name="sessions_new">Новая сессия</string>
-    <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а экран очистится.</string>
+    <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а текст очистится.</string>
     <string name="sessions_close">Закрыть сессию</string>
-    <string name="sessions_close_confirm">Закрыть эту сессию? Запись сохранится, а экран очистится; если идёт прослушивание, оно остановится.</string>
+    <string name="sessions_close_confirm">Закрыть эту сессию? Запись сохранится, а текст очистится; если идёт прослушивание, оно остановится.</string>
     <string name="sessions_delete_all">Удалить все</string>
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>
@@ -133,28 +132,28 @@
     <string name="sessions_delete_message">Удалить «%1$s»? Запись и расшифровка будут удалены с этого телефона.</string>
     <string name="sessions_delete_all_title">Удалить все сессии</string>
     <plurals name="sessions_delete_all_message">
-        <item quantity="one">Удалить единственную запись? Она будет удалена с этого телефона.</item>
-        <item quantity="few">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
-        <item quantity="many">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
-        <item quantity="other">Удалить все записи (%1$d)? Они будут удалены с этого телефона.</item>
+        <item quantity="one">Удалить единственную сессию? Её запись и расшифровка будут удалены с этого телефона.</item>
+        <item quantity="few">Удалить все сессии (%1$d)? Их записи и расшифровки будут удалены с этого телефона.</item>
+        <item quantity="many">Удалить все сессии (%1$d)? Их записи и расшифровки будут удалены с этого телефона.</item>
+        <item quantity="other">Удалить все сессии (%1$d)? Их записи и расшифровки будут удалены с этого телефона.</item>
     </plurals>
     <string name="sessions_meta">%1$s · %2$s · %3$s</string>
     <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">Хот-ворды</string>
-    <string name="settings_hotwords_summary">Имена и термины, которые распознаватель должен ожидать</string>
+    <string name="settings_hotwords_summary">Имена и термины, которые распознаватель слышит неправильно</string>
     <string name="hotwords_title">Список хот-вордов</string>
-    <string name="hotwords_intro">Смещайте распознаватель к именам, терминам и словам, которые он часто слышит неправильно. Список принадлежит активному устройству.</string>
+    <string name="hotwords_intro">Добавьте имена, термины и другие слова, которые распознаватель слышит неправильно. Список принадлежит активному устройству.</string>
     <string name="hotwords_device">Для «%1$s»</string>
-    <string name="hotwords_no_device">Сначала добавьте устройство: у каждого свой список.</string>
-    <string name="hotwords_unsupported">%1$s не поддерживает хот-ворды; список сохранится и будет игнорироваться, пока не станет активной трансдьюсерная модель.</string>
-    <string name="hotwords_beam_note">Пока список не пуст, в этом сеансе включён beam-поиск.</string>
+    <string name="hotwords_no_device">Сначала добавьте устройство. У каждого свой список.</string>
+    <string name="hotwords_unsupported">%1$s не поддерживает хот-ворды; список сохранится и будет игнорироваться, пока не станет активной модель, которая их поддерживает.</string>
+    <string name="hotwords_beam_note">Пока список не пуст, диктовка использует beam-поиск.</string>
     <string name="hotwords_none">Хот-вордов пока нет.</string>
     <string name="hotwords_phrase">Слово или фраза</string>
     <string name="hotwords_score_line">Вес %1$s</string>
-    <string name="hotwords_note">Вес добавляется в конце через двоеточие, например Blustroke :2.0; без него действует общий вес сеанса.</string>
+    <string name="hotwords_note">Вес добавляется в конце через двоеточие, например blustroke :2.0. Без него приложение использует вес по умолчанию.</string>
     <string name="hotwords_error_empty">Введите слово или фразу.</string>
     <string name="hotwords_error_duplicate">Такая фраза уже есть в списке.</string>
-    <string name="hotwords_error_score">Вес — это число после двоеточия, например Blustroke :2.0.</string>
+    <string name="hotwords_error_score">Вес — это число после двоеточия, например blustroke :2.0.</string>
     <string name="hotwords_error_invalid">Фраза не может содержать / и управляющие символы.</string>
     <string name="settings_keys_title">Клавиши</string>
     <string name="settings_keys_summary">Клавиши, которые могут нажимать панель и команды</string>
@@ -176,7 +175,7 @@
     <string name="bond_check">Нажмите «Сопряжение» для проверки</string>
     <string name="bond_checking">Проверка…</string>
     <string name="pairing_title">Сопрягите донгл</string>
-    <string name="pairing_blurb">blustroke превращает маленький USB-донгл в беспроводной мост клавиш для вашего телефона.</string>
+    <string name="pairing_blurb">Донгл вставляется в компьютер и печатает то, что телефон отправляет по Bluetooth.</string>
     <string name="pairing_pair_now">Сопрячь сейчас</string>
     <string name="pairing_skip">Пропустить</string>
 
@@ -196,14 +195,14 @@
     <string name="pairing_error_write">Донгл не принял данные после сопряжения.</string>
     <string name="pairing_error_no_key">Сопряжение не сохранило ключ в донгле.</string>
     <string name="pairing_error_cancelled">Сопряжение отменено.</string>
-    <string name="pairing_hint_hold">Удерживайте SW1 и нажмите «Сопряжение».</string>
+    <string name="pairing_hint_hold">Нажмите «Сопряжение», затем удерживайте SW1.</string>
     <string name="pairing_hint_foreign">Удерживайте SW1 3 секунды, чтобы стереть чужое сопряжение, затем нажмите «Сопряжение».</string>
-    <string name="pairing_hint_settings">Удалите blustroke в настройках Bluetooth, затем удерживайте SW1 и нажмите «Сопряжение».</string>
+    <string name="pairing_hint_settings">Удалите blustroke в настройках Bluetooth, затем нажмите «Сопряжение» и удерживайте SW1.</string>
     <string name="pairing_open_settings">Открыть настройки Bluetooth</string>
     <string name="link_error_no_adapter">В этом телефоне нет Bluetooth-адаптера.</string>
     <string name="link_error_bluetooth_off">Bluetooth выключен.</string>
     <string name="link_error_no_dongle">Донгл blustroke не найден; он включён?</string>
-    <string name="link_error_no_rx">Донгл не предоставил характеристику данных.</string>
+    <string name="link_error_no_rx">Донгл не предоставил канал данных.</string>
     <string name="link_error_connect">Не удалось подключиться к донглу.</string>
     <string name="link_error_timeout">Донгл не подключился вовремя.</string>
     <string name="link_error_command">Донгл не принял команду.</string>
@@ -213,14 +212,14 @@
     <string name="forget_confirm_body">Сохранённое сопряжение в донгле будет стёрто. Записи на телефоне всё равно нужно удалить в настройках Bluetooth.</string>
     <string name="forget_confirm_action">Забыть</string>
 
-    <string name="debug_tools_note">Инструменты измерения. Для обычной работы не нужны.</string>
+    <string name="debug_tools_note">Запускает активную модель на WAV-образце и пишет результат в журнал.</string>
     <string name="debug_run_wav">Запустить WAV-тест</string>
 
     <string name="about_version">Версия</string>
     <string name="about_engine">Движок</string>
     <string name="about_device">Устройство</string>
     <string name="about_active_model">Активная модель</string>
-    <string name="about_host_layouts">Раскладки хоста</string>
+    <string name="about_host_layouts">Раскладки клавиатуры хоста</string>
     <string name="about_logs_privacy">Журнал никогда не содержит сопряжения, адреса устройства или текста диктовки.</string>
 
     <string name="language_system_default">Как в системе</string>
@@ -228,7 +227,7 @@
     <string name="language_russian">Русский</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_label">Язык интерфейса приложения</string>
-    <string name="language_note">Выберите язык приложения. Язык диктовки определяется активной моделью.</string>
+    <string name="language_note">Язык диктовки определяется активной моделью.</string>
 
     <string name="jump_to_latest">К последнему</string>
     <string name="jump_to_latest_count">(%1$d)</string>
@@ -239,7 +238,7 @@
     <string name="status_model">Модель</string>
     <string name="status_firmware">Протокол прошивки</string>
     <string name="status_rtf">RTF</string>
-    <string name="status_peak_rss">Пик RSS</string>
+    <string name="status_peak_rss">Пик памяти</string>
     <string name="status_partial_latency">Задержка частичных</string>
     <string name="status_backlog">Отставание</string>
     <string name="metric_backlog_value">%1$.1f с</string>
@@ -254,7 +253,7 @@
     <string name="chip_pair_needed">Нужно сопряжение</string>
     <string name="chip_old_firmware">Старая прошивка</string>
     <string name="dictate_empty_title">Говорите — и оно печатает.</string>
-    <string name="dictate_empty_body">Ваши слова появляются здесь, пока вы говорите, и сами набираются в любом открытом приложении на компьютере.</string>
+    <string name="dictate_empty_body">Ваши слова появляются здесь, пока вы говорите. Донгл набирает их в открытом приложении на компьютере.</string>
     <string name="listen">Слушать</string>
     <string name="pause">Пауза</string>
     <string name="listen_starting">Запуск</string>
@@ -290,19 +289,19 @@
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d\u00A0МБ загрузка · %2$.0f\u00A0МБ памяти</string>
     <string name="models_rtf_measured">%1$.1f с на 10 с речи · измерено на этом телефоне</string>
-    <string name="models_rtf_probe">%1$.1f с на 10 с речи · по тестовой записи</string>
+    <string name="models_rtf_probe">%1$.1f с на 10 с речи · по WAV-тесту</string>
     <string name="models_rtf_reference">%1$.1f с на 10 с речи · оценка каталога</string>
-    <string name="models_note_ready">Активная модель — та, которой идёт диктовка. При её удалении произойдёт откат к модели по умолчанию.</string>
+    <string name="models_note_ready">Диктовка идёт через активную модель. Если удалить её, диктовка перейдёт на модель, которая покрывает языки устройства.</string>
     <string name="models_note_none">Ни одна проверенная модель не установлена. Скачайте её, чтобы включить диктовку.</string>
     <string name="model_delete_title">Удалить модель</string>
     <string name="model_delete_message">Удалить «%1$s» с этого телефона?</string>
 
-    <string name="pairing_step_plug">Вставьте донгл в ПК.</string>
+    <string name="pairing_step_plug">Вставьте донгл в компьютер.</string>
     <string name="pairing_step_near">Положите донгл рядом с телефоном и включите его.</string>
     <string name="pairing_step_hold">Нажмите «Сопряжение», затем удерживайте кнопку донгла (SW1).</string>
     <string name="pairing_step_scan">Подтвердите запрос на сопряжение на телефоне.</string>
-    <string name="pairing_step_linked">После связывания клавиши диктовки доходят до хоста.</string>
-    <string name="step_firmware_old">Прошивка донгла устарела; скачайте последний образ со страницы релизов и прошейте его через `nrfdfu`.</string>
+    <string name="pairing_step_linked">После связывания донгл печатает ваши слова на компьютере.</string>
+    <string name="step_firmware_old">Прошивка донгла устарела. Скачайте последний образ со страницы релизов blustroke и прошейте его через nrfdfu.</string>
 
     <string name="copy_transcript">Копировать текст</string>
     <string name="transcript_copied">Текст скопирован</string>
@@ -316,12 +315,12 @@
     <string name="diarization_save_failed">Не удалось сохранить диаризацию</string>
     <string name="rediarize">Передиаризировать…</string>
     <string name="rediarize_title">Передиаризировать текст</string>
-    <string name="rediarize_note">Прогнать весь сеанс через один движок. Это займёт несколько секунд и заменит все метки говорящих.</string>
+    <string name="rediarize_note">Прогнать весь сеанс через один движок. Он заменит все метки говорящих; на длинном сеансе это займёт минуты.</string>
     <string name="rediarize_none">Движок диаризации не установлен. Сначала установите его в настройках.</string>
     <string name="rediarize_running">Передиаризация…</string>
     <string name="undo_phrase">Удалить последнюю фразу</string>
-    <string name="undo_phrase_note">Последняя фраза удалена. Более ранний текст на ПК сохранён.</string>
-    <string name="undo_phrase_no_link">Последняя фраза удалена. Связи нет, поэтому копия на ПК сохранена.</string>
+    <string name="undo_phrase_note">Последняя фраза удалена. Более ранний текст на компьютере сохранён.</string>
+    <string name="undo_phrase_no_link">Последняя фраза удалена. Связи нет, поэтому копия на компьютере сохранена.</string>
     <string name="undo_phrase_paused">Удалить последнюю фразу (на паузе)</string>
     <string name="send_no_link">Нет связи с донглом; ничего не отправлено.</string>
     <string name="unload_model">Выгрузить модель</string>
@@ -333,7 +332,7 @@
     <string name="keybar_help_tap">Одно нажатие: только следующая клавиша.</string>
     <string name="keybar_help_double">Двойное нажатие: остаётся включённым.</string>
     <string name="keybar_help_hold">Удерживайте эту кнопку для входа в режим правки</string>
-    <string name="keybar_help_description">Справка по модификаторам — удерживайте для правки клавиш</string>
+    <string name="keybar_help_description">Справка по модификаторам. Удерживайте для правки клавиш.</string>
 
     <string name="logs_title">Журнал</string>
     <string name="logs_empty">Событий с таким фильтром нет.</string>
@@ -341,32 +340,32 @@
     <string name="log_level_warn">предупр.</string>
     <string name="log_level_error">ошибка</string>
 
-    <string name="keys_title">Реестр клавиш</string>
+    <string name="keys_title">Клавиши</string>
     <string name="keys_intro">Панель может предлагать каждую клавишу ниже. Стандартные неизменны; добавьте свои для всего остального.</string>
     <string name="keys_defaults">Стандартные клавиши</string>
     <string name="keys_yours">Ваши клавиши</string>
     <string name="keys_none">Своих клавиш пока нет.</string>
     <string name="keys_add">Добавить клавишу</string>
     <string name="keys_label">Название</string>
-    <string name="keys_usage">Usage ID (hex, напр. 3E)</string>
+    <string name="keys_usage">Key usage (hex, напр. 3E)</string>
     <string name="keys_modifiers">Модификаторы</string>
-    <string name="keys_usage_note">Usage 01-FF; E0-E7 — это модификаторы, а не клавиши.</string>
+    <string name="keys_usage_note">Key usage — от 01 до FF; E0-E7 — это модификаторы, а не клавиши.</string>
     <string name="keys_error_empty">Введите название.</string>
     <string name="keys_error_control">Название не может содержать табуляции или переносы строк.</string>
-    <string name="keys_error_range">Usage ID должен быть 01-FF.</string>
+    <string name="keys_error_range">Key usage должен быть от 01 до FF.</string>
     <string name="keys_error_modifier">E0-E7 — это модификаторы, а не клавиши.</string>
     <string name="keys_error_bad_modifiers">Разрешены только левые модификаторы.</string>
-    <string name="keys_error_duplicate">Другая клавиша уже нажимает этот usage.</string>
+    <string name="keys_error_duplicate">Другая клавиша уже нажимает этот usage с теми же модификаторами.</string>
 
     <string name="commands_title">Текстовые команды</string>
-    <string name="commands_intro">Произнесите фразу-триггер; приложение уберёт эти слова и нажмёт выбранные клавиши. Обычная фраза срабатывает, когда звучит в конце речи.</string>
+    <string name="commands_intro">Произнесите фразу-триггер. Приложение уберёт эти слова и нажмёт выбранные клавиши. Фраза должна быть последними произнесёнными словами.</string>
     <string name="commands_wrappers">Глобальные слова-обёртки</string>
-    <string name="commands_wrappers_note">Слово здесь оборачивает каждую использующую его команду: фраза `pre trigger post` срабатывает и удаляется целиком. Оставьте поле пустым, чтобы отключить эту сторону.</string>
+    <string name="commands_wrappers_note">Слово здесь оборачивает каждую использующую его команду. Фраза «pre trigger post» запускает команду, и приложение удаляет всю фразу. Оставьте поле пустым, чтобы отключить эту сторону.</string>
     <string name="commands_pre_word">Слово до</string>
     <string name="commands_post_word">Слово после</string>
     <string name="commands_none">Команд пока нет.</string>
     <string name="commands_add">Добавить команду</string>
-    <string name="commands_no_steps">Нет шагов: удаляется только триггер</string>
+    <string name="commands_no_steps">Шагов нет, поэтому удаляется только триггер.</string>
     <string name="commands_missing_key">клавиша отсутствует</string>
     <string name="commands_pause_suffix"> +%1$d мс</string>
     <string name="commands_trigger">Фраза-триггер</string>
@@ -382,7 +381,7 @@
     <string name="command_error_empty">Введите фразу-триггер.</string>
     <string name="command_error_control">Фраза-триггер не может содержать табуляции или переносы строк.</string>
     <string name="command_error_duplicate">Другая команда уже использует эти слова.</string>
-    <string name="command_error_unknown_key">Выберите клавишу из реестра.</string>
+    <string name="command_error_unknown_key">Выберите клавишу из списка.</string>
     <string name="command_error_bad_modifiers">Разрешены только левые модификаторы.</string>
     <string name="command_error_pause">Пауза должна быть 0-10000 мс.</string>
     <string name="command_error_bad_pre_word">Слово до должно содержать слово и не содержать табуляций или переносов строк.</string>
@@ -394,7 +393,7 @@
     <string name="languages_note_mixed">Свободно смешивает %1$s в одной фразе.</string>
     <string name="languages_note_separate">%1$s, один язык на фразу.</string>
     <string name="models_pick_device">Использовать с этим устройством</string>
-    <string name="models_quick_pick">Использовать первое устройство</string>
+    <string name="models_quick_pick">Использовать лучшее устройство</string>
     <string name="models_expand">Показать подробности</string>
     <string name="models_collapse">Скрыть подробности</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>
@@ -414,7 +413,7 @@
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">Устройства</string>
-    <string name="devices_intro">Каждое устройство — один компьютер: раскладки клавиатуры хоста, через которые печатает донгл.</string>
+    <string name="devices_intro">Каждое устройство — один компьютер. Его раскладки клавиатуры сопоставляют каждое нажатие символу.</string>
     <string name="devices_dongle_note">Донгл не видит, к какому компьютеру он подключён, поэтому устройство выбираете вы.</string>
     <string name="devices_empty">Устройств пока нет. Диктовка использует модель, выбранную на экране «Модели», и раскладку US, пока вы не добавите устройство.</string>
     <string name="devices_switch_warn_title">Всё равно переключиться?</string>
@@ -424,14 +423,14 @@
     <string name="devices_edit_title">Изменить устройство</string>
     <string name="devices_name">Название</string>
     <string name="devices_host_os">Операционная система хоста</string>
-    <string name="devices_host_os_note">ОС этого компьютера: диктовка использует подходящую таблицу раскладки, если она есть. Linux — проверенный вариант по умолчанию.</string>
+    <string name="devices_host_os_note">ОС этого компьютера: диктовка использует раскладки для этой ОС, если они есть. Linux — проверенный вариант по умолчанию.</string>
     <string name="devices_host_layouts">Раскладки клавиатуры хоста</string>
-    <string name="devices_host_layouts_note">В порядке перебора на хосте: первая — раскладка, в которой хост обычно находится. Диктовка удерживает активную, пока может напечатать следующее слово, и переключается горячей клавишей ниже, поэтому этот порядок должен совпадать с порядком раскладок на хосте.</string>
+    <string name="devices_host_layouts_note">В порядке перебора на хосте: первая — раскладка, в которой хост обычно находится. Диктовка удерживает активную, пока может напечатать следующее слово, и переключается горячей клавишей ниже.</string>
     <string name="devices_switch_hotkey">Горячая клавиша переключения раскладки</string>
     <string name="devices_switch_required">При нескольких раскладках задайте горячую клавишу переключения, чтобы диктовка могла между ними переходить.</string>
-    <string name="devices_switching_note">Переключение устройства перезагружает раскладки; диктовка останавливается на время запуска.</string>
+    <string name="devices_switching_note">Переключение устройства перезагружает его раскладки. Диктовка останавливается, пока идёт загрузка.</string>
     <string name="devices_key_usage_error">Введите usage клавиши от 01 до FF или выберите «Без клавиши» для сочетания из одних модификаторов; E0-E7 — это модификаторы, а не клавиши.</string>
-    <string name="devices_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Сочетание из одних модификаторов, например Alt+Shift, тоже подходит.</string>
+    <string name="devices_chord_note">Аккорд, которым хост переключает раскладки. Приложение нажимает его, когда следующему символу нужна другая раскладка. Сочетание из одних модификаторов, например Alt+Shift, тоже подходит.</string>
     <string name="devices_key_usage_label">Usage клавиши (hex)</string>
     <string name="devices_chord_no_key">Без клавиши</string>
     <string name="devices_chord_empty">Выберите хотя бы один модификатор или клавишу.</string>
@@ -440,18 +439,18 @@
     <string name="device_error_last">Оставьте хотя бы одно устройство.</string>
 
     <string name="appearance_title">Оформление</string>
-    <string name="appearance_intro">Светлая — это бумага, тёмная — тот же мир ночью. «Системная» следует за телефоном.</string>
-    <string name="appearance_inherits">Своя тема наследует</string>
-    <string name="appearance_contrast_note">Текстовые токены ниже 4.5:1 отклоняются; границы ниже 3:1 вызывают предупреждение.</string>
+    <string name="appearance_intro">Светлая и тёмная — одна палитра при разной яркости. «Системная» следует за телефоном.</string>
+    <string name="appearance_inherits">Своя тема начинается с</string>
+    <string name="appearance_contrast_note">Текстовые цвета ниже 4.5:1 отклоняются; контур ниже 3:1 вызывает предупреждение.</string>
     <string name="appearance_presets">Готовые акценты</string>
-    <string name="appearance_reset">Сбросить свою тему к базовой</string>
-    <string name="appearance_derive">Подобрать</string>
-    <string name="appearance_blocked">Отклонено: %1$.2f:1 ниже 4.5:1; предыдущий цвет сохранён.</string>
-    <string name="appearance_boundary_warn">%1$.2f:1 ниже рекомендованных 3:1 для границы.</string>
+    <string name="appearance_reset">Сбросить свои цвета</string>
+    <string name="appearance_derive">Подобрать контраст</string>
+    <string name="appearance_blocked">Предыдущий цвет сохранён. %1$.2f:1 ниже 4.5:1.</string>
+    <string name="appearance_boundary_warn">%1$.2f:1 ниже 3:1. Такой контур может быть трудно увидеть.</string>
     <string name="appearance_ratio">%1$.2f:1</string>
 
     <string name="keyboard_layouts_title">Раскладки клавиатуры</string>
-    <string name="keyboard_layouts_intro">Встроенные раскладки доступны только для чтения. Создайте свою как таблицу «символ — клавиша»; профиль выбирает её как любую встроенную.</string>
+    <string name="keyboard_layouts_intro">Встроенные раскладки доступны только для чтения. Создайте свою, назначив символ каждой клавише. Устройство использует её как любую встроенную.</string>
     <string name="keyboard_layouts_builtin">Встроенная</string>
     <string name="keyboard_layouts_yours">Ваши раскладки</string>
     <string name="keyboard_layouts_empty">Своих раскладок пока нет. Добавьте одну или скопируйте встроенную для начала.</string>
@@ -462,23 +461,27 @@
     <string name="keyboard_layouts_delete">Удалить</string>
     <string name="keyboard_layouts_name">Название</string>
     <string name="keyboard_layouts_default_mods">Модификаторы по умолчанию</string>
-    <string name="keyboard_layouts_default_mods_note">Применяются к клавише при назначении символа. Каждая запись хранит свой уровень, поэтому одна клавиша может печатать несколько символов.</string>
     <string name="keyboard_layouts_keyboard_note">Коснитесь клавиши на нарисованной клавиатуре, затем введите символ, который она должна печатать.</string>
     <string name="keyboard_layouts_selected_key">Выбрана клавиша: %1$s</string>
     <string name="keyboard_layouts_no_key">Клавиша ещё не выбрана.</string>
     <string name="keyboard_layouts_character">Символ</string>
     <string name="keyboard_layouts_assign">Назначить</string>
-    <string name="keyboard_layouts_assign_note">Введите один символ и сначала выберите клавишу выше.</string>
+    <string name="keyboard_layouts_assign_note">Сначала выберите клавишу выше, затем введите один символ.</string>
     <string name="keyboard_layouts_entries">Символы</string>
-    <string name="keyboard_layouts_entries_count">Записей: %1$d</string>
+    <plurals name="keyboard_layouts_entries_count">
+        <item quantity="one">%1$d символ</item>
+        <item quantity="few">%1$d символа</item>
+        <item quantity="many">%1$d символов</item>
+        <item quantity="other">%1$d символа</item>
+    </plurals>
     <string name="keyboard_layouts_remove">Убрать</string>
     <string name="keyboard_layouts_save">Сохранить</string>
     <string name="keyboard_layouts_create">Добавить</string>
     <string name="keyboard_layouts_cancel">Отмена</string>
     <string name="keyboard_layouts_none">Нет</string>
-    <string name="keyboard_layouts_mods_help">Уровень, на котором открывается редактор: удерживайте его при назначении, чтобы клавиша могла нести и свой символ shift или AltGr.</string>
+    <string name="keyboard_layouts_mods_help">Держите их выбранными при назначении, чтобы клавиша могла печатать и свой символ Shift или AltGr.</string>
     <string name="common_copy_name">%1$s (копия)</string>
     <string name="keyboard_layouts_error_name">Дайте раскладке название.</string>
     <string name="keyboard_layouts_error_taken">Другая раскладка уже имеет такое название.</string>
-    <string name="keyboard_layouts_error_in_use">Эта раскладка используется профилем; сначала переназначьте профиль.</string>
+    <string name="keyboard_layouts_error_in_use">Эта раскладка используется устройством. Сначала измените устройство.</string>
 </resources>

@@ -6,8 +6,7 @@
     <string name="channel_dictation">Dictation</string>
     <string name="notification_starting">Starting…</string>
     <string name="notification_listening">Listening</string>
-    <string name="notification_transcribing">Transcribing session</string>
-    <string name="instructions">1. Plug the dongle into the PC.\n2. Hold its button (SW1) until the blue LED blinks, then release.\n3. Press Listen and speak — your words type on the PC.</string>
+    <string name="notification_transcribing">Transcribing the session</string>
 
     <!-- Shared actions and words. -->
     <string name="action_back">Back</string>
@@ -68,60 +67,60 @@
     <string name="settings_group_app">App</string>
     <string name="settings_group_support">Support</string>
     <string name="settings_devices_title">Devices</string>
-    <string name="settings_devices_summary">Per computer: its keyboard layouts</string>
+    <string name="settings_devices_summary">Each computer and its keyboard layouts</string>
     <string name="settings_keyboard_layouts_title">Keyboard layouts</string>
-    <string name="settings_keyboard_layouts_summary">Build your own layouts on a drawn keyboard</string>
+    <string name="settings_keyboard_layouts_summary">Draw your own keyboard layouts</string>
     <string name="settings_pairing_title">Pairing</string>
     <string name="settings_pairing_summary">Connect, reconnect or forget the dongle</string>
     <string name="settings_appearance_title">Appearance</string>
-    <string name="settings_appearance_summary">Theme, light/dark and the custom colours</string>
+    <string name="settings_appearance_summary">Theme and custom colors</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_language_summary">The language of the app interface</string>
+    <string name="settings_language_summary">The language of the buttons and screens</string>
     <string name="settings_decoding_title">Decoding</string>
-    <string name="settings_decoding_summary">How the recognizer trades speed for accuracy</string>
-    <string name="decoding_note">Beam search weighs several hypotheses before it picks one: a little more accurate, a little slower. Only transducer models support it.</string>
+    <string name="settings_decoding_summary">Choose speed or accuracy</string>
+    <string name="decoding_note">Beam search compares several guesses before it picks one, so it is slower and a little more accurate. Only transducer models support it.</string>
     <string name="decoding_greedy">Greedy (fast)</string>
     <string name="decoding_beam">Beam (more accurate)</string>
-    <string name="decoding_unavailable">%1$s is not a transducer model, so it always decodes greedily.</string>
-    <string name="segment_cap_note">How long one segment may run without a pause. A longer cap gives an offline pass more context per decode but delays its text; the cut prefers a quiet point near the cap.</string>
+    <string name="decoding_unavailable">%1$s isn\'t a transducer model, so it always decodes greedily.</string>
+    <string name="segment_cap_note">How long a segment can run without a pause. A longer time gives the offline model more context, but the text arrives later. The app cuts at a quiet point near the end.</string>
     <string name="segment_cap_10">10 seconds</string>
     <string name="segment_cap_20">20 seconds</string>
     <string name="segment_cap_30">30 seconds</string>
     <string name="segment_cap_pause">Until pause</string>
     <string name="settings_diarization_title">Diarization</string>
-    <string name="settings_diarization_summary">Label who said what — extra memory and a model download</string>
-    <string name="diarization_note">Labels each word with the speaker who said it, a moment after each phrase. Off by default: the mode needs extra memory while listening and a one-time model download.</string>
-    <string name="diarization_enable">Color speaker turns</string>
+    <string name="settings_diarization_summary">Label who said what. It needs extra memory and a model download.</string>
+    <string name="diarization_note">Shows who said each word, as you speak. Off by default. It needs extra memory while listening and a one-time model download.</string>
+    <string name="diarization_enable">Color each speaker\'s words</string>
     <string name="diarization_engines">Engine</string>
-    <string name="diarization_engines_note">Every engine shares the segmentation model and differs in the voice-embedding model; pick the one that separates your voices best.</string>
-    <string name="diarization_catalog_error">The diarization models are missing from the catalog; reinstall the app.</string>
-    <string name="diarization_ram_refusal">Not enough free memory: about %1$d\u00A0MB is needed and %2$d\u00A0MB is available. Close other apps and try again.</string>
-    <string name="diarization_meta">%1$d\u00A0MB download · ~%2$d\u00A0MB RAM</string>
+    <string name="diarization_engines_note">Every engine uses the same segmentation model and a different voice model. Pick the one that separates your voices best.</string>
+    <string name="diarization_catalog_error">The diarization models are missing from the catalog. Reinstall the app.</string>
+    <string name="diarization_ram_refusal">Not enough free memory. About %1$d\u00A0MB is needed, but the app can use only three quarters of the %2$d\u00A0MB free. Close other apps and try again.</string>
+    <string name="diarization_meta">%1$d\u00A0MB download · %2$d\u00A0MB memory</string>
     <string name="diarization_installed">installed</string>
     <string name="diarization_delete">Delete diarization models</string>
     <string name="diarization_delete_message">Delete the diarization models from this phone? You can download them again at any time.</string>
     <string name="diarization_speakers">Max speakers</string>
-    <string name="diarization_live">Live colours</string>
-    <string name="diarization_live_note">Colours words while they are still being recognized, then corrects them when the phrase ends.</string>
+    <string name="diarization_live">Live colors</string>
+    <string name="diarization_live_note">Colors words as you speak, then recolors them when the phrase ends.</string>
     <string name="diarization_separate">Separate overlapped speech</string>
-    <string name="diarization_separate_note">Recolours words two speakers cover: a %1$d MB download, about %2$d MB of extra memory and a few seconds per overlap.</string>
+    <string name="diarization_separate_note">Recolors words that two speakers say at once. It needs a %1$d MB download, about %2$d MB of extra memory and a few seconds per overlap.</string>
     <string name="diarization_separate_unavailable">Not available in this build.</string>
     <string name="diarization_speaker">Speaker %1$d</string>
-    <string name="diarization_colors_note">Colours follow the theme until you change one. A colour below 4.5:1 against the transcript is refused.</string>
-    <string name="diarization_colors_reset">Reset colours</string>
+    <string name="diarization_colors_note">Colors follow the theme until you change one. The app rejects a color below 4.5:1 against the transcript.</string>
+    <string name="diarization_colors_reset">Reset colors</string>
     <string name="diarization_format">Export format</string>
     <string name="diarization_format_text">Text</string>
     <string name="diarization_format_json">JSON</string>
     <string name="settings_sessions_title">Sessions</string>
     <string name="settings_sessions_summary">Recordings you can reopen and re-diarize</string>
     <string name="sessions_keep">Keep recordings</string>
-    <string name="sessions_note">Every Listen session is written to this phone\'s app storage, so you can reopen it later and re-diarize it with another engine. Recordings never leave the phone; turning this off writes nothing.</string>
+    <string name="sessions_note">Every Listen session is saved on this phone. Recordings never leave the phone. Reopen one later and re-diarize it with another engine.</string>
     <string name="sessions_empty_title">No sessions yet.</string>
     <string name="sessions_empty">With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
-    <string name="sessions_new_confirm">Start a new session? The current recording is saved and the screen clears.</string>
+    <string name="sessions_new_confirm">Start a new session? The current recording is saved and the transcript clears.</string>
     <string name="sessions_close">Close session</string>
-    <string name="sessions_close_confirm">Close this session? The recording is saved and the screen clears; listening stops if it is on.</string>
+    <string name="sessions_close_confirm">Close this session? The recording is saved and the transcript clears. Listening stops too.</string>
     <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>
@@ -138,27 +137,27 @@
     <string name="sessions_delete_message">Delete “%1$s”? Its recording and transcript are removed from this phone.</string>
     <string name="sessions_delete_all_title">Delete all sessions</string>
     <plurals name="sessions_delete_all_message">
-        <item quantity="one">Delete the only recording? It is removed from this phone.</item>
-        <item quantity="other">Delete all %1$d recordings? They are removed from this phone.</item>
+        <item quantity="one">Delete the only session? Its recording and transcript are removed from this phone.</item>
+        <item quantity="other">Delete all %1$d sessions? Their recordings and transcripts are removed from this phone.</item>
     </plurals>
     <string name="sessions_meta">%1$s · %2$s · %3$s</string>
     <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">Hotwords</string>
-    <string name="settings_hotwords_summary">Names and terms the recognizer should expect</string>
+    <string name="settings_hotwords_summary">Names and terms the recognizer mishears</string>
     <string name="hotwords_title">Hotword list</string>
-    <string name="hotwords_intro">Bias the live recognizer toward names, product terms and other words it tends to mishear. The list belongs to the active device.</string>
+    <string name="hotwords_intro">Add names, product terms and other words the recognizer mishears. The list belongs to the active device.</string>
     <string name="hotwords_device">For %1$s</string>
-    <string name="hotwords_no_device">Add a device first: each device keeps its own list.</string>
-    <string name="hotwords_unsupported">%1$s cannot use hotwords; the list stays saved and is ignored until a transducer model is active.</string>
-    <string name="hotwords_beam_note">Beam search is on for this session while the list is not empty.</string>
+    <string name="hotwords_no_device">Add a device first. Each device keeps its own list.</string>
+    <string name="hotwords_unsupported">%1$s can\'t use hotwords. The list stays saved and is ignored until you activate a model that supports them.</string>
+    <string name="hotwords_beam_note">Dictation uses beam search while the list has words.</string>
     <string name="hotwords_none">No hotwords yet.</string>
     <string name="hotwords_phrase">Word or phrase</string>
     <string name="hotwords_score_line">Boost %1$s</string>
-    <string name="hotwords_note">Add a boost as a trailing colon and number, like Blustroke :2.0; without one the session score applies.</string>
+    <string name="hotwords_note">Add a boost with a colon and a number at the end, like blustroke :2.0. Without one, the app uses a default boost.</string>
     <string name="hotwords_error_empty">Enter a word or phrase.</string>
     <string name="hotwords_error_duplicate">That phrase is already in the list.</string>
-    <string name="hotwords_error_score">A boost is a number after a colon, like Blustroke :2.0.</string>
-    <string name="hotwords_error_invalid">A phrase cannot contain / or control characters.</string>
+    <string name="hotwords_error_score">A boost is a number after a colon, like blustroke :2.0.</string>
+    <string name="hotwords_error_invalid">A phrase can\'t contain / or control characters.</string>
     <string name="settings_keys_title">Keys</string>
     <string name="settings_keys_summary">The keys the keybar and the commands can press</string>
     <string name="settings_commands_title">Commands</string>
@@ -166,7 +165,7 @@
     <string name="settings_logs_title">Logs</string>
     <string name="settings_logs_summary">Link, service, download and command events</string>
     <string name="settings_debug_title">Debug</string>
-    <string name="settings_debug_summary">Measurement tools; not needed for normal use</string>
+    <string name="settings_debug_summary">Measurement tools, not needed for normal use</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_summary">Version, engine and the active model</string>
 
@@ -175,12 +174,12 @@
     <string name="bond_not_bonded">Not bonded</string>
     <string name="bond_needed">Bond needed</string>
     <string name="bond_foreign">Paired to another device</string>
-    <string name="bond_paired_no_bond">Pairing stored no key</string>
+    <string name="bond_paired_no_bond">Paired without a key</string>
     <string name="bond_unknown">Not checked</string>
     <string name="bond_check">Tap Pair to check</string>
     <string name="bond_checking">Checking…</string>
     <string name="pairing_title">Pair your dongle</string>
-    <string name="pairing_blurb">blustroke turns a tiny USB dongle into a wireless keycap bridge for your phone.</string>
+    <string name="pairing_blurb">The dongle plugs into your computer and types what your phone sends over Bluetooth.</string>
     <string name="pairing_pair_now">Pair now</string>
     <string name="pairing_skip">Skip for now</string>
 
@@ -189,36 +188,36 @@
     <string name="pairing_hold_sw1">Hold the dongle button (SW1) until your phone shows a prompt.</string>
     <string name="pairing_confirm_phone">Confirm the pairing prompt on your phone.</string>
     <string name="pairing_window_left">Pairing window closes in %1$d s</string>
-    <string name="pairing_error_command">The dongle did not accept the pairing command.</string>
-    <string name="pairing_error_no_state">The dongle did not report its pairing state.</string>
-    <string name="pairing_error_resume">The stored pairing did not resume.</string>
+    <string name="pairing_error_command">The dongle didn\'t accept the pairing command.</string>
+    <string name="pairing_error_no_state">The dongle didn\'t report its pairing state.</string>
+    <string name="pairing_error_resume">The stored pairing didn\'t resume.</string>
     <string name="pairing_error_foreign">The dongle is paired to another device.</string>
-    <string name="pairing_error_no_window">The pairing window did not open.</string>
+    <string name="pairing_error_no_window">The pairing window didn\'t open.</string>
     <string name="pairing_error_stale">Your phone already lists a pairing for this dongle.</string>
-    <string name="pairing_error_incomplete">The pairing did not complete.</string>
+    <string name="pairing_error_incomplete">The pairing didn\'t complete.</string>
     <string name="pairing_error_window_closed">The pairing window closed before the phone finished.</string>
-    <string name="pairing_error_write">The dongle did not accept data after pairing.</string>
-    <string name="pairing_error_no_key">The pairing stored no key on the dongle.</string>
-    <string name="pairing_error_cancelled">Pairing was cancelled.</string>
-    <string name="pairing_hint_hold">Hold SW1 while you tap Pair.</string>
+    <string name="pairing_error_write">The dongle didn\'t accept data after pairing.</string>
+    <string name="pairing_error_no_key">The dongle has no key for this pairing.</string>
+    <string name="pairing_error_cancelled">Pairing was canceled.</string>
+    <string name="pairing_hint_hold">Tap Pair, then hold SW1.</string>
     <string name="pairing_hint_foreign">Hold SW1 for 3 seconds to clear the other pairing, then tap Pair again.</string>
-    <string name="pairing_hint_settings">Remove blustroke in Bluetooth settings, then hold SW1 and tap Pair again.</string>
+    <string name="pairing_hint_settings">Remove blustroke in Bluetooth settings, then tap Pair and hold SW1.</string>
     <string name="pairing_open_settings">Open Bluetooth settings</string>
     <string name="link_error_no_adapter">This phone has no Bluetooth adapter.</string>
     <string name="link_error_bluetooth_off">Bluetooth is off.</string>
-    <string name="link_error_no_dongle">No blustroke dongle found; is it powered?</string>
-    <string name="link_error_no_rx">The dongle did not offer its data characteristic.</string>
-    <string name="link_error_connect">The dongle could not be connected.</string>
-    <string name="link_error_timeout">The dongle did not connect in time.</string>
-    <string name="link_error_command">The dongle did not accept the command.</string>
-    <string name="link_error_no_scanner">This phone cannot scan for Bluetooth devices.</string>
-    <string name="link_error_permission">Bluetooth permission was denied.</string>
+    <string name="link_error_no_dongle">No blustroke dongle found. Is it powered?</string>
+    <string name="link_error_no_rx">The dongle didn\'t offer its data channel.</string>
+    <string name="link_error_connect">The app couldn\'t connect to the dongle.</string>
+    <string name="link_error_timeout">The dongle didn\'t connect in time.</string>
+    <string name="link_error_command">The dongle didn\'t accept the command.</string>
+    <string name="link_error_no_scanner">This phone can\'t scan for Bluetooth devices.</string>
+    <string name="link_error_permission">The app has no Bluetooth permission.</string>
     <string name="forget_confirm_title">Forget this dongle?</string>
-    <string name="forget_confirm_body">The stored pairing in the dongle is erased. Your phone records must still be removed in Bluetooth settings.</string>
+    <string name="forget_confirm_body">This erases the pairing stored in the dongle. Remove the phone\'s record in Bluetooth settings as well.</string>
     <string name="forget_confirm_action">Forget</string>
 
     <!-- Settings -> Debug. -->
-    <string name="debug_tools_note">Measurement tools. Not needed for normal use.</string>
+    <string name="debug_tools_note">Runs the active model over a WAV sample and logs the result.</string>
     <string name="debug_run_wav">Run WAV probe</string>
 
     <!-- Settings -> About. -->
@@ -226,7 +225,7 @@
     <string name="about_engine">Engine</string>
     <string name="about_device">Device</string>
     <string name="about_active_model">Active model</string>
-    <string name="about_host_layouts">Host layouts</string>
+    <string name="about_host_layouts">Host keyboard layouts</string>
     <string name="about_logs_privacy">Logs never carry a bond, a device address or transcript text.</string>
 
     <!-- Language selector. -->
@@ -235,7 +234,7 @@
     <string name="language_russian">Русский</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_label">App interface language</string>
-    <string name="language_note">Choose the language of the app. Dictation language follows the active model.</string>
+    <string name="language_note">Dictation language follows the active model.</string>
 
     <!-- Dictate: the transcript and status sheet. -->
     <string name="jump_to_latest">Jump to latest</string>
@@ -247,7 +246,7 @@
     <string name="status_model">Model</string>
     <string name="status_firmware">Firmware protocol</string>
     <string name="status_rtf">RTF</string>
-    <string name="status_peak_rss">Peak RSS</string>
+    <string name="status_peak_rss">Peak memory</string>
     <string name="status_partial_latency">Partial latency</string>
     <string name="status_backlog">Behind</string>
     <string name="metric_backlog_value">%1$.1f s</string>
@@ -263,7 +262,7 @@
     <string name="chip_pair_needed">Pair needed</string>
     <string name="chip_old_firmware">Old firmware</string>
     <string name="dictate_empty_title">Speak, and it types.</string>
-    <string name="dictate_empty_body">Your words appear here as you talk, and type themselves into whatever app is open on your computer.</string>
+    <string name="dictate_empty_body">Your words appear here as you talk. The dongle types them into the app open on your computer.</string>
     <string name="listen">Listen</string>
     <string name="pause">Pause</string>
     <string name="listen_starting">Starting</string>
@@ -279,11 +278,11 @@
     <string name="bond_word_not_bonded">not bonded</string>
     <string name="firmware_word_all">v%1$d (every modifier)</string>
     <string name="firmware_word_chords">v%1$d (chords supported)</string>
-    <string name="firmware_word_old">v0 (old — download image)</string>
+    <string name="firmware_word_old">v0 (old, download an image)</string>
 
     <!-- Models screen. -->
     <string name="model_missing">The speech model “%1$s” isn’t on this phone yet.</string>
-    <string name="model_missing_hint">Download it once over Wi-Fi. It stays on the phone — nothing is sent anywhere.</string>
+    <string name="model_missing_hint">Download it once over Wi-Fi. It stays on the phone, and nothing is sent anywhere.</string>
     <string name="model_checking">Checking model files…</string>
     <string name="model_download">Download model</string>
     <string name="model_download_named">Downloading %1$s…</string>
@@ -291,7 +290,7 @@
     <string name="model_delete">Delete</string>
     <string name="model_retry">Retry download</string>
     <string name="model_downloading">Starting download…</string>
-    <string name="model_catalog_error">Model catalog unavailable; reinstall the app.</string>
+    <string name="model_catalog_error">Model catalog unavailable. Reinstall the app.</string>
     <string name="model_download_failed">Download failed: %1$s. Check the connection and retry.</string>
     <string name="model_progress">Downloading %1$s… %2$d%% (%3$s/%4$s MB)</string>
     <string name="model_progress_unknown">Downloading %1$s… %2$s MB</string>
@@ -301,42 +300,42 @@
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d\u00A0MB download · %2$.0f\u00A0MB memory</string>
     <string name="models_rtf_measured">%1$.1f s per 10 s of speech · measured on this phone</string>
-    <string name="models_rtf_probe">%1$.1f s per 10 s of speech · from a test recording</string>
+    <string name="models_rtf_probe">%1$.1f s per 10 s of speech · from a WAV probe</string>
     <string name="models_rtf_reference">%1$.1f s per 10 s of speech · catalog estimate</string>
-    <string name="models_note_ready">The active model is what dictation recognizes with. Deleting it falls back to the catalog default.</string>
+    <string name="models_note_ready">Dictation uses the active model. If you delete it, dictation falls back to a model that covers the device\'s languages.</string>
     <string name="models_note_none">No verified model is installed. Download one to enable dictation.</string>
     <string name="model_delete_title">Delete model</string>
     <string name="model_delete_message">Delete “%1$s” from this phone?</string>
 
     <!-- Pairing help, shared by the Settings row and the first-run overlay. -->
-    <string name="pairing_step_plug">Plug the dongle into the PC.</string>
+    <string name="pairing_step_plug">Plug the dongle into the computer.</string>
     <string name="pairing_step_near">Put the dongle near the phone and power it.</string>
     <string name="pairing_step_hold">Tap Pair, then hold the dongle button (SW1).</string>
     <string name="pairing_step_scan">Accept the pairing prompt on the phone.</string>
-    <string name="pairing_step_linked">Once linked, your dictation keys reach the host.</string>
-    <string name="step_firmware_old">Dongle firmware is older; download the latest image from the release page and flash it with `nrfdfu`.</string>
+    <string name="pairing_step_linked">Once linked, the dongle types your words on the computer.</string>
+    <string name="step_firmware_old">The dongle firmware is out of date. Download the latest image from the blustroke release page and flash it with nrfdfu.</string>
 
     <!-- Dictate: transcript actions. -->
     <string name="copy_transcript">Copy transcript</string>
     <string name="transcript_copied">Transcript copied</string>
     <string name="save_transcript">Save transcript</string>
     <string name="transcript_saved">Transcript saved</string>
-    <string name="transcript_save_failed">Could not save the transcript</string>
+    <string name="transcript_save_failed">Couldn\'t save the transcript</string>
     <string name="copy_diarization">Copy diarization</string>
     <string name="save_diarization">Save diarization</string>
     <string name="diarization_copied">Diarization copied</string>
     <string name="diarization_saved">Diarization saved</string>
-    <string name="diarization_save_failed">Could not save the diarization</string>
+    <string name="diarization_save_failed">Couldn\'t save the diarization</string>
     <string name="rediarize">Re-diarize…</string>
     <string name="rediarize_title">Re-diarize the transcript</string>
-    <string name="rediarize_note">Run the whole session through one engine. It takes a few seconds and replaces every speaker label.</string>
+    <string name="rediarize_note">Run the whole session through one engine. It replaces every speaker label, and a long session takes minutes.</string>
     <string name="rediarize_none">No diarization engine is installed. Install one in Settings first.</string>
     <string name="rediarize_running">Re-diarizing…</string>
     <string name="undo_phrase">Delete last phrase</string>
-    <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the PC is kept.</string>
-    <string name="undo_phrase_no_link">Deleted the last phrase. No link, so the PC keeps its copy.</string>
+    <string name="undo_phrase_note">Deleted the last phrase. Earlier text on the computer is kept.</string>
+    <string name="undo_phrase_no_link">Deleted the last phrase. The computer keeps its copy because there is no link.</string>
     <string name="undo_phrase_paused">Delete last phrase (paused)</string>
-    <string name="send_no_link">No dongle link; nothing was sent.</string>
+    <string name="send_no_link">No dongle link. Nothing was sent.</string>
     <string name="unload_model">Unload model</string>
 
     <!-- Keycap toolbar. -->
@@ -344,10 +343,10 @@
     <string name="keybar_editing_keys">EDITING KEYS</string>
     <string name="keybar_locked">LOCKED</string>
     <string name="keybar_add">Add:</string>
-    <string name="keybar_help_tap">Tap once: next key only.</string>
-    <string name="keybar_help_double">Double-tap: stays on.</string>
-    <string name="keybar_help_hold">Hold this button to enter edit mode</string>
-    <string name="keybar_help_description">Modifier help — hold to edit keys</string>
+    <string name="keybar_help_tap">Tap once for the next key only.</string>
+    <string name="keybar_help_double">Double-tap to keep it on.</string>
+    <string name="keybar_help_hold">Hold this button to enter edit mode.</string>
+    <string name="keybar_help_description">Modifier help. Hold to edit keys.</string>
 
     <!-- Logs screen. -->
     <string name="logs_title">Logs</string>
@@ -357,33 +356,33 @@
     <string name="log_level_error">error</string>
 
     <!-- Settings -> Keys. -->
-    <string name="keys_title">Key registry</string>
-    <string name="keys_intro">The keybar can offer every key below. Defaults are fixed; add your own for anything else.</string>
+    <string name="keys_title">Keys</string>
+    <string name="keys_intro">The keybar can offer every key below. The default keys are fixed. Add your own for anything else.</string>
     <string name="keys_defaults">Default keys</string>
     <string name="keys_yours">Your keys</string>
     <string name="keys_none">No custom keys yet.</string>
     <string name="keys_add">Add key</string>
     <string name="keys_label">Label</string>
-    <string name="keys_usage">Usage ID (hex, e.g. 3E)</string>
+    <string name="keys_usage">Key usage (hex, such as 3E)</string>
     <string name="keys_modifiers">Modifiers</string>
-    <string name="keys_usage_note">Usage 01-FF; E0-E7 are modifier usages, not keys.</string>
+    <string name="keys_usage_note">Key usage runs from 01 to FF. E0-E7 are modifier usages, not keys.</string>
     <string name="keys_error_empty">Enter a label.</string>
-    <string name="keys_error_control">The label cannot contain tabs or line breaks.</string>
-    <string name="keys_error_range">Usage ID must be 01-FF.</string>
+    <string name="keys_error_control">The label can\'t contain tabs or line breaks.</string>
+    <string name="keys_error_range">Key usage must be between 01 and FF.</string>
     <string name="keys_error_modifier">E0-E7 are modifier usages, not keys.</string>
     <string name="keys_error_bad_modifiers">Only the left-hand modifiers are allowed.</string>
-    <string name="keys_error_duplicate">Another key already presses that usage.</string>
+    <string name="keys_error_duplicate">Another key already presses that usage with the same modifiers.</string>
 
     <!-- Settings -> Commands. -->
     <string name="commands_title">Text commands</string>
-    <string name="commands_intro">Say a trigger phrase; the app removes those words and presses the keys you choose. A common phrase fires whenever it trails your speech.</string>
+    <string name="commands_intro">Say a trigger phrase. The app removes those words and presses the keys you choose. The phrase must be the last words you say.</string>
     <string name="commands_wrappers">Global wrapper words</string>
-    <string name="commands_wrappers_note">A word here wraps every command that uses it: the phrase `pre trigger post` fires and is removed whole. Leave a field empty to switch that side off.</string>
+    <string name="commands_wrappers_note">A word here wraps every command that uses it. The phrase “pre trigger post” runs the command, and the app removes the whole phrase. Leave a field empty to turn that side off.</string>
     <string name="commands_pre_word">Pre-word</string>
     <string name="commands_post_word">Post-word</string>
     <string name="commands_none">No commands yet.</string>
     <string name="commands_add">Add command</string>
-    <string name="commands_no_steps">No steps: removes the trigger only</string>
+    <string name="commands_no_steps">No steps, so it only removes the trigger.</string>
     <string name="commands_missing_key">missing key</string>
     <string name="commands_pause_suffix"> +%1$d ms</string>
     <string name="commands_trigger">Trigger phrase</string>
@@ -392,14 +391,14 @@
     <string name="commands_require_after">Require \"%1$s\" after</string>
     <string name="commands_steps">Steps</string>
     <string name="commands_add_step">Add step</string>
-    <string name="commands_pause_note">Pause is after the step, 0-10000 ms.</string>
+    <string name="commands_pause_note">The pause comes after the step, from 0 to 10000 ms.</string>
     <string name="commands_step">Step %1$d</string>
     <string name="commands_pick_key">Pick a key</string>
     <string name="commands_pause_after">Pause after (ms)</string>
     <string name="command_error_empty">Enter a trigger phrase.</string>
-    <string name="command_error_control">The trigger cannot contain tabs or line breaks.</string>
+    <string name="command_error_control">The trigger can\'t contain tabs or line breaks.</string>
     <string name="command_error_duplicate">Another command already uses those words.</string>
-    <string name="command_error_unknown_key">Pick a key from the registry.</string>
+    <string name="command_error_unknown_key">Pick a key from the list.</string>
     <string name="command_error_bad_modifiers">Only the left-hand modifiers are allowed.</string>
     <string name="command_error_pause">The pause must be 0-10000 ms.</string>
     <string name="command_error_bad_pre_word">The pre-word needs a word and no tabs or line breaks.</string>
@@ -408,32 +407,32 @@
     <!-- Models -> activation and the offline group. -->
     <string name="model_mode_offline">Offline</string>
     <string name="languages_note_single">%1$s only.</string>
-    <string name="languages_note_mixed">Freely mixes %1$s in one utterance.</string>
-    <string name="languages_note_separate">%1$s, one language per utterance.</string>
+    <string name="languages_note_mixed">Mixes %1$s freely in one sentence.</string>
+    <string name="languages_note_separate">%1$s, one language per sentence.</string>
     <string name="models_pick_device">Use with this device</string>
-    <string name="models_quick_pick">Use the first device</string>
+    <string name="models_quick_pick">Use the best-fitting device</string>
     <string name="models_expand">Show details</string>
     <string name="models_collapse">Hide details</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>
     <string name="devices_chord_label">%1$s+usage 0x%2$s</string>
 
-    <string name="models_info_use">One model is active at a time. Activating a model asks which device should use it; the device supplies the host keyboard layouts. Long-press a model\'s radio to use its first, best-fitting device at once.</string>
-    <string name="models_device_mismatch">%1$s does not recognize %2$s. Tap to choose another model.</string>
-    <string name="models_missing_coverage">does not recognize %1$s</string>
+    <string name="models_info_use">One model is active at a time. When you activate a model, you choose the device that uses it. The device supplies the host keyboard layouts. Long-press a model\'s radio button to use its best-fitting device right away.</string>
+    <string name="models_device_mismatch">%1$s doesn\'t recognize %2$s. Tap to choose another model.</string>
+    <string name="models_missing_coverage">doesn\'t recognize %1$s</string>
     <string name="models_use_with">Use “%1$s” with which device?</string>
-    <string name="models_use_with_note">Devices the model recognizes fully come first. A dimmed device is still usable, but the model will not recognize every language it types.</string>
+    <string name="models_use_with_note">Devices the model recognizes fully come first. A dimmed device still works, but the model won\'t recognize every language it types.</string>
     <string name="models_device_new">New device</string>
     <string name="models_device_missing">misses %1$s</string>
     <string name="models_warn_title">Use anyway?</string>
-    <string name="models_warn_body">“%1$s” does not recognize %2$s. Dictation will only work in the languages this model covers.</string>
+    <string name="models_warn_body">“%1$s” doesn\'t recognize %2$s. Dictation will only work in the languages this model covers.</string>
     <string name="models_warn_confirm">Use anyway</string>
     <string name="models_in_use_on">in use on %1$s</string>
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">Devices</string>
-    <string name="devices_intro">Each device is one computer: the host keyboard layouts the dongle types through.</string>
-    <string name="devices_dongle_note">The dongle cannot see which computer it is plugged into, so pick the device yourself.</string>
-    <string name="devices_empty">No devices yet. Dictation uses the model chosen on the Models screen and the US keyboard layout until you add one.</string>
+    <string name="devices_intro">Each device is one computer. Its keyboard layouts map each key press to a character.</string>
+    <string name="devices_dongle_note">The dongle can\'t see which computer it is plugged into, so pick the device yourself.</string>
+    <string name="devices_empty">No devices yet. Until you add one, dictation uses the model from the Models screen and the US keyboard layout.</string>
     <string name="devices_switch_warn_title">Switch anyway?</string>
     <string name="devices_switch_warn_confirm">Switch anyway</string>
     <string name="devices_add">Add device</string>
@@ -441,14 +440,14 @@
     <string name="devices_edit_title">Edit device</string>
     <string name="devices_name">Name</string>
     <string name="devices_host_os">Host operating system</string>
-    <string name="devices_host_os_note">The OS this computer runs: dictation uses the matching keyboard table where one exists. Linux is the verified default.</string>
+    <string name="devices_host_os_note">Dictation uses the keyboard layouts for this OS where they exist. Linux is the verified default.</string>
     <string name="devices_host_layouts">Host keyboard layouts</string>
-    <string name="devices_host_layouts_note">In the order the host cycles them: the first is the layout the host is usually in. Dictation keeps the active one while it can type the next word and switches with the hotkey below, so this order must match the host\'s own layout order.</string>
+    <string name="devices_host_layouts_note">List the layouts in the order the host cycles them. The first is the one the host uses most. Dictation keeps the active layout while it can type the next word, then switches with the hotkey below.</string>
     <string name="devices_switch_hotkey">Layout switch hotkey</string>
     <string name="devices_switch_required">With more than one layout, set the switch hotkey so dictation can move between them.</string>
-    <string name="devices_switching_note">Switching to a device reloads the typing plan; dictation stops while it starts.</string>
-    <string name="devices_key_usage_error">Enter a key usage between 01 and FF, or pick No key for a modifier-only hotkey; E0-E7 are modifier usages, not keys.</string>
-    <string name="devices_chord_note">The chord your host uses to cycle layouts, pressed between runs. A modifier-only hotkey such as Alt+Shift works too.</string>
+    <string name="devices_switching_note">Switching to a device reloads its keyboard layouts. Dictation stops until the reload finishes.</string>
+    <string name="devices_key_usage_error">Enter a key usage between 01 and FF, or pick No key for a modifier-only hotkey. E0-E7 are modifier usages, not keys.</string>
+    <string name="devices_chord_note">This is the chord your host uses to cycle layouts. The app presses it when the next character needs a different layout. A modifier-only hotkey such as Alt+Shift works too.</string>
     <string name="devices_key_usage_label">Key usage (hex)</string>
     <string name="devices_chord_no_key">No key</string>
     <string name="devices_chord_empty">Pick at least one modifier or a key.</string>
@@ -458,19 +457,19 @@
 
     <!-- Settings -> Appearance. -->
     <string name="appearance_title">Appearance</string>
-    <string name="appearance_intro">Light is the paper, dark is the same world at night. System follows your phone.</string>
-    <string name="appearance_inherits">Custom inherits from</string>
-    <string name="appearance_contrast_note">Text tokens below 4.5:1 are rejected; boundaries below 3:1 warn.</string>
+    <string name="appearance_intro">Light and dark use the same colors at two brightnesses. System follows your phone.</string>
+    <string name="appearance_inherits">Custom starts from</string>
+    <string name="appearance_contrast_note">Text colors below 4.5:1 are rejected. The outline below 3:1 shows a warning.</string>
     <string name="appearance_presets">Accent presets</string>
-    <string name="appearance_reset">Reset custom to base</string>
-    <string name="appearance_derive">Derive</string>
-    <string name="appearance_blocked">Blocked: %1$.2f:1 is below 4.5:1; kept the previous colour.</string>
-    <string name="appearance_boundary_warn">%1$.2f:1 is below the 3:1 boundary advisory.</string>
+    <string name="appearance_reset">Reset custom colors</string>
+    <string name="appearance_derive">Use best contrast</string>
+    <string name="appearance_blocked">Kept the previous color. %1$.2f:1 is below 4.5:1.</string>
+    <string name="appearance_boundary_warn">%1$.2f:1 is below 3:1. This outline may be hard to see.</string>
     <string name="appearance_ratio">%1$.2f:1</string>
 
     <!-- Settings -> Keyboard layouts, and the user-layout errors. -->
     <string name="keyboard_layouts_title">Keyboard layouts</string>
-    <string name="keyboard_layouts_intro">Built-in layouts ship read-only. Define your own as a table of character to key; a profile selects one like any built-in.</string>
+    <string name="keyboard_layouts_intro">Built-in layouts are read-only. Define your own by assigning a character to each key. A device can use your layout like a built-in one.</string>
     <string name="keyboard_layouts_builtin">Built-in</string>
     <string name="keyboard_layouts_yours">Your layouts</string>
     <string name="keyboard_layouts_empty">No custom layouts yet. Add one, or copy a built-in to start from.</string>
@@ -481,23 +480,25 @@
     <string name="keyboard_layouts_delete">Delete</string>
     <string name="keyboard_layouts_name">Name</string>
     <string name="keyboard_layouts_default_mods">Default modifiers</string>
-    <string name="keyboard_layouts_default_mods_note">Applied to a key when you assign a character. Each entry keeps its own level, so one key can type several characters.</string>
     <string name="keyboard_layouts_keyboard_note">Tap a key on the drawn keyboard, then enter the character it should type.</string>
     <string name="keyboard_layouts_selected_key">Selected key: %1$s</string>
     <string name="keyboard_layouts_no_key">No key selected yet.</string>
     <string name="keyboard_layouts_character">Character</string>
     <string name="keyboard_layouts_assign">Assign</string>
-    <string name="keyboard_layouts_assign_note">Enter one character and pick a key above first.</string>
+    <string name="keyboard_layouts_assign_note">Pick a key above first, then enter one character.</string>
     <string name="keyboard_layouts_entries">Characters</string>
-    <string name="keyboard_layouts_entries_count">%1$d entries</string>
+    <plurals name="keyboard_layouts_entries_count">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
     <string name="keyboard_layouts_remove">Remove</string>
     <string name="keyboard_layouts_save">Save</string>
     <string name="keyboard_layouts_create">Add</string>
     <string name="keyboard_layouts_cancel">Cancel</string>
     <string name="keyboard_layouts_none">None</string>
-    <string name="keyboard_layouts_mods_help">The level the editor opens on: hold this when assigning, so a key can carry its shift or AltGr character too.</string>
+    <string name="keyboard_layouts_mods_help">Keep them selected while you assign, so a key can also type its Shift or AltGr character.</string>
     <string name="common_copy_name">%1$s copy</string>
     <string name="keyboard_layouts_error_name">Give the layout a name.</string>
     <string name="keyboard_layouts_error_taken">Another layout already has that name.</string>
-    <string name="keyboard_layouts_error_in_use">A profile uses this layout; repoint the profile first.</string>
+    <string name="keyboard_layouts_error_in_use">A device uses this layout. Change the device first.</string>
 </resources>

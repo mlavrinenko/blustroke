@@ -1,0 +1,26 @@
+# Spellings the app never uses. Vale.Avoid reports each one as an error, so a
+# regression is caught by the gate rather than by a reader.
+#
+# The app writes American English: "color", "recognizer", "diarization". The
+# British forms below are the ones that crept in, listed in both cases because
+# Vale.Avoid matches case-sensitively.
+colour
+colours
+Colour
+Colours
+recolour
+recolours
+Recolour
+Recolours
+behaviour
+Behaviour
+cancelled
+Cancelled
+Blustroke
+BluStroke
+bluStroke
+Github
+Javascript
+Typescript
+e-mail
+E-mail

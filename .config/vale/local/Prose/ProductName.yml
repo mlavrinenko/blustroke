@@ -1,0 +1,11 @@
+# The app's name is lowercase wherever it is written: at the start of a
+# sentence, inside an example, and in the store listing. A capital B reads as a
+# different product.
+extends: existence
+message: "Write the app's name as 'blustroke', not '%s'."
+nonword: true
+tokens:
+  - Blustroke
+  - BluStroke
+  - bluStroke
+  - BLUSTROKE

@@ -1,0 +1,25 @@
+# A label talks to the reader. The uncontracted form reads like a form letter:
+# "The dongle did not accept the command" is a sentence from a manual, and
+# "didn't" is the same sentence from a person. The swap map is the whole rule;
+# a phrase it does not list stays as it is.
+#
+# `ignorecase` is on because a sentence may open with one of these. No string
+# does today, and a sentence that starts with "Cannot" would get a lower-case
+# suggestion, so check the finding before you take it.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+ignorecase: true
+swap:
+  cannot: can't
+  could not: couldn't
+  did not: didn't
+  do not: don't
+  does not: doesn't
+  has not: hasn't
+  have not: haven't
+  is not: isn't
+  should not: shouldn't
+  was not: wasn't
+  were not: weren't
+  will not: won't
+  would not: wouldn't

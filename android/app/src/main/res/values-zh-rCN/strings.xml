@@ -7,7 +7,6 @@
     <string name="notification_starting">正在启动…</string>
     <string name="notification_listening">正在聆听</string>
     <string name="notification_transcribing">正在转写会话</string>
-    <string name="instructions">1. 将接收器插入电脑。\n2. 按住其按钮（SW1），直到蓝色 LED 闪烁，然后松开。\n3. 点按“聆听”并说话——你的话会输入到电脑。</string>
 
     <string name="action_back">返回</string>
     <string name="action_cancel">取消</string>
@@ -71,11 +70,11 @@
     <string name="settings_pairing_title">配对</string>
     <string name="settings_pairing_summary">连接、重新连接或忘记接收器</string>
     <string name="settings_appearance_title">外观</string>
-    <string name="settings_appearance_summary">主题、浅色/深色和自定义颜色</string>
+    <string name="settings_appearance_summary">主题和自定义颜色</string>
     <string name="settings_language_title">语言</string>
     <string name="settings_language_summary">应用界面的语言</string>
     <string name="settings_decoding_title">解码</string>
-    <string name="settings_decoding_summary">识别器如何在速度与准确率之间取舍</string>
+    <string name="settings_decoding_summary">选择速度或准确率</string>
     <string name="decoding_note">集束搜索会比较多个候选后再选定结果：稍准一些，也稍慢一些。仅支持 transducer 模型。</string>
     <string name="decoding_greedy">贪心（快）</string>
     <string name="decoding_beam">集束（更准）</string>
@@ -86,22 +85,22 @@
     <string name="segment_cap_30">30 秒</string>
     <string name="segment_cap_pause">直到停顿</string>
     <string name="settings_diarization_title">说话人分离</string>
-    <string name="settings_diarization_summary">标注谁说了什么 — 需要额外内存并下载模型</string>
-    <string name="diarization_note">为每个词标注说话人，每句话稍后显示颜色。默认关闭：该模式在聆听时需要额外内存，并需一次性下载模型。</string>
-    <string name="diarization_enable">按说话人着色</string>
+    <string name="settings_diarization_summary">标注谁说了什么。需要额外内存并下载模型</string>
+    <string name="diarization_note">边说边为每个词标注说话人。默认关闭。该模式在聆听时需要额外内存，并需一次性下载模型。</string>
+    <string name="diarization_enable">为每位说话人的词着色</string>
     <string name="diarization_engines">引擎</string>
     <string name="diarization_engines_note">所有引擎共用同一分割模型，区别在说话人嵌入模型；请选择最能区分你的声音的那个。</string>
     <string name="diarization_catalog_error">目录中缺少说话人分离模型；请重新安装应用。</string>
-    <string name="diarization_ram_refusal">可用内存不足：约需 %1$d MB，当前可用 %2$d MB。请关闭其他应用后重试。</string>
-    <string name="diarization_meta">下载 %1$d MB · 约 %2$d MB 内存</string>
+    <string name="diarization_ram_refusal">可用内存不足：约需 %1$d MB，但应用只能使用 %2$d MB 可用内存中的四分之三。请关闭其他应用后重试。</string>
+    <string name="diarization_meta">下载 %1$d MB · %2$d MB 内存</string>
     <string name="diarization_installed">已安装</string>
     <string name="diarization_delete">删除说话人分离模型</string>
     <string name="diarization_delete_message">从此手机删除说话人分离模型？随时可以重新下载。</string>
     <string name="diarization_speakers">最多说话人</string>
     <string name="diarization_live">实时颜色</string>
-    <string name="diarization_live_note">在识别过程中为词语着色，短语结束后再校正。</string>
+    <string name="diarization_live_note">在你说话时为词语着色，短语结束后再重新着色。</string>
     <string name="diarization_separate">分离重叠语音</string>
-    <string name="diarization_separate_note">为两位说话人共同覆盖的词重新着色：下载 %1$d MB，额外约 %2$d MB 内存，每次重叠需数秒。</string>
+    <string name="diarization_separate_note">为两位说话人同时说出的词重新着色。需要下载 %1$d MB、额外约 %2$d MB 内存，每次重叠需数秒。</string>
     <string name="diarization_separate_unavailable">此版本不可用。</string>
     <string name="diarization_speaker">说话人 %1$d</string>
     <string name="diarization_colors_note">未修改时颜色跟随主题。与文字对比度低于 4.5:1 的颜色会被拒绝。</string>
@@ -112,13 +111,13 @@
     <string name="settings_sessions_title">会话</string>
     <string name="settings_sessions_summary">可重新打开并重新分离说话人的录音</string>
     <string name="sessions_keep">保留录音</string>
-    <string name="sessions_note">每次聆听会话都会写入本机应用存储，之后可以重新打开并用其他引擎重新分离说话人。录音不会离开本机；关闭后不会写入任何内容。</string>
+    <string name="sessions_note">每次聆听会话都会保存在本机。录音不会离开本机。之后可以重新打开，并用其他引擎重新分离说话人。</string>
     <string name="sessions_empty_title">还没有会话。</string>
     <string name="sessions_empty">开启录音后，每次聆听会话都会列在这里。</string>
     <string name="sessions_new">新建会话</string>
-    <string name="sessions_new_confirm">开始新会话？当前录音将保存，屏幕会清空。</string>
+    <string name="sessions_new_confirm">开始新会话？当前录音将保存，文本会清空。</string>
     <string name="sessions_close">关闭会话</string>
-    <string name="sessions_close_confirm">关闭此会话？录音将保存，屏幕会清空；若正在聆听将停止。</string>
+    <string name="sessions_close_confirm">关闭此会话？录音将保存，文本会清空；若正在聆听将停止。</string>
     <string name="sessions_delete_all">全部删除</string>
     <string name="sessions_current">当前</string>
     <string name="sessions_rename">重命名</string>
@@ -133,25 +132,25 @@
     <string name="sessions_delete_message">删除“%1$s”？其录音和文字记录将从此手机移除。</string>
     <string name="sessions_delete_all_title">删除全部会话</string>
     <plurals name="sessions_delete_all_message">
-        <item quantity="other">删除全部 %1$d 条录音？它们将从此手机移除。</item>
+        <item quantity="other">删除全部 %1$d 个会话？它们的录音和转写将从此手机移除。</item>
     </plurals>
     <string name="sessions_meta">%1$s · %2$s · %3$s</string>
     <string name="sessions_meta_short">%1$s · %2$s</string>
     <string name="settings_hotwords_title">热词</string>
-    <string name="settings_hotwords_summary">识别器应留意的名称和术语</string>
+    <string name="settings_hotwords_summary">识别器容易听错的名称和术语</string>
     <string name="hotwords_title">热词列表</string>
-    <string name="hotwords_intro">让识别器偏向人名、产品名等容易听错的词。列表属于当前设备。</string>
+    <string name="hotwords_intro">添加人名、产品名等识别器容易听错的词。列表属于当前设备。</string>
     <string name="hotwords_device">用于 %1$s</string>
-    <string name="hotwords_no_device">请先添加设备：每台设备各自保存列表。</string>
-    <string name="hotwords_unsupported">%1$s 不支持热词；列表会保留，并在切换到 transducer 模型前被忽略。</string>
-    <string name="hotwords_beam_note">列表非空时，本次会话使用集束搜索。</string>
+    <string name="hotwords_no_device">请先添加设备。每台设备各自保存列表。</string>
+    <string name="hotwords_unsupported">%1$s 不支持热词；列表会保留，并在切换到支持热词的模型前被忽略。</string>
+    <string name="hotwords_beam_note">列表非空时，听写使用集束搜索。</string>
     <string name="hotwords_none">还没有热词。</string>
     <string name="hotwords_phrase">单词或短语</string>
     <string name="hotwords_score_line">权重 %1$s</string>
-    <string name="hotwords_note">在末尾用冒号加数字设置权重，例如 Blustroke :2.0；否则使用会话的默认权重。</string>
+    <string name="hotwords_note">在末尾用冒号加数字设置权重，例如 blustroke :2.0。否则应用使用默认权重。</string>
     <string name="hotwords_error_empty">请输入单词或短语。</string>
     <string name="hotwords_error_duplicate">列表中已有该短语。</string>
-    <string name="hotwords_error_score">权重是冒号后的数字，例如 Blustroke :2.0。</string>
+    <string name="hotwords_error_score">权重是冒号后的数字，例如 blustroke :2.0。</string>
     <string name="hotwords_error_invalid">短语不能包含 / 或控制字符。</string>
     <string name="settings_keys_title">按键</string>
     <string name="settings_keys_summary">按键栏和命令可以按下的按键</string>
@@ -173,7 +172,7 @@
     <string name="bond_check">点击“配对”以检查</string>
     <string name="bond_checking">正在检查…</string>
     <string name="pairing_title">配对你的接收器</string>
-    <string name="pairing_blurb">blustroke 把一个小小的 USB 接收器变成为手机无线送按键的桥梁。</string>
+    <string name="pairing_blurb">接收器插入电脑，把手机通过蓝牙发送的内容输入进去。</string>
     <string name="pairing_pair_now">立即配对</string>
     <string name="pairing_skip">暂时跳过</string>
 
@@ -193,14 +192,14 @@
     <string name="pairing_error_write">配对后接收器未接受数据。</string>
     <string name="pairing_error_no_key">配对没有在接收器中保存密钥。</string>
     <string name="pairing_error_cancelled">配对已取消。</string>
-    <string name="pairing_hint_hold">按住 SW1 并点击“配对”。</string>
+    <string name="pairing_hint_hold">点击“配对”，然后按住 SW1。</string>
     <string name="pairing_hint_foreign">按住 SW1 三秒以清除其他配对，然后再次点击“配对”。</string>
-    <string name="pairing_hint_settings">在蓝牙设置中删除 blustroke，然后按住 SW1 并点击“配对”。</string>
+    <string name="pairing_hint_settings">在蓝牙设置中删除 blustroke，然后点击“配对”并按住 SW1。</string>
     <string name="pairing_open_settings">打开蓝牙设置</string>
     <string name="link_error_no_adapter">此手机没有蓝牙适配器。</string>
     <string name="link_error_bluetooth_off">蓝牙已关闭。</string>
     <string name="link_error_no_dongle">未找到 blustroke 接收器；它通电了吗？</string>
-    <string name="link_error_no_rx">接收器未提供数据特征。</string>
+    <string name="link_error_no_rx">接收器未提供数据通道。</string>
     <string name="link_error_connect">无法连接到接收器。</string>
     <string name="link_error_timeout">接收器未及时连接。</string>
     <string name="link_error_command">接收器未接受该命令。</string>
@@ -210,14 +209,14 @@
     <string name="forget_confirm_body">接收器中保存的配对将被清除。手机上的记录仍需在蓝牙设置中删除。</string>
     <string name="forget_confirm_action">忘记</string>
 
-    <string name="debug_tools_note">测量工具。日常使用不需要。</string>
+    <string name="debug_tools_note">用 WAV 样本运行当前模型，并把结果写入日志。</string>
     <string name="debug_run_wav">运行 WAV 测试</string>
 
     <string name="about_version">版本</string>
     <string name="about_engine">引擎</string>
     <string name="about_device">设备</string>
     <string name="about_active_model">当前模型</string>
-    <string name="about_host_layouts">主机布局</string>
+    <string name="about_host_layouts">主机键盘布局</string>
     <string name="about_logs_privacy">日志从不包含配对信息、设备地址或听写文本。</string>
 
     <string name="language_system_default">跟随系统</string>
@@ -225,7 +224,7 @@
     <string name="language_russian">Русский</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_label">应用界面语言</string>
-    <string name="language_note">选择应用的语言。听写语言由当前模型决定。</string>
+    <string name="language_note">听写语言由当前模型决定。</string>
 
     <string name="jump_to_latest">跳到最新</string>
     <string name="jump_to_latest_count">(%1$d)</string>
@@ -236,7 +235,7 @@
     <string name="status_model">模型</string>
     <string name="status_firmware">固件协议</string>
     <string name="status_rtf">RTF</string>
-    <string name="status_peak_rss">峰值 RSS</string>
+    <string name="status_peak_rss">峰值内存</string>
     <string name="status_partial_latency">中间结果延迟</string>
     <string name="status_backlog">待解码</string>
     <string name="metric_backlog_value">%1$.1f 秒</string>
@@ -251,7 +250,7 @@
     <string name="chip_pair_needed">需要配对</string>
     <string name="chip_old_firmware">固件过旧</string>
     <string name="dictate_empty_title">开口说话，文字自现。</string>
-    <string name="dictate_empty_body">您说话时，文字会出现在这里，并自动输入到电脑上打开的任何应用中。</string>
+    <string name="dictate_empty_body">您说话时，文字会出现在这里。接收器会把它们输入到电脑上打开的应用中。</string>
     <string name="listen">聆听</string>
     <string name="pause">暂停</string>
     <string name="listen_starting">正在启动</string>
@@ -287,9 +286,9 @@
     <string name="model_percent">%1$d%%</string>
     <string name="models_meta">%1$d\u00A0MB 下载 · %2$.0f\u00A0MB 内存</string>
     <string name="models_rtf_measured">每 10 秒语音约 %1$.1f 秒 · 本机实测</string>
-    <string name="models_rtf_probe">每 10 秒语音约 %1$.1f 秒 · 来自测试录音</string>
+    <string name="models_rtf_probe">每 10 秒语音约 %1$.1f 秒 · 来自 WAV 测试</string>
     <string name="models_rtf_reference">每 10 秒语音约 %1$.1f 秒 · 目录估算</string>
-    <string name="models_note_ready">当前模型是听写所用的模型。删除后会回退到默认模型。</string>
+    <string name="models_note_ready">听写使用当前模型。删除后，听写会改用覆盖设备语言的模型。</string>
     <string name="models_note_none">未安装已验证的模型。下载一个即可启用听写。</string>
     <string name="model_delete_title">删除模型</string>
     <string name="model_delete_message">从手机上删除“%1$s”？</string>
@@ -298,8 +297,8 @@
     <string name="pairing_step_near">将接收器放在手机附近并通电。</string>
     <string name="pairing_step_hold">点击“配对”，然后按住接收器按钮（SW1）。</string>
     <string name="pairing_step_scan">在手机上确认配对提示。</string>
-    <string name="pairing_step_linked">连接后，你的听写按键会送达主机。</string>
-    <string name="step_firmware_old">接收器固件较旧；请从发布页下载最新镜像，并用 `nrfdfu` 刷入。</string>
+    <string name="pairing_step_linked">连接后，接收器会把你的话输入到电脑。</string>
+    <string name="step_firmware_old">接收器固件已过时。请从 blustroke 发布页下载最新镜像，并用 nrfdfu 刷入。</string>
 
     <string name="copy_transcript">复制文本</string>
     <string name="transcript_copied">文本已复制</string>
@@ -313,7 +312,7 @@
     <string name="diarization_save_failed">无法保存说话人分离</string>
     <string name="rediarize">重新分离说话人…</string>
     <string name="rediarize_title">重新分离整段文本</string>
-    <string name="rediarize_note">用所选引擎处理整个会话。需要几秒钟，并会替换所有说话人标签。</string>
+    <string name="rediarize_note">用所选引擎处理整个会话。它会替换所有说话人标签；长会话需要几分钟。</string>
     <string name="rediarize_none">尚未安装说话人分离引擎，请先在设置中安装。</string>
     <string name="rediarize_running">正在重新分离说话人…</string>
     <string name="undo_phrase">删除上一句</string>
@@ -330,7 +329,7 @@
     <string name="keybar_help_tap">点一下：仅下一个按键。</string>
     <string name="keybar_help_double">点两下：保持开启。</string>
     <string name="keybar_help_hold">按住此按钮进入编辑模式</string>
-    <string name="keybar_help_description">修饰键帮助——按住可编辑按键</string>
+    <string name="keybar_help_description">修饰键帮助。按住可编辑按键。</string>
 
     <string name="logs_title">日志</string>
     <string name="logs_empty">此筛选条件下没有事件。</string>
@@ -338,32 +337,32 @@
     <string name="log_level_warn">警告</string>
     <string name="log_level_error">错误</string>
 
-    <string name="keys_title">按键注册表</string>
+    <string name="keys_title">按键</string>
     <string name="keys_intro">按键栏可以提供下列每个按键。默认按键固定；其他都可以自己添加。</string>
     <string name="keys_defaults">默认按键</string>
     <string name="keys_yours">你的按键</string>
     <string name="keys_none">还没有自定义按键。</string>
     <string name="keys_add">添加按键</string>
     <string name="keys_label">名称</string>
-    <string name="keys_usage">Usage ID（十六进制，例如 3E）</string>
+    <string name="keys_usage">Key usage（十六进制，例如 3E）</string>
     <string name="keys_modifiers">修饰键</string>
-    <string name="keys_usage_note">Usage 为 01-FF；E0-E7 是修饰键，不是按键。</string>
+    <string name="keys_usage_note">Key usage 为 01-FF；E0-E7 是修饰键，不是按键。</string>
     <string name="keys_error_empty">请输入名称。</string>
     <string name="keys_error_control">名称不能包含制表符或换行。</string>
-    <string name="keys_error_range">Usage ID 必须为 01-FF。</string>
+    <string name="keys_error_range">Key usage 必须为 01-FF。</string>
     <string name="keys_error_modifier">E0-E7 是修饰键，不是按键。</string>
     <string name="keys_error_bad_modifiers">只允许左手修饰键。</string>
-    <string name="keys_error_duplicate">另一个按键已经按下了该 usage。</string>
+    <string name="keys_error_duplicate">另一个按键已用相同的修饰键按下该 usage。</string>
 
     <string name="commands_title">文本命令</string>
-    <string name="commands_intro">说出触发短语；应用会去掉这些词并按下你选择的按键。常见短语只要出现在语音结尾就会触发。</string>
+    <string name="commands_intro">说出触发短语。应用会去掉这些词并按下你选择的按键。短语必须是你最后说的话。</string>
     <string name="commands_wrappers">全局包裹词</string>
-    <string name="commands_wrappers_note">这里的词会包裹每条使用它的命令：`pre trigger post` 会整体触发并被移除。将字段留空可关闭该侧。</string>
+    <string name="commands_wrappers_note">这里的词会包裹每条使用它的命令。短语“pre trigger post”会运行命令，应用会移除整个短语。将字段留空可关闭该侧。</string>
     <string name="commands_pre_word">前置词</string>
     <string name="commands_post_word">后置词</string>
     <string name="commands_none">还没有命令。</string>
     <string name="commands_add">添加命令</string>
-    <string name="commands_no_steps">无步骤：只移除触发词</string>
+    <string name="commands_no_steps">没有步骤，因此只移除触发词。</string>
     <string name="commands_missing_key">按键缺失</string>
     <string name="commands_pause_suffix"> +%1$d 毫秒</string>
     <string name="commands_trigger">触发短语</string>
@@ -379,7 +378,7 @@
     <string name="command_error_empty">请输入触发短语。</string>
     <string name="command_error_control">触发短语不能包含制表符或换行。</string>
     <string name="command_error_duplicate">另一条命令已经使用了这些词。</string>
-    <string name="command_error_unknown_key">请从注册表中选择一个按键。</string>
+    <string name="command_error_unknown_key">请从列表中选择一个按键。</string>
     <string name="command_error_bad_modifiers">只允许左手修饰键。</string>
     <string name="command_error_pause">暂停必须在 0-10000 毫秒之间。</string>
     <string name="command_error_bad_pre_word">前置词需要包含文字，且不能有制表符或换行。</string>
@@ -391,7 +390,7 @@
     <string name="languages_note_mixed">可在同一句中自由混用 %1$s。</string>
     <string name="languages_note_separate">%1$s，每句一种语言。</string>
     <string name="models_pick_device">用于此设备</string>
-    <string name="models_quick_pick">使用第一个设备</string>
+    <string name="models_quick_pick">使用最匹配的设备</string>
     <string name="models_expand">显示详情</string>
     <string name="models_collapse">隐藏详情</string>
     <string name="devices_chord_usage">usage 0x%1$s</string>
@@ -411,7 +410,7 @@
 
     <!-- Settings -> Devices. -->
     <string name="devices_title">设备</string>
-    <string name="devices_intro">每台设备对应一台电脑：接收器通过其键盘布局输入。</string>
+    <string name="devices_intro">每台设备对应一台电脑。其键盘布局把每次按键映射到一个字符。</string>
     <string name="devices_dongle_note">接收器无法知道它插在哪台电脑上，所以请自行选择设备。</string>
     <string name="devices_empty">还没有设备。添加之前，听写会使用“模型”页选择的模型和 US 键盘布局。</string>
     <string name="devices_switch_warn_title">仍要切换？</string>
@@ -421,14 +420,14 @@
     <string name="devices_edit_title">编辑设备</string>
     <string name="devices_name">名称</string>
     <string name="devices_host_os">主机操作系统</string>
-    <string name="devices_host_os_note">这台电脑运行的系统：有对应系统的键盘表时，听写会使用它。Linux 是已验证的默认选项。</string>
+    <string name="devices_host_os_note">这台电脑运行的系统：有对应系统的键盘布局时，听写会使用它。Linux 是已验证的默认选项。</string>
     <string name="devices_host_layouts">主机键盘布局</string>
-    <string name="devices_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换，所以这个顺序必须与主机自身的布局顺序一致。</string>
+    <string name="devices_host_layouts_note">按主机循环它们的顺序：第一个是主机通常所处的布局。听写会在能输入下一个词时保持当前布局，并用下方热键切换。</string>
     <string name="devices_switch_hotkey">布局切换热键</string>
     <string name="devices_switch_required">有多个布局时，请设置切换热键，以便听写能在它们之间移动。</string>
-    <string name="devices_switching_note">切换设备会重新加载键入方案；启动期间听写会停止。</string>
+    <string name="devices_switching_note">切换设备会重新加载其键盘布局。加载期间听写会停止。</string>
     <string name="devices_key_usage_error">请输入 01 到 FF 之间的按键 usage，或选择“无按键”使用纯修饰键组合；E0-E7 是修饰键，不是按键。</string>
-    <string name="devices_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。纯修饰键组合（例如 Alt+Shift）也可以。</string>
+    <string name="devices_chord_note">你的主机用于循环布局的组合键。当下一个字符需要其他布局时，应用会按下它。纯修饰键组合（例如 Alt+Shift）也可以。</string>
     <string name="devices_key_usage_label">按键 usage（十六进制）</string>
     <string name="devices_chord_no_key">无按键</string>
     <string name="devices_chord_empty">请至少选择一个修饰键或一个按键。</string>
@@ -437,18 +436,18 @@
     <string name="device_error_last">请至少保留一个设备。</string>
 
     <string name="appearance_title">外观</string>
-    <string name="appearance_intro">浅色是纸，深色是同一个世界的夜晚。「系统」跟随手机设置。</string>
-    <string name="appearance_inherits">自定义继承自</string>
-    <string name="appearance_contrast_note">低于 4.5:1 的文字颜色会被拒绝；低于 3:1 的边界会发出警告。</string>
+    <string name="appearance_intro">浅色和深色是同一套配色在两种亮度下的样子。「系统」跟随手机设置。</string>
+    <string name="appearance_inherits">自定义以…为基础</string>
+    <string name="appearance_contrast_note">低于 4.5:1 的文字颜色会被拒绝；低于 3:1 的轮廓会发出警告。</string>
     <string name="appearance_presets">强调色预设</string>
-    <string name="appearance_reset">将自定义重置为基础</string>
-    <string name="appearance_derive">自动推导</string>
-    <string name="appearance_blocked">已阻止：%1$.2f:1 低于 4.5:1；已保留之前的颜色。</string>
-    <string name="appearance_boundary_warn">%1$.2f:1 低于 3:1 的边界建议值。</string>
+    <string name="appearance_reset">重置自定义颜色</string>
+    <string name="appearance_derive">使用最佳对比度</string>
+    <string name="appearance_blocked">已保留之前的颜色。%1$.2f:1 低于 4.5:1。</string>
+    <string name="appearance_boundary_warn">%1$.2f:1 低于 3:1。这条轮廓可能不易看清。</string>
     <string name="appearance_ratio">%1$.2f:1</string>
 
     <string name="keyboard_layouts_title">键盘布局</string>
-    <string name="keyboard_layouts_intro">内置布局为只读。你可以用“字符到按键”的表来定义自己的布局；配置文件会像选择内置布局一样选择它。</string>
+    <string name="keyboard_layouts_intro">内置布局为只读。为每个按键分配一个字符，就能定义自己的布局。设备会像使用内置布局一样使用它。</string>
     <string name="keyboard_layouts_builtin">内置</string>
     <string name="keyboard_layouts_yours">你的布局</string>
     <string name="keyboard_layouts_empty">还没有自定义布局。添加一个，或复制内置布局作为起点。</string>
@@ -459,23 +458,24 @@
     <string name="keyboard_layouts_delete">删除</string>
     <string name="keyboard_layouts_name">名称</string>
     <string name="keyboard_layouts_default_mods">默认修饰键</string>
-    <string name="keyboard_layouts_default_mods_note">在分配字符时应用到按键。每条记录保留自己的层级，因此一个按键可以输入多个字符。</string>
     <string name="keyboard_layouts_keyboard_note">点按绘制键盘上的一个按键，然后输入它应输入的字符。</string>
     <string name="keyboard_layouts_selected_key">已选按键：%1$s</string>
     <string name="keyboard_layouts_no_key">尚未选择按键。</string>
     <string name="keyboard_layouts_character">字符</string>
     <string name="keyboard_layouts_assign">分配</string>
-    <string name="keyboard_layouts_assign_note">请输入一个字符，并先在上方选择一个按键。</string>
+    <string name="keyboard_layouts_assign_note">先在上方选择一个按键，然后输入一个字符。</string>
     <string name="keyboard_layouts_entries">字符</string>
-    <string name="keyboard_layouts_entries_count">%1$d 条</string>
+    <plurals name="keyboard_layouts_entries_count">
+        <item quantity="other">%1$d 个字符</item>
+    </plurals>
     <string name="keyboard_layouts_remove">移除</string>
     <string name="keyboard_layouts_save">保存</string>
     <string name="keyboard_layouts_create">添加</string>
     <string name="keyboard_layouts_cancel">取消</string>
     <string name="keyboard_layouts_none">无</string>
-    <string name="keyboard_layouts_mods_help">编辑器打开时所在的层级：分配时按住它，这样按键也能承载它的 shift 或 AltGr 字符。</string>
+    <string name="keyboard_layouts_mods_help">分配时保持选中，这样按键也能输入它的 Shift 或 AltGr 字符。</string>
     <string name="common_copy_name">%1$s 副本</string>
     <string name="keyboard_layouts_error_name">请为布局命名。</string>
     <string name="keyboard_layouts_error_taken">另一个布局已使用该名称。</string>
-    <string name="keyboard_layouts_error_in_use">有配置文件正在使用此布局；请先重新指定该配置文件。</string>
+    <string name="keyboard_layouts_error_in_use">有设备正在使用此布局。请先更改该设备。</string>
 </resources>
