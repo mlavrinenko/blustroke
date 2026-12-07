@@ -607,13 +607,14 @@ class FrameTransportTest {
     private fun switchingSession(
         sender: FrameRecorder,
         chord: SwitchChord = SwitchChord(Mods.GUI, 0x2c),
+        version: Int = 2,
     ): LinkSession =
         LinkSession(
             sender,
             { true },
             layouts = listOf(RussianFixture, UsEnglish),
             switchChord = chord,
-            protocolVersion = { 2 },
+            protocolVersion = { version },
         )
 
     @Test
@@ -682,6 +683,43 @@ class FrameTransportTest {
         session.update("аB")
 
         assertEquals(Frame.Key(Mods.ALT, 0x2c), sender.frames.filterIsInstance<Frame.Key>()[1])
+    }
+
+    @Test
+    fun `a modifier-only switch chord is sent with no key`() {
+        val sender = FrameRecorder()
+        val altShift = SwitchChord(Mods.fromBits(Mods.SHIFT.bits or Mods.ALT.bits), 0)
+        val session = switchingSession(sender, altShift, version = MODIFIER_ONLY_VERSION)
+        session.start()
+        session.update("аB")
+
+        val keys = sender.frames.filterIsInstance<Frame.Key>()
+        assertEquals(Frame.Key(Mods.fromBits(0x06), 0), keys[1], "the switch carries no key")
+        assertEquals(3, keys.size, "the Cyrillic key, the switch and the Latin key")
+    }
+
+    @Test
+    fun `a modifier-only switch chord is refused by an old dongle`() {
+        val sender = FrameRecorder()
+        val errors = mutableListOf<String>()
+        val altShift = SwitchChord(Mods.fromBits(Mods.SHIFT.bits or Mods.ALT.bits), 0)
+        val old =
+            LinkSession(
+                sender,
+                { true },
+                onError = { errors.add(it) },
+                layouts = listOf(RussianFixture, UsEnglish),
+                switchChord = altShift,
+                protocolVersion = { MODIFIER_ONLY_VERSION - 1 },
+            )
+        old.start()
+        old.update("аB")
+
+        assertTrue(
+            sender.frames.none { it == Frame.Key(Mods.fromBits(0x06), 0) },
+            "the chord must not leave",
+        )
+        assertTrue(errors.any { it.contains("modifier-only") }, "the refusal names the feature: $errors")
     }
 
     @Test

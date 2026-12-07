@@ -28,7 +28,7 @@ use embassy_usb::class::hid::{
 };
 use embassy_usb::control::OutResponse;
 use embassy_usb::{Builder, Config as UsbConfig};
-use proto::{RELEASE_REPORT, Stroke, press_report};
+use proto::{Mods, RELEASE_REPORT, Stroke, press_report};
 use static_cell::StaticCell;
 use trouble_host::prelude::{DefaultPacketPool, HostResources};
 use usbd_hid::descriptor::{KeyboardReport, SerializedDescriptor};
@@ -58,12 +58,38 @@ async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
     loop {
         match commands.receive().await {
             ble::KeyboardCommand::Stroke(Stroke::Key { scancode, mods }) => {
-                // The release report always follows the press, so even a chord
-                // that holds Ctrl cannot leave the modifier down.
-                let _ = writer.write(&press_report(mods, scancode)).await;
-                Timer::after_millis(8).await;
-                let _ = writer.write(&RELEASE_REPORT).await;
-                Timer::after_millis(8).await;
+                if scancode == 0 {
+                    // A modifier-only hotkey (Alt+Shift): the host switches on
+                    // the second modifier going down, so stage the bits instead
+                    // of presenting them all at once. Shift goes last because
+                    // the common host hotkeys are Alt+Shift and Ctrl+Shift.
+                    let mut held = 0_u8;
+                    for bit in [
+                        Mods::CTRL,
+                        Mods::RCTRL,
+                        Mods::ALT,
+                        Mods::RALT,
+                        Mods::GUI,
+                        Mods::RGUI,
+                        Mods::SHIFT,
+                        Mods::RSHIFT,
+                    ] {
+                        if mods.bits() & bit.bits() != 0 {
+                            held |= bit.bits();
+                            let _ = writer.write(&press_report(Mods::from_bits(held), 0)).await;
+                            Timer::after_millis(8).await;
+                        }
+                    }
+                    let _ = writer.write(&RELEASE_REPORT).await;
+                    Timer::after_millis(8).await;
+                } else {
+                    // The release report always follows the press, so even a
+                    // chord that holds Ctrl cannot leave the modifier down.
+                    let _ = writer.write(&press_report(mods, scancode)).await;
+                    Timer::after_millis(8).await;
+                    let _ = writer.write(&RELEASE_REPORT).await;
+                    Timer::after_millis(8).await;
+                }
             }
             // The only layout this gate ships never plans a layout switch.
             ble::KeyboardCommand::Stroke(Stroke::SwitchLayout { .. }) => {}

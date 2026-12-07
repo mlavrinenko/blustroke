@@ -427,9 +427,11 @@
     <string name="devices_switch_hotkey">布局切换热键</string>
     <string name="devices_switch_required">有多个布局时，请设置切换热键，以便听写能在它们之间移动。</string>
     <string name="devices_switching_note">切换设备会重新加载键入方案；启动期间听写会停止。</string>
-    <string name="devices_key_usage_error">请输入 01 到 FF 之间的按键 usage；E0-E7 是修饰键，不是按键。</string>
-    <string name="devices_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。请将主机设为基于按键的热键，例如 Super+Space。</string>
-    <string name="devices_key_usage_label">按键 usage（十六进制，例如 2C 表示 Space）</string>
+    <string name="devices_key_usage_error">请输入 01 到 FF 之间的按键 usage，或选择“无按键”使用纯修饰键组合；E0-E7 是修饰键，不是按键。</string>
+    <string name="devices_chord_note">你的主机用于循环布局的组合键，会在两次听写之间按下。纯修饰键组合（例如 Alt+Shift）也可以。</string>
+    <string name="devices_key_usage_label">按键 usage（十六进制）</string>
+    <string name="devices_chord_no_key">无按键</string>
+    <string name="devices_chord_empty">请至少选择一个修饰键或一个按键。</string>
     <string name="device_error_name">请为设备命名。</string>
     <string name="device_error_taken">另一个设备已使用该名称。</string>
     <string name="device_error_last">请至少保留一个设备。</string>

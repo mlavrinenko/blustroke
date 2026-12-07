@@ -430,9 +430,11 @@
     <string name="devices_switch_hotkey">Горячая клавиша переключения раскладки</string>
     <string name="devices_switch_required">При нескольких раскладках задайте горячую клавишу переключения, чтобы диктовка могла между ними переходить.</string>
     <string name="devices_switching_note">Переключение устройства перезагружает раскладки; диктовка останавливается на время запуска.</string>
-    <string name="devices_key_usage_error">Введите usage клавиши от 01 до FF; E0-E7 — это модификаторы, а не клавиши.</string>
-    <string name="devices_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Назначьте хосту горячую клавишу на основе клавиши, например Super+Space.</string>
-    <string name="devices_key_usage_label">Usage клавиши (hex, напр. 2C для Space)</string>
+    <string name="devices_key_usage_error">Введите usage клавиши от 01 до FF или выберите «Без клавиши» для сочетания из одних модификаторов; E0-E7 — это модификаторы, а не клавиши.</string>
+    <string name="devices_chord_note">Аккорд, которым хост переключает раскладки, нажимается между наборами. Сочетание из одних модификаторов, например Alt+Shift, тоже подходит.</string>
+    <string name="devices_key_usage_label">Usage клавиши (hex)</string>
+    <string name="devices_chord_no_key">Без клавиши</string>
+    <string name="devices_chord_empty">Выберите хотя бы один модификатор или клавишу.</string>
     <string name="device_error_name">Дайте устройству название.</string>
     <string name="device_error_taken">Другое устройство уже имеет такое название.</string>
     <string name="device_error_last">Оставьте хотя бы одно устройство.</string>

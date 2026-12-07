@@ -428,12 +428,16 @@ private const val LEGACY_CHORD_FIELD = 5
 
 private fun typingField(size: Int): Int = if (size == CURRENT_FIELD_COUNT) 3 else LEGACY_CHORD_FIELD
 
-/** `mods:scancode` in hex to a [SwitchChord], or null when it is not one. */
+/**
+ * `mods:scancode` in hex to a [SwitchChord], or null when it is not one. A
+ * zero scancode is a modifier-only hotkey, so it needs at least one modifier.
+ */
 private fun decodeSwitchChord(field: String): SwitchChord? {
     val parts = field.split(CHORD_SEPARATOR)
     if (parts.size != 2) return null
     val mods = parts[0].toIntOrNull(16) ?: return null
     val scancode = parts[1].toIntOrNull(16) ?: return null
-    if (scancode !in 0x01..0xff) return null
+    if (scancode !in 0x00..0xff) return null
+    if (scancode == 0 && mods == 0) return null
     return SwitchChord(Mods.fromBits(mods), scancode)
 }

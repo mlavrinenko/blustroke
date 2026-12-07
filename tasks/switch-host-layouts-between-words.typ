@@ -130,7 +130,9 @@ editor states that the order must match the host.
   the task commit that follows.
 - Left to the maintainer: the host check with two layouts — typing
   "привет Blustroke" through the dongle on a real PC with the scripts intact
-  and one switch (plus the on-Honor check). A deliberate limit: the host
-  hotkey must be a key-based chord (e.g. Super+Space); a modifier-only host
-  hotkey such as Alt+Shift is not a HID key press and is not expressible.
+  and one switch (plus the on-Honor check).
+- Follow-up: the modifier-only limit is gone. A chord frame may carry the boot
+  report's zero scancode, so Alt+Shift is expressible; the firmware stages the
+  modifier bits so the host sees the second one go down, and the device editor
+  offers the common keys as chips with a hex field for the rest.
 

@@ -132,6 +132,7 @@ blustroke type "hello"             # find the dongle and type it
 blustroke type "hello wrold" "hello world" "hel"   # corrections in one session
 blustroke chord ralt q             # one chord: right Alt + Q
 blustroke chord gui space          # Super+Space
+blustroke chord alt,shift none     # Alt+Shift, a modifier-only hotkey
 blustroke chord ralt q --dry-run   # print the encoded frame; no radio
 ```
 
@@ -146,7 +147,8 @@ modifier list combines names (`ctrl`, `shift`, `alt`, `gui`, plus the right-hand
 The key is a US letter or digit (a physical position, so it names the same key
 under any host layout), a named key (`enter`, `space`, `tab`, `esc`,
 `backspace`, `caps`, `home`, `end`, `pageup`, `pagedown`, `delete`, the arrows),
-or a raw HID usage in hex. Focus a text field to check what it types, or watch
+`none` for a modifier-only chord such as Alt+Shift, or a raw HID usage in hex.
+Focus a text field to check what it types, or watch
 the kernel events (`evtest`, or `xev` under X11) to see the exact usage.
 
 The repeatable version of that check is `just dongle chord-check`: it grabs the

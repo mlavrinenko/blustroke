@@ -28,4 +28,11 @@ class LayoutTest {
             assertFalse(isChordKey(scancode), "modifier ${scancode.toString(16)}")
         }
     }
+
+    @Test
+    fun aChordFrameMayCarryNoKey() {
+        assertTrue(isChordScancode(0x00), "a modifier-only chord has no key")
+        assertTrue(isChordScancode(ENTER))
+        assertFalse(isChordScancode(MODIFIER_USAGE_FIRST), "a modifier usage is not a key")
+    }
 }

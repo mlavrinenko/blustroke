@@ -151,6 +151,16 @@ pub const fn is_chord_key(scancode: u8) -> bool {
     scancode != 0x00 && !(scancode >= MODIFIER_USAGE_FIRST && scancode <= MODIFIER_USAGE_LAST)
 }
 
+/// Whether `scancode` may travel as the final key of a chord frame.
+///
+/// `0x00` is the boot report's "no key" slot: a chord with no key is a
+/// modifier-only hotkey such as Alt+Shift, which the host sees as the
+/// modifiers going down and up. Every other usage follows [`is_chord_key`].
+#[must_use]
+pub const fn is_chord_scancode(scancode: u8) -> bool {
+    scancode == 0x00 || is_chord_key(scancode)
+}
+
 /// The 8-byte boot-keyboard report that holds `mods` and presses `scancode`.
 #[must_use]
 pub const fn press_report(mods: Mods, scancode: u8) -> [u8; 8] {
@@ -456,6 +466,13 @@ mod tests {
         for scancode in [0x00, 0xe0, 0xe3, 0xe7] {
             assert!(!is_chord_key(scancode), "reserved {scancode:#04x}");
         }
+    }
+
+    #[test]
+    fn a_chord_frame_may_carry_no_key() {
+        assert!(is_chord_scancode(0x00), "a modifier-only chord has no key");
+        assert!(is_chord_scancode(ENTER));
+        assert!(!is_chord_scancode(0xe0), "a modifier usage is not a key");
     }
 
     #[test]

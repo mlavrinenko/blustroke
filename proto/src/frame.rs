@@ -11,7 +11,7 @@ use core::error::Error;
 use core::fmt;
 use core::str;
 
-use crate::layout::{Mods, is_chord_key};
+use crate::layout::{Mods, is_chord_scancode};
 
 /// Maximum number of bytes a frame may carry after the length field.
 pub const MAX_FRAME_LEN: usize = 1024;
@@ -38,11 +38,13 @@ pub enum Frame<'a> {
     Ping,
     /// Forget the shadow so the next text snapshot types from scratch.
     Reset,
-    /// Press one structurally valid key while holding `mods`.
+    /// Press `scancode` while holding `mods`, or hold `mods` alone when
+    /// `scancode` is `0x00`.
     Key {
         /// Modifier bits held for the chord.
         mods: Mods,
-        /// HID usage ID `0x01..=0xFF`, except the modifier usages `0xE0..=0xE7`.
+        /// HID usage ID `0x01..=0xFF`, except the modifier usages `0xE0..=0xE7`;
+        /// `0x00` presses no key, for a modifier-only hotkey such as Alt+Shift.
         scancode: u8,
     },
     /// The dongle's protocol version, one byte.
@@ -177,12 +179,13 @@ impl<'a> Frame<'a> {
     /// Decodes the two-byte chord payload, enforcing the structural key range.
     ///
     /// The modifier byte travels whole: every bit is a real HID modifier, so
-    /// there is nothing to reject.
+    /// there is nothing to reject. A zero scancode is the boot report's "no
+    /// key" slot, so a modifier-only hotkey decodes like any other chord.
     fn chord(body: &[u8]) -> Result<(Mods, u8), DecodeError> {
         let [mods_bits, scancode] = body else {
             return Err(DecodeError::UnexpectedPayload);
         };
-        if !is_chord_key(*scancode) {
+        if !is_chord_scancode(*scancode) {
             return Err(DecodeError::DisallowedKey(*scancode));
         }
         Ok((Mods::from_bits(*mods_bits), *scancode))
@@ -223,7 +226,7 @@ pub enum DecodeError {
     InvalidUtf8,
     /// A payload-less frame arrived with a payload.
     UnexpectedPayload,
-    /// A chord names the reserved usage `0x00` or a modifier usage `0xE0..=0xE7`.
+    /// A chord names a modifier usage `0xE0..=0xE7`, which is a held bit, not a key.
     DisallowedKey(u8),
 }
 
@@ -376,15 +379,25 @@ mod tests {
 
     #[test]
     fn a_chord_with_a_disallowed_scancode_is_refused() {
-        // 0x00 is reserved, and 0xE0 is Left Ctrl on the modifier page.
-        assert_eq!(
-            Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0x00]),
-            Err(DecodeError::DisallowedKey(0x00))
-        );
+        // 0xE0 is Left Ctrl on the modifier page, a held bit rather than a key.
         assert_eq!(
             Frame::decode(&[0x03, 0x00, 0x05, 0x00, 0xe0]),
             Err(DecodeError::DisallowedKey(0xe0))
         );
+    }
+
+    #[test]
+    fn a_modifier_only_chord_round_trips() {
+        // Alt+Shift has no final key: the boot report's zero scancode is the
+        // "no key" slot, so the host sees the modifiers go down and up.
+        let frame = Frame::Key {
+            mods: Mods::from_bits(Mods::SHIFT.bits() | Mods::ALT.bits()),
+            scancode: 0x00,
+        };
+        let mut out = [0_u8; 5];
+        assert_eq!(frame.encode(&mut out), Ok(5));
+        assert_eq!(out, [0x03, 0x00, 0x05, 0x06, 0x00]);
+        assert_eq!(Frame::decode(&out), Ok((frame, 5)));
     }
 
     #[test]

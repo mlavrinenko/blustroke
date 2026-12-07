@@ -33,6 +33,14 @@ const val CLEAR_BOND_VERSION: Int = 3
  */
 const val PAIRING_VERSION: Int = 4
 
+/**
+ * The first protocol version whose firmware decodes a chord with no key: the
+ * boot report's zero scancode, for a modifier-only hotkey such as Alt+Shift.
+ * Older firmware rejects it as a disallowed key and drops the frame, so the
+ * app must never send one.
+ */
+const val MODIFIER_ONLY_VERSION: Int = 5
+
 /** The modifier bits every protocol version carries: left Ctrl, Shift and Alt. */
 private const val LEGACY_MODIFIER_MASK: Int = 0x07
 
@@ -59,6 +67,13 @@ fun clearBondSupported(version: Int): Boolean = version >= CLEAR_BOND_VERSION
  * already holds a bond, but the Pair screen can only ask for an update.
  */
 fun pairingSupported(version: Int): Boolean = version >= PAIRING_VERSION
+
+/**
+ * Whether a dongle reporting [version] can press a modifier-only chord. An
+ * older dongle drops the frame as a disallowed key, so the app reports the
+ * firmware instead of sending.
+ */
+fun modifierOnlySupported(version: Int): Boolean = version >= MODIFIER_ONLY_VERSION
 
 /** The bits in [mods] that a dongle reporting [version] cannot decode. */
 fun unsupportedModifierBits(

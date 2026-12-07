@@ -119,6 +119,21 @@ class DeviceBookTest {
     }
 
     @Test
+    fun `encode and decode keep a modifier-only switch chord`() {
+        val altShift = SwitchChord(Mods.fromBits(Mods.SHIFT.bits or Mods.ALT.bits), 0)
+        val device = Device("device-4", "Desk", listOf("ru", "us"), altShift)
+        val decoded = decodeDevices(encodeDevices(listOf(device))).single()
+        assertEquals(altShift, decoded.switchChord)
+        assertTrue(decoded.switchChord?.isModifierOnly == true)
+    }
+
+    @Test
+    fun `decode drops a chord with neither a key nor a modifier`() {
+        val stored = "device-1\u001fDesk\u001fus\u001f0:0"
+        assertNull(decodeDevices(stored).single().switchChord)
+    }
+
+    @Test
     fun `decode reads a legacy profile record as a device`() {
         val stored = "profile-1\u001fDesk\u001fus>ru\u001fen\u001fzipformer-en\u001f8:2c\u001fmoonshine"
         val decoded = decodeDevices(stored).single()

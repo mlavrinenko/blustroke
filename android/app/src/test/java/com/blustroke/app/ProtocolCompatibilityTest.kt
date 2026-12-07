@@ -36,6 +36,14 @@ class ProtocolCompatibilityTest {
     }
 
     @Test
+    fun modifierOnlyChordsNeedTheVersionThatDecodesThem() {
+        assertFalse(modifierOnlySupported(0))
+        assertFalse(modifierOnlySupported(MODIFIER_ONLY_VERSION - 1))
+        assertTrue(modifierOnlySupported(MODIFIER_ONLY_VERSION))
+        assertTrue(modifierOnlySupported(PROTOCOL_VERSION))
+    }
+
+    @Test
     fun missingCharacteristicMapsToVersionZero() {
         assertEquals(0, protocolVersionFrom(null))
     }

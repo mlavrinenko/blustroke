@@ -16,7 +16,9 @@ frame	clear_bond		010007
 #   One structurally valid key chord: the HID modifier byte (LCTRL=0x01,
 #   LSHIFT=0x02, LALT=0x04, LGUI=0x08, RCTRL=0x10, RSHIFT=0x20, RALT=0x40,
 #   RGUI=0x80), then the HID usage ID. Any usage 0x01-0xFF works except the
-#   modifier usages 0xE0-0xE7; F5 (0x3E) is off the keybar defaults.
+#   modifier usages 0xE0-0xE7; F5 (0x3E) is off the keybar defaults. A zero
+#   scancode is the boot report's "no key" slot: a modifier-only hotkey such
+#   as Alt+Shift.
 chord	00	28	0300050028
 chord	00	29	0300050029
 chord	00	2a	030005002a
@@ -42,13 +44,15 @@ chord	20	52	0300052052
 chord	40	2b	030005402b
 chord	80	1e	030005801e
 chord	ff	3e	030005ff3e
+chord	06	00	0300050600
 
 # version <value-decimal> <encoded-frame-hex>
 #   The read-only GATT version value: a two-byte length, opcode 0x06, then the
-#   one-byte protocol version. Version 3 is frozen for backward compatibility;
-#   4 is the current `PROTOCOL_VERSION`.
+#   one-byte protocol version. Versions 3 and 4 are frozen for backward
+#   compatibility; 5 is the current `PROTOCOL_VERSION`.
 version	3	02000603
 version	4	02000604
+version	5	02000605
 
 # decode_front <buffer-hex> <kind> <text-utf8-hex> <consumed>
 decode_front	010003ff	ping		3
@@ -66,7 +70,6 @@ decode_err	02000200	unexpected_payload
 decode_err	02000400	unexpected_payload
 decode_err	02000528	unexpected_payload
 decode_err	02000700	unexpected_payload
-decode_err	0300050000	disallowed_key:0x00
 decode_err	03000500e0	disallowed_key:0xe0
 
 # encode_err <kind> <text-utf8-hex> <buffer-len> <error>

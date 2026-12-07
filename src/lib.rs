@@ -140,8 +140,8 @@ pub fn parse_mods(text: &str) -> Result<proto::Mods, String> {
 
 /// Parses a single key for the CLI: a US letter or digit (`q`, `1`), a named
 /// key (`enter`, `esc`, `tab`, `space`, `backspace`, `caps`, `home`, `end`,
-/// `pageup`, `pagedown`, `delete`, `up`, `down`, `left`, `right`), or a raw
-/// HID usage in hex (`0x14`).
+/// `pageup`, `pagedown`, `delete`, `up`, `down`, `left`, `right`), `none` for
+/// a modifier-only chord, or a raw HID usage in hex (`0x14`).
 ///
 /// Letters and digits name physical keys by their US positions, so they mean
 /// the same key under any host layout. A shifted US character is refused
@@ -154,7 +154,7 @@ pub fn parse_key(text: &str) -> Result<u8, String> {
     let name = text.trim().to_ascii_lowercase();
     if let Some(hex) = name.strip_prefix("0x") {
         let usage = u8::from_str_radix(hex, 16).map_err(|_| format!("bad HID usage {text:?}"))?;
-        return if proto::is_chord_key(usage) {
+        return if proto::is_chord_scancode(usage) {
             Ok(usage)
         } else {
             Err(format!("{usage:#04x} is not a chord key"))
@@ -175,6 +175,7 @@ pub fn parse_key(text: &str) -> Result<u8, String> {
         };
     }
     let usage = match name.as_str() {
+        "none" => 0x00,
         "enter" | "return" => proto::ENTER,
         "esc" | "escape" => proto::ESCAPE,
         "backspace" => proto::BACKSPACE,
@@ -281,6 +282,8 @@ mod tests {
         assert_eq!(parse_key("enter"), Ok(proto::ENTER));
         assert_eq!(parse_key("PgDn"), Ok(proto::PAGE_DOWN));
         assert_eq!(parse_key("0x14"), Ok(0x14));
+        assert_eq!(parse_key("none"), Ok(0x00));
+        assert_eq!(parse_key("0x00"), Ok(0x00));
         assert_eq!(parse_key("0xE6"), Err("0xe6 is not a chord key".into()));
         assert!(parse_key("+").is_err());
         assert!(parse_key("0xzz").is_err());

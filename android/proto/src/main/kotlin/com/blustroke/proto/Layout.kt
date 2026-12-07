@@ -96,6 +96,15 @@ val DEFAULT_CHORD_KEYS: List<Int> =
  */
 fun isChordKey(scancode: Int): Boolean = scancode in 0x01..0xff && scancode !in MODIFIER_USAGE_FIRST..MODIFIER_USAGE_LAST
 
+/**
+ * Whether [scancode] may travel as the final key of a chord frame.
+ *
+ * `0x00` is the boot report's "no key" slot: a chord with no key is a
+ * modifier-only hotkey such as Alt+Shift, which the host sees as the modifiers
+ * going down and up. Every other usage follows [isChordKey].
+ */
+fun isChordScancode(scancode: Int): Boolean = scancode == 0 || isChordKey(scancode)
+
 /** The HID keyboard modifier byte, as held bits. */
 data class Mods(
     val bits: Int,

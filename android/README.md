@@ -89,7 +89,7 @@ alone.
   when it is not Linux, the host-layout cycle and the languages it derives
   (us gives English, ru Russian, …), a tap to edit, a trailing Use control
   (a check badge when active) and copy/delete behind an overflow; the sheet
-  holds name, the host OS, layouts and the switch hotkey behind (i) icons.
+  holds name, the host OS, layouts and the switch hotkey (a key or modifiers).
   The host OS picks the per-OS table when one ships; Linux is verified. The active device is remembered across restarts,
   drives the typing plan, and switching it — or reordering the cycle or
   changing the hotkey — restarts a live session; a rename or another device's

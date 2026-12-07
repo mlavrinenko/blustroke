@@ -7,7 +7,7 @@
 
 use proto::{
     DecodeError, EncodeError, Frame, Layout, MAX_FRAME_LEN, MAX_TEXT_LEN, Mods, Stroke,
-    UnknownChar, UsEnglish, is_chord_key,
+    UnknownChar, UsEnglish, is_chord_scancode,
 };
 
 /// One non-comment vector line, split into its tab-separated fields.
@@ -197,7 +197,7 @@ fn chord_vectors_encode_and_round_trip() {
         let bits = parse_hex_u8(field(&record.fields, 0));
         let mods = Mods::from_bits(bits);
         let scancode = parse_hex_u8(field(&record.fields, 1));
-        assert!(is_chord_key(scancode), "vector key is allowed");
+        assert!(is_chord_scancode(scancode), "vector key is allowed");
         let encoded = hex_to_bytes(field(&record.fields, 2));
         let frame = Frame::Key { mods, scancode };
 

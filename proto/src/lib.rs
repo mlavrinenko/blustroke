@@ -25,7 +25,7 @@ pub use layout::{
     ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, BACKSPACE, CAPS_LOCK, DEFAULT_CHORD_KEYS,
     DELETE, END, ENTER, ESCAPE, HOME, Layout, MAX_STROKES_PER_CHAR, MODIFIER_USAGE_FIRST,
     MODIFIER_USAGE_LAST, Mods, PAGE_DOWN, PAGE_UP, RELEASE_REPORT, Stroke, Strokes, TAB,
-    UnknownChar, UsEnglish, is_chord_key, press_report,
+    UnknownChar, UsEnglish, is_chord_key, is_chord_scancode, press_report,
 };
 
 /// The GATT service the dongle advertises.
@@ -45,7 +45,7 @@ pub const PAIRING_CONTROL_CHARACTERISTIC_UUID: u128 = 0xb17c_9a4e_2f5d_4c8b_9a1e
 
 /// The protocol version this build speaks. Bump it when the wire changes and
 /// the app needs to gate a feature on the dongle's reply.
-pub const PROTOCOL_VERSION: u8 = 4;
+pub const PROTOCOL_VERSION: u8 = 5;
 
 /// The one-byte pairing state the dongle publishes on
 /// [`PAIRING_STATE_CHARACTERISTIC_UUID`].

@@ -11,7 +11,7 @@ const val MAX_FRAME_LEN: Int = 1024
 const val MAX_TEXT_LEN: Int = MAX_FRAME_LEN - 1
 
 /** The protocol version this build speaks; mirrors Rust `proto::PROTOCOL_VERSION`. */
-const val PROTOCOL_VERSION: Int = 4
+const val PROTOCOL_VERSION: Int = 5
 
 private const val OPCODE_TEXT: Int = 0x01
 private const val OPCODE_RELEASE_ALL: Int = 0x02
@@ -45,7 +45,11 @@ sealed class Frame {
     /** Forget the shadow so the next text snapshot types from scratch. */
     data object Reset : Frame()
 
-    /** Press one allowlisted key while holding [mods]. */
+    /**
+     * Press [scancode] while holding [mods], or hold [mods] alone when
+     * [scancode] is 0: the boot report's "no key" slot, for a modifier-only
+     * hotkey such as Alt+Shift.
+     */
     data class Key(
         val mods: Mods,
         val scancode: Int,
@@ -168,7 +172,7 @@ sealed class Frame {
             val bits = body[0].toInt() and 0xff
             val mods = Mods.fromBits(bits)
             val scancode = body[1].toInt() and 0xff
-            if (!isChordKey(scancode)) {
+            if (!isChordScancode(scancode)) {
                 throw DecodeException.DisallowedKey(scancode)
             }
             return Key(mods, scancode)
@@ -225,7 +229,7 @@ sealed class DecodeException(
     /** A payload-less frame arrived with a payload. */
     data object UnexpectedPayload : DecodeException("frame carries an unexpected payload")
 
-    /** A chord names a scancode outside the allowlist. */
+    /** A chord names a modifier usage, which is a held bit rather than a key. */
     data class DisallowedKey(
         val scancode: Int,
     ) : DecodeException("key scancode 0x${scancode.toString(16).padStart(2, '0')} is not allowed")

@@ -227,14 +227,29 @@ class LinkSession(
         segmentPlanned = true
     }
 
-    /** Sends one press frame unless the dongle's version cannot decode its mods. */
+    /** Sends one press frame unless the dongle's version cannot decode it. */
     private fun sendStroke(
         mods: Mods,
         scancode: Int,
     ) {
-        if (maySendMods(mods)) {
-            sender.send(Frame.Key(mods, scancode))
-        }
+        if (!maySendMods(mods)) return
+        if (scancode == 0 && !maySendModifierOnly()) return
+        sender.send(Frame.Key(mods, scancode))
+    }
+
+    /**
+     * Whether the dongle can decode a chord with no key. Refuses and reports
+     * the firmware it needs, so a modifier-only hotkey never leaves for a
+     * dongle that would drop the frame.
+     */
+    private fun maySendModifierOnly(): Boolean {
+        val version = protocolVersion()
+        if (modifierOnlySupported(version)) return true
+        onError(
+            "dongle protocol v$version cannot press a modifier-only hotkey; " +
+                "download the latest firmware image and flash it with nrfdfu",
+        )
+        return false
     }
 
     /**

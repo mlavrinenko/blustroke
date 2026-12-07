@@ -33,9 +33,14 @@ import com.blustroke.app.R
 import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SheetScaffold
+import com.blustroke.proto.BACKSPACE
+import com.blustroke.proto.CAPS_LOCK
+import com.blustroke.proto.ENTER
+import com.blustroke.proto.ESCAPE
 import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
-import com.blustroke.proto.isChordKey
+import com.blustroke.proto.TAB
+import com.blustroke.proto.isChordScancode
 
 /**
  * The device add/edit sheet: name, the host OS, the ordered host-layout cycle
@@ -69,6 +74,7 @@ fun DeviceEditorSheet(
             initial
                 ?.switchChord
                 ?.scancode
+                ?.takeIf { it != 0 }
                 ?.let { "%02X".format(it) }
                 .orEmpty(),
         )
@@ -264,10 +270,10 @@ private val LAYOUT_CHORD_MODIFIERS: List<Pair<String, Int>> =
     )
 
 /**
- * The switch hotkey picker: every HID modifier bit and the final key, so the
- * chord is the user's host setting rather than a fixed constant. A modifier-only
- * host hotkey is not a key press and has no scancode here; the host must be
- * given a key-based cycle chord (e.g. Super+Space).
+ * The switch hotkey picker: every HID modifier bit, then the final key as a
+ * chip for the keys a host hotkey usually uses, with a hex field for the rest.
+ * No key is a modifier-only hotkey such as Alt+Shift, which the host sees as
+ * the modifiers going down and up.
  */
 @Composable
 private fun SwitchChordEditor(
@@ -277,18 +283,34 @@ private fun SwitchChordEditor(
     onKey: (String) -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
-    val scancode = keyHex.toIntOrNull(16)
+    val scancode = keyHex.toIntOrNull(16) ?: 0
     val description =
-        if (scancode != null && isChordKey(scancode)) {
-            switchChordLabel(chordMods, scancode)
-        } else {
-            stringResource(R.string.devices_key_usage_error)
+        when {
+            scancode == 0 && chordMods == 0 -> stringResource(R.string.devices_chord_empty)
+            !isChordScancode(scancode) -> stringResource(R.string.devices_key_usage_error)
+            else -> switchChordLabel(chordMods, scancode)
         }
     ChipRow {
         for ((label, bit) in LAYOUT_CHORD_MODIFIERS) {
             FilterChip(
                 selected = chordMods and bit != 0,
                 onClick = { onMods(chordMods xor bit) },
+                label = { Text(label) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+    ChipRow {
+        FilterChip(
+            selected = scancode == 0,
+            onClick = { onKey("") },
+            label = { Text(stringResource(R.string.devices_chord_no_key)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        )
+        for ((usage, label) in SWITCH_KEY_NAMES) {
+            FilterChip(
+                selected = scancode == usage,
+                onClick = { onKey("%02X".format(usage)) },
                 label = { Text(label) },
                 modifier = Modifier.heightIn(min = 48.dp),
             )
@@ -305,29 +327,52 @@ private fun SwitchChordEditor(
     Text(description, color = colors.onSurfaceVariant, fontSize = 12.sp)
 }
 
-/** The chord the editor would save: null when the key is not a valid chord key. */
+/**
+ * The chord the editor would save: null when the key is not a valid chord
+ * scancode, or when neither a key nor a modifier is set.
+ */
 private fun switchChordFrom(
     mods: Int,
     keyHex: String,
 ): SwitchChord? {
-    val scancode = keyHex.toIntOrNull(16) ?: return null
-    if (!isChordKey(scancode)) return null
+    val scancode = if (keyHex.isEmpty()) 0 else keyHex.toIntOrNull(16) ?: return null
+    if (!isChordScancode(scancode)) return null
+    if (scancode == 0 && mods == 0) return null
     return SwitchChord(Mods.fromBits(mods), scancode)
 }
 
-/** `Ctrl+Shift+Super usage 0x2C` for the editor's preview. */
+/** `Ctrl+Shift+Space`, `Alt+Shift` or `Super+usage 0x3E` for the preview. */
 @Composable
 private fun switchChordLabel(
     mods: Int,
     scancode: Int,
 ): String {
     val held = LAYOUT_CHORD_MODIFIERS.filter { mods and it.second != 0 }.joinToString("+") { it.first }
-    val key = scancode.toString(16).uppercase().padStart(2, '0')
-    return if (held.isEmpty()) {
-        stringResource(R.string.devices_chord_usage, key)
-    } else {
-        stringResource(R.string.devices_chord_label, held, key)
+    val name = SWITCH_KEY_NAMES[scancode]
+    return when {
+        scancode == 0 -> held
+        name != null && held.isEmpty() -> name
+        name != null -> "$held+$name"
+        held.isEmpty() -> stringResource(R.string.devices_chord_usage, hex(scancode))
+        else -> stringResource(R.string.devices_chord_label, held, hex(scancode))
     }
 }
+
+private fun hex(scancode: Int): String = scancode.toString(16).uppercase().padStart(2, '0')
+
+/**
+ * The keys a host layout switch usually uses, offered as chips above the hex
+ * field. The labels are key legends, deliberately not translated, like the
+ * modifier names above them.
+ */
+private val SWITCH_KEY_NAMES: Map<Int, String> =
+    mapOf(
+        0x2c to "Space",
+        ENTER to "Enter",
+        TAB to "Tab",
+        ESCAPE to "Esc",
+        CAPS_LOCK to "Caps",
+        BACKSPACE to "Backspace",
+    )
 
 private fun Char.isHexDigit(): Boolean = isDigit() || this in 'a'..'f' || this in 'A'..'F'

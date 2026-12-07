@@ -112,9 +112,9 @@ An app-only image keeps the stored bond; a chip erase clears it.
   pairs and fails unless `Bonded: yes`. The dongle keeps one bond, so this
   evicts the phone's and the phone must re-pair afterwards.
 - `just dongle chord-check` proves a chord arrives on the host: it grabs the
-  dongle's keyboard node with `evtest`, sends right-Alt+Q and Gui+Space through
-  the host CLI, and fails unless the kernel events show up. Run it after a flash
-  that touches the modifier or HID path.
+  dongle's keyboard node with `evtest`, sends right-Alt+Q, Gui+Space and the
+  modifier-only Alt+Shift through the host CLI, and fails unless the kernel
+  events show up. Run it after a flash that touches the modifier or HID path.
 - A connected phone stops the dongle advertising, and a stale host-side bond
   hides it from discovery. Rule both out before blaming the firmware.
 

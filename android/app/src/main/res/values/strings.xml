@@ -447,9 +447,11 @@
     <string name="devices_switch_hotkey">Layout switch hotkey</string>
     <string name="devices_switch_required">With more than one layout, set the switch hotkey so dictation can move between them.</string>
     <string name="devices_switching_note">Switching to a device reloads the typing plan; dictation stops while it starts.</string>
-    <string name="devices_key_usage_error">Enter a key usage between 01 and FF; E0-E7 are modifier usages, not keys.</string>
-    <string name="devices_chord_note">The chord your host uses to cycle layouts, pressed between runs. Set the host to a key-based hotkey such as Super+Space.</string>
-    <string name="devices_key_usage_label">Key usage (hex, e.g. 2C for Space)</string>
+    <string name="devices_key_usage_error">Enter a key usage between 01 and FF, or pick No key for a modifier-only hotkey; E0-E7 are modifier usages, not keys.</string>
+    <string name="devices_chord_note">The chord your host uses to cycle layouts, pressed between runs. A modifier-only hotkey such as Alt+Shift works too.</string>
+    <string name="devices_key_usage_label">Key usage (hex)</string>
+    <string name="devices_chord_no_key">No key</string>
+    <string name="devices_chord_empty">Pick at least one modifier or a key.</string>
     <string name="device_error_name">Give the device a name.</string>
     <string name="device_error_taken">Another device already has that name.</string>
     <string name="device_error_last">Keep at least one device.</string>

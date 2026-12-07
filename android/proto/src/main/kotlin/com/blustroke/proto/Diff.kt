@@ -44,13 +44,17 @@ fun plan(
 
 /**
  * The hotkey a profile presses to move the host to its next keyboard layout:
- * [mods] held while [scancode] taps. It is profile data, never a constant,
- * because each host configures its own cycle hotkey.
+ * [mods] held while [scancode] taps, or [mods] alone when [scancode] is 0.
+ * It is profile data, never a constant, because each host configures its own
+ * cycle hotkey.
  */
 data class SwitchChord(
     val mods: Mods,
     val scancode: Int,
-)
+) {
+    /** True for a modifier-only hotkey such as Alt+Shift, which has no key. */
+    val isModifierOnly: Boolean get() = scancode == 0
+}
 
 /** The outcome of [planRuns]: the text actually typeable, and where it left off. */
 data class RunPlan(

@@ -26,7 +26,8 @@ enum Command {
         /// Modifiers, comma-separated: ctrl, shift, alt, gui/super, ralt/altgr, none
         #[arg(value_parser = parse_mods)]
         mods: proto::Mods,
-        /// Key: a US letter or digit, a named key (enter, space, ...), or 0xNN
+        /// Key: a US letter or digit, a named key (enter, space, ...), none for a
+        /// modifier-only chord, or 0xNN
         #[arg(value_parser = parse_key)]
         key: u8,
         /// Print the encoded frame instead of using the radio

@@ -232,7 +232,7 @@ App — Android (Honor BMH-AN10 first), Kotlin:
    `whisper-base-multi-int8` and the focused `whisper-base-en-int8` ship; the
    multilingual entries take the device's first language as Whisper's hint.
    Devices landed: a device is a name, its host
-   OS, an ordered host-layout cycle with its switch hotkey, and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
+   OS, an ordered host-layout cycle with its switch hotkey (a key or a modifier-only chord), and languages derived from the built-in layouts (`scripts/layouts.tsv` tags
    them) — the global pick wins when it covers what a device types, the
    best-covering entry otherwise, the catalog default when nothing covers it.
    Activating a model asks which device uses it; with none it creates a

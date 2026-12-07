@@ -41,7 +41,7 @@ class GoldenVectorsTest {
             val bits = parseHexU8(field(record, 0))
             val mods = Mods.fromBits(bits)
             val scancode = parseHexU8(field(record, 1))
-            assertTrue(isChordKey(scancode), "vector key is allowed")
+            assertTrue(isChordScancode(scancode), "vector key is allowed")
             val encoded = hexToBytes(field(record, 2))
             val frame = Frame.Key(mods, scancode)
 
