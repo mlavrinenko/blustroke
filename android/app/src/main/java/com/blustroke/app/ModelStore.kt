@@ -11,8 +11,6 @@ import java.security.MessageDigest
 fun interface Fetcher {
     /**
      * Copies the whole response body into [sink] (which the caller owns and
-     * closes), invoking [onProgress] with the bytes copied so far and the
-     * expected total (or -1 when the server sends no length).
      */
     fun fetch(
         url: String,
@@ -26,14 +24,6 @@ class ModelHashMismatch(
     message: String,
 ) : IOException(message)
 
-/**
- * Detects, verifies and downloads the STT model files.
- *
- * Detection hashes the on-device files, so a partial or corrupted file counts
- * as missing and is re-fetched. Downloads land in a `.part` sibling and are
- * renamed only after the hash verifies, so a failed or interrupted transfer
- * never leaves a file the recognizer could load.
- */
 object ModelStore {
     /** Every catalog entry absent from [dir]. Does not hash; cheap. */
     fun absent(
@@ -70,17 +60,6 @@ object ModelStore {
 
 /** Downloads the missing catalog files, verifying each before publishing it. */
 object ModelDownloader {
-    /**
-     * Fetches every entry [ModelStore.missing] reports from [dir], writing each
-     * to `<name>.part`, checking its sha256 against the pin, and only then
-     * renaming it into place. A name may carry a subdirectory (Qwen3's
-     * tokenizer files); its parent is created first. A wrong hash throws
-     * [ModelHashMismatch]; the `.part` file is always removed, so no partial
-     * transfer is ever used. Already-valid files are left untouched, so a
-     * retry resumes at the first file that still needs fetching.
-     * [onVerifying] fires between the transfer and the hash check, so a UI can
-     * show the verifying state; the verification itself is unchanged.
-     */
     fun download(
         dir: File,
         catalog: List<ModelFile>,

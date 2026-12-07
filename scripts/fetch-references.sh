@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just references` — fetch the official documents this repo cites into the
-# gitignored `var/reference/`, pinned by URL and sha256 like the model
-# payloads. The tracked docs/references.md is the index: what each file
-# answers, where the claims that depend on it live, and the pins. Needs
-# network, so it is not a `just check` arm. A hash mismatch means upstream
-# changed: review the diff before bumping the pin.
+# gitignored `var/reference/`, pinned by URL and sha256.
 set -euo pipefail
 
 scripts/fetch.sh "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-62/out/en/host/security-manager-specification.html" "var/reference/core-6.2-part-h-security-manager.html" "6adb0bed64d801aaa8dbbfe480276714c18292746876b6a1904b1acafe98c272"

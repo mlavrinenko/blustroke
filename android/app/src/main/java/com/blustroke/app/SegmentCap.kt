@@ -1,15 +1,6 @@
 package com.blustroke.app
 
-/**
- * The longest one segment may run without a pause: the single value behind the
- * streaming recognizer's no-silence endpoint rule and the offline segment
- * buffer. The cap keeps a pause-free monologue inside one proto frame and
- * bounds the audio an offline pass holds; [UNTIL_PAUSE] removes the cap, so
- * only silence closes a segment.
- *
- * [token] is what the preference store persists, so an absent or unknown value
- * falls back to [TEN], the behaviour before the choice existed.
- */
+/** The longest one segment may run without a pause; [UNTIL_PAUSE] removes the cap. */
 enum class SegmentCap(
     val token: String,
     val seconds: Float?,

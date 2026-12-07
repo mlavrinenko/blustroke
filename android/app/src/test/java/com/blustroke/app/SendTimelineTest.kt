@@ -3,10 +3,7 @@ package com.blustroke.app
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the send ledger's stamping rule without a service: a send is stamped at
- * the clock it is handed, and the list keeps call order when two share it.
- */
+/** Pins the send ledger: a send is stamped at the clock it is handed, in call order. */
 class SendTimelineTest {
     @Test
     fun `a send is stamped at the clock it is handed`() {

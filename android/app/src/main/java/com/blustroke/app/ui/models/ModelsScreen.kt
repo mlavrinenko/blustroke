@@ -38,16 +38,7 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.ScreenHeader
 import com.blustroke.app.ui.devices.DeviceEditorSheet
 
-/**
- * Models: the streaming catalog rows first, then the offline entries under
- * their own sub-header. A streaming row leads with a radio and expands on tap
- * for the full name, size, RTF, RAM and delete; an offline entry has no radio
- * until the offline engine lands. Picking a live model asks which device
- * should use it; a single-language model with no device creates the matching
- * one on the spot, a multilingual model opens the device editor prefilled. A
- * long-press on a live radio skips the picker for its first row — the best
- * fit — and warns there when that device misses a language.
- */
+/** Models: the streaming catalog rows first, then the offline entries under their own sub-header. */
 @Composable
 fun ModelsScreen(controller: DictationController) {
     val colors = LocalBlustrokeColors.current

@@ -42,11 +42,7 @@ import java.time.format.DateTimeFormatter
 
 private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
-/**
- * Logs: the full-screen, scrollable view of the [LogBus] ring with an
- * info/warn/error filter, Copy and Clear. Copy and Clear log themselves, so the
- * buffer records the action; the copy takes only what is visible.
- */
+/** Logs: the full-screen, scrollable view of the [LogBus] ring with an info/warn/error filter, Copy and Clear. */
 @Composable
 fun LogsScreen(
     entries: List<LogEntry>,

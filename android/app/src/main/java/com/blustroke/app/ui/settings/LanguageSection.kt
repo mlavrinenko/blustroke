@@ -22,12 +22,7 @@ import com.blustroke.app.R
 import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
-/**
- * Settings -> Language: the app interface language, applied through the
- * platform's per-app locale on Android 13+ and the stored-tag fallback below.
- * Each chip's visible label is its accessible name; the section heading names
- * the group.
- */
+/** Settings -> Language: the interface language, via per-app locale on Android 13+. */
 @Composable
 fun LanguageSection() {
     val colors = LocalBlustrokeColors.current

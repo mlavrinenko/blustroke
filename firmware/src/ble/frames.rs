@@ -13,7 +13,7 @@ const MAX_PLAN_STROKES: usize = 2 * MAX_TEXT_LEN;
 /// Bytes of an encoded frame plus its two-byte length prefix.
 const FRAME_BUF_LEN: usize = MAX_FRAME_LEN + 2;
 
-/// Commands waiting to be typed. Sized so one maximum plan fits without loss.
+/// Sized so one maximum plan fits without loss.
 const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
 
 /// One item for the USB keyboard task. A release-all travels through the same
@@ -21,7 +21,6 @@ const STROKE_QUEUE: usize = MAX_PLAN_STROKES;
 /// a disconnect's safety release lands after the strokes it must follow.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum KeyboardCommand {
-    /// Type one planned stroke.
     Stroke(Stroke),
     /// Write an all-zero boot report, releasing every key.
     ReleaseAll,
@@ -29,7 +28,6 @@ pub enum KeyboardCommand {
 
 static STROKES: Channel<CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE> = Channel::new();
 
-/// The receiving half of the command queue, owned by the USB keyboard task.
 pub type KeyboardReceiver =
     Receiver<'static, CriticalSectionRawMutex, KeyboardCommand, STROKE_QUEUE>;
 

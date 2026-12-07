@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The three levels the Logs screen filters by. */
+/**
+ * The three levels the Logs screen filters by. */
 enum class LogLevel { INFO, WARN, ERROR }
 
 /** One buffered event: when it happened, how bad, and a privacy-safe line. */
@@ -18,9 +19,6 @@ data class LogEntry(
 
 /**
  * The in-app log ring buffer, oldest entries falling off at [capacity].
- *
- * Pure and JVM-testable: [LogBus] owns one and mirrors the platform log lines
- * into it, but the eviction and ordering rules live here.
  */
 class LogRing(
     private val capacity: Int = 400,
@@ -46,21 +44,6 @@ class LogRing(
     fun clear() = items.clear()
 }
 
-/**
- * The process-local log the Logs screen renders.
- *
- * Every call site keeps its `android.util.Log` line and mirrors it here, so the
- * on-device logcat view and the in-app view stay one story. The buffer holds no
- * bond, no device address and no transcript: callers only pass diagnostic
- * wording. Updates land on the main thread, so a Compose reader never races a
- * background writer.
- *
- * The observable state is a [StateFlow], not a raw `mutableStateOf`: a snapshot
- * state first created by a background writer could land after Compose's first
- * snapshot and crash (`Reading a state that was created after the snapshot was
- * taken`). A flow has no such ordering rule, so the race is gone rather than
- * narrowed.
- */
 object LogBus {
     /** A few hundred entries, as the task asks. */
     const val CAPACITY: Int = 400

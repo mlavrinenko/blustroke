@@ -4,10 +4,7 @@ import com.blustroke.proto.Mods
 import com.blustroke.proto.SwitchChord
 
 /**
- * The operating system of the computer a device names. It is the key the
- * typing plan resolves a per-OS layout table by; Linux is the table every
- * build ships and the default for a device stored before the field existed.
- * The labels are proper nouns, so they are not translated.
+ * The operating system of the computer a device names.
  */
 enum class HostOs(
     val id: String,
@@ -26,15 +23,6 @@ enum class HostOs(
 
 /**
  * One remote computer's typing setup: the host keyboard layouts the dongle
- * types through ([layoutIds], in the order the host cycles them), the
- * [switchChord] that cycles them and the [os] that picks the per-OS layout
- * table. A device is deliberately nothing but machine information — no
- * languages, no model references. The languages follow from the layouts
- * ([deviceLanguages]) and the model is a global choice that the Models
- * screen binds to a device at activation time.
- *
- * A device is pure data: the rules live in [DeviceBook] and the Android store
- * in [DevicePrefs], so the interesting half is exercised by JVM tests.
  */
 data class Device(
     val id: String,
@@ -44,12 +32,6 @@ data class Device(
     val os: HostOs = HostOs.LINUX,
 )
 
-/**
- * A stable key for "the live session must be rebuilt when this changes": the
- * host OS, the ordered layout ids and the switch chord, so a reorder, an
- * added layout, a new chord or a different OS restarts dictation instead of
- * leaving the old table in force.
- */
 fun Device.layoutSignature(): String {
     val layouts = layoutIds.joinToString(">")
     val chord = switchChord?.let { "${it.mods.bits.toString(16)}:${it.scancode.toString(16)}" }.orEmpty()
@@ -65,12 +47,6 @@ enum class DeviceError(
     LAST_DEVICE(R.string.device_error_last),
 }
 
-/**
- * Every device plus which one is active. The active id may name a device this
- * build no longer has (a store from a future version, a damaged line), so
- * [active] falls back to the first device and never returns null while any
- * device exists.
- */
 data class DeviceBook(
     val devices: List<Device>,
     val activeId: String?,
@@ -137,10 +113,6 @@ data class DeviceBook(
         )
     }
 
-    /**
-     * Copies one device under a free name; the copy is not activated.
-     * [copyFormat] is the localized `%1$s copy` pattern.
-     */
     fun duplicate(
         id: String,
         copyFormat: String,
@@ -169,31 +141,14 @@ data class DeviceBook(
     }
 }
 
-/**
- * The starting values a new device's editor opens with: [name], [layoutIds]
- * and [os], defaulting to the US layout on Linux and no name. The Models
- * activation flow passes a prefill (a layout per language the model covers, a
- * name from the model), so creating the first device is one save.
- */
 fun deviceDraft(
     name: String = "",
     layoutIds: List<String> = listOf(LayoutCatalog.DEFAULT_ID),
     os: HostOs = HostOs.LINUX,
 ): Device = Device(id = "", name = name, layoutIds = layoutIds, switchChord = null, os = os)
 
-/**
- * The stored book, or an empty one. The app never invents a device, so a fresh
- * or cleared store yields no active device and dictation falls back to the
- * global model choice and the US layout.
- */
 fun deviceBook(stored: DeviceBook?): DeviceBook = stored ?: DeviceBook(emptyList(), null)
 
-/**
- * The languages a device recognizes, in layout-cycle order: the tag each
- * built-in layout names, duplicates dropped. A user layout names no language,
- * so it contributes nothing and an unknown layout contributes nothing either —
- * the derived list may be empty, which never blocks activation.
- */
 fun deviceLanguages(
     device: Device?,
     layouts: LayoutCatalog,
@@ -221,11 +176,6 @@ data class DeviceMatch(
     val missing: List<Language>,
 )
 
-/**
- * Every device with its fit for [entry], full fits first and the given order
- * kept inside a fit. A device whose layouts name no language is a full fit:
- * there is nothing to check, and unknown never blocks activation.
- */
 fun deviceMatches(
     entry: ModelEntry,
     devices: List<Device>,
@@ -244,33 +194,17 @@ fun deviceMatches(
             DeviceMatch(device, fit, missing)
         }.sortedBy { it.fit.ordinal }
 
-/**
- * The device a long-press on a model's radio activates on without opening the
- * picker: the first match, i.e. a full-fitting device when the book has one.
- * Null only when there is no device to pick, which sends the caller back to
- * the tap flow.
- */
 fun firstDeviceMatch(
     entry: ModelEntry,
     devices: List<Device>,
     layouts: LayoutCatalog,
 ): DeviceMatch? = deviceMatches(entry, devices, layouts).firstOrNull()
 
-/**
- * The languages dictation uses: the device's derived list, or the active
- * model's coverage when no layout names one (a fresh install, a custom-only
- * device), so a model check runs against what is actually recognized.
- */
 fun languagesInUse(
     derived: List<Language>,
     main: ModelEntry?,
 ): List<Language> = derived.ifEmpty { main?.languages?.languages.orEmpty() }
 
-/**
- * The built-in layout for [entry] when the model recognizes exactly one
- * language and a shipped layout types it, so the first device can be created
- * without opening the editor. Null sends the user to the editor instead.
- */
 fun autoDeviceLayout(
     entry: ModelEntry,
     layouts: LayoutCatalog,
@@ -279,11 +213,6 @@ fun autoDeviceLayout(
     return layouts.builtIn.firstOrNull { it.language == language }?.id
 }
 
-/**
- * The device editor prefill for [entry]: a layout for every covered language
- * that ships one, the US layout when none does (the editor needs a row to
- * start from), and the model's language label as a name.
- */
 fun activationSeed(
     entry: ModelEntry,
     layouts: LayoutCatalog,
@@ -299,17 +228,6 @@ fun activationSeed(
     )
 }
 
-/**
- * The catalog entry dictation uses. The global choice is authoritative: an
- * explicit pick wins even when a device types languages it cannot recognize,
- * because activation showed the fit and the user confirmed. Without a usable
- * pick, the entry covering the most derived languages wins and the catalog
- * default breaks the tie; nothing covering the first language, or no derived
- * languages at all, means the default. A streaming entry outranks an offline
- * one at equal coverage, so adding an offline family to the catalog never
- * silently changes what a device dictates; only an explicit pick activates an
- * offline engine.
- */
 fun resolveDictationModel(
     languages: List<Language>,
     globalModelId: String?,
@@ -332,11 +250,6 @@ fun resolveDictationModel(
     return covering.reduce { best, entry -> if (rank.compare(entry, best) > 0) entry else best }
 }
 
-/**
- * The languages [device] derives that [model] cannot recognize, or nothing
- * when either side is unknown or the model covers them all. The Dictate
- * warning and the Models active row both show what this returns.
- */
 fun missingLanguages(
     device: Device?,
     model: ModelEntry?,
@@ -346,11 +259,6 @@ fun missingLanguages(
     return deviceLanguages(device, layouts).filterNot { model.languages.supports(it) }
 }
 
-/**
- * The compact one-line summary of a device: the host OS when it is not the
- * Linux default, the layout cycle and the languages those layouts derive, as
- * the Devices screen and the model picker both show it.
- */
 fun deviceSummary(
     device: Device,
     layouts: LayoutCatalog,
@@ -368,12 +276,6 @@ private const val LAYOUT_SEPARATOR = '>'
 private const val CHORD_SEPARATOR = ':'
 private const val TYPING_SEPARATOR = ','
 
-/**
- * Encodes the devices, one record per line: `id, name, layouts, chord,os`.
- * The layouts are one ordered, host-cycle-ordered list; the typing field is
- * the chord, `mods:scancode` in hex, a comma and the OS id, either part empty
- * when unset.
- */
 fun encodeDevices(devices: List<Device>): String =
     devices.joinToString(RECORD_SEPARATOR.toString()) { device ->
         val chord =
@@ -388,17 +290,6 @@ fun encodeDevices(devices: List<Device>): String =
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
-/**
- * Decodes stored devices, dropping every malformed or duplicate record so a
- * damaged store degrades to fewer devices instead of poisoning the app.
- *
- * A four-field record is the current shape. Its typing field carries the
- * chord and the OS id joined by a comma; a record from before the OS existed
- * has no comma and reads as Linux. A five-to-seven-field record is a profile
- * from before the rename: its language list, model pin and offline-model ref
- * are gone, and the ordered layout list and switch chord are kept, so an
- * upgrade loses nothing the device still carries.
- */
 fun decodeDevices(stored: String?): List<Device> {
     if (stored.isNullOrEmpty()) return emptyList()
     val devices = mutableListOf<Device>()
@@ -428,10 +319,6 @@ private const val LEGACY_CHORD_FIELD = 5
 
 private fun typingField(size: Int): Int = if (size == CURRENT_FIELD_COUNT) 3 else LEGACY_CHORD_FIELD
 
-/**
- * `mods:scancode` in hex to a [SwitchChord], or null when it is not one. A
- * zero scancode is a modifier-only hotkey, so it needs at least one modifier.
- */
 private fun decodeSwitchChord(field: String): SwitchChord? {
     val parts = field.split(CHORD_SEPARATOR)
     if (parts.size != 2) return null

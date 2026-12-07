@@ -34,12 +34,7 @@ import com.blustroke.app.ui.InfoHint
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.SheetScaffold
 
-/**
- * Activating a model asks which device it runs for: full fits first, the rest
- * dimmed with the languages they miss, and a New device row that opens the
- * editor prefilled. Choosing a dimmed device asks again, so a partial model is
- * never used silently.
- */
+/** Activating a model asks which device it runs for: full fits first, the rest dimmed. */
 @Composable
 fun DevicePickerSheet(
     entry: ModelEntry,
@@ -96,11 +91,6 @@ fun DevicePickerSheet(
     }
 }
 
-/**
- * Confirms activating [entry] on a device that does not recognize [missing].
- * The picker raises it from a dimmed row, and the model radio's long-press
- * raises it when the device it auto-picked is not a full fit.
- */
 @Composable
 fun UseAnywayDialog(
     entry: ModelEntry,

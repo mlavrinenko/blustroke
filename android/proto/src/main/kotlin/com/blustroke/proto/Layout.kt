@@ -2,9 +2,6 @@ package com.blustroke.proto
 
 /**
  * Maximum strokes one character can expand to.
- *
- * One for every key in [UsEnglish]; the room is for layouts where a character is
- * a dead key plus a base, or a layout switch plus a key.
  */
 const val MAX_STROKES_PER_CHAR: Int = 4
 
@@ -20,13 +17,6 @@ const val BACKSPACE: Int = 0x2a
 /** HID usage ID of Tab. */
 const val TAB: Int = 0x2b
 
-/**
- * HID usage ID of Caps Lock.
- *
- * Caps Lock is a toggle on the host, not a held modifier: a chord that presses
- * it flips the host's Caps Lock state, and the phone cannot read that state
- * back.
- */
 const val CAPS_LOCK: Int = 0x39
 
 /** HID usage ID of Home. */
@@ -56,12 +46,6 @@ const val ARROW_DOWN: Int = 0x51
 /** HID usage ID of the Up Arrow. */
 const val ARROW_UP: Int = 0x52
 
-/**
- * First HID modifier usage ID (Left Ctrl).
- *
- * The eight modifier usages `0xE0..0xE7` are held bits, not keys, and never
- * travel as the scancode of a chord.
- */
 const val MODIFIER_USAGE_FIRST: Int = 0xe0
 
 /** Last HID modifier usage ID (Right Gui). */
@@ -86,23 +70,8 @@ val DEFAULT_CHORD_KEYS: List<Int> =
         ARROW_UP,
     )
 
-/**
- * Whether [scancode] is structurally valid as a standalone chord key.
- *
- * Any keyboard-page usage `0x01..0xFF` works except the modifier usages
- * `0xE0..0xE7`. The fixed allowlist is gone: the app keeps the user inside
- * their own registry, and a host that does not know a usage simply ignores it,
- * so a reserved usage is harmless.
- */
 fun isChordKey(scancode: Int): Boolean = scancode in 0x01..0xff && scancode !in MODIFIER_USAGE_FIRST..MODIFIER_USAGE_LAST
 
-/**
- * Whether [scancode] may travel as the final key of a chord frame.
- *
- * `0x00` is the boot report's "no key" slot: a chord with no key is a
- * modifier-only hotkey such as Alt+Shift, which the host sees as the modifiers
- * going down and up. Every other usage follows [isChordKey].
- */
 fun isChordScancode(scancode: Int): Boolean = scancode == 0 || isChordKey(scancode)
 
 /** The HID keyboard modifier byte, as held bits. */
@@ -145,74 +114,45 @@ data class Mods(
     }
 }
 
-/** One HID action in a typing sequence. */
 sealed interface Stroke {
-    /** Press a scancode while holding [mods]. */
     data class Key(
         val scancode: Int,
         val mods: Mods,
     ) : Stroke
 
-    /** Switch the host keyboard layout through a hotkey. */
     data class SwitchLayout(
         val scancode: Int,
         val mods: Mods,
     ) : Stroke
 
     companion object {
-        /** The Backspace key, pressed alone. */
         fun backspace(): Stroke = Key(BACKSPACE, Mods.NONE)
     }
 }
 
-/** A short, inline sequence of strokes. */
 class Strokes(
     private val slots: List<Stroke>,
 ) {
-    /** Returns the number of strokes. */
     val size: Int get() = slots.size
 
-    /** Returns whether the sequence has no strokes. */
     val isEmpty: Boolean get() = slots.isEmpty()
 
-    /** Returns the strokes in typing order. */
     fun asList(): List<Stroke> = slots
 
     operator fun iterator(): Iterator<Stroke> = slots.iterator()
 }
 
-/** A character the layout cannot type, named by its Unicode code point. */
 class UnknownChar(
     val character: Int,
 ) : Exception("no stroke mapping for ${String(Character.toChars(character))}")
 
-/** A mapping from characters to the strokes that type them. */
 interface Layout {
-    /**
-     * Returns the strokes that type [character] (a Unicode code point), in order.
-     *
-     * @throws UnknownChar when this layout cannot type the character.
-     */
     fun strokesFor(character: Int): Strokes
 
-    /**
-     * Returns the strokes that type [character], in order.
-     *
-     * @throws UnknownChar when this layout cannot type the character.
-     */
     fun strokesFor(character: Char): Strokes = strokesFor(character.code)
 }
 
-/**
- * The US-English QWERTY layout — the one table the firmware ships.
- *
- * The map is the generated `us` section of `layouts.txt`, so this mirror and
- * the app's runtime table cannot drift: both read the asset `just layouts`
- * writes. The golden-vector suite pins it against the Rust `UsEnglish` table,
- * which is what the firmware and the host CLI compile in.
- */
 object UsEnglish : Layout {
-    /** The id the generated registry gives this layout. */
     const val ID: String = "us"
 
     private val delegate: MappedLayout by lazy {

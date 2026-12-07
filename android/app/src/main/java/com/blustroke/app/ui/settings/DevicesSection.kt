@@ -39,11 +39,7 @@ import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.devices.DeviceEditorSheet
 
-/**
- * Settings -> Devices: one compact row per remote computer and the add/edit
- * sheet. The guidance the old screen showed as paragraphs lives behind the
- * header's (i); tapping a row edits it, the trailing control activates it.
- */
+/** Settings -> Devices: one compact row per remote computer and the add/edit sheet. */
 @Composable
 fun DevicesSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android catalog-files MODEL` — print the selected catalog entries as
-# `id role name sha256 url` lines. MODEL is a model id, a diarization bundle
-# id, a separator id, `all`, or the default `default` (the recognizer the app
-# falls back to). A helper for the model recipes, not a user-facing command.
+# `id role name sha256 url` lines.
 set -euo pipefail
 
 model=$1

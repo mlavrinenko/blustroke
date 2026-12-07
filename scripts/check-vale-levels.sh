@@ -1,28 +1,5 @@
 #!/usr/bin/env bash
 # The body of `just android labels-check`, run from the repo root.
-#
-# Vale has three levels: `error`, `warning` and `suggestion`. A rule below
-# `error` shows in an editor and passes every gate, so nobody has to fix it.
-# This gate reads every `.config/vale*.ini` and requires:
-#
-#   - `MinAlertLevel = error`, so a config cannot default to warnings;
-#   - every rule line at `error` or `NO`;
-#   - every rule of every style a section enables, because a new rule file in
-#     `target/vale/styles` otherwise inherits a quiet level.
-#
-# The rule names come from `target/vale/styles/*/*.yml`, which the dev shell
-# links from the pinned nix build. `vale ls-config` cannot stand in for this
-# file: it prints each rule as a boolean, so `warning` and `error` both read
-# `true`, and it omits a rule the config does not name.
-#
-# A stale style is a silent gate change. The dev shell relinks
-# `target/vale/styles` on every entry, and a cached direnv can keep serving the
-# old link after a rule edit, so every overlay file is compared with its built
-# copy.
-#
-# The control runs first over a synthetic style and configs. A parser that
-# stopped reading sections would report a clean tree, which is exactly what a
-# correct gate reports. The fixture pins the findings and their order.
 set -eo pipefail
 
 styles=target/vale/styles

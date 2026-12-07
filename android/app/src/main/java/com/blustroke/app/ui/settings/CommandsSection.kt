@@ -45,14 +45,7 @@ import com.blustroke.app.ui.keys.RegistryKey
 import com.blustroke.app.ui.keys.modifierPrefix
 import com.blustroke.proto.Mods
 
-/**
- * Settings -> Commands: the trigger list with its enable switches and the
- * pick-a-key step editor.
- *
- * Matching, validation and the plan live in the pure `Commands` model; this
- * file only renders the stored list, forwards edits and shows the
- * plain-language refusal, so a refused edit changes nothing.
- */
+/** Settings -> Commands: the trigger list with its enable switches and the pick-a-key step editor. */
 @Composable
 fun CommandsSection(
     commands: CommandController,

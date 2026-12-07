@@ -45,12 +45,6 @@ data class DownloadFailure(
 
 /**
  * Everything the Dictate, Models and Settings destinations render and do.
- *
- * This is the old `MainActivity` behaviour lifted out of the view tree: the
- * service/link wiring, the model readiness gate, the download/activate/delete
- * machine, the chord path and the WAV probe are unchanged; only the rendering
- * moved to Compose. [DictationBus] remains the single source of truth for live
- * dictation state, and the controller mirrors it into snapshot state.
  */
 class DictationController(
     private val activity: ComponentActivity,
@@ -105,15 +99,12 @@ class DictationController(
     var downloadState by mutableStateOf<DownloadState?>(null)
         private set
 
-    /** The last failed download and its entry, cleared on retry or refresh. */
     var downloadFailure by mutableStateOf<DownloadFailure?>(null)
         private set
 
-    /** Every diarization bundle the catalog carries; empty when it is broken. */
     var diarizationBundles by mutableStateOf<List<DiarizationBundle>>(emptyList())
         private set
 
-    /** The chosen bundle, or the catalog default; null when there is none. */
     var diarizationBundle by mutableStateOf<DiarizationBundle?>(null)
         private set
 
@@ -123,53 +114,37 @@ class DictationController(
     var diarizationCap by mutableStateOf(MAX_SPEAKERS)
         private set
 
-    /** Whether the live provisional layer colours the in-progress segment. */
     var diarizationLive by mutableStateOf(true)
         private set
 
-    /** The catalog's optional separator, or null when it carries none. */
     var separatorEntry by mutableStateOf<SeparatorEntry?>(null)
         private set
 
-    /** Whether overlapped words are recoloured from separated streams. */
     var diarizationSeparate by mutableStateOf(false)
         private set
 
     var diarizationFormat by mutableStateOf(DiarizationFormat.TEXT)
         private set
 
-    /** The eight speaker colours as `#RRGGBB`; null keeps the theme default. */
     var diarizationColors by mutableStateOf(List(MAX_SPEAKERS) { null as String? })
         private set
 
-    /** True while Listen writes the session's audio to app storage. */
     var sessionKeep by mutableStateOf(DEFAULT_KEEP_RECORDINGS)
         private set
 
-    /** The stored sessions, newest first, as the Sessions screen lists them. */
     internal var sessionState by mutableStateOf(SessionsState(currentId = SessionCursor.current()))
         private set
-
-    // --- private machinery ------------------------------------------------
 
     private val prefs = ModelPrefs(activity)
     private val diarizationPrefs = DiarizationPrefs(activity)
     private val sessionPrefs = SessionPrefs(activity)
     private val measuredModels = MeasuredModels(activity)
 
-    /** The on-disk session store; built per call, it holds no state of its own. */
     private val sessionStore: SessionStore
         get() = SessionStore(File(activity.filesDir, SessionStore.DIR))
 
-    /** The per-computer devices; the active one drives the host layouts. */
     val devices = DeviceController(DevicePrefs(activity)) { onDevicesChanged() }
 
-    /**
-     * The user's own keyboard layouts. An edit re-resolves the registry and
-     * restarts a live session, so a device that names the layout picks the
-     * change up immediately. A layout a device names is refused deletion here,
-     * where the device book is in reach.
-     */
     val layoutStore =
         LayoutController(
             LayoutPrefs(activity),
@@ -177,79 +152,35 @@ class DictationController(
             onChanged = { onLayoutsChanged() },
         )
 
-    /**
-     * The global decoding choice, mirrored from [ModelPrefs] so Settings
-     * renders it and a change can restart a live session. Only a transducer
-     * model can honor beam; the section refuses it for the rest.
-     */
     var decoding by mutableStateOf(DecodingMode.GREEDY)
         private set
 
-    /**
-     * The global no-silence segment cap, mirrored from [ModelPrefs] so
-     * Settings renders it and a change can restart a live session. It sizes
-     * the recognizer's endpoint rule and every offline pass's buffer.
-     */
     var segmentCap by mutableStateOf(SegmentCap.TEN)
         private set
 
-    /**
-     * What this phone measured per model id, as the Models rows render it.
-     * Refreshed when a session ends and when the activity resumes, since the
-     * service writes the store from its own component.
-     */
     var measured by mutableStateOf<Map<String, ModelMeasurements>>(emptyMap())
         private set
 
-    /**
-     * What the live session started with, so a device edit that leaves that
-     * alone (a rename, another device's edit) skips the recognizer reload.
-     */
     private var liveDeviceId: String? = null
     private var liveLayoutSignature: String? = null
     private var liveModelId: String? = null
 
-    /** The `decoding` extra: one probe run decodes this way instead of the pref. */
     private var decodingProbe: DecodingMode? = null
 
-    /** The `hotwords` extra: one probe run biases with this list, not the store. */
     private var hotwordsProbe: List<Hotword>? = null
 
-    /**
-     * The `wavfile` extra: one probe run reads this fixture instead of the
-     * active device's `sample-<tag>.wav`, so a measurement can name a fixture
-     * the language pick would never choose (the diarization probe's two-voice
-     * clip).
-     */
     private var wavProbe: String? = null
 
-    /**
-     * The `live` extra: run the fixture through the live diarization pass and
-     * log the provisional word labels, instead of the offline re-diarization
-     * probe. This is the end-to-end check for live speaker colours.
-     */
     private var liveProbe = false
 
-    /**
-     * The `transcribesession` extra: the stored session whose batch result the
-     * headless hook logs once the bus publishes it, then clears. Null in
-     * normal use, so no transcript ever reaches the log unasked.
-     */
     private var transcribeProbeId: String? = null
 
-    /** The user's chord keys; the keybar and the send path read it. */
     val keyRegistry = KeyRegistryController(activity)
 
-    /** The user's text commands; Settings edits them and the plan reads them. */
     val commands = CommandController(activity) { keyRegistry.registry }
 
-    /**
-     * The active device's hotword list. An edit persists per device and
-     * restarts a live session, which rebuilds the recognizer with the new bias.
-     */
     val hotwords = HotwordController(HotwordPrefs(activity)) { onHotwordsChanged() }
 
-    /** Device ids seen at the last book change, so a deletion can drop its list. */
     private var knownDeviceIds: Set<String> =
         devices.book.devices
             .map { it.id }
@@ -257,11 +188,9 @@ class DictationController(
 
     private var pendingAction: (() -> Unit)? = null
 
-    /** One pairing attempt at a time; a second tap would race the first's bond. */
     @Volatile
     private var pairing = false
 
-    /** True while [pair] runs, so the Pairing card can disable its button. */
     val pairingInFlight: Boolean
         get() = pairing
 
@@ -272,7 +201,6 @@ class DictationController(
     @Volatile
     private var running = false
 
-    /** Set by the `autolisten` extra; fires once verification reports ready. */
     private var autoListen = false
 
     private val busListener: (DictationBus.State) -> Unit = { state ->
@@ -283,7 +211,6 @@ class DictationController(
         if (wasLive && settled) {
             measured = measuredModels.all()
         }
-        // A headless transcribe hook logs the finished text for the probe.
         if (transcribeProbeId != null && state.transcribeSession == transcribeProbeId &&
             !state.transcribing && state.transcribeText.isNotEmpty()
         ) {
@@ -293,18 +220,15 @@ class DictationController(
         dictation = state
     }
 
-    /** Registers the bus listener; call from the host's `onResume`. */
     fun attach() {
         dictation = DictationBus.addListener(busListener)
         measured = measuredModels.all()
     }
 
-    /** Unregisters the bus listener; call from the host's `onPause`. */
     fun detach() {
         DictationBus.removeListener(busListener)
     }
 
-    /** Handles the launch extras (`autolisten`, `autorun`, `download`, …). */
     fun handleIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.getBooleanExtra("selftest", false)) {
@@ -315,7 +239,6 @@ class DictationController(
             autoListen = true
             if (modelPhase == ModelPhase.READY) startAutoListen()
         }
-        // Read before `autorun` starts the probe, so it sees the override.
         intent.getStringExtra("wavfile")?.let { wavProbe = it }
         liveProbe = intent.getBooleanExtra("live", false)
         intent.getStringExtra("decoding")?.let { decodingProbe = DecodingMode.parse(it) }
@@ -329,7 +252,6 @@ class DictationController(
         if (intent.getBooleanExtra("download", false)) {
             active?.let { startDownload(it) }
         }
-        // Headless test hook: `--es sendchord enter` or `--es sendchord ctrl+enter`
         when (intent.getStringExtra("sendchord")) {
             null -> Unit
             "enter" -> sendChord("Enter", Mods.NONE, ENTER)
@@ -339,7 +261,6 @@ class DictationController(
         // Headless test hook: `--es sendcommand "do send now"` types the phrase
         // as a normal snapshot, then runs the same command path a partial would.
         intent.getStringExtra("sendcommand")?.let { sendCommandProbe(it) }
-        // Headless test hook: `--es transcribesession <id> --es transcribemodel <id>`
         intent.getStringExtra("transcribesession")?.let { id ->
             val modelId = intent.getStringExtra("transcribemodel")
             val entry = catalog.firstOrNull { it.id == modelId && !it.isStreaming }
@@ -393,11 +314,6 @@ class DictationController(
             }.also { it.start() }
     }
 
-    /**
-     * The missing or corrupt files of every catalog entry, every diarization
-     * bundle and the optional separator, keyed by id: the map [applyStatus]
-     * and a finished download both need.
-     */
     private fun verifyAll(
         base: File,
         entries: List<ModelEntry>,
@@ -408,7 +324,6 @@ class DictationController(
             bundles.associate { it.id to ModelSelection.missing(base, it) } +
             (separator?.let { listOf(it.id to ModelSelection.missing(base, it.id, it.files)) } ?: emptyList())
 
-    /** Applies a fresh per-entry missing map. Main thread only. */
     private fun applyStatus(missing: Map<String, List<ModelFile>>) {
         installed = missing.mapValues { it.value.isEmpty() }
         val entry = active
@@ -440,27 +355,19 @@ class DictationController(
             emptyList()
         }
 
-    /** Fetches every missing file of [entry], then re-verifies all entries. */
     fun startDownload(entry: ModelEntry) {
         startDownload(entry.id, entry.name, entry.files)
     }
 
-    /** Fetches every missing file of [bundle], then re-verifies the catalog. */
     fun startDiarizationDownload(bundle: DiarizationBundle) {
         startDownload(bundle.id, bundle.name, bundle.files)
     }
 
-    /** Fetches the optional separator's model, then re-verifies the catalog. */
     fun startSeparatorDownload() {
         val entry = separatorEntry ?: return
         startDownload(entry.id, entry.name, entry.files)
     }
 
-    /**
-     * Fetches every missing file of one catalog target, then re-verifies the
-     * whole catalog. One download runs at a time: the second caller is told
-     * instead of silently racing the first.
-     */
     private fun startDownload(
         id: String,
         name: String,
@@ -526,13 +433,6 @@ class DictationController(
             }.also { it.start() }
     }
 
-    /**
-     * Makes [entry] the global model for [device]: the model pref is written
-     * first and the device is created or activated in one save, so the live
-     * session restarts once with the final pair. The model choice is global by
-     * design; the device only supplies the host layouts. Returns the device
-     * refusal, or null when activated.
-     */
     fun activateOn(
         entry: ModelEntry,
         device: Device,
@@ -554,13 +454,6 @@ class DictationController(
         return null
     }
 
-    /**
-     * Persists [mode] as the global decoding choice and restarts a live session
-     * so the service rebuilds its recognizer. Unlike a model switch, the
-     * restart carries the on-screen transcript; an idle session picks the
-     * choice up on its next start. The Settings control refuses beam for a
-     * family that cannot run it; the recognizer stays greedy there anyway.
-     */
     fun chooseDecoding(mode: DecodingMode) {
         if (prefs.decoding() == mode) return
         prefs.setDecoding(mode)
@@ -569,12 +462,6 @@ class DictationController(
         restartSession(carryTranscript = true)
     }
 
-    /**
-     * Persists [cap] as the global no-silence segment cap and restarts a live
-     * session so the service rebuilds its recognizer and offline buffers. As
-     * with the decoding change, the restart carries the on-screen transcript;
-     * an idle session picks the choice up on its next start.
-     */
     fun chooseSegmentCap(cap: SegmentCap) {
         if (prefs.segmentCap() == cap) return
         prefs.setSegmentCap(cap)
@@ -583,11 +470,6 @@ class DictationController(
         restartSession(carryTranscript = true)
     }
 
-    /**
-     * Persists the opt-in diarization switch. The service reads it when a
-     * session starts, so a live session keeps the mode it began with; a RAM
-     * refusal is the Settings section's to state, never this call's to hide.
-     */
     fun chooseDiarization(enabled: Boolean) {
         if (diarizationPrefs.enabled() == enabled) return
         diarizationPrefs.setEnabled(enabled)
@@ -595,7 +477,6 @@ class DictationController(
         appendLog(if (enabled) "diarization on" else "diarization off")
     }
 
-    /** Persists the speaker cap; the engine never names more than this many. */
     fun chooseDiarizationCap(cap: Int) {
         val next = cap.coerceIn(MIN_SPEAKERS, MAX_SPEAKERS)
         if (diarizationPrefs.cap() == next) return
@@ -604,7 +485,6 @@ class DictationController(
         appendLog("diarization speakers: $next")
     }
 
-    /** Persists the live provisional layer; the service reads it when a session starts. */
     fun chooseDiarizationLive(live: Boolean) {
         if (diarizationPrefs.liveColors() == live) return
         diarizationPrefs.setLiveColors(live)
@@ -612,11 +492,6 @@ class DictationController(
         appendLog(if (live) "diarization live colors on" else "diarization live colors off")
     }
 
-    /**
-     * Persists the overlapped-speech switch. Turning it on is the caller's cue
-     * to offer the separator's download; the service builds the model on the
-     * next session and falls back to the plain runs when it cannot.
-     */
     fun chooseDiarizationSeparate(separate: Boolean) {
         if (diarizationPrefs.separateOverlap() == separate) return
         diarizationPrefs.setSeparateOverlap(separate)
@@ -624,10 +499,6 @@ class DictationController(
         appendLog(if (separate) "diarization: separate overlaps on" else "diarization: separate overlaps off")
     }
 
-    /**
-     * Persists the session-recording switch. The service reads it when a
-     * session starts, so a live session keeps the choice it began with.
-     */
     fun chooseSessionKeep(keep: Boolean) {
         if (sessionPrefs.keepRecordings() == keep) return
         sessionPrefs.setKeepRecordings(keep)
@@ -642,11 +513,6 @@ class DictationController(
         sessionState = sessionState.loaded(sessionStore.list())
     }
 
-    /**
-     * Opens [id] into Dictate: the service publishes its stored transcript and
-     * makes it current, so the next Listen continues it. Refused while a live
-     * session owns the transcript and the recording.
-     */
     internal fun openSession(id: String) {
         if (audioLive(dictation.phase)) {
             appendLog("stop listening before opening a session")
@@ -661,11 +527,6 @@ class DictationController(
         appendLog("session: opening $id")
     }
 
-    /**
-     * Starts a fresh session. A live recording is finished and saved first and
-     * dictation continues into the next one; either way the screen clears.
-     * Stored transcripts are append-only, so nothing here ever empties one.
-     */
     internal fun newSession() {
         activity.startService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_NEW_SESSION),
@@ -674,12 +535,6 @@ class DictationController(
         appendLog("session: new")
     }
 
-    /**
-     * Ends the current session: a live recording is finished and saved by the
-     * service, the binding drops and the screen clears cold. A paused or idle
-     * session has no mic to release, so its clear runs here; either way the
-     * link is untouched.
-     */
     internal fun closeSession() {
         if (closeStopsMic(dictation)) {
             activity.startService(
@@ -693,7 +548,6 @@ class DictationController(
         appendLog("session: closed")
     }
 
-    /** Persists a display name on [id]; an empty name restores the date label. */
     internal fun renameSession(
         id: String,
         name: String,
@@ -712,10 +566,6 @@ class DictationController(
         appendLog("session: renamed $id")
     }
 
-    /**
-     * Deletes [id] and its recording. Deleting the current session also drops
-     * it from the screen: its text has no file behind it any more.
-     */
     internal fun deleteSession(id: String) {
         if (audioLive(dictation.phase)) {
             appendLog("stop listening before deleting a session")
@@ -730,11 +580,6 @@ class DictationController(
         appendLog("session: deleted $id")
     }
 
-    /**
-     * Deletes every stored session and drops the current binding, so the next
-     * Listen records fresh. Refused while a live session owns the transcript
-     * and the recording.
-     */
     internal fun deleteAllSessions() {
         if (audioLive(dictation.phase)) {
             appendLog("stop listening before deleting sessions")
@@ -747,12 +592,6 @@ class DictationController(
         appendLog("sessions: deleted all")
     }
 
-    /**
-     * Batch-transcribes the stored session [id] with the installed offline
-     * [entry], on the service's own worker behind a foreground notification.
-     * Refused while a live session owns the transcript or a batch is already
-     * running; progress and the result come back on the bus.
-     */
     internal fun transcribeSession(
         id: String,
         entry: ModelEntry,
@@ -773,7 +612,6 @@ class DictationController(
         appendLog("transcribe: $id with ${entry.id}")
     }
 
-    /** Asks the running batch pass to stop at its next window. */
     internal fun cancelTranscribe() {
         if (!dictation.transcribing) {
             return
@@ -784,18 +622,12 @@ class DictationController(
         appendLog("transcribe: cancel requested")
     }
 
-    /** Drops the finished batch text once the Sessions dialog is dismissed. */
     internal fun clearTranscribe() {
         activity.startService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_TRANSCRIBE_CLEAR),
         )
     }
 
-    /**
-     * Types the finished batch [text] to the host through the same link
-     * session the live path uses, one shot: connect if needed, type, stop. A
-     * worker thread carries the blocking link work, so the screen never waits.
-     */
     internal fun sendBatchText(text: String) {
         if (text.isBlank()) {
             appendLog("send: nothing to send")
@@ -836,7 +668,6 @@ class DictationController(
         }.start()
     }
 
-    /** Persists the format the Dictate screen's copy and save actions export. */
     fun chooseDiarizationFormat(format: DiarizationFormat) {
         if (diarizationPrefs.format() == format) return
         diarizationPrefs.setFormat(format)
@@ -844,7 +675,6 @@ class DictationController(
         appendLog("diarization format: ${format.token}")
     }
 
-    /** Persists one speaker colour as `#RRGGBB`; null restores the default. */
     fun chooseDiarizationColor(
         slot: Int,
         hex: String?,
@@ -853,7 +683,6 @@ class DictationController(
         diarizationColors = diarizationColors.toMutableList().also { it[slot] = hex }
     }
 
-    /** The device's currently available RAM in MB; 0 when it cannot be read. */
     fun availableMemoryMb(): Long {
         val manager = activity.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return 0
         val info = ActivityManager.MemoryInfo()
@@ -861,11 +690,6 @@ class DictationController(
         return info.availMem / (1024L * 1024L)
     }
 
-    /**
-     * Persists [id] as the chosen diarization bundle; null restores the
-     * catalog default. Like the cap, the service reads the choice when a
-     * session starts, so a live session keeps the engine it began with.
-     */
     fun chooseDiarizationBundle(id: String?) {
         if (diarizationPrefs.bundleId() == id) return
         diarizationPrefs.setBundleId(id)
@@ -873,7 +697,6 @@ class DictationController(
         appendLog("diarization engine: ${diarizationBundle?.id ?: "none"}")
     }
 
-    /** Deletes [bundle]'s files; the switch and the choice keep their state. */
     fun deleteDiarization(bundle: DiarizationBundle) {
         val dir = ModelSelection.modelDir(modelDir(), bundle.id)
         for (file in bundle.files) {
@@ -884,7 +707,6 @@ class DictationController(
         refreshModel()
     }
 
-    /** Deletes the optional separator's model; the switch keeps its state. */
     fun deleteSeparator() {
         val entry = separatorEntry ?: return
         val dir = ModelSelection.modelDir(modelDir(), entry.id)
@@ -896,11 +718,6 @@ class DictationController(
         refreshModel()
     }
 
-    /**
-     * Asks the service to re-diarize the live session with [bundle]. The audio
-     * and the work stay in the service; the bus reports progress through
-     * [DictationBus.State.diarizing].
-     */
     fun reDiarize(bundle: DiarizationBundle) {
         appendLog("diarization: re-diarize with ${bundle.id}")
         activity.startService(
@@ -910,7 +727,6 @@ class DictationController(
         )
     }
 
-    /** Deletes a non-default entry; an active one falls back to the default. */
     fun delete(entry: ModelEntry) {
         if (entry.isDefault) return
         val dir = ModelSelection.modelDir(modelDir(), entry.id)
@@ -930,14 +746,6 @@ class DictationController(
         refreshModel()
     }
 
-    /**
-     * Re-resolves the active model after a device edit or a global model
-     * change, and restarts a live session so the service reloads the
-     * recognizer and the host layout. An edit that leaves the active device's
-     * layouts and the model choice alone (a rename, a duplicate, a change to
-     * another device) does not interrupt dictation. While idle the next start
-     * reads the choice itself, so there is nothing to do.
-     */
     private fun onDevicesChanged() {
         val entries = catalog
         val derived = derivedLanguages()
@@ -968,38 +776,17 @@ class DictationController(
         if (liveChanged) restartSession()
     }
 
-    /** The languages the active device's layouts name, in cycle order. */
     private fun derivedLanguages(): List<Language> = deviceLanguages(devices.active, layouts)
 
-    /**
-     * Re-resolves the layout registry after a user-layout edit and restarts a
-     * live session so the service rebuilds its tables. Layout content is not
-     * part of [Device.layoutSignature], so an edit needs its own restart; a
-     * device that names the edited layout picks it up on the next start either
-     * way.
-     */
     private fun onLayoutsChanged() {
         layouts = LayoutCatalog.load(layoutStore.book.layouts)
         restartSession()
     }
 
-    /**
-     * Rebuilds a live session after a hotword edit, so the service builds its
-     * stream with the new list. The rebuild carries the on-screen transcript,
-     * like a decoding change; an idle session reads the list on its next start.
-     */
     private fun onHotwordsChanged() {
         restartSession(carryTranscript = true)
     }
 
-    /**
-     * Rebuilds a live session in place so the service reloads the recognizer
-     * and the host layout. One [DictationService.ACTION_RESTART] intent, so the
-     * stop and the start cannot race; an idle service is left for the next
-     * start, which reads the device itself. [carryTranscript] continues the
-     * on-screen text across a recognizer-only rebuild, as a decoding change
-     * needs; the default starts a fresh transcript, as a model switch does.
-     */
     private fun restartSession(carryTranscript: Boolean = false) {
         val phase = dictation.phase
         if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
@@ -1025,7 +812,6 @@ class DictationController(
 
     private fun mb(bytes: Long): String = "%.1f".format(bytes / 1_000_000.0)
 
-    /** Invalidates any in-flight model task so its result is ignored. */
     fun stopModelWork() {
         modelGeneration++
         modelThread?.join(500)
@@ -1033,8 +819,6 @@ class DictationController(
     }
 
     fun modelDir(): File = activity.getExternalFilesDir(null) ?: activity.filesDir
-
-    // --- dictation toggle -------------------------------------------------
 
     fun toggleListen() {
         val phase = dictation.phase
@@ -1067,24 +851,12 @@ class DictationController(
         )
     }
 
-    /**
-     * Drops the recognizers held warm, freeing the model's RAM. The service
-     * owns the hold, so this is an intent like the other dictation actions; a
-     * live session is refused there rather than here.
-     */
     fun unloadModel() {
         activity.startService(
             Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_UNLOAD),
         )
     }
 
-    // --- dongle pill ------------------------------------------------------
-
-    /**
-     * The pill's off or failed tap: request Bluetooth, then scan and connect
-     * the one shared link. Listen and Stop never touch the link, so this is
-     * the only path that opens it.
-     */
     fun connectDongle() {
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
         val missing = Permissions.missing(activity, needed)
@@ -1101,12 +873,6 @@ class DictationController(
         }.start()
     }
 
-    /**
-     * The pill's lit tap: drop the link. While the mic is live the service owns
-     * the sender, so it releases any held keys on the sender thread before
-     * closing; otherwise the keeper closes directly. No session state moves:
-     * the mic, the transcript and the recording stay where they were.
-     */
     fun disconnectDongle() {
         appendLog("dropping the dongle link")
         val phase = dictation.phase
@@ -1119,11 +885,6 @@ class DictationController(
         DongleKeeper.disconnect()
     }
 
-    /**
-     * Drops the shared link and connects again. It no longer restarts the
-     * service or rebuilds the recognizer, and behaves the same whether or not
-     * Listen is live. Failures stay in the link state, never thrown.
-     */
     fun reconnect() {
         appendLog("reconnect requested")
         Thread {
@@ -1134,11 +895,6 @@ class DictationController(
         }.start()
     }
 
-    /**
-     * Scans and pairs. The shared link runs the dongle-driven SW1 flow before
-     * it returns, so the button alone completes the bond; no service restart.
-     * The link never calls `createBond()`.
-     */
     fun pair() {
         appendLog("pairing: scanning for the dongle")
         if (pairing) {
@@ -1157,27 +913,12 @@ class DictationController(
         }.start()
     }
 
-    /**
-     * Aborts the running Pair flow: the screen link drops the dongle's arm and
-     * wakes its wait, so the user does not have to sit out the window clock.
-     * The card returns to the dongle's own state.
-     */
     fun cancelPairing() {
         appendLog("pairing cancelled")
         val current = DongleKeeper.current() ?: return
         Thread { current.cancelPairing() }.start()
     }
 
-    /**
-     * Forgets the dongle on both sides. The dongle's stored bond is cleared
-     * over the wire with the `0x07` clear-bond frame, exactly as a SW1 long
-     * press does, and only when the live link's `0x06` version says the
-     * firmware can decode it — an old dongle is told to update instead of
-     * being handed a frame it would drop. The phone's copy cannot be removed
-     * by an app, so the system Bluetooth settings open for that half. While
-     * the service is dictating it owns the radio and sends the frame itself
-     * through [DictationService.ACTION_FORGET].
-     */
     fun forget() {
         val phase = dictation.phase
         if (phase == DictationBus.Phase.LISTENING || phase == DictationBus.Phase.STARTING) {
@@ -1198,12 +939,6 @@ class DictationController(
         forgetDirect()
     }
 
-    /**
-     * The idle path: connects the screen's own link, sends clear-bond when the
-     * firmware can decode it, then opens the system settings. A dongle that is
-     * out of range or too old for the frame is reported, never silently
-     * skipped, and the settings screen is still opened for the phone's half.
-     */
     private fun forgetDirect() {
         appendLog("forgetting the dongle")
         Thread {
@@ -1233,7 +968,6 @@ class DictationController(
         }.start()
     }
 
-    /** Opens the one screen that can remove the phone's side of the bond. */
     fun openBluetoothSettings() {
         activity.runOnUiThread {
             val opened =
@@ -1246,15 +980,6 @@ class DictationController(
         }
     }
 
-    // --- chord send -------------------------------------------------------
-
-    /**
-     * Sends one chord the registry knows. With no link it refuses outright —
-     * one log line and one toast, never a scan and never a queue. While the
-     * service is listening the write goes through its sender; otherwise the
-     * screen writes the current link directly. Any failure is a logged line,
-     * never a crash.
-     */
     fun sendChord(
         name: String,
         mods: Mods,
@@ -1306,14 +1031,8 @@ class DictationController(
         }.start()
     }
 
-    /** Whether the one shared link is open for writes right now. */
     private fun linkLive(): Boolean = DongleKeeper.current()?.isLinked() == true
 
-    /**
-     * Refuses a send with no link: one log line, one toast and one NO_LINK
-     * event, never a queue. [label] is what the timeline shows; [what] is the
-     * log wording, which for a command is its id and never its trigger.
-     */
     private fun refuseSend(
         label: String,
         what: String,
@@ -1333,12 +1052,6 @@ class DictationController(
         }
     }
 
-    /**
-     * Appends one send to the session timeline while the service is down and,
-     * with recordings on, writes the same list to the open — or a freshly
-     * materialized — stored session, so a send with Listen off survives the
-     * process. The bus is the live ledger; this phase's one writer is here.
-     */
     private fun recordPausedSend(
         label: String,
         outcome: SendOutcome,
@@ -1351,7 +1064,6 @@ class DictationController(
         }
     }
 
-    /** Writes [sends] to the current stored session, opening or creating one. */
     private fun persistSends(sends: List<SendEvent>) {
         if (!sessionKeep) return
         val store = sessionStore
@@ -1377,13 +1089,6 @@ class DictationController(
         writer.close()
     }
 
-    /**
-     * Plays one configured command from a keybar tap: no trigger text is typed,
-     * so the dictation shadow is untouched. While the service is listening the
-     * steps go through its live link, so they serialize with the segment sends;
-     * otherwise the screen opens a transient session on its own link. A command
-     * deleted or disabled since the bar was drawn is refused with a log line.
-     */
     fun sendCommand(id: String) {
         val command = commands.store.commands.firstOrNull { it.id == id }
         if (command == null) {
@@ -1446,13 +1151,6 @@ class DictationController(
         }.start()
     }
 
-    /**
-     * Deletes the current phrase, leaving earlier text alone. The service is
-     * local-first: it always drops the phrase from the transcript, and only a
-     * live link also backspaces the host. Only a live service tracks a current
-     * segment, so paused or idle there is nothing to delete. Returns whether a
-     * delete was dispatched, for the caller's feedback.
-     */
     fun undoTranscript(): Boolean {
         val phase = dictation.phase
         if (phase != DictationBus.Phase.LISTENING && phase != DictationBus.Phase.STARTING) {
@@ -1466,7 +1164,6 @@ class DictationController(
         return true
     }
 
-    /** Routes the host's permission result to the pending action. */
     fun onRequestPermissionsResult(
         requestCode: Int,
         grantResults: IntArray,
@@ -1493,8 +1190,6 @@ class DictationController(
         }
     }
 
-    // --- task-1 selftest --------------------------------------------------
-
     private fun connectAndSend(text: String) {
         val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
         val missing = Permissions.missing(activity, needed)
@@ -1519,13 +1214,6 @@ class DictationController(
         }.start()
     }
 
-    /**
-     * Headless test hook for the full command path: types the phrase as a
-     * normal `Text` snapshot, then runs the same matching and plan a live
-     * partial would — the corrected snapshot that backspaces the trigger, then
-     * the steps as `0x05` chords in the same session. The phrase itself is
-     * never logged; only the command id and failures.
-     */
     private fun sendCommandProbe(phrase: String) {
         if (phrase.isBlank()) {
             appendLog("sendcommand: empty phrase")
@@ -1575,8 +1263,6 @@ class DictationController(
         }.start()
     }
 
-    // --- WAV probe (measurement path) -------------------------------------
-
     fun startWav() {
         if (running) {
             appendLog("already running")
@@ -1602,12 +1288,6 @@ class DictationController(
         worker = null
     }
 
-    /**
-     * The probe clip for the active device: `sample-<language>.wav` when a
-     * language the device's layouts name has one and the file is present, else
-     * the generic `sample.wav`, so a measurement uses speech in the model's
-     * language.
-     */
     private fun sampleFile(
         base: File,
         languages: List<Language>,
@@ -1616,16 +1296,6 @@ class DictationController(
         return if (tagged != null && tagged.isFile) tagged else File(base, WAV)
     }
 
-    /**
-     * The WAV probe for an offline engine: the same [OfflineEngineSession] the
-     * service runs, fed at real-time cadence so the queue's backlog and the
-     * model's decode RTF are the production ones. When diarization is on, the
-     * same [DiarizationPass] the service wires in is passed as the queue's
-     * run splitter, so the probe exercises the split path end to end — the
-     * pass's worker, generation and timeout included. Each closed window, the
-     * drain, its speaker labels and the final transcript go to the log, and
-     * the decode RTF is stored per model as the probe measurement.
-     */
     private fun runOfflineWav(
         entry: ModelEntry,
         dir: File,
@@ -1698,7 +1368,6 @@ class DictationController(
         measured = measuredModels.all()
     }
 
-    /** Logs one decoded window when [recognition] ends one; returns the count. */
     private fun logOfflineSegment(
         count: Int,
         recognition: Recognition,
@@ -1713,23 +1382,12 @@ class DictationController(
         return count + 1
     }
 
-    /**
-     * The probe's `text:speaker@start-end` label line for [words], whose times
-     * are session-absolute, so a fixture's turn table scores the labels without
-     * the probe restating where each segment began. Shared by the streaming and
-     * offline probes.
-     */
     private fun labelLine(words: List<RecognizedWord>): String =
         "diarization labels: " +
             words.joinToString(" ") {
                 "${it.text}:${it.speaker ?: "-"}@%.2f-%.2f".format(it.startSeconds, it.endSeconds)
             }
 
-    /**
-     * The probe's hotword vocab file, or null when the list is empty, the
-     * model cannot be biased, or a cjkchar unit needs no asset. The phrases
-     * never reach the log, only the count.
-     */
     private fun probeHotwordVocab(
         entry: ModelEntry,
         hotwords: List<Hotword>,
@@ -1802,18 +1460,9 @@ class DictationController(
             val started = SystemClock.elapsedRealtimeNanos()
             var audioSamples = 0L
             val segment = mutableListOf<FloatArray>()
-            // The in-progress segment's words at the last feed, so the tail
-            // after the loop can be labelled even without an endpoint. The
-            // base is where that segment starts on the session clock, which
-            // the diarizer's segment-relative runs are moved onto.
             var tailWords: List<RecognizedWord> = emptyList()
             var tailBase = 0f
 
-            /**
-             * Runs the diarizer over one drained segment, against the words
-             * current at the call, so the tail after the loop is labelled even
-             * without an endpoint.
-             */
             fun runPasses(audio: List<FloatArray>) {
                 diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
             }
@@ -1879,11 +1528,6 @@ class DictationController(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
                     .format(audioSec, wallSec, rtf, realtime, ProcessMetrics.peakRssKb() / 1024.0, display),
             )
-            // The probe's own numbers, stored per model: the burst-condition
-            // RTF and RSS the Models row shows next to the live session's. The
-            // streaming number is the recognizer's feed spans alone. A probe
-            // run is not a bus session, so the Models rows need the refresh
-            // here.
             measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
             measured = measuredModels.all()
         } finally {
@@ -1892,10 +1536,6 @@ class DictationController(
         }
     }
 
-    /**
-     * The catalog bundle and its directory the probe should use, or null when
-     * the mode is off, the catalog has no bundle or its files are missing.
-     */
     private fun probeDiarizationPlan(base: File): Pair<DiarizationBundle, File>? {
         if (!diarizationEnabled) return null
         val bundle =
@@ -1922,10 +1562,6 @@ class DictationController(
         return bundle to dir
     }
 
-    /**
-     * The probe's diarizer over the catalog bundle, or null when the mode is
-     * off, the bundle is unavailable or its files are not installed.
-     */
     private fun probeDiarizer(base: File): Diarization? {
         val (bundle, dir) = probeDiarizationPlan(base) ?: return null
         return runCatching { Diarization.build(dir, bundle, diarizationCap, ::appendLog, probeSeparator(base)) }
@@ -1933,12 +1569,6 @@ class DictationController(
             .getOrNull()
     }
 
-    /**
-     * The production pass the offline probe wires in, or null when diarization
-     * is off or its engine is missing. Unlike [probeDiarizer] this is the
-     * service's own [DiarizationPass], so the offline queue blocks on its
-     * worker exactly as it does in production and the split path is what runs.
-     */
     private fun probeDiarizationPass(base: File): DiarizationPass? {
         val (bundle, dir) = probeDiarizationPlan(base) ?: return null
         return runCatching {
@@ -1955,11 +1585,6 @@ class DictationController(
             .getOrNull()
     }
 
-    /**
-     * The separator the probe should hold, or null when the switch is off,
-     * this build carries no shim, the catalog has no entry or its model is not
-     * installed. Each miss logs why, so a probe run says what it measured.
-     */
     private fun probeSeparator(base: File): Separator? {
         if (!diarizationSeparate) {
             return null
@@ -1984,10 +1609,6 @@ class DictationController(
             ?.also { appendLog("separator: ${entry.id} on") }
     }
 
-    /**
-     * Runs [LiveProbe] over the fixture: the live-colour end-to-end check. It
-     * owns the session for the run and releases it.
-     */
     private fun runLiveProbe(
         session: SherpaSession,
         samples: FloatArray,
@@ -2015,13 +1636,6 @@ class DictationController(
         }
     }
 
-    /**
-     * Runs the probe's diarizer over one segment and logs its runs, their
-     * session speakers, the word labels and the peak RSS. [base] is where the
-     * segment starts on the session clock, so the diarizer's segment-relative
-     * runs are moved onto the words' timeline before they are matched. A
-     * segment with no words (the tail) logs the runs alone.
-     */
     private fun logDiarization(
         diarizer: Diarization,
         audio: List<FloatArray>,
@@ -2063,14 +1677,6 @@ class DictationController(
         }
     }
 
-    /**
-     * Measures the live provisional layer over the whole fixture with the same
-     * 1.5 s window and one-second hop the pass uses: one line per voiced window
-     * with its embedding wall time and speaker, then the aggregate RTF. Called
-     * before the segment passes; the caller resets the book so they start
-     * clean. A quiet window logs `skipped`, so the probe shows how much of the
-     * audio the gate drops.
-     */
     private fun logLiveDiarization(
         diarizer: Diarization,
         samples: FloatArray,
@@ -2114,7 +1720,6 @@ class DictationController(
         )
     }
 
-    /** Takes the buffered segment audio, leaving the buffer empty. */
     private fun drainSegments(segment: MutableList<FloatArray>): List<FloatArray> {
         val audio = segment.toList()
         segment.clear()
@@ -2126,12 +1731,10 @@ class DictationController(
         LogBus.log(LogLevel.INFO, line)
     }
 
-    /** Invalidates and releases every background task; call from `onDestroy`. */
     fun shutdown() {
         stopProbe()
         stopModelWork()
     }
 }
 
-/** A throwable's message, or its class name when it carries none. */
 private fun reason(t: Throwable): String = t.message ?: t.javaClass.simpleName

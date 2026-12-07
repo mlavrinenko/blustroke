@@ -5,10 +5,6 @@ import kotlin.math.pow
 
 /**
  * The WCAG 2 contrast maths the custom colour editor validates with.
- *
- * Pure and free of Android, so the JVM tests pin the same numbers the editor
- * shows. [TEXT_MIN_RATIO] blocks a text choice; [UI_MIN_RATIO] only warns for a
- * boundary like the outline, which is decorative rather than read.
  */
 object ColorContrast {
     /** The WCAG AA ratio for normal text. */
@@ -35,11 +31,6 @@ object ColorContrast {
         return (lighter + 0.05) / (darker + 0.05)
     }
 
-    /**
-     * Black or white, whichever contrasts more with [background]. Always at or
-     * above [TEXT_MIN_RATIO] because the crossover case is ~4.58:1, so a
-     * derived on-colour is safe rather than a guess.
-     */
     fun bestOn(background: Color): Color =
         if (contrastRatio(Color.Black, background) >= contrastRatio(Color.White, background)) {
             Color.Black

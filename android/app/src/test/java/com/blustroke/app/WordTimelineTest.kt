@@ -5,11 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins the token-to-word grouping, the transcript join and the coverage trim
- * that the service's published timeline runs through. No native recognizer, so
- * every token shape the catalog's families produce can be written by hand.
- */
+/** Pins the token-to-word grouping, the transcript join and the coverage trim that the service's published timeline runs through. */
 class WordTimelineTest {
     private fun word(
         text: String,
@@ -301,11 +297,6 @@ class WordTimelineTest {
     @Test
     fun `live window overlap is not simultaneous speech`() {
         val ledger = WordLedger()
-        // One word inside the first window, one straddling the tiled seam:
-        // consecutive live windows overlap by 0.5 s, so their runs would
-        // concur at every speaker change; the tiling pulls the second run's
-        // start up to the first's end, leaving runs that only touch, and
-        // neither word may be underlined.
         ledger.setPartial(listOf(word("ONE", 1.2f, 1.4f), word("SEAM", 1.4f, 1.6f)))
         ledger.addLiveRun(SpeakerRun(0f, 1.5f, 3))
         ledger.addLiveRun(SpeakerRun(1f, 2.5f, 4))

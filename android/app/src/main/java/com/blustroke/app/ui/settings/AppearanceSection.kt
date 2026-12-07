@@ -44,8 +44,7 @@ import com.blustroke.app.ui.parseHexColor
 import com.blustroke.app.ui.resolvePalette
 import com.blustroke.app.ui.toHexString
 
-/** The preset accents offered in the custom editor: the ink, then four inks
- * from the same shelf, each dark enough for a light `onPrimary`. */
+/** The preset accents: the ink, then four inks from the same shelf, each dark enough for `onPrimary`. */
 private val presetAccents =
     listOf(
         Color(0xFF0B5C7A),
@@ -57,7 +56,6 @@ private val presetAccents =
 
 /**
  * Settings -> Appearance: the mode picker and, for Custom, the token editor
- * with its contrast checks.
  */
 @Composable
 fun AppearanceSection(theme: ThemeController) {
@@ -160,11 +158,6 @@ private fun CustomEditor(theme: ThemeController) {
     }
 }
 
-/**
- * One editable token: swatch, label, live ratio and the `#RRGGBB` field. A text
- * value below 4.5:1 is refused and the previous colour kept; a boundary below
- * 3:1 is shown as a warning but allowed.
- */
 @Composable
 private fun TokenRow(
     theme: ThemeController,
@@ -284,11 +277,6 @@ private fun RatioBadge(
     )
 }
 
-/**
- * After a fill changes, any on-colour that no longer clears 4.5:1 is clamped
- * to the best black/white, so the user's pair can never leave the transcript
- * unreadable.
- */
 private fun deriveDependents(
     theme: ThemeController,
     backgroundKey: String,

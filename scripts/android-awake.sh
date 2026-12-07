@@ -1,31 +1,6 @@
 #!/usr/bin/env bash
-#
-# Source-only helper (also a small CLI) that keeps the phone's screen on for
-# a whole session of phone work, and asks the human to unlock when the
-# keyguard is up.
-#
-# A probe or tap run takes minutes; the phone's 30 s screen-off timeout locks
-# it mid-run and the next tap lands on the keyguard. `awake_hold` remembers
-# the timeout it replaced in the gitignored `var/device-timeout` and sets a
-# long one; calling it again is a no-op for the saved value, so a probe may
-# hold on every run without owning the release. `awake_release` puts the
-# remembered value back and clears the marker, and `just device sleep-again`
-# is its one explicit caller: the hold spans the session, not the probe.
-#
-# Huawei's power manager hibernates a backgrounded app as soon as the screen
-# goes off, so `awake_hold` wakes the screen too, not just extends the
-# timeout. `awake_wait` checks the keyguard, buzzes the phone through
-# android-alert.sh when it is up, and polls until the human unlocks or the
-# wait runs out; asking also starts the hold, so the phone stays unlocked and
-# only the first locked operation of a session asks.
-#
-# Usage: . scripts/android-awake.sh
-#   awake_hold [MINUTES]   keep the screen on (default 30); idempotent
-#   awake_release          restore the timeout the first hold replaced
-#   awake_wait [SECONDS]   buzz and wait for an unlock (default 120)
-#
-# `scripts/android-awake.sh hold|release|wait [ARG]` runs one directly, which
-# is what the `just device` recipes call.
+# Source-only helper (also a small CLI) that keeps the phone's screen on for a
+# session and asks the human to unlock when the keyguard is up.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 

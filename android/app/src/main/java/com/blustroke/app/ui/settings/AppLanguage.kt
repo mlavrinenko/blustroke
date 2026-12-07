@@ -8,8 +8,7 @@ import android.os.LocaleList
 import com.blustroke.app.R
 
 /**
- * One selectable app interface language. [tag] is a BCP-47 tag; the empty tag
- * is the system default.
+ * One selectable app interface language.
  */
 enum class AppLanguage(
     val tag: String,
@@ -29,11 +28,6 @@ enum class AppLanguage(
 
 /**
  * The per-app language, through the framework `LocaleManager` on Android 13+
- * and a stored tag plus an activity recreation on Android 10-12.
- *
- * The tag the selector offers for Chinese is `zh-CN` (not a bare `zh`): the
- * Simplified strings ship under `values-zh-rCN`, and Android's resource match
- * is strict about a requested region, so `zh` would not select that folder.
  */
 object AppLanguageSwitcher {
     /** The currently selected tag, read from the platform on 13+. */

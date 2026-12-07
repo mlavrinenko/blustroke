@@ -4,11 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Parses the tracked catalog and language registry, not a hand-written sample:
- * a tag the registry does not name, a duplicate id or a missing default fails
- * here instead of on the phone.
- */
+/** Parses the tracked catalog and language registry, not a hand-written sample. */
 class ModelCatalogAssetTest {
     private fun asset(name: String): String =
         checkNotNull(ModelCatalogAssetTest::class.java.getResourceAsStream("/$name")) {

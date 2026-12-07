@@ -1,14 +1,6 @@
 package com.blustroke.app
 
-/**
- * The dongle's pairing state, mirroring Rust `proto::PairingState`.
- *
- * This is the app's only bond source. Android's `BluetoothDevice.bondState`
- * says only that the phone holds keys; a pairing the dongle was not bondable
- * for still leaves Android reporting "bonded" with no keys anywhere. The
- * dongle's own byte is derived from the same checks that gate its writes, so
- * it cannot disagree with what the link will accept.
- */
+/** The dongle's pairing state, mirroring Rust `proto::PairingState`; the app's only bond source. */
 enum class PairingStatus(
     val byte: Int,
 ) {

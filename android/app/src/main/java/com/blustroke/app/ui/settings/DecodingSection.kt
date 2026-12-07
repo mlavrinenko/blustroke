@@ -20,13 +20,7 @@ import com.blustroke.app.SegmentCap
 import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
-/**
- * Settings -> Decoding: the global greedy/beam choice for the recognizer, live
- * or offline. Beam weighs several hypotheses and needs a transducer decoder,
- * so when the active model is CTC the option is refused and the card names the
- * blocking model. A change restarts a listening session, which rebuilds the
- * recognizer; an idle session reads the choice on its next start.
- */
+/** Settings -> Decoding: the global greedy/beam choice for the recognizer, live or offline. */
 @Composable
 fun DecodingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current

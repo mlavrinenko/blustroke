@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just dongle scan` — scan from this host and say whether the dongle
-# advertises. Only meaningful while no phone is connected: a connected
-# peripheral stops advertising, so a working dongle linked to the app is
-# invisible here. A stale host bond can hide it too; `just dongle forget`
-# clears that. If nothing is connected and this still sees nothing, the dongle
-# is not advertising — busy, hung or out of range — and it is not a phone
-# problem.
+# advertises.
 set -euo pipefail
 
 out=$(bluetoothctl --timeout 10 scan on 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' || true)

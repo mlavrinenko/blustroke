@@ -2,12 +2,7 @@ package com.blustroke.app
 
 import android.content.Context
 
-/**
- * Persists every device's hotword list in the app's default
- * `SharedPreferences`, one entry per device id, so a name entered for one host
- * never biases another host's recognizer. Reads are synchronous, like the
- * command store, so the first frame already has the stored list.
- */
+/** Persists every device's hotword list, one entry per device id, in `SharedPreferences`. */
 class HotwordPrefs(
     context: Context,
 ) {
@@ -29,10 +24,6 @@ class HotwordPrefs(
         edit.apply()
     }
 
-    /**
-     * Drops a deleted device's list. Device ids are reused, so leaving the
-     * entry behind would hand the old machine's names to its replacement.
-     */
     fun remove(deviceId: String) {
         prefs.edit().remove(key(deviceId)).apply()
     }

@@ -1,25 +1,6 @@
 //! The BLE half of the gate: a trouble-host peripheral that advertises the
 //! proto service and accepts frames only over a bonded, encrypted link, plus
 //! the SW1-gated pairing state machine that makes bonding possible.
-//!
-//! Security model:
-//! - A frame is accepted only when the peer is both bonded and encrypted.
-//!   Trouble's `PermissionLevel::EncryptionRequired` does not say that:
-//!   unauthenticated Just Works satisfies it and there is no bonded
-//!   permission level, so the check is ours (`authorized`).
-//! - The dongle owns pairing. It publishes a pairing state on the `...b7e4`
-//!   characteristic and takes DISARM/RESUME/ARM on `...b7e5`; a fresh pair
-//!   starts only when the app has armed it and SW1 (`P1.06`, active low,
-//!   internal pull-up) is pressed. The window stays latched for the attempt,
-//!   because the peer samples the bonding bit when its PairingRequest
-//!   arrives. A long press (>= 3 s) forgets the in-RAM bond.
-//! - The in-RAM bond is the app's own copy of `BondInformation`; trouble
-//!   keeps the copy it encrypts with in `HostResources`. It is seeded from
-//!   [`crate::store`] before the first advertisement and written back when a
-//!   pairing completes, so it survives a reboot; a long press erases both
-//!   copies.
-//! - Advertising must not start before the control runner has seeded the
-//!   security RNG, see [`wait_for_seeded`].
 
 use embassy_futures::join::join;
 use embassy_nrf::gpio::{Input, Output};
@@ -49,7 +30,6 @@ const BUTTON_POLL_MS: u64 = 20;
 /// A press at least this long forgets the current bond, in RAM and on flash.
 const LONG_PRESS_MS: u64 = 3_000;
 
-/// How long to wait before retrying advertising or the seed handshake.
 const RETRY_MS: u64 = 500;
 
 /// The board pins the BLE half drives: SW1, the pairing-window LED and the
@@ -58,9 +38,7 @@ const RETRY_MS: u64 = 500;
 pub struct Controls {
     /// SW1 (`P1.06`), active low with an internal pull-up.
     pub button: Input<'static>,
-    /// LD2 blue (`P0.12`), the pairing-window indicator.
     pub blue: Output<'static>,
-    /// The green boot/clear LED and the red seed-wait LED.
     pub leds: Leds,
 }
 
@@ -73,7 +51,6 @@ async fn run_host<C: Controller>(mut runner: Runner<'_, C, DefaultPacketPool>) -
     }
 }
 
-/// Advertise, serve, re-advertise forever.
 async fn run_gatt<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
@@ -109,10 +86,6 @@ async fn run_gatt<C: Controller>(
         }
         match advertise(peripheral, &server).await {
             Ok(conn) => {
-                // A returning peer with a stored bond should encrypt without
-                // the button: ask for security once, gated on the bond table
-                // so a foreign peer is never asked to encrypt. The window's
-                // own request is for fresh pairs and runs on the app's arm.
                 if load_bond().is_some() && conn.raw().is_bonded_peer() {
                     let _ = conn.raw().request_security();
                 }
@@ -124,8 +97,6 @@ async fn run_gatt<C: Controller>(
     }
 }
 
-/// Runs the whole BLE half: the host runner, the advertising/GATT loop and the
-/// SW1 pairing window. Only a panic can end it.
 pub async fn run<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,

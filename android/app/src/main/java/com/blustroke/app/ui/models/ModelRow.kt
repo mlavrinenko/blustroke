@@ -50,7 +50,8 @@ import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.text
 
-/** One sentence on what a model's coverage mixes, in the active locale. */
+/**
+ * One sentence on what a model's coverage mixes, in the active locale. */
 @Composable
 fun languageNote(
     coverage: LanguageCoverage,
@@ -66,12 +67,6 @@ fun languageNote(
 
 /**
  * One dense row: a leading radio for the live pick (an offline entry has none
- * until the offline engine lands) followed by the name and coverage (plus
- * where it is in use), always visible, folding out the full name, size, RAM,
- * the RTF lines, the coverage note, the error and Delete. Each RTF line names
- * its source: a live session on this phone, a WAV probe on this phone, or the
- * catalog reference. The whole row is the expand target, so the touch area is
- * never smaller than the 48dp minimum.
  */
 @Composable
 fun ModelRow(
@@ -141,10 +136,6 @@ fun ModelRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    // The two facts that change what the row means, each on its
-                    // own line: which computer it types into, and the language
-                    // it cannot hear. A single joined sentence made them read
-                    // as one contradictory claim.
                     activeLabel?.let {
                         Text(
                             text = it,
@@ -251,11 +242,6 @@ fun ModelRow(
     }
 }
 
-/**
- * The one compact trailing action a row offers, or its live progress word.
- * The buttons keep a narrow horizontal padding so a long model name keeps the
- * room it needs.
- */
 @Composable
 private fun TrailingControl(
     row: ModelRowUi,
@@ -317,11 +303,6 @@ private fun TrailingControl(
     }
 }
 
-/**
- * The row's leading radio. It is checked while the entry holds the pick, and
- * a tap hands the choice to [onSelect]; a long-press runs [onLongSelect] to
- * activate on the first device without the picker.
- */
 @Composable
 private fun SelectionRadio(
     selected: Boolean,

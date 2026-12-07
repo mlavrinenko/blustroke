@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-#
-# `just cover` — run coverage with cargo-llvm-cov. llvm-cov, unlike tarpaulin,
-# merges the profraw of child processes, so subprocess-based CLI e2e tests
-# actually attribute to the code they exercise. Instrument once (--no-report),
-# then render both reports from that profdata. Both reports pass `--workspace`:
-# without it the report side defaults to the root package and silently drops
-# every other member (proto today).
+# `just cover` — run coverage with cargo-llvm-cov. llvm-cov merges the profraw
+# of child processes, so subprocess-based CLI e2e tests attribute correctly.
 set -euo pipefail
 
 ignore=$1

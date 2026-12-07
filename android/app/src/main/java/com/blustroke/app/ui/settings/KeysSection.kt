@@ -35,12 +35,7 @@ import com.blustroke.app.ui.keys.descriptionRes
 import com.blustroke.app.ui.keys.modifierPrefix
 import com.blustroke.proto.Mods
 
-/**
- * Settings -> Keys: the registry grouped into the fixed defaults and the user's
- * entries, with an inline add/edit form. Validation lives in `KeyRegistry`;
- * this file only renders it and forwards the result, so a refused edit changes
- * nothing and shows the plain-language reason.
- */
+/** Settings -> Keys: the registry grouped into the fixed defaults and the user's entries, with an inline add/edit form. */
 @Composable
 fun KeysSection(controller: KeyRegistryController) {
     val colors = LocalBlustrokeColors.current

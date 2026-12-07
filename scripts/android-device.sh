@@ -1,22 +1,6 @@
 #!/usr/bin/env bash
-#
 # Source-only helper (also a small CLI) that resolves which device adb talks
-# to. `adb` honours ANDROID_SERIAL, so sourcing this exports it and every bare
-# `adb` call in the caller already targets one device; the Justfile recipes,
-# which cannot export from a subprocess, call `scripts/android-device.sh adb`.
-#
-# Resolution: ANDROID_SERIAL when it is set and attached, else the single
-# attached device, else a failure that lists what is attached. A phone and an
-# emulator at once is the case this exists for: the phone must never be the
-# implicit target of a tap, an install or a probe.
-#
-# Usage: . scripts/android-device.sh
-#   device_resolve          export ANDROID_SERIAL; fails when ambiguous
-#   scripts/android-device.sh --serial
-#   scripts/android-device.sh adb ARGS...
-#
-# `scripts/android-screens.sh` does not source this: it starts and stops its
-# own emulator and picks the serial from the port it chose.
+# to.
 set -uo pipefail
 
 # The serials adb reports as ready. `offline` and `unauthorized` entries are

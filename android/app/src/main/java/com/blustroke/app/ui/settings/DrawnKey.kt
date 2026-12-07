@@ -2,20 +2,12 @@ package com.blustroke.app.ui.settings
 
 import com.blustroke.proto.Mods
 
-/**
- * One physical key on the drawn keyboard: its HID usage and the legend on its
- * cap. The legends are keyboard symbols, not prose, so they stay in code.
- */
+/** One physical key on the drawn keyboard: its HID usage and the legend on its cap. */
 data class DrawnKey(
     val scancode: Int,
     val label: String,
 )
 
-/**
- * The main alphanumeric block, one list per physical row. Modifier usages are
- * deliberately absent — a layout picks its modifiers with the level chips, and
- * a modifier usage is not a valid entry scancode.
- */
 val KEYBOARD_ROWS: List<List<DrawnKey>> =
     listOf(
         row(

@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-#
-# `just device fixtures` — seed the tracked device fixture
-# (android/fixtures/devices.txt) onto an attached debug device, so a device
-# check starts from a known book — Russian typing, two layouts, several
-# languages — instead of manual tapping. The fixture is validated through
-# DeviceBookTest first, so a malformed file aborts before the device is
-# touched. Needs a debuggable `com.blustroke.app` (`run-as`); it writes the
-# two profile keys into shared_prefs/blustroke.xml, leaves the app's other
-# settings alone, then reads the file back and fails loudly when the bytes did
-# not land. It stops when the installed build is older than the APK it just
-# built, so a stale codec cannot drop the fixture.
+# `just device fixtures` — seed the tracked device fixture onto an attached
+# debug device, so a device check starts from a known book.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
@@ -55,11 +46,6 @@ trap 'rm -f "$existing" "$xml" "$back"' EXIT
 adb shell am force-stop "$pkg"
 adb exec-out run-as "$pkg" cat shared_prefs/blustroke.xml > "$existing" 2>/dev/null || true
 
-# Encode the fixture as the SharedPreferences XML Android reads, reusing the
-# existing file so the app's other settings survive. Android's writer
-# escapes `&`, `<`, `>` and every C0 control byte as a decimal reference
-# (U+001F becomes `&#31;`), so the store the codec tolerates round-trips
-# through the platform's own format.
 python3 - "$fixture" "$existing" > "$xml" <<'PY'
 import re
 import sys

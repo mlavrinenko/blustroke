@@ -2,7 +2,8 @@ package com.blustroke.app.ui.settings
 
 import com.blustroke.app.ui.BlustrokeColors
 
-/** How the custom editor validates a token. */
+/**
+ * How the custom editor validates a token. */
 enum class TokenRole {
     /** Read by a person; below [com.blustroke.app.ui.ColorContrast.TEXT_MIN_RATIO] is rejected. */
     TEXT,
@@ -24,8 +25,6 @@ data class TokenRule(
 
 /**
  * The editor's token rules, keyed off [BlustrokeColors.customKeys] so the
- * editable set and its persistence keep one source of truth. Only the role and
- * the pairing are added here; a test asserts every custom key has a rule.
  */
 object TokenRules {
     private val roles: Map<String, TokenRole> =

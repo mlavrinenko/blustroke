@@ -3,17 +3,10 @@ package com.blustroke.app
 import java.util.Locale
 
 /**
- * The session sidecar's format version. Version 2 adds the `sends` array;
- * version 1 stays readable and is rewritten as 2 on the next save.
+ * The session sidecar's format version.
  */
 internal const val SESSION_META_VERSION = 2
 
-/**
- * The settings a session was recorded under, snapshotted into its meta so a
- * reopened session shows how it was made. The ids are catalog ids; null means
- * the choice was unset at the time (the catalog default model, the default
- * engine).
- */
 internal data class SessionSettings(
     val model: String?,
     val engine: String?,
@@ -21,12 +14,6 @@ internal data class SessionSettings(
     val format: String,
 )
 
-/**
- * The session sidecar codec. The module ships no JSON library, so the meta is
- * written and read here by hand: [encode] renders a [SessionMeta] and [decode]
- * parses one strictly, returning null for anything malformed rather than
- * guessing. Pure Kotlin, so the JVM tests pin the round-trip.
- */
 internal object SessionJson {
     /** [meta] as the `meta.json` document. */
     fun encode(meta: SessionMeta): String {
@@ -184,12 +171,6 @@ internal fun escapeJson(text: String): String {
     return out.toString()
 }
 
-/**
- * A strict recursive-descent JSON reader producing maps, lists, strings,
- * doubles, booleans and nulls. Anything else — a trailing token, an unquoted
- * key, a control character — throws, so [SessionJson.decode] can refuse a
- * damaged sidecar instead of half-reading it.
- */
 private class JsonReader(
     private val text: String,
 ) {

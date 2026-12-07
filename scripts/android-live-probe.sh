@@ -1,31 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android live-probe` — measure live speaker colouring end to end on an
-# attached phone. It synthesizes a two-voice fixture (a man and a woman, same
-# language, alternating turns) with the OpenAI-shaped TTS server the dev shell
-# already points at, pushes it, then drives the app's WAV probe with
-# `--ez live true`. That probe runs the fixture through the production
-# `DiarizationPass` live layer at real-time cadence and logs the words as they
-# were coloured while still being recognized (`live words:`) and after the
-# accurate pass (`live final:`). Both are scored against the fixture's turn
-# table, so a regression in either the live layer or the session book shows up
-# as a dropped score.
-#
-# The fixture is generated, never committed (the repository is published) and
-# needs only the TTS server: no sox/ffmpeg, the assembler is Python stdlib.
-# LIVE_FIXTURE names an existing fixture (with its `.turns`) to reuse instead;
-# LIVE_FIXTURE_FORCE=1 regenerates. The script loads the model into the server
-# before synthesizing, so a cold server is fine; TTS_MODEL_PATH and
-# TTS_MODEL_FAMILY override the load request. TTS_MODEL/TTS_MAN_VOICE/
-# TTS_WOMAN_VOICE default to audio.cpp's Qwen3 CustomVoice speakers.
-#
-# Needs a debuggable build and the diarization bundle on the device:
-# `just android install`, `just android push-models` and `just android model
-# <bundle>` first. The device must be awake and unlocked: the script holds the
-# screen on for the run, and buzzes the phone through android-alert.sh and
-# waits when the keyguard is up.
-#
-# Usage: scripts/android-live-probe.sh [BUNDLE] [CAP]
+# attached phone.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
@@ -125,7 +100,6 @@ raw, out, turns_path = sys.argv[1:4]
 files = [os.path.join(raw, f"{i}.wav") for i in range(4)]
 gap = int(0.4 * 16000)
 
-
 def load(path):
     with wave.open(path, "rb") as source:
         channels, width, rate = source.getnchannels(), source.getsampwidth(), source.getframerate()
@@ -146,7 +120,6 @@ def load(path):
             resampled[i] = int(samples[lo] * (1 - frac) + samples[hi] * frac)
         samples = resampled
     return samples
-
 
 frames = []
 rows = []
@@ -247,7 +220,6 @@ with open(turns_path, encoding="utf-8") as handle:
         if len(parts) == 3:
             turns.append((float(parts[0]), float(parts[1]), int(parts[2])))
 
-
 def parse_words(line, marker):
     items = []
     for token in line.split(marker, 1)[1].split():
@@ -256,7 +228,6 @@ def parse_words(line, marker):
             speaker = None if match.group(2) == "-" else int(match.group(2))
             items.append((speaker, float(match.group(3) or 0.0), float(match.group(4) or 0.0)))
     return items
-
 
 def score(items):
     expected = []
@@ -285,7 +256,6 @@ def score(items):
     matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
     return matched, len(scored), observed, mapping
 
-
 def report(label, items):
     if not items:
         print(f"{label}: no words")
@@ -296,7 +266,6 @@ def report(label, items):
         f"{label}: {matched}/{total} words ({accuracy * 100:.1f}%), "
         f"observed ids {observed} -> fixture ids {[mapping[i] for i in observed]}"
     )
-
 
 live = []
 for line in lines:

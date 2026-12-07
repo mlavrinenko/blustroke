@@ -4,10 +4,6 @@ import android.content.res.AssetManager
 
 /**
  * One recognized file from a catalog model entry.
- *
- * [role] is the recognizer's name for the slot (encoder, decoder, joiner,
- * tokens); sherpa-onnx needs to know which file plays which part. [name] is the
- * on-device file name, [sha256] the pinned digest and [url] the HTTPS source.
  */
 data class ModelFile(
     val role: String,
@@ -16,17 +12,6 @@ data class ModelFile(
     val url: String,
 )
 
-/**
- * How a model's hotwords are encoded: sherpa-onnx's [modelingUnit] and, when
- * the unit needs one, the vocab asset (under `assets/hotwords/`) its
- * sentencepiece encoder reads. A `cjkchar` model splits phrases into
- * characters and needs no vocab, so [asset] is null there; every bpe-style
- * unit needs the file and the [modelSha256]/[modelUrl] pins of the `bpe.model`
- * it was exported from. The app never fetches that model,
- * `just android hotwords-vocab` does, so the committed asset stays
- * reproducible from the catalog alone. A model without this metadata cannot be
- * biased, which is every CTC model and every offline family.
- */
 data class HotwordVocabulary(
     val modelingUnit: String,
     val asset: String? = null,
@@ -56,11 +41,7 @@ enum class ModelMode(
     }
 }
 
-/**
- * The recognizer family an entry feeds: a streaming family (transducer or CTC,
- * used for live dictation) or an offline family (a whole-segment decode).
- * The family decides which sherpa config one entry's [ModelFile.role]s build.
- */
+/** The recognizer family an entry feeds: streaming (live dictation) or offline (whole-segment decode). */
 enum class ModelFamily(
     val label: String,
 ) {
@@ -83,12 +64,6 @@ enum class ModelFamily(
                 WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER, CANARY, OMNILINGUAL -> false
             }
 
-    /**
-     * True when the family's decoder can run `modified_beam_search`. A
-     * transducer has the per-token joiner that path needs, streaming or
-     * offline; T-one's CTC decoder is greedy-only in sherpa-onnx, so a beam
-     * choice can never be honored there and the Settings control refuses it.
-     */
     val canBeam: Boolean
         get() =
             when (this) {
@@ -114,22 +89,6 @@ enum class ModelFamily(
     }
 }
 
-/**
- * The auxiliary files the diarizer loads: a pyannote speaker-segmentation
- * model and a speaker-embedding extractor, plus what they cost and how the
- * engine is tuned. A bundle is not a recognizer: it has no mode and no
- * family. The two required roles are the slots the engine names; [segmentation]
- * and [embedding] expose them, and [vad] is the optional speech gate the live
- * layer adds.
- *
- * Several bundles may be listed; exactly one carries [isDefault] and is the
- * fallback until the user chooses another. [languages] is advisory, the
- * coverage the Settings list shows. The tuning fields are the engine's:
- * [clusteringThreshold] is the clustering cosine distance, [matchThreshold]
- * is the session book's similarity floor, [vadThreshold] the live VAD's
- * speech probability floor, and [minDurationOn]/[minDurationOff] are the run
- * and gap floors in seconds.
- */
 data class DiarizationBundle(
     val id: String,
     val name: String,
@@ -153,10 +112,6 @@ data class DiarizationBundle(
     val embedding: ModelFile
         get() = files.first { it.role == EMBEDDING_ROLE }
 
-    /**
-     * The Silero VAD that gates the live layer, or null when the bundle does
-     * not carry one: live windows then fall back to the RMS floor alone.
-     */
     val vad: ModelFile?
         get() = files.firstOrNull { it.role == VAD_ROLE }
 
@@ -174,10 +129,6 @@ data class DiarizationBundle(
         /** Speech probability at or above which the live VAD passes a window. */
         const val DEFAULT_VAD: Float = 0.5f
 
-        /**
-         * A run shorter than this is breath, not a turn. The native filter is
-         * strictly greater, so a 0.3 s interjection needs a floor below it.
-         */
         const val DEFAULT_MIN_ON: Float = 0.2f
 
         /** Gaps shorter than this are inside one turn. */
@@ -185,14 +136,6 @@ data class DiarizationBundle(
     }
 }
 
-/**
- * One optional separator the app can download: the SepFormer ONNX that splits
- * an overlapped patch into two streams. Like a diarization bundle it is not a
- * recognizer — no mode, no family — and it is one file. [memoryMb] is the
- * peak RSS a 2 s patch adds, measured on the Honor, and [rtf] its four-thread
- * separation speed; both scale with the patch, which is why the pass cuts
- * short patches instead of whole windows.
- */
 data class SeparatorEntry(
     val id: String,
     val name: String,
@@ -206,11 +149,6 @@ data class SeparatorEntry(
         get() = listOf(file)
 }
 
-/**
- * One selectable model from the tracked catalog: its identity, what it costs,
- * what it recognizes in [languages], the [files] to fetch, and whether it is
- * the fallback default.
- */
 data class ModelEntry(
     val id: String,
     val name: String,
@@ -233,18 +171,6 @@ data class ModelEntry(
         get() = family.canBeam && hotwordVocabulary != null
 }
 
-/**
- * Parses the tracked catalog asset that both the app and the Android asset
- * recipes read, so the file names, URLs and hashes live in exactly one place.
- *
- * The format is `[model <id>]` and `[diarization <id>]` sections with
- * `key value` metadata lines, `file <role> <name> <sha256> <url>` lines and,
- * where hotwords are supported, `hotwords <unit> <asset> <sha256> <url>`.
- * Blank lines and lines starting with `#` are ignored; a malformed or unknown
- * line throws. [parse] owns the recognizer invariants (one default, language
- * coverage) and skips the diarization sections; [parseDiarizations] owns the
- * bundles and skips the models.
- */
 object ModelCatalog {
     const val ASSET: String = "model-catalog.txt"
 
@@ -295,10 +221,6 @@ object ModelCatalog {
         }
     }
 
-    /**
-     * Parses [text] into entries; throws if any line is malformed, a model
-     * declares no language, or a tag is missing from the [languages] registry.
-     */
     fun parse(
         text: String,
         languages: LanguageCatalog,
@@ -317,11 +239,6 @@ object ModelCatalog {
         return entries
     }
 
-    /**
-     * Parses every `[diarization <id>]` bundle; throws when none is present,
-     * an id repeats, a role is missing, or more or fewer than one bundle is
-     * marked default.
-     */
     fun parseDiarizations(text: String): List<DiarizationBundle> {
         val bundles = sections(text).filter { it.kind == DIARIZATION_SECTION }.map(::parseBundle)
         require(bundles.isNotEmpty()) { "model catalog has no diarization bundle" }
@@ -330,11 +247,6 @@ object ModelCatalog {
         return bundles
     }
 
-    /**
-     * Parses every `[separator <id>]` entry; throws when an id repeats or a
-     * section carries anything but one `model` file. An empty list is legal:
-     * the catalog then carries no separator and the feature stays unavailable.
-     */
     fun parseSeparators(text: String): List<SeparatorEntry> {
         val entries = sections(text).filter { it.kind == SEPARATOR_SECTION }.map(::parseSeparator)
         require(entries.map { it.id }.toSet().size == entries.size) { "duplicate separator id" }
@@ -385,11 +297,6 @@ object ModelCatalog {
         return SeparatorEntry(section.id, name, sizeMb, memoryMb, rtf, files[0])
     }
 
-    /**
-     * Splits [text] into its `[kind id]` sections, so each parser sees only
-     * the lines it owns and an unknown section kind fails both. Content before
-     * any header is an error.
-     */
     private fun sections(text: String): List<Section> {
         val out = mutableListOf<Section>()
         var kind: String? = null
@@ -593,12 +500,6 @@ object ModelCatalog {
         return ModelFile(role = parts[0], name = parts[1], sha256 = parts[2], url = parts[3])
     }
 
-    /**
-     * `hotwords <modeling-unit> [<vocab-asset> <sha256> <url>]`: the unit must
-     * be one sherpa reads, and `cjkchar` splits phrases into characters, so it
-     * carries no vocab while every bpe-style unit carries the asset and its
-     * source pin.
-     */
     private fun parseHotwordVocabulary(
         rest: String,
         line: String,

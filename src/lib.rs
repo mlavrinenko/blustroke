@@ -5,21 +5,16 @@ pub mod ble;
 
 use ble::BleTransport;
 
-/// Errors that can occur in this library.
 #[derive(Debug, Error)]
 pub enum AppError {
-    /// An I/O operation failed.
     #[error("i/o error: {0}")]
     Io(#[from] std::io::Error),
-    /// The text could not be encoded into a frame.
     #[error("frame error: {0}")]
     Encode(#[from] proto::EncodeError),
-    /// The dongle could not be reached or written to.
     #[error(transparent)]
     Ble(#[from] ble::BleError),
 }
 
-/// A frame encoded into a fixed inline buffer.
 struct EncodedFrame {
     buffer: [u8; proto::MAX_FRAME_LEN + 2],
     len: usize,
@@ -39,18 +34,6 @@ impl EncodedFrame {
 
 /// Starts a typing session on the dongle with a reset frame, then sends each
 /// text in `texts` as a text-snapshot frame, in order.
-///
-/// The reset clears the dongle's shadow, so the same snapshot sent twice types
-/// twice instead of being a no-op. Each later snapshot is a correction of the
-/// previous one: append, replace and delete all land as the last snapshot.
-///
-/// With `dry_run`, prints the encoded bytes instead of using the radio.
-///
-/// # Errors
-///
-/// Returns [`AppError::Encode`] if a text exceeds [`proto::MAX_TEXT_LEN`],
-/// [`AppError::Ble`] if no dongle answers, and [`AppError::Io`] if stdout
-/// fails.
 pub fn type_text(texts: &[String], dry_run: bool) -> Result<(), AppError> {
     let reset = EncodedFrame::new(proto::Frame::Reset)?;
     let snapshots = texts
@@ -78,7 +61,6 @@ fn send_to<T: ble::Transport>(transport: &mut T, frame: &[u8]) -> Result<(), App
     Ok(())
 }
 
-/// Formats frame bytes as space-separated lowercase hex.
 fn format_frame(frame: &[u8]) -> String {
     frame
         .iter()
@@ -87,19 +69,6 @@ fn format_frame(frame: &[u8]) -> String {
         .join(" ")
 }
 
-/// Sends one key chord — [`mods`] held while `scancode` is pressed — to the
-/// dongle, which types it on the host.
-///
-/// This is the protocol's lowest-level tool: it sends exactly what the phone
-/// sends for a planned stroke, so a key that needs `AltGr` (right Alt) or a
-/// desktop shortcut that needs Gui can be checked on a real host with no phone
-/// in the loop. With `dry_run`, prints the encoded frame instead of using the
-/// radio.
-///
-/// # Errors
-///
-/// Returns [`AppError::Encode`] if the chord cannot be encoded, [`AppError::Ble`]
-/// if no dongle answers, and [`AppError::Io`] if stdout fails.
 pub fn chord(mods: proto::Mods, scancode: u8, dry_run: bool) -> Result<(), AppError> {
     let frame = EncodedFrame::new(proto::Frame::Key { mods, scancode })?;
     if dry_run {
@@ -114,10 +83,6 @@ pub fn chord(mods: proto::Mods, scancode: u8, dry_run: bool) -> Result<(), AppEr
 /// Parses a comma-separated modifier list for the CLI: `ctrl`, `rctrl`,
 /// `shift`, `rshift`, `alt`, `ralt`/`altgr`, `gui`/`super`/`lgui`, `rgui`, or
 /// `none`. Names are case-insensitive and combine with `,`.
-///
-/// # Errors
-///
-/// Returns a message naming the first unrecognised modifier.
 pub fn parse_mods(text: &str) -> Result<proto::Mods, String> {
     let mut bits = 0_u8;
     for name in text.split(',') {
@@ -138,18 +103,6 @@ pub fn parse_mods(text: &str) -> Result<proto::Mods, String> {
     Ok(proto::Mods::from_bits(bits))
 }
 
-/// Parses a single key for the CLI: a US letter or digit (`q`, `1`), a named
-/// key (`enter`, `esc`, `tab`, `space`, `backspace`, `caps`, `home`, `end`,
-/// `pageup`, `pagedown`, `delete`, `up`, `down`, `left`, `right`), `none` for
-/// a modifier-only chord, or a raw HID usage in hex (`0x14`).
-///
-/// Letters and digits name physical keys by their US positions, so they mean
-/// the same key under any host layout. A shifted US character is refused
-/// rather than guessed: pass its HID usage instead.
-///
-/// # Errors
-///
-/// Returns a message naming the first unrecognised key.
 pub fn parse_key(text: &str) -> Result<u8, String> {
     let name = text.trim().to_ascii_lowercase();
     if let Some(hex) = name.strip_prefix("0x") {

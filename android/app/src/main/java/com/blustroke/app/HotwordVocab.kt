@@ -4,14 +4,7 @@ import android.content.Context
 import android.util.Log
 import java.io.File
 
-/**
- * Materializes a committed hotword vocab asset into a real file, because
- * sherpa's native encoder takes a path, never an
- * [android.content.res.AssetManager]. Only bpe-style units need it: a cjkchar
- * model has no asset and its phrases go to the encoder as characters. The
- * asset is copied on every session build — it is a few kilobytes, and an app
- * upgrade that ships a new vocab must not leave the old copy in force.
- */
+/** Materializes a hotword vocab asset into a file: sherpa's encoder takes a path, not an AssetManager. */
 object HotwordVocab {
     private const val TAG = "BlustrokeHotwords"
     private const val DIR = "hotwords"

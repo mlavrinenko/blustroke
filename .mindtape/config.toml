@@ -1,9 +1,9 @@
 #:schema https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/config.schema.json
 # .mindtape/config.toml — blustroke's task layer.
 #
-# One task per turn. ROADMAP.md stays the durable map (phases, pins, risks);
-# tasks are the push list, derived from it and retired as they land. No review
-# state: the agent that files a task also closes it against its Acceptance.
+# One task per turn. Tasks are the push list: filed from a decision, retired as
+# they land. No review state: the agent that files a task also closes it against
+# its Acceptance.
 
 [tasks]
 # One task per file. `blustroke` is emitted as a derived tag on every task.

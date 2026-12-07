@@ -1,33 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android diarize-probe` — measure the diarization bundle on an attached
-# phone without touching the screen. It runs the WAV probe twice: once with
-# diarization off, for the streaming-only peak RSS, then once per speaker cap
-# over the synthetic four-voice fixture (English, Russian, Chinese, Spanish).
-# Each run seeds the diarization preferences, launches
-# `--ez autorun true --es wavfile …`, waits for the probe's final line and
-# reports the aggregate diarization RTF, the per-segment latency, the peak RSS
-# against the baseline and the word-level speaker accuracy against the
-# fixture's turn table. The user's preferences are restored on exit.
-# `DIARIZE_MODEL` seeds `active_model` instead of the phone's pick: point it at
-# a pinned offline entry (`whisper-base-en-int8`) to run the same probe through
-# the offline engine, whose production split path decodes each diarizer unit;
-# the report then reads the offline decode lines and scores the same labels.
-#
-# The device must already carry the app, the active model, the chosen
-# diarization bundle and the fixture: `just android model <bundle-id>`, then
-# `just android samples`, then `just android probe` (or `just android install`
-# and `just android push-models`). Needs a debuggable build (`run-as`). The
-# script holds the screen on for the run and, when the phone is locked, buzzes
-# it through android-alert.sh and waits for the unlock.
-#
-# Usage: scripts/android-diarization-probe.sh [BUNDLE] [CAP…]
-#
-# BUNDLE defaults to the catalog's `default true` bundle. CAP defaults to 8
-# then 2. `DIARIZE_FIXTURE` picks another fixture from android/models (with its
-# `.turns` table), e.g. `sample-two-voices-en-ru.wav`. The printed numbers feed
-# docs/android-diarization.md and the bundle's `rtf` and `memory` catalog
-# lines.
+# phone without touching the screen.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
@@ -216,7 +189,6 @@ else:
     rtf = wall / audio if audio else 0.0
     backlog = 0.0
 
-
 def score(items):
     """Best mapping of the probe's speaker ids to the fixture turns' for
     (speaker, start, end) items. A word/window in a silence gap is unscoreable
@@ -247,7 +219,6 @@ def score(items):
     scored = [(speaker, want) for (speaker, _, _), want in zip(items, expected) if want is not None]
     matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
     return matched, len(scored), observed_ids, mapping
-
 
 matched, total, observed_ids, mapping = score(words)
 accuracy = matched / total if total else 0.0

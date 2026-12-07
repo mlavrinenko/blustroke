@@ -5,9 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Pins the in-app mark to the prototype's geometry. Accessing the vector
- * parses both stroke paths, so a malformed path fails here rather than at
- * first render; the launcher drawables are checked by the Android build.
+ * Pins the in-app mark to the prototype's geometry.
  */
 class BlustrokeMarkTest {
     @Test

@@ -6,14 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.blustroke.app.ui.keys.KeyRegistry
 
-/**
- * The observable command list the activity builds once and the screens read.
- *
- * The constructor reads [CommandPrefs] synchronously, so the first composition
- * already has the stored commands. Every accepted edit writes through to the
- * store; a refused edit changes nothing. Validation resolves steps against
- * [registry], the one source of usage IDs.
- */
+/** The observable command list the activity builds once and the screens read. */
 class CommandController(
     context: Context,
     private val registry: () -> KeyRegistry,

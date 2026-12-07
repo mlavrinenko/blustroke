@@ -1,16 +1,6 @@
 package com.blustroke.app
 
-/**
- * Whether the current recognizer segment may be typed, fixed when the segment
- * begins.
- *
- * The link can come and go inside one utterance, so the decision must not move
- * with it: a segment that began while the link was down stays transcript-only
- * even if an explicit link-on lands inside it, and typing starts with the next
- * segment. A segment that began linked stays eligible, so a drop and return
- * heals it rather than stranding the phrase. Pure, so the JVM tests pin the
- * rule without a service.
- */
+/** Whether the current recognizer segment may be typed, fixed when the segment begins. */
 internal class SegmentGate {
     @Volatile
     private var open = false

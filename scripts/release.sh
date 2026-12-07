@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-#
-# `just release VERSION` — tag a release and push. The version must already be
-# in Cargo.toml, and every gate must be fresh, so a release cannot ride a red
-# tree.
+# `just release VERSION` — tag a release and push.
 set -eo pipefail
 
 version=$1

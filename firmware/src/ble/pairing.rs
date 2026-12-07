@@ -17,10 +17,7 @@ use crate::store::BondStore;
 use super::gatt::Server;
 use super::{BUTTON_POLL_MS, LONG_PRESS_MS, RETRY_MS};
 
-/// The single in-RAM bond. Trouble's security manager keeps its own copy
-/// inside `HostResources`; this one is the app's, so it can be dropped on a
-/// long press and re-added before advertising. Never log it: its
-/// `Debug`/defmt implementations render the raw LTK.
+/// The single in-RAM bond.
 static BOND: Mutex<CriticalSectionRawMutex, RefCell<Option<BondInformation>>> =
     Mutex::new(RefCell::new(None));
 
@@ -29,7 +26,6 @@ pub(super) fn load_bond() -> Option<BondInformation> {
     BOND.lock(|slot| slot.borrow().clone())
 }
 
-/// Whether a bond is stored, without cloning its keys out of the cell.
 pub(super) fn has_bond() -> bool {
     BOND.lock(|slot| slot.borrow().is_some())
 }
@@ -42,12 +38,6 @@ fn take_bond() -> Option<BondInformation> {
     BOND.lock(|slot| slot.borrow_mut().take())
 }
 
-/// Clears the stored bond everywhere: trouble's copy on the stack, this
-/// module's in-RAM copy, and the flash pages, then confirms with three green
-/// blinks. Shared by the SW1 long press and the `clear-bond` frame, so the two
-/// paths cannot diverge. A frame only reaches it through the bonded-and-
-/// encrypted write gate in [`super::gatt`]. `take_bond` makes it idempotent:
-/// a second request finds nothing and is a no-op.
 pub(super) async fn clear_bond<C: Controller>(
     stack: &Stack<'_, C, DefaultPacketPool>,
     store: &BondStore,
@@ -64,20 +54,6 @@ pub(super) async fn clear_bond<C: Controller>(
 /// healthy boot takes milliseconds, so this only speaks for a stalled runner.
 const SEED_STUCK_MS: u64 = 12_000;
 
-/// Waits until the control runner has run and seeded the security RNG, showing
-/// a slow red pattern if the seed is still missing after [`SEED_STUCK_MS`].
-///
-/// The control runner seeds the RNG from `LeRand` (`host.rs:1733`) and only
-/// then sets `HostState::initialized` (`host.rs:1902`); every
-/// `BleHost::command` (`host.rs:641`) awaits that latch before touching the
-/// controller. Clearing the (empty) filter accept list is therefore a public
-/// round trip that cannot complete before the seed exists. `advertise` waits
-/// on the same latch for its first HCI command, so this only makes the
-/// guarantee explicit and local to the advertising loop.
-///
-/// The probe is bounded on its own: a stalled runner leaves the command
-/// waiting on the latch before any controller traffic, so dropping that wait
-/// is safe, and each timeout retries rather than hanging silently.
 pub(super) async fn wait_for_seeded<C: Controller>(
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
     red: &mut Output<'static>,
@@ -100,15 +76,6 @@ pub(super) async fn wait_for_seeded<C: Controller>(
     }
 }
 
-/// Samples SW1 and drives the blue LED on while it is held.
-///
-/// The GATT task polls the same pin for the pairing window; this task owns
-/// the indicator and the long press. A press turns the LED on, and after
-/// `LONG_PRESS_MS` forgets the stored bond once — from RAM and flash,
-/// confirmed by three green blinks — but only a bond that was already present
-/// when the press began. A fresh pairing happens on a press that opened a
-/// window, and that press must not forget the bond it just created. A release
-/// turns the LED off and a fresh press re-arms the long-press timer.
 pub(super) async fn button_task<C: Controller>(
     button: &Input<'static>,
     mut blue: Output<'static>,

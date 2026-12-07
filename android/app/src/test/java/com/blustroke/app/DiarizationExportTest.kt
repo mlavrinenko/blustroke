@@ -4,12 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins the turn grouping, the text and JSON writers, the escaping and the
- * format registry. The JSON round-trip runs through the small reader below,
- * so the document a save writes is checked the way another program would read
- * it, not by comparing golden text.
- */
+/** Pins the turn grouping, the text and JSON writers, the escaping and the format registry. */
 class DiarizationExportTest {
     private fun word(
         text: String,

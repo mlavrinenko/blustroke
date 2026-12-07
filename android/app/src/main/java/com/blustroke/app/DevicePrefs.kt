@@ -3,10 +3,7 @@ package com.blustroke.app
 import android.content.Context
 
 /**
- * Persists the device book and the active id. The active id lives next to the
- * devices rather than inside the encoded list, so a device edit rewrites only
- * what changed. The old `profiles` keys are read once so an upgrade keeps the
- * devices a user already had.
+ * Persists the device book and the active id.
  */
 class DevicePrefs(
     context: Context,

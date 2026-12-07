@@ -1,9 +1,5 @@
 //! The gate image's radio bring-up: the interrupt bindings, MPSL, the
-//! SoftDevice Controller, the trouble host stack and the fault handlers the
-//! image needs.
-//!
-//! MPSL is taken `with_timeslots` (the bond store writes flash in a timeslot)
-//! and `USBD` is bound for the USB driver.
+//! SoftDevice Controller, the trouble host stack and the fault handlers.
 
 use bt_hci::param::BdAddr;
 use embassy_executor::Spawner;
@@ -25,11 +21,9 @@ bind_interrupts!(pub struct Irqs {
     USBD => usb::InterruptHandler<peripherals::USBD>;
 });
 
-/// How many outgoing L2CAP buffers per link.
 const L2CAP_TXQ: u8 = 3;
-/// How many incoming L2CAP buffers per link.
 const L2CAP_RXQ: u8 = 3;
-/// Size of L2CAP packets: enough for one 251-byte data PDU.
+/// Enough for one 251-byte data PDU.
 const L2CAP_MTU: u16 = 251;
 
 /// The pins the images drive directly: the RGB status LEDs, SW1 and the two
@@ -51,8 +45,6 @@ pub struct Radio {
     pub rng: Peri<'static, peripherals::RNG>,
 }
 
-/// Splits `embassy_nrf::init`'s peripherals into the board pins and the radio
-/// parts.
 pub fn split(p: embassy_nrf::Peripherals) -> (Board, Radio) {
     let board = Board {
         green: p.P0_06,
@@ -80,7 +72,6 @@ pub async fn mpsl_task(mpsl: &'static MultiprotocolServiceLayer<'static>) -> ! {
     mpsl.run().await
 }
 
-/// The low-frequency clock configuration every image uses.
 pub fn lfclk_config() -> mpsl::raw::mpsl_clock_lfclk_cfg_t {
     mpsl::raw::mpsl_clock_lfclk_cfg_t {
         source: mpsl::raw::MPSL_CLOCK_LF_SRC_RC as u8,
@@ -117,7 +108,6 @@ fn spawn(spawner: Spawner, mpsl: &'static MultiprotocolServiceLayer<'static>) {
     spawner.spawn(mpsl_task(mpsl).expect("the MPSL task pool is not exhausted"));
 }
 
-/// The radio's random number generator; the SDC borrows it.
 pub fn rng(p: Peri<'static, peripherals::RNG>) -> rng::Rng<'static, Async> {
     rng::Rng::new(p, Irqs)
 }
@@ -164,12 +154,7 @@ pub fn stack<'d>(
         .build()
 }
 
-/// Reset-only panic path. The documented way to re-enter the Open Bootloader
-/// is a magic value in GPREGRET (0xB1 in the nRF5 SDK bootloader), but the
-/// factory image on this dongle is not one of the referenced sources, so the
-/// magic is unverified: RMK's 0x57 belongs to Adafruit's bootloader. A panic
-/// therefore reboots the application; DFU entry stays a physical
-/// RESET-and-replug.
+/// Reset-only panic path.
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     cortex_m::peripheral::SCB::sys_reset()

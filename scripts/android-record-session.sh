@@ -1,27 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android record-session` — drive one real Listen session on an attached
-# phone and leave a recording behind, without guessing when the phone is ready.
-# The model load is the slow part, so the script taps Listen, waits for the
-# service to log "mic capture started", only then plays the fixture through
-# the host speakers, waits for the tail, stops, waits for the service to log
-# the recording closed, and prints the store. Playing before that line is what
-# clips the start of a session.
-#
-# The Listen button's coordinates are read once while the screen is idle and
-# reused for the stop tap, so the status chip's "Listening" can never be
-# mistaken for the button.
-#
-# A run takes minutes, so the script holds the screen on for the run (putting
-# the timeout back on exit) and, when the phone is locked, buzzes it through
-# android-alert.sh and waits for the unlock.
-#
-# Usage: scripts/android-record-session.sh [WAV] [TAIL_SECONDS]
-#
-# WAV defaults to android/models/sample-two-voices-en-ru.wav (build the
-# fixtures with `just android samples`, push them with `just android
-# push-models`). TAIL_SECONDS defaults to 3: the pause after playback that lets
-# the last endpoint close before the stop tap.
+# phone and leave a recording behind.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 

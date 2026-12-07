@@ -1,21 +1,4 @@
 //! The status LEDs and their patterns.
-//!
-//! LD1 green (`P0.06`) marks the boot: a short, fast blip once the radio is
-//! seeded and about to advertise, and — behind `stage-blink` — the numbered
-//! stage marks. The first of those, stage 0, is a fast busy-waited double
-//! pulse: it needs no timer, so if only it blinks the time driver is dead.
-//! The marks after it are timer-driven and slow. LD2 blue (`P0.12`) is the
-//! pairing window and stays with `button_task`. The red channel (`P0.08`) is
-//! unused in production and pulses slowly whenever the seed wait is overdue,
-//! or as ladder marks behind the feature.
-//!
-//! Green has two users: `button_task` plays the clear confirmation and the
-//! GATT loop raises the seed blip, so both drive it through the [`Green`]
-//! mutex. Every lock covers a single `set_level`; no lock is ever held across
-//! a `Timer::after`, so neither task can stall the other.
-//!
-//! Every blink timing lives in [`timing`], selected at compile time:
-//! `stage-blink` stretches the pulses and gaps so the counts can be read.
 
 use core::cell::RefCell;
 
@@ -25,10 +8,6 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_time::Timer;
 use static_cell::StaticCell;
 
-/// LD1 green (`P0.06`), active low, shared by the boot indication and the
-/// clear confirmation. The `RefCell` is the safe mutable access the blocking
-/// mutex documents: each borrow covers one `set_level` and nothing awaits
-/// while it is held.
 pub type Green = Mutex<CriticalSectionRawMutex, RefCell<Output<'static>>>;
 
 /// Takes ownership of the green pin in the one cell both of its users borrow.
@@ -38,15 +17,11 @@ pub fn green(output: Output<'static>) -> &'static Green {
     GREEN.init(Green::new(RefCell::new(output)))
 }
 
-/// The LED pins the boot path and the BLE half drive.
 pub struct Leds {
-    /// Green (`P0.06`), the boot indication and the clear confirmation.
     pub green: &'static Green,
-    /// Red (`P0.08`), the seed-wait warning and the ladder's red 1-2.
     pub red: Output<'static>,
 }
 
-/// Every blink timing in one place, chosen at compile time.
 mod timing {
     /// Production boot blip: a fast green double-pulse at the seed, tens of
     /// milliseconds on and off.
@@ -88,8 +63,6 @@ fn set(green: &Green, level: Level) {
     green.lock(|led| led.borrow_mut().set_level(level));
 }
 
-/// The production boot indication: a short, fast green blip at the moment the
-/// radio is seeded and about to advertise.
 #[cfg(not(feature = "stage-blink"))]
 pub(crate) async fn boot_blip(green: &Green) {
     for _ in 0..2 {
@@ -121,10 +94,6 @@ pub(crate) async fn stuck_seed(red: &mut Output<'static>) {
     }
 }
 
-/// Stage 0: a fast green double-pulse waited out in a busy loop, so it shows
-/// even when the time driver or its interrupts never come up. Its fast shape
-/// keeps it from being read as the slow numbered green 1-5 (`stage-blink`
-/// builds only).
 #[cfg(feature = "stage-blink")]
 pub fn stage_zero(green: &Green) {
     let on = timing::STAGE_ZERO_ON_MS * timing::CORE_CYCLES_PER_MS;
@@ -137,7 +106,6 @@ pub fn stage_zero(green: &Green) {
     }
 }
 
-/// A numbered stage mark in green (`stage-blink` builds only).
 #[cfg(feature = "stage-blink")]
 pub async fn stage_green(green: &Green, count: u8) {
     for _ in 0..count {
@@ -148,7 +116,6 @@ pub async fn stage_green(green: &Green, count: u8) {
     }
 }
 
-/// A numbered stage mark in red (`stage-blink` builds only).
 #[cfg(feature = "stage-blink")]
 pub(crate) async fn stage_red(red: &mut Output<'static>, count: u8) {
     for _ in 0..count {
@@ -159,7 +126,6 @@ pub(crate) async fn stage_red(red: &mut Output<'static>, count: u8) {
     }
 }
 
-/// The longer pause that separates two stage groups (`stage-blink` only).
 #[cfg(feature = "stage-blink")]
 pub async fn stage_gap() {
     Timer::after_millis(timing::STAGE_GROUP_GAP_MS).await;

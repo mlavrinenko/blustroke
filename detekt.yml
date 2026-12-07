@@ -1,16 +1,6 @@
 # detekt's rules for the Kotlin tree, run by `just android lint` after ktlint.
-# It extends detekt's default ruleset (`--build-upon-default-config`) and
-# overrides only where the codebase's shape is deliberate; each override says
-# why. detekt earns its place on the rules ktlint and the compiler cannot see —
-# unused members, swallowed exceptions, empty blocks — so the metric rules that
-# would force those seams stay off.
 
 complexity:
-  # The Android process owners and Compose screens are deliberately large: one
-  # class or screen per concern reads better than a bag of fragments, and
-  # thresholds like 60 lines, 6 parameters and complexity 15 fight that on
-  # almost every composable. The Rust side carries its own clippy and CRAP
-  # limits; Kotlin's complexity is a review question.
   active: false
 
 exceptions:

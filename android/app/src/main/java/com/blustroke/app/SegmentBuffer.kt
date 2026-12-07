@@ -1,15 +1,6 @@
 package com.blustroke.app
 
-/**
- * The chunks of the segment in progress, held by [DiarizationPass]: it caps
- * the buffer the same way the endpoint does and drains it into one array for
- * its worker at the endpoint.
- *
- * The bound is in seconds, not chunks, so the same [SegmentCap] the endpoint
- * runs under also decides how much audio a pass may hold; past the bound the
- * oldest audio is dropped rather than growing without bound. A null bound
- * keeps the whole utterance.
- */
+/** The chunks of the segment in progress, capped like the endpoint and drained into one array. */
 internal class SegmentBuffer(
     private val maxSeconds: Float? = DEFAULT_MAX_SECONDS,
 ) {
@@ -17,16 +8,8 @@ internal class SegmentBuffer(
         /** The pre-choice default: ten seconds. */
         const val DEFAULT_MAX_SECONDS: Float = 10f
 
-        /**
-         * Extra audio kept past the cap. The endpoint fires at the cap, so the
-         * margin is headroom for a late drain, not a second segment.
-         */
         const val MARGIN_SECONDS: Float = 2f
 
-        /**
-         * A buffer sized for [cap]: the cap plus [MARGIN_SECONDS], unbounded
-         * when [SegmentCap.UNTIL_PAUSE] leaves only silence to close a segment.
-         */
         fun forCap(cap: SegmentCap): SegmentBuffer = SegmentBuffer(cap.seconds?.plus(MARGIN_SECONDS))
     }
 

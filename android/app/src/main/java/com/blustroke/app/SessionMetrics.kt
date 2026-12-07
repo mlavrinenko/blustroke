@@ -2,15 +2,7 @@ package com.blustroke.app
 
 import java.io.File
 
-/**
- * Accumulates the live metrics the status sheet shows while a dictation session
- * runs: real-time factor, peak RSS and mean partial-update latency.
- *
- * The service feeds it one [record] per audio chunk with the wall-clock span of
- * the recognizer step, so the same numbers the probe measured become the ones
- * the sheet renders. It holds no Android state: the times are passed in, which
- * keeps it unit-testable off a device.
- */
+/** The live metrics the status sheet shows: real-time factor, peak RSS and mean partial latency. */
 class SessionMetrics(
     private val sampleRate: Int = SherpaSession.SAMPLE_RATE,
 ) {
@@ -22,11 +14,6 @@ class SessionMetrics(
     private var lastText = ""
     private var peakRssMb = 0.0
 
-    /**
-     * Records one recognizer step: [samples] mono samples at [sampleRate], the
-     * step's wall-clock span, and the [display] text it produced. Latency is
-     * counted only when the text changed, mirroring the probe.
-     */
     fun record(
         samples: Int,
         feedStartNanos: Long,
@@ -45,12 +32,6 @@ class SessionMetrics(
         }
     }
 
-    /**
-     * The model's own real-time factor: the recognizer's feed spans over the
-     * audio seconds. The live [snapshot] rtf paces at audio rate, so it cannot
-     * tell two models apart; this one is the number the catalog records and the
-     * Models row stores per model.
-     */
     fun computeRtf(): Double {
         val audioSec = audioSamples.toDouble() / sampleRate
         return if (audioSec > 0) feedNanos / 1e9 / audioSec else 0.0

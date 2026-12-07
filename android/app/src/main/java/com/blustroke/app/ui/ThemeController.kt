@@ -6,12 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
-/**
- * The observable theme selection the activity builds once and the shell reads.
- *
- * The constructor reads [ThemePrefs] synchronously, so the first composition is
- * already in the chosen scheme. Every setter writes through to the store.
- */
+/** The observable theme selection the activity builds once and the shell reads. */
 class ThemeController(
     context: Context,
 ) {

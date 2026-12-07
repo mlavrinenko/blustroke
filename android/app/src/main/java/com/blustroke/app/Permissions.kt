@@ -5,15 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 
-/** The runtime permissions the app asks for, split by API level. */
+/**
+ * The runtime permissions the app asks for, split by API level. */
 object Permissions {
     /**
      * The permissions needed to scan, connect and listen.
-     *
-     * API 31+ replaced the legacy Bluetooth permissions and the location
-     * permission BLE scanning needed with the runtime `BLUETOOTH_SCAN` /
-     * `BLUETOOTH_CONNECT` pair; below that, scanning needs fine location.
-     * `POST_NOTIFICATIONS` is a runtime permission only from API 33.
      */
     fun runtime(
         api: Int,

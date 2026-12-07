@@ -28,16 +28,7 @@ import com.blustroke.app.ui.sessions.SessionsScreen
 import com.blustroke.app.ui.settings.PairingOverlay
 import com.blustroke.app.ui.settings.SettingsScreen
 
-/**
- * The Compose shell: four destinations over the shared [DictationController]
- * and [ThemeController], and the once-per-install pairing overlay.
- *
- * The shell owns the bar at the bottom and nothing at the top. Each
- * destination draws its own header, because each one's header says something
- * different: Dictate's is the stroke and the computer it types into, and the
- * others are their own name. A single brand bar over all four carried no
- * screen context and cost every screen a hundred dp of height.
- */
+/** The Compose shell: four destinations over the shared controllers, plus the pairing overlay. */
 @Composable
 fun BlustrokeApp(
     controller: DictationController,
@@ -119,11 +110,6 @@ fun BlustrokeApp(
     }
 }
 
-/**
- * The bottom bar. The selected pill is the ink's own tint, not a second hue:
- * one accent across the whole app, so "selected" reads the same in the bar as
- * it does in a list.
- */
 @Composable
 private fun DestinationBar(
     selected: Destination,

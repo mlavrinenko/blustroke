@@ -8,16 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/**
- * The blustroke mark: a rounded tablet outline with a pulse line, traced from
- * the prototype's `LOGO`. One geometry, 48-unit viewBox and 3-unit round
- * stroke, shared by the in-app [Icon] and the launcher vectors in
- * `res/drawable/ic_launcher_foreground.xml` and `…_monochrome.xml`; those two
- * repeat the same path data because a vector drawable cannot import Compose.
- *
- * The stroke is black on purpose: callers tint it, so the mark takes the
- * active `LocalBlustrokeColors.primary`.
- */
+/** The blustroke mark: a rounded tablet outline with a pulse line, traced from the prototype's `LOGO`. */
 val BlustrokeMark: ImageVector =
     ImageVector
         .Builder(

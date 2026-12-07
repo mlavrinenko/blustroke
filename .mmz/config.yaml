@@ -4,25 +4,18 @@
 #
 # Every arm of `just check` runs as `just mmz <subgate>` (which is `mmz just
 # <subgate>`), so mmz skips any arm whose declared inputs are byte-for-byte
-# unchanged since that arm last SUCCEEDED. A no-op `just check` re-run costs
-# nothing, which is what makes the pre-commit hook (`just install-hooks`)
-# affordable. The double hop makes mmz the cache identity — the rule name is
-# `just <recipe>`, uniform across every sub-gate.
+# unchanged since that arm last SUCCEEDED. The double hop makes mmz the cache
+# identity — the rule name is `just <recipe>`, uniform across every sub-gate.
 #
-# There is deliberately no `chronic` in `just check`. A cache hit prints the
-# `on_hit` note below to stderr (quiet by construction, and quiet is the common
-# case); a miss streams the underlying recipe's stdout/stderr live, so a failure
-# is readable where it happens instead of having to be recovered by re-running
-# the sub-recipe bare; a non-zero exit propagates out of `parallel` unchanged.
+# There is deliberately no `chronic` in `just check`: a hit prints the `on_hit`
+# note below, a miss streams the underlying recipe live, and a non-zero exit
+# propagates out of `parallel` unchanged.
 #
 # Rules tagged `gate` are the gate set: `mmz --is-fresh --tag gate` asserts every
 # one of them already passed against this worktree, running none of them — the
-# predicate the pre-commit hook checks. Untagged rules (cover, crap) are
-# memoized for convenience only and stay out of it.
-#
-# Adding an arm to `just check` means adding its rule here: mmz's default
-# `strict` rejects an invocation that matches no rule, so a missing rule is an
-# error, never a silent pass-through.
+# predicate the pre-commit hook checks. Adding an arm to `just check` means
+# adding its rule here: mmz's default `strict` rejects an invocation that
+# matches no rule, so a missing rule is an error, never a silent pass-through.
 
 scopes:
   # Everything that builds and tests the root workspace, firmware excluded.
@@ -49,8 +42,8 @@ scopes:
     - "firmware/.cargo/config.toml"
     - "rust-toolchain.toml"
 
-  # The Android project. `just lint-kotlin` runs ktlint without building
-  # anything; `just android-compile` needs the SDK, which the default shell now
+  # The Android project. `just android lint` runs ktlint without building
+  # anything; `just android compile` needs the SDK, which the default shell
   # carries, so both arms run bare. outdatty also couples this tree to the docs
   # that describe it, so a source-only edit must still bust
   # `just outdatty-check`.
@@ -108,14 +101,11 @@ scopes:
     - ".config/wt.toml"
 
   # Markdown linecop size-checks, plus what outdatty tracks as dependents.
-  # If CLAUDE.md is a symlink to AGENTS.md, that is one inode — list it once.
   docs:
     - "README.md"
-    - "ROADMAP.md"
     - "CONTRIBUTING.md"
     - "AGENTS.md"
-    - "CHANGELOG.md"
-    - "www/**"
+    - "docs/**"
 
   # `just crap` reads the lcov `just cover` wrote. It is gitignored (it lives
   # under target/), which is exactly why it is spelled as a LITERAL path: mmz's
@@ -137,15 +127,9 @@ scopes:
     - "scripts/layout-chords.tsv"
     - "android/proto/src/main/resources/layouts.txt"
 
-  # Shared by every rule: the recipe bodies (the root facade, its `.just/`
-  # files and the `scripts/` they call), the dev shell they all run in
-  # (flake.nix/flake.lock), this manifest, which defines what "fresh" even
-  # means, and `.config/nextest.toml`, the one output level both the test
-  # gate and the coverage run read. Every formatter, linter and cargo tool
-  # comes from that shell, so a toolchain or tool-set bump must re-run every
-  # gate, machete included — and all of them are outdatty `dev-docs` SOURCES,
-  # so keeping them here stops `outdatty-check` reporting fresh after an edit
-  # to any. All content-hashed, so an untouched file contributes no churn.
+  # Shared by every rule: the recipe bodies, the dev shell they run in, this
+  # manifest, and the nextest profile both the test gate and the coverage run
+  # read. All content-hashed, so an untouched file contributes no churn.
   gates-meta:
     - "Justfile"
     - ".just/**"
@@ -233,6 +217,12 @@ commands:
   - name: just check-file-size
     tags: [gate]
     inputs: [rust, firmware, file-size-config, docs, android, gates-meta]
+
+  # A scope glob that matches nothing silently stops busting its gates, so the
+  # whole worktree is the input: any add or delete can change the answer.
+  - name: just check-inputs
+    tags: [gate]
+    inputs: [worktree]
 
   # jscpd scans both Rust trees (the root workspace and `firmware/`) and the
   # Kotlin app tree at >=60 tokens. Kotlin also skips comments and import lines

@@ -3,12 +3,7 @@ package com.blustroke.proto
 import java.io.File
 import kotlin.math.min
 
-/**
- * Reads 16-bit PCM WAV files and resamples them, for the measurement paths of
- * both Android apps. It lives in `:proto` because that is the only plain-JVM
- * module the `app` and `moonshine` modules share; each used to carry its own
- * verbatim copy until `just check-dry` grew a Kotlin arm.
- */
+/** Reads 16-bit PCM WAV files and resamples them, for the measurement paths of both Android apps. */
 object WavAudio {
     /** Decodes [file] to mono floats and its sample rate. */
     fun read(file: File): Pair<FloatArray, Int> {

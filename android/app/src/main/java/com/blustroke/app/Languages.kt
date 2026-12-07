@@ -2,12 +2,7 @@ package com.blustroke.app
 
 import android.content.res.AssetManager
 
-/**
- * A language a model can recognize, as a BCP-47 primary tag (`en`, `ru`, `zh`,
- * `yue`). The tag identifies a language a model recognizes and a layout can
- * name; the display name is [LanguageCatalog]'s job, so adding a language never
- * means editing code.
- */
+/** A language a model can recognize, as a BCP-47 primary tag (`en`, `ru`, `zh`, `yue`). */
 @JvmInline
 value class Language private constructor(
     val tag: String,
@@ -22,14 +17,6 @@ value class Language private constructor(
     }
 }
 
-/**
- * What one model recognizes: the [languages] it covers and whether it switches
- * between them inside a single utterance.
- *
- * A focused model covers one language. A multilingual model covers several;
- * [mixing] is true when code-switching is the point (the zh-en zipformer) and
- * false when the model picks one language per utterance (Whisper, SenseVoice).
- */
 data class LanguageCoverage(
     val languages: List<Language>,
     val mixing: Boolean,
@@ -43,13 +30,6 @@ data class LanguageCoverage(
     fun supports(language: Language): Boolean = language in languages
 }
 
-/**
- * The tracked `languages.txt` registry: language tag to English display name.
- *
- * The names live in an asset, not a Kotlin `when`, so a catalog entry can name
- * a language the app has never heard of without a code change; [require] makes
- * an unregistered tag a load error rather than a raw tag reaching the screen.
- */
 class LanguageCatalog private constructor(
     private val names: Map<String, String>,
 ) {

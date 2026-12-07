@@ -19,11 +19,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * A non-US fixture for the plan path: the Russian letters the tests type, on
- * the physical keys the generated `ru` map uses. The shipped table lives in
- * `layouts.txt`; this pins the transport without loading an asset.
- */
+/** A non-US fixture for the plan path: the Russian letters the tests type, on the physical keys the generated `ru` map uses. */
 private object RussianFixture : Layout {
     private val keys =
         mapOf(
@@ -524,12 +520,6 @@ class FrameTransportTest {
         assertTrue(errors.single().contains("U+2014"), errors.single())
     }
 
-    /**
-     * Replays [frames] the way the dongle does: a `Reset` forgets its shadow, a
-     * `Text` keeps the common prefix, backspaces the rest of the shadow and
-     * types the rest of the new text. Asserts the host never loses text it
-     * already committed and never diverges from [transcript].
-     */
     private fun simulate(
         frames: List<Frame>,
         transcript: String,
@@ -558,12 +548,6 @@ class FrameTransportTest {
         return host
     }
 
-    /**
-     * Replays [frames] the way the dongle types, starting from [initialHost]:
-     * a `Reset` forgets the shadow, a `Text` keeps the common prefix and
-     * backspaces the rest of the shadow before typing the new tail, and a
-     * Backspace key erases one host character. Returns the host text.
-     */
     private fun hostAfter(
         frames: List<Frame>,
         initialHost: String = "",

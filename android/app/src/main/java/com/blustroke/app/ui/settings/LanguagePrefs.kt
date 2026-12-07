@@ -2,13 +2,7 @@ package com.blustroke.app.ui.settings
 
 import android.content.Context
 
-/**
- * Persists the per-app language choice on Android 12 and below, where there is
- * no framework `LocaleManager`. On Android 13+ the choice lives in the platform
- * (`LocaleManager`), so this store is only read and written by the fallback.
- *
- * An empty tag means "follow the system", which is also the default.
- */
+/** Persists the per-app language choice on Android 12 and below, where there is no framework `LocaleManager`. */
 class LanguagePrefs(
     context: Context,
 ) {

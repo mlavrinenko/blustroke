@@ -1,16 +1,4 @@
-# The Vale style `just android labels-check` reads. Upstream rules come from
-# the pinned inputs in flake.nix; the build strips each upstream `level` so
-# `.config/vale-ui.ini` owns every level, and overlays the repo's own rules and
-# vocabulary from `.config/vale/local/`. The dev shell links the output at
-# `target/vale/styles`, the path the config names.
-#
-# Only the rules that can fire on a UI label are here. A label is a noun
-# phrase, an imperative or a two-sentence note, so the heading rules, the
-# document-shape rules and the density rules have nothing to read and would
-# only add a name the level gate has to keep in step. `PassiveVoice` and
-# `NegatedSubject` are here although the config drops them: the gate wants
-# every rule of the style named, so the decision sits beside the rule name
-# instead of in a comment about a rule nobody can see.
+# The Vale style `just android labels-check` reads.
 {
   runCommandLocal,
   yq-go,

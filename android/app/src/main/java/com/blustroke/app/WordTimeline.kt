@@ -2,26 +2,7 @@ package com.blustroke.app
 
 import java.io.ByteArrayOutputStream
 
-/**
- * One recognized word and its span in seconds on the timeline it belongs to.
- *
- * A recognizer result's words are relative to the segment they were decoded
- * from; the [WordLedger] and everything fed from it — the session, the bus, an
- * export — are on the session's clock, absolute from the start of the
- * dictation. [startSeconds] and [endSeconds] therefore only compare with a
- * [SpeakerRun] after both are on the same timeline ([shifted] moves a word
- * onto one).
- *
- * [text] is raw, as the recognizer wrote it (the English zipformer emits upper
- * case), so a consumer matching it against the displayed transcript must
- * compare case-insensitively. Times come from the token timestamps the sherpa
- * results carry; the streaming token times are quantized to
- * [WordTimeline.FRAME_SECONDS]. [speaker] is the session's speaker number
- * once diarization has labelled the word, null while it has not. [overlap] is
- * true when two speakers' runs concur over the word: simultaneous speech is
- * labelled uncertain rather than guessed onto one voice, and [speaker] stays
- * null for such a word.
- */
+/** One recognized word and its span in seconds on the timeline it belongs to. */
 data class RecognizedWord(
     val text: String,
     val startSeconds: Float,
@@ -34,34 +15,9 @@ data class RecognizedWord(
 internal fun RecognizedWord.shifted(seconds: Float): RecognizedWord =
     copy(startSeconds = startSeconds + seconds, endSeconds = endSeconds + seconds)
 
-/**
- * Turns sherpa tokens and their timestamps into words, and maps a word list
- * onto a trimmed transcript. Pure, so the JVM tests pin the grouping and the
- * coverage without the native recognizer.
- *
- * The token shapes the catalog's models emit:
- * - a BPE word start is a token with a leading space (`" THE"`), because
- *   sherpa's symbol table rewrites the SentencePiece marker before the result
- *   reaches Kotlin; a byte-level BPE model keeps the marker (`"▁THE"`);
- * - a byte-fallback piece is `<0xXX>` and belongs to the word around it;
- * - CJK comes as one character or run per token with no marker, so each such
- *   token is its own word — grouping a whole Chinese run into one word would
- *   leave a speaker change inside it uncolored.
- */
 object WordTimeline {
-    /**
-     * How coarsely the streaming model reports token starts: 10 ms frames times
-     * the transducer's subsampling factor. The last word of a segment ends here
-     * at the earliest.
-     */
     const val FRAME_SECONDS: Float = 0.04f
 
-    /**
-     * Groups [tokens] (parallel to their [timestamps], the token start times
-     * in seconds) into words. [segmentSeconds] is the audio length of the
-     * segment so far; the last word ends at it, because no later token marks
-     * its end and trailing silence still belongs to the speaker who spoke it.
-     */
     fun fromTokens(
         tokens: List<String>,
         timestamps: FloatArray,
@@ -112,11 +68,6 @@ object WordTimeline {
         }
     }
 
-    /**
-     * The text [words] spell, mirroring sherpa's own join: one space between
-     * words, except before punctuation and between two CJK characters, where
-     * the engine drops it. Used to check a timeline against a transcript.
-     */
     fun reconstruct(words: List<RecognizedWord>): String {
         val out = StringBuilder()
         var previous: Int? = null
@@ -134,12 +85,6 @@ object WordTimeline {
         return out.toString()
     }
 
-    /**
-     * The ranges of [text] that [words] cover, in order, stopping at the first
-     * word that would cross the end. Separators follow [reconstruct]: a range
-     * holds the word alone, never the space before it, so the ranges zip with
-     * a transcript for styling, slicing or export grouping.
-     */
     internal fun wordRanges(
         words: List<RecognizedWord>,
         text: String,
@@ -165,13 +110,6 @@ object WordTimeline {
         return ranges
     }
 
-    /**
-     * The prefix of [words] that covers [text]: the words whose raw lengths,
-     * joined the way [reconstruct] joins them, stay within [text]'s character
-     * count. Case normalization preserves length, so raw lengths are the right
-     * measure; the tail is then dropped exactly as [replaceTail] drops it from
-     * the text.
-     */
     internal fun wordsForText(
         words: List<RecognizedWord>,
         text: String,
@@ -255,18 +193,7 @@ internal fun isCjk(point: Int): Boolean =
         point in 0xFF65..0xFFDC ||
         point in 0x20000..0x2FFFF
 
-/**
- * The word timeline a [SherpaSession] carries beside its text: one [Segment]
- * per finalized utterance, then the in-progress segment's words on top. Pure
- * and single-threaded; the session calls every method under its own lock, so
- * the JVM tests pin the mutations without the native recognizer.
- */
 internal class WordLedger {
-    /**
-     * One finalized segment: the index a diarization pass carries back, its
-     * start on the session clock (its words are already absolute), and the
-     * runs it was labelled with, kept so a rewrite stays coloured.
-     */
     private class Segment(
         val index: Long,
         val base: Float,
@@ -275,11 +202,6 @@ internal class WordLedger {
     )
 
     private companion object {
-        /**
-         * Provisional runs kept for one in-progress segment. One run arrives
-         * per live second, so this bounds a long unbroken segment's history
-         * without touching the transcript.
-         */
         const val MAX_LIVE_RUNS: Int = 16
     }
 
@@ -291,11 +213,6 @@ internal class WordLedger {
     /** The absolute start of the last finalized segment. */
     val lastBaseSeconds: Float get() = segments.lastOrNull()?.base ?: 0f
 
-    /**
-     * Identifies the segment just committed. A diarization pass carries it
-     * back, so its result lands on the words it heard even when a newer
-     * segment has been committed since.
-     */
     var lastIndex: Long = 0L
         private set
 
@@ -307,15 +224,6 @@ internal class WordLedger {
         current = words
     }
 
-    /**
-     * Keeps one provisional run from the live layer and colours the in-progress
-     * words with it. Each live run spans its whole 1.5 s window, so consecutive
-     * windows concur over the hop's 0.5 s; the run's start is pulled up to the
-     * previous run's end so the layer tiles the clock and that seam is never
-     * read as simultaneous speech. The oldest run is dropped past
-     * [MAX_LIVE_RUNS], so a long unbroken segment stays bounded; the offline
-     * pass replaces the labels when the segment ends.
-     */
     fun addLiveRun(run: SpeakerRun) {
         val tiled =
             liveRuns.lastOrNull()?.let { last ->
@@ -324,12 +232,6 @@ internal class WordLedger {
         liveRuns = if (liveRuns.size >= MAX_LIVE_RUNS) liveRuns.drop(1) + tiled else liveRuns + tiled
     }
 
-    /**
-     * Folds the in-progress words into the transcript and returns them, keeping
-     * their provisional labels and runs until the accurate pass overwrites
-     * them. [baseSeconds] is where the segment starts on the session clock, kept
-     * so a later diarization pass or rewrite can be aligned to its words.
-     */
     fun commit(baseSeconds: Float = 0f): List<RecognizedWord> {
         val closing = labelWords(current, liveRuns)
         val provisional = liveRuns
@@ -340,14 +242,6 @@ internal class WordLedger {
         return closing
     }
 
-    /**
-     * Labels the finalized segment [index] with [runs] and keeps them so a
-     * rewrite of the same words stays coloured. False when that segment is no
-     * longer in the transcript — a Clear, an Undo, or a pass from an earlier
-     * session — so the caller drops the result instead of colouring another
-     * speaker's words. A late pass still labels its own segment after a newer
-     * one committed.
-     */
     fun label(
         index: Long,
         runs: List<SpeakerRun>,
@@ -362,13 +256,6 @@ internal class WordLedger {
         return true
     }
 
-    /**
-     * Relabels every segment from a whole-session pass whose [runs] are on the
-     * session clock. A segment with no word inside the pass's span is left as
-     * it is, so a bounded buffer that dropped its oldest audio never unlabels
-     * the start of the transcript. Returns the whole timeline, or null when
-     * there is nothing to label.
-     */
     fun labelAll(runs: List<SpeakerRun>): List<RecognizedWord>? {
         if (segments.isEmpty() || runs.isEmpty()) {
             return null
@@ -390,15 +277,6 @@ internal class WordLedger {
         return if (labelled) display() else null
     }
 
-    /**
-     * Replaces the last finalized segment's words with [words]. A null or
-     * empty list keeps the streaming words: their times still describe the
-     * audio, which is what the labels align to. [words] come from the offline
-     * pass on the same segment audio, so they are moved onto the session clock
-     * before they are stored; when the segment was already labelled, the new
-     * words are aligned to the kept runs, so an offline rewrite does not wash
-     * the colors out.
-     */
     fun revise(words: List<RecognizedWord>?) {
         if (words.isNullOrEmpty()) {
             return
@@ -414,11 +292,6 @@ internal class WordLedger {
         liveRuns = emptyList()
     }
 
-    /**
-     * Forgets the newest finalized segment: Undo deleted its typed phrase, so a
-     * late diarization result for its index is refused. The segment indexes
-     * already handed out are not reused.
-     */
     fun dropLast() {
         segments.removeLastOrNull()
     }
@@ -438,9 +311,5 @@ internal class WordLedger {
         lastIndex = nextIndex++
     }
 
-    /**
-     * The whole timeline: finalized words, then the in-progress ones coloured
-     * by the live layer's provisional runs.
-     */
     fun display(): List<RecognizedWord> = segments.flatMap { it.words } + labelWords(current, liveRuns)
 }

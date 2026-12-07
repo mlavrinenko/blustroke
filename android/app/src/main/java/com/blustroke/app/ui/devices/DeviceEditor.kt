@@ -42,15 +42,7 @@ import com.blustroke.proto.SwitchChord
 import com.blustroke.proto.TAB
 import com.blustroke.proto.isChordScancode
 
-/**
- * The device add/edit sheet: name, the host OS, the ordered host-layout cycle
- * and the chord that cycles it, and nothing else. Field guidance lives behind
- * its (i), so the sheet stays compact; [onSave] returns a refusal or null, and
- * a saved edit closes the sheet.
- *
- * The Models screen opens the same sheet with a prefill seed when a model
- * needs a device, so the activation flow and the Devices section cannot drift.
- */
+/** The device add/edit sheet: name, the host OS, the ordered host-layout cycle and the chord that cycles it, and nothing else. */
 @Composable
 fun DeviceEditorSheet(
     initial: Device?,
@@ -251,12 +243,6 @@ private fun ChipRow(content: @Composable () -> Unit) {
     }
 }
 
-/**
- * The eight HID modifier bits a switch chord may hold. The labels are key
- * legends keyed to USB HID, deliberately not translated: a host hotkey is
- * configured as Ctrl/Shift/Alt/Super and those names are what a keyboard
- * prints on its caps in every locale.
- */
 private val LAYOUT_CHORD_MODIFIERS: List<Pair<String, Int>> =
     listOf(
         "Ctrl" to Mods.CTRL.bits,
@@ -269,12 +255,6 @@ private val LAYOUT_CHORD_MODIFIERS: List<Pair<String, Int>> =
         "RSuper" to Mods.RGUI.bits,
     )
 
-/**
- * The switch hotkey picker: every HID modifier bit, then the final key as a
- * chip for the keys a host hotkey usually uses, with a hex field for the rest.
- * No key is a modifier-only hotkey such as Alt+Shift, which the host sees as
- * the modifiers going down and up.
- */
 @Composable
 private fun SwitchChordEditor(
     chordMods: Int,
@@ -327,10 +307,6 @@ private fun SwitchChordEditor(
     Text(description, color = colors.onSurfaceVariant, fontSize = 12.sp)
 }
 
-/**
- * The chord the editor would save: null when the key is not a valid chord
- * scancode, or when neither a key nor a modifier is set.
- */
 private fun switchChordFrom(
     mods: Int,
     keyHex: String,
@@ -360,11 +336,6 @@ private fun switchChordLabel(
 
 private fun hex(scancode: Int): String = scancode.toString(16).uppercase().padStart(2, '0')
 
-/**
- * The keys a host layout switch usually uses, offered as chips above the hex
- * field. The labels are key legends, deliberately not translated, like the
- * modifier names above them.
- */
 private val SWITCH_KEY_NAMES: Map<Int, String> =
     mapOf(
         0x2c to "Space",

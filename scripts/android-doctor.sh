@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just doctor` — check that the dev shell's state root and the attached
-# device are what the recipes assume, and say what to do when they are not.
-#
-# The state root is the one thing a worktree must never own: an AVD, a
-# keystore or a 2.7 GB NDK cache that lives in a worktree dies with `just
-# land`. This asserts the root resolves to the primary checkout's var/state
-# from wherever it runs, which is what makes that class of loss impossible
-# rather than merely unlikely.
-#
-# Not a `just check` arm: it describes the machine, not the tree, so it would
-# fail on a checkout with no device and no AVD.
+# device are what the recipes assume.
 set -euo pipefail
 
 failures=0

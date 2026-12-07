@@ -7,18 +7,6 @@ import kotlin.test.fail
 
 /**
  * Guards the extraction: user-facing text must live in the resource files.
- *
- * Three checks run on the JVM, so they are part of `just android test`:
- * - every locale carries exactly the default locale's keys, so a new string
- *   cannot ship without its translations;
- * - every translation keeps the default string's format placeholders, so a
- *   translation cannot silently drop `%1$s`;
- * - no Compose `Text`/`contentDescription` takes a plain (non-interpolated)
- *   string literal that carries a letter, the shape a hard-coded label takes.
- *
- * The literal scan deliberately stays to that shape: a template such as
- * `Text("$count of $total")` or a `StatusBadge` argument is beyond a regex and
- * is caught in review, not here.
  */
 class LocalizationTest {
     private val moduleRoot = findModuleRoot()

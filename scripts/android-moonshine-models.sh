@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android moonshine-models` — fetch Moonshine Voice tiny streaming
-# English (34M params), the quantized ONNX Runtime (.ort) set the 0.1.5 AAR's
-# native catalog names. Nine files, ~74 MiB total; the attention decoder is
-# the optional word-timestamp head. Fetched into the gitignored android/models/
-# and pushed to the Moonshine probe app's external files dir, never bundled.
+# English (34M params), the quantized ONNX Runtime (.ort) set.
 set -euo pipefail
 
 base=$1

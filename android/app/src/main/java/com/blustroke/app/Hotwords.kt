@@ -1,15 +1,6 @@
 package com.blustroke.app
 
-/**
- * One hotword phrase the recognizer is biased toward, with sherpa-onnx's
- * optional per-phrase boost [score]. The score travels as a `:2.0` suffix, the
- * format the engine's hotword encoder reads; null uses the session's global
- * score.
- *
- * Everything here is pure — no Compose, no Android — so `:app`'s JVM tests pin
- * the store and the stream string without a device. The phrases are user
- * content: they are stored per device and never logged, only counted.
- */
+/** One hotword phrase the recognizer is biased toward, with sherpa-onnx's optional per-phrase boost [score]. */
 data class Hotword(
     val phrase: String,
     val score: Float? = null,
@@ -44,18 +35,8 @@ val HotwordError.descriptionRes: Int
             HotwordError.INVALID -> R.string.hotwords_error_invalid
         }
 
-/**
- * A phrase plus its trailing `:score`, e.g. `BLUSTROKE :2.0`. The colon must
- * come last, as sherpa-onnx requires; a phrase without one keeps the session
- * score.
- */
 private val HOTWORD = Regex("""^(.*?)\s*:\s*(\d+(?:\.\d+)?)$""")
 
-/**
- * Parses one stored or typed line, or null when it is not a usable phrase:
- * blank, a lone score, a malformed colon, or a control character or `/` (the
- * separator between hotwords in the engine's stream string).
- */
 fun parseHotword(raw: String): Hotword? {
     val line = raw.trim()
     if (line.isEmpty() || line.any { it.isISOControl() } || '/' in line) return null
@@ -66,11 +47,6 @@ fun parseHotword(raw: String): Hotword? {
     return Hotword(phrase, score)
 }
 
-/**
- * The device's list from its stored text, one phrase per line. Blanks, lone
- * scores, malformed lines and repeats (case-insensitive, since the engine
- * uppercases) are dropped, so a damaged store degrades to the usable list.
- */
 fun parseHotwords(stored: String?): List<Hotword> {
     if (stored.isNullOrEmpty()) return emptyList()
     val hotwords = mutableListOf<Hotword>()
@@ -85,13 +61,6 @@ fun parseHotwords(stored: String?): List<Hotword> {
 /** The stored text: one phrase per line, scores in their `:2.0` form. */
 fun encodeHotwords(hotwords: List<Hotword>): String = hotwords.joinToString("\n") { it.stored }
 
-/**
- * The string `OnlineRecognizer.createStream(hotwords)` takes: phrases
- * separated by `/`, uppercased because the catalog's BPE vocabs are trained on
- * uppercase text and the engine's sentencepiece encoder does not fold case.
- * Empty when there is nothing to bias with, which leaves the stream exactly as
- * the decoding setting asked for.
- */
 fun hotwordStreamText(hotwords: List<Hotword>): String =
     hotwords.joinToString("/") { hotword ->
         val phrase = hotword.phrase.uppercase()

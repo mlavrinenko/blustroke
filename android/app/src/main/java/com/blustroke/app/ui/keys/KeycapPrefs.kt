@@ -2,11 +2,7 @@ package com.blustroke.app.ui.keys
 
 import android.content.Context
 
-/**
- * Persists the visible keycaps and their order in the app's default
- * `SharedPreferences`. Reads are synchronous, like `ThemePrefs`, so the first
- * frame already shows the stored bar.
- */
+/** Persists the visible keycaps and their order in the app's default `SharedPreferences`. */
 class KeycapPrefs(
     context: Context,
 ) {

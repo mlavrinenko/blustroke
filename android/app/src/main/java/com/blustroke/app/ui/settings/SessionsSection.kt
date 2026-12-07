@@ -21,12 +21,6 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 
 /**
  * Settings -> Sessions: the recording switch.
- *
- * Recording is on by default and is what makes a session survive the process
- * and be re-diarizable in full later. Off means Listen writes no audio at all,
- * so a user who does not want recordings on the phone pays nothing. The
- * service reads the switch when a session starts, so a live session keeps the
- * choice it began with.
  */
 @Composable
 fun SessionsSection(controller: DictationController) {

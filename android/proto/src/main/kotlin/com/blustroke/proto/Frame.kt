@@ -4,7 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
-/** Maximum number of bytes a frame may carry after the length field. */
+/**
+ * Maximum number of bytes a frame may carry after the length field. */
 const val MAX_FRAME_LEN: Int = 1024
 
 /** Largest text payload a single frame can carry. */
@@ -23,12 +24,6 @@ private const val OPCODE_CLEAR_BOND: Int = 0x07
 
 /**
  * A decoded protocol frame.
- *
- * A frame is a two-byte little-endian length, a one-byte opcode and an
- * opcode-specific payload. The length counts the opcode and payload but not the
- * length field itself and never exceeds [MAX_FRAME_LEN]. Length framing lets one
- * logical frame span several GATT writes: accumulate bytes and retry [decode]
- * until it stops throwing [DecodeException.Incomplete].
  */
 sealed class Frame {
     /** A snapshot of the full text the phone wants typed, as UTF-8. */
@@ -45,11 +40,6 @@ sealed class Frame {
     /** Forget the shadow so the next text snapshot types from scratch. */
     data object Reset : Frame()
 
-    /**
-     * Press [scancode] while holding [mods], or hold [mods] alone when
-     * [scancode] is 0: the boot report's "no key" slot, for a modifier-only
-     * hotkey such as Alt+Shift.
-     */
     data class Key(
         val mods: Mods,
         val scancode: Int,
@@ -72,12 +62,6 @@ sealed class Frame {
             ReleaseAll, Ping, Reset, ClearBond -> 3
         }
 
-    /**
-     * Encodes the frame into [out].
-     *
-     * @throws EncodeException.TooLarge if the text payload exceeds [MAX_TEXT_LEN].
-     * @throws EncodeException.BufferTooSmall if [out] is shorter than [encodedLength].
-     */
     fun encode(out: ByteArray): Int {
         val payload: ByteArray =
             when (this) {
@@ -117,14 +101,6 @@ sealed class Frame {
     companion object {
         private val EMPTY = ByteArray(0)
 
-        /**
-         * Decodes one frame from the start of [buf], returning it and the number
-         * of bytes consumed, so a stream can be drained by advancing by that much.
-         *
-         * @throws DecodeException.Incomplete when [buf] holds only part of a frame.
-         * @throws DecodeException on any structural error; the stream has lost its
-         * framing and the caller must not skip it.
-         */
         fun decode(buf: ByteArray): Pair<Frame, Int> {
             if (buf.size < 2) {
                 throw DecodeException.Incomplete

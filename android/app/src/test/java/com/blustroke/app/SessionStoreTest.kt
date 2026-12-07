@@ -10,11 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Pins [SessionStore] without a device: the recording that survives the
- * process must round-trip its samples, list newest first and delete cleanly,
- * and a session must be readable while it is still being written.
- */
+/** Pins [SessionStore]: a recording round-trips its samples, lists newest first and deletes. */
 class SessionStoreTest {
     private val root = Files.createTempDirectory("sessions").toFile()
 

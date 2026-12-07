@@ -50,10 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blustroke.app.R
 
-/**
- * A status chip that always pairs its colour with a glyph, so success, warning
- * and info are never signalled by colour alone.
- */
+/** A status chip that always pairs its colour with a glyph, so success, warning and info are never signalled by colour alone. */
 @Composable
 fun StatusBadge(
     glyph: String,
@@ -79,14 +76,6 @@ fun StatusBadge(
 @Composable
 fun UiText.text(): String = stringResource(id, *args.toTypedArray())
 
-/**
- * A destination's own header: its name at display size, with room for the one
- * or two actions that belong to the whole screen.
- *
- * It carries the status bar inset, so a screen that opens with it needs no
- * other top padding. The name is the screen's context; there is no eyebrow
- * above it and no brand bar over it.
- */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -128,13 +117,6 @@ fun SectionTitle(
     )
 }
 
-/**
- * A settings group: a sheet laid on the page, lighter than it.
- *
- * The filled [Card] default is `surfaceContainerHighest`, which on this page
- * reads as a slab of blue rather than paper. Every settings section and the
- * Models rows use this one container, so a group is the same object everywhere.
- */
 @Composable
 fun GroupCard(
     modifier: Modifier = Modifier,
@@ -147,10 +129,6 @@ fun GroupCard(
     )
 }
 
-/**
- * The bottom sheet the device screens open: a [spacing]-gapped scrollable
- * column with the app's sheet padding, so their chrome cannot drift.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SheetScaffold(
@@ -178,10 +156,6 @@ fun SheetScaffold(
     }
 }
 
-/**
- * The (i) that hides a paragraph of guidance: tapping it opens [body] in a
- * dialog titled [title]. Screens stay dense and prose stays one tap away.
- */
 @Composable
 fun InfoHint(
     title: String,
@@ -211,10 +185,6 @@ fun InfoHint(
     }
 }
 
-/**
- * The trailing overflow menu: a more-vert icon opening [content], which
- * receives a `dismiss` to close the menu from an item's onClick.
- */
 @Composable
 fun OverflowMenu(
     tint: Color = LocalBlustrokeColors.current.onSurfaceVariant,
@@ -250,10 +220,6 @@ fun EditDeleteButtons(
     }
 }
 
-/**
- * The Save/Cancel pair closing an inline editor: [saveLabel] carries the add
- * form's "Add" or the edit form's "Save", and [onSave] runs its validation.
- */
 @Composable
 fun EditorButtons(
     saveLabel: String,

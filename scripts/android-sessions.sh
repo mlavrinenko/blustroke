@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android sessions` — list the sessions recorded in the app's private
-# storage with their duration, the meta's sample count and the file's byte
-# count, so a recording can be checked without pulling it off the device.
-#
-# The device must carry a debuggable build (`run-as`).
+# storage with their duration, sample count and byte count.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 

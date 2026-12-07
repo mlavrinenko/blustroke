@@ -56,17 +56,7 @@ import com.blustroke.app.ui.models.progressPercent
 import com.blustroke.app.ui.parseHexColor
 import com.blustroke.app.ui.toHexString
 
-/**
- * Settings -> Diarization: the opt-in switch with its RAM refusal, the engine
- * list, the speaker cap, the live-colour layer, the optional overlapped-speech
- * separator, the eight theme-checked colours and the export format.
- *
- * The switch is the only gate: off is the default, and a device whose
- * available memory cannot carry the estimated stack is told why instead of
- * being enabled. Turning it on offers the chosen engine's download
- * immediately; the models live beside the recognizers and are verified by
- * hash like every other payload.
- */
+/** Settings -> Diarization: the opt-in switch, engine list, speaker cap and live-colour layer. */
 @Composable
 fun DiarizationSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -220,10 +210,6 @@ private fun EngineList(
     )
 }
 
-/**
- * One engine: the radio that chooses it, its name, cost and coverage, and the
- * download, progress, installed or delete control for its files.
- */
 @Composable
 private fun BundleRow(
     controller: DictationController,
@@ -307,10 +293,6 @@ private fun BundleRow(
     }
 }
 
-/**
- * The label a row shows while a download runs: the verifying state, else its
- * percent. The engine rows and the separator row share it.
- */
 @Composable
 private fun DownloadProgressLabel(download: DownloadState) {
     val colors = LocalBlustrokeColors.current
@@ -354,10 +336,6 @@ private fun SpeakerCapRow(controller: DictationController) {
     }
 }
 
-/**
- * The live provisional layer: words in the in-progress segment get a speaker
- * within a couple of seconds. Off restores colours one segment late.
- */
 @Composable
 private fun LiveRow(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -378,12 +356,6 @@ private fun LiveRow(controller: DictationController) {
     }
 }
 
-/**
- * The overlapped-speech separator: an offline SepFormer pass on a short patch
- * around each overlap, off by default. Turning the switch on downloads the
- * model; the note names the download, the memory and the latency, so the cost
- * is visible before it is paid.
- */
 @Composable
 private fun SeparateRow(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -485,11 +457,6 @@ private fun SpeakerColors(controller: DictationController) {
     }
 }
 
-/**
- * One speaker colour: swatch, slot, live ratio against the transcript
- * background and the `#RRGGBB` field. A value below 4.5:1 is refused and the
- * stored colour kept, exactly like the appearance editor.
- */
 @Composable
 private fun SpeakerColorRow(
     controller: DictationController,

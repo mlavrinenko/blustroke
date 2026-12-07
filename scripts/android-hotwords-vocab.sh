@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android hotwords-vocab` — regenerate the committed hotword vocab
-# assets from the bpe.model each catalog entry pins. The engine's encoder
-# reads the vocab text, not the binary model, so the export is committed under
-# assets/hotwords/; this script fetches the pinned models (network, like
-# `just references`) and re-exports with sherpa's own script, so a new model
-# or a sentencepiece bump lands as a reviewable diff. Not a check arm: the
-# assets are committed and the export needs network.
+# assets from the bpe.model each catalog entry pins.
 set -euo pipefail
 
 catalog=$1

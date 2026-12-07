@@ -40,27 +40,10 @@ enum class ClearBondOutcome {
 }
 
 /**
- * How long the dongle keeps a fresh-pair window open once SW1 opens it. The
- * firmware closes it after this; the Pair screen counts it down.
+ * How long the dongle keeps a fresh-pair window open once SW1 opens it.
  */
 const val PAIRING_WINDOW_MS: Long = 30_000L
 
-/**
- * The BLE central to the dongle.
- *
- * Scans for [SERVICE_UUID], connects with autoConnect off, discovers the RX
- * characteristic and writes encoded frames through [FrameTransport], which
- * blocks on each write-with-response so the payloads arrive in order.
- *
- * Pairing is the dongle's, not Android's: this class never calls
- * `createBond()`. It reads the dongle's [PairingStatus], subscribes to its
- * notifications, and [pair] arms the SW1 window with a control write. Every
- * wait is driven by a notification under a deadline — no sleeps and no bond
- * retries — and [LinkState.Linked] is published only after a probe write is
- * served over the bonded, encrypted link.
- *
- * All blocking methods are meant to be called off the main thread.
- */
 @SuppressLint("MissingPermission")
 class DongleLink(
     context: Context,
@@ -77,11 +60,6 @@ class DongleLink(
         /** How long the Pair flow waits for SW1 to open the window. */
         const val WINDOW_TIMEOUT_MS = 60_000L
 
-        /**
-         * How long the pairing itself may take once the window is open. The
-         * Android stack's own bond cap is 35 s, so this only needs to outlast
-         * it.
-         */
         const val BOND_TIMEOUT_MS = 40_000L
 
         /** How long a silent resume of the stored bond may take. */
@@ -122,17 +100,9 @@ class DongleLink(
     @Volatile
     private var version = 0
 
-    /**
-     * Set by [close] so a dead link's late GATT callbacks cannot publish over
-     * the link that replaced it.
-     */
     @Volatile
     private var closed = false
 
-    /**
-     * True while [connect] or [pair] is running its own waits: notifications
-     * then only wake those waits instead of publishing a steady state.
-     */
     @Volatile
     private var expecting = false
 
@@ -147,11 +117,6 @@ class DongleLink(
     /** Guards the one version read per connection; the read is best-effort. */
     private val versionRead = AtomicBoolean(false)
 
-    /**
-     * Set only when the pairing handshake for the current connection finished:
-     * service discovery alone must not let the sender write, or a frame races
-     * the encryption and every later write is refused by the stack.
-     */
     @Volatile
     private var ready = false
 
@@ -172,31 +137,14 @@ class DongleLink(
     private var lastStatus: PairingStatus? = null
     private var stateWait: CountDownLatch? = null
 
-    /**
-     * Whether the link is discovered, handshaken and writable. A connection
-     * that only found its characteristics is not ready: the dongle takes a
-     * frame only from a peer it bonded and encrypted, and `finishLinked` is
-     * what proves it.
-     */
     fun isLinked(): Boolean = gatt != null && rx != null && ready
 
     /** The protocol version read on this connection; 0 until it is known. */
     val protocolVersion: Int
         get() = version
 
-    /**
-     * Scans for the dongle and connects. A dongle that holds this phone's
-     * bond resumes silently; one that does not is left in
-     * [LinkState.NeedsPairing] without sending anything the user did not ask
-     * for. Returns true only when the link is ready to write.
-     */
     fun connect(): Boolean = establish(pairing = false)
 
-    /**
-     * Scans, connects and runs the SW1 pairing flow: arm the window, wait for
-     * SW1 to open it, follow the phone's confirmation, then prove the bond
-     * with a write. Returns true only when [LinkState.Linked] was published.
-     */
     fun pair(): Boolean = establish(pairing = true)
 
     private fun establish(pairing: Boolean): Boolean {
@@ -260,10 +208,6 @@ class DongleLink(
             }
         }
 
-    /**
-     * The Pair path: arm if needed, then let the phone's own pairing start
-     * while the dongle's window is open.
-     */
     private fun pairWith(status: PairingStatus): Boolean =
         when (status) {
             PairingStatus.BONDED -> {
@@ -296,11 +240,6 @@ class DongleLink(
         sendControl(PairingCommand.DISARM)
     }
 
-    /**
-     * Asks the dongle to encrypt the live link from the bond both sides hold.
-     * The dongle also does this on connect; the command covers a request that
-     * was missed and makes the failure observable.
-     */
     private fun resumeStoredBond(): Boolean {
         onLog("dongle holds the bond; resuming encryption")
         if (!sendControl(PairingCommand.RESUME)) {
@@ -353,13 +292,6 @@ class DongleLink(
         }
     }
 
-    /**
-     * Starts the phone's own pairing while the dongle's window is open: one
-     * prompt `createBond()` call, so Android shows its single system dialog
-     * instead of the extra consent step a peripheral Security Request causes.
-     * A false return means the phone already holds a record, which only the
-     * system settings can clear.
-     */
     private fun awaitBond(): Boolean {
         publish(LinkState.Pairing(SystemClock.elapsedRealtime()))
         val target = device
@@ -397,11 +329,6 @@ class DongleLink(
         }
     }
 
-    /**
-     * Proves the state before publishing [LinkState.Linked]: the dongle takes
-     * a write only from a peer it has bonded and encrypted, so a `Ping` is a
-     * cheap authenticated round trip.
-     */
     private fun finishLinked(): Boolean {
         if (!proveBond()) {
             disarm()
@@ -454,18 +381,6 @@ class DongleLink(
         publish(LinkState.Idle)
     }
 
-    /**
-     * Asks the dongle to clear its stored bond with the `0x07` frame. The
-     * frame goes only to firmware whose `0x06` version says it can decode it:
-     * an older dongle drops an unknown opcode, so it is told apart here and
-     * the caller reports the fix. Writes directly instead of through [send],
-     * so a forget never triggers a pairing flow.
-     *
-     * Blocks on the write; call off the main thread.
-     *
-     * @throws IOException if the frame cannot be written.
-     * @throws AuthRequiredException if the peer refuses for lack of a bond.
-     */
     fun clearBond(): ClearBondOutcome {
         if (!isLinked()) {
             return ClearBondOutcome.NOT_LINKED
@@ -502,7 +417,6 @@ class DongleLink(
         }
     }
 
-    /** Acknowledged write of [bytes]; returns the ATT status. Blocks. */
     private fun writeBlocking(
         connection: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
@@ -550,7 +464,6 @@ class DongleLink(
         return connection.writeCharacteristic(characteristic)
     }
 
-    /** Writes one control command; false when the write is refused or fails. */
     private fun sendControl(command: PairingCommand): Boolean {
         val connection = gatt ?: return false
         val characteristic = control ?: return false
@@ -559,8 +472,6 @@ class DongleLink(
                 BluetoothGatt.GATT_SUCCESS
         }.getOrDefault(false)
     }
-
-    // --- GATT callbacks ---------------------------------------------------
 
     private val gattCallback =
         object : BluetoothGattCallback() {
@@ -630,7 +541,6 @@ class DongleLink(
                 control = service.getCharacteristic(CONTROL_UUID)
                 val versionCharacteristic = service.getCharacteristic(VERSION_UUID)
                 if (versionCharacteristic == null) {
-                    // Old firmware: no version characteristic at all.
                     version = 0
                     completeHandshake()
                     return
@@ -719,10 +629,6 @@ class DongleLink(
             }
         }
 
-    /**
-     * Records the version read once per connection, then subscribes to the
-     * pairing state before reading it, so a `00 -> 01` edge cannot be missed.
-     */
     private fun completeVersionRead(
         connection: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
@@ -784,7 +690,6 @@ class DongleLink(
         }
     }
 
-    /** Routes the one-off reads that complete the connect handshake. */
     private fun completeRead(
         connection: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
@@ -827,7 +732,6 @@ class DongleLink(
         return PairingStatus.fromByte(byte)
     }
 
-    /** Records a status and wakes the one wait that may be following it. */
     private fun onStatus(status: PairingStatus) {
         val latch =
             synchronized(stateLock) {
@@ -850,11 +754,6 @@ class DongleLink(
         }
     }
 
-    /**
-     * Waits for a status [accept] takes, up to [timeoutMs]. Returns null on
-     * timeout or when the link drops first. Notification-driven: the wait
-     * holds no lock and does not poll.
-     */
     private fun awaitStatus(
         timeoutMs: Long,
         accept: (PairingStatus) -> Boolean,
@@ -883,7 +782,6 @@ class DongleLink(
         }
     }
 
-    /** Wakes a pending [awaitStatus] without a status change. */
     private fun wakeStateWait() {
         val latch = synchronized(stateLock) { stateWait.also { stateWait = null } }
         latch?.countDown()
@@ -896,8 +794,6 @@ class DongleLink(
         connectedOk = true
         synchronized(connectLock) { connectLatch?.countDown() }
     }
-
-    // --- internals --------------------------------------------------------
 
     private fun scanForDongle(bluetooth: BluetoothAdapter): BluetoothDevice? {
         val scanner =
@@ -977,7 +873,6 @@ class DongleLink(
         return ready
     }
 
-    /** Proves the dongle serves a frame over the live link; see [finishLinked]. */
     private fun proveBond(): Boolean = runCatching { transport.send(Frame.Ping) }.isSuccess
 
     private fun closeGatt() {
@@ -1019,11 +914,6 @@ class DongleLink(
         return false
     }
 
-    /**
-     * Aborts a Pair flow that is waiting: the dongle's arm is dropped and the
-     * wait wakes at once, so a cancel does not have to run the window clock
-     * out. Safe when no flow is running.
-     */
     fun cancelPairing() {
         cancelled = true
         disarm()

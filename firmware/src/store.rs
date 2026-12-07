@@ -1,17 +1,6 @@
 //! Durable bond storage: one `BondInformation` in the top two application
 //! flash pages, read and written through [`nrf_mpsl::Flash`] so every write
-//! runs inside an MPSL timeslot while the SoftDevice Controller keeps running.
-//!
-//! The framing is `sequential-storage`'s map, not a raw page: each store is
-//! appended with a CRC and the page is only erased when it fills up, so a
-//! power cut mid-write leaves the previous bond readable. Writes happen only
-//! when a pairing completes or SW1 clears the bond — never per connection —
-//! so the flash-wear budget follows pairings, not traffic.
-//!
-//! The store lives in the last two 4 KiB pages below the bootloader
-//! (`0xDE000..0xE0000`); `firmware/memory.x` stops the image at `0xDE000` so
-//! the linker can never place code in a page the store erases. Those constants
-//! and the linker LENGTH are one decision in two files: change both together.
+//! runs inside an MPSL timeslot while the SoftDevice Controller keeps
 
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::mutex::Mutex;
@@ -26,7 +15,6 @@ const STORE_START: u32 = 0x000D_E000;
 /// One past the store region, the bootloader's first byte.
 const STORE_END: u32 = 0x000E_0000;
 
-/// The only key in the bond map.
 const BOND_KEY: u8 = 0;
 
 /// Scratch for the key plus postcard value. A bond is a 16-byte LTK, an
@@ -34,8 +22,8 @@ const BOND_KEY: u8 = 0;
 /// bound for the foreign `BondInformation`.
 const BOND_BUFFER_LEN: usize = 256;
 
-/// The map's cache configuration: nothing is cached, so every call rereads
-/// flash and the cache stays correct without extra state.
+/// Nothing is cached, so every call rereads flash and the cache stays correct
+/// without extra state.
 type BondCache = Cache<Uncached, Uncached, Uncached, u8>;
 
 /// Carries the foreign [`BondInformation`] through `sequential-storage`'s
@@ -54,7 +42,6 @@ pub struct BondStore {
 }
 
 impl BondStore {
-    /// Wraps the taken flash in the bond map over the reserved pages.
     pub fn new(flash: Flash<'static>) -> Self {
         Self {
             storage: Mutex::new(MapStorage::new(

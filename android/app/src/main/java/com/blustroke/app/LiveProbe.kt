@@ -3,18 +3,7 @@ package com.blustroke.app
 import android.os.SystemClock
 import java.io.File
 
-/**
- * The live-colour end-to-end probe: a WAV fixture is pushed through the same
- * [DiarizationPass] live layer a listening session uses, at the same cadence,
- * so the provisional labels a session would show are logged as they appear.
- *
- * At each endpoint the probe logs `live words:` with the speaker each word
- * carried *before* the accurate pass ran, then submits the endpoint to the
- * pass exactly as the service does, so the offline window relabels the segment
- * and the final timeline is logged as `live final:`. The fixture's `.turns`
- * table scores both lines. No microphone and no Android service, but the pass,
- * extractor, session book, worker and ledger are the production ones.
- */
+/** The live-colour end-to-end probe: a WAV fixture runs through the same [DiarizationPass] live layer a session uses. */
 internal object LiveProbe {
     /** How long to let the worker finish the last window before reading back. */
     private const val DRAIN_MS = 3000L

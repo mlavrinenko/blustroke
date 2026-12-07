@@ -13,10 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins [DiarizationPass]'s ordering with a fake diarizer, so the rules around
- * a segment pass are tested without the native models or an Android runtime.
- */
+/** Pins [DiarizationPass]'s ordering with a fake diarizer, without native models or Android. */
 class DiarizationPassTest {
     private companion object {
         /** One full second, safely above the pass's floor. */
@@ -49,11 +46,6 @@ class DiarizationPassTest {
 
         override fun speechRegions(samples: FloatArray): List<SpeakerRun> = speechBody(samples)
 
-        /**
-         * [segmentBody] scripts the split's runs directly; without it the
-         * interface's own merge of [segmentRuns] and [speechRegions] runs, so
-         * both knobs work.
-         */
         override fun segment(samples: FloatArray): List<SpeakerRun> {
             segmented.add(samples)
             segmentBody?.let { return it(samples) }
@@ -97,10 +89,6 @@ class DiarizationPassTest {
         assertEquals(state, thread.state, "thread never reached $state")
     }
 
-    /**
-     * A fake whose worker call counts [started] down and then blocks until
-     * [mayFinish], so a test can hold the split queue behind it.
-     */
     private fun blockingDiarizer(
         started: CountDownLatch,
         mayFinish: CountDownLatch,
@@ -116,10 +104,6 @@ class DiarizationPassTest {
             segmentBody = { listOf(SpeakerRun(0f, 1f, 1)) },
         )
 
-    /**
-     * A pass whose worker is blocked inside a first submission until
-     * [mayFinish], so a later split queues behind it.
-     */
     private fun heldPass(
         started: CountDownLatch,
         mayFinish: CountDownLatch,
@@ -795,11 +779,6 @@ class DiarizationPassTest {
                 },
             )
         try {
-            // A segment ends with no words (an empty endpoint drops it), then
-            // speech resumes: the live offset must follow the session clock,
-            // not restart at zero. A slow worker may coalesce either window,
-            // so only the clock continuity is asserted, not which callbacks
-            // survive.
             feed(pass, seconds = 2)
             pass.drop()
             feed(pass, seconds = 2)

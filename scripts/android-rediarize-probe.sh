@@ -1,26 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android rediarize-probe` — measure the on-demand re-diarization on an
-# attached phone without hand-driving the screen. It injects a synthetic
-# stored session (the two-voice fixture repeated, plus a word every five
-# seconds), drives the app: Sessions -> open -> Listen -> menu ->
-# Re-diarize… -> engine, waits for the pass to finish, and reports which form
-# it took — one global pass or 30 s windows — with its RTF and peak RSS, and
-# how much of the transcript got a speaker, first and last words included.
-#
-# The length picks the form: a short session fits the one-pass RAM gate, a
-# long one (over roughly 25 minutes on the Honor) runs in windows. Both forms
-# relabel the whole recording. The injected session is deleted and the user's
-# preferences restored when the script exits.
-#
-# Usage: scripts/android-rediarize-probe.sh [MINUTES] [BUNDLE]
-#
-# MINUTES defaults to 12; BUNDLE defaults to the catalog's `default true`
-# engine. The device must already carry the app and the bundle: `just android
-# probe`, plus `just android model <bundle-id>` and `just android push-models`
-# for a non-default engine. Needs a debuggable build (`run-as`). The script
-# holds the screen on for the run and, when the phone is locked, buzzes it
-# through android-alert.sh and waits for the unlock.
+# attached phone without hand-driving the screen.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
@@ -72,11 +52,6 @@ adb shell ls "$dest/models/$bundle" 2>/dev/null | grep -q '\.onnx' ||
     die "the bundle is not on the device; run \`just android model $bundle\` and \`just android push-models\`"
 
 echo "bundle: $bundle ($bundle_name), session: ${minutes} min"
-
-# --- the synthetic session ---------------------------------------------------
-# One 16 kHz mono 16-bit PCM file of the fixture repeated to length, and a
-# word every five seconds across the whole clock: the pass has something to
-# relabel from the first second to the last.
 
 mkdir -p "$work"
 python3 - "$fixture" "$minutes" "$work/audio.pcm" "$work/meta.json" "$id" "$name" <<'PY'

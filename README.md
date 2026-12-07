@@ -78,7 +78,6 @@ and `just secrets-check` enforce this on every commit, while
 
 - [docs/development.md](docs/development.md) — build, test, flash, assets and the host CLI
 - [docs/firmware.md](docs/firmware.md) — the dongle: board, memory map and security
-- [ROADMAP.md](ROADMAP.md) — phases, pins and standing risks
 - [CONTRIBUTING.md](CONTRIBUTING.md) — code conventions
 - [AGENTS.md](AGENTS.md) — project and agent rules
 - [android/README.md](android/README.md) — the app, models and the accuracy A/B

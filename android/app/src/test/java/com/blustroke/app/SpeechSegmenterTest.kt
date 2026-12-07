@@ -5,10 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins [SpeechSegmenter]'s windowing with a scripted detector, so the spans
- * are tested without the native silero model or an Android runtime.
- */
+/** Pins [SpeechSegmenter]'s windowing with a scripted detector, without the native model. */
 class SpeechSegmenterTest {
     private companion object {
         /** One 100 ms chunk at 16 kHz, the microphone's feed. */
@@ -17,11 +14,6 @@ class SpeechSegmenterTest {
         const val DEFAULT_CAP_SECONDS = 10f
     }
 
-    /**
-     * A detector the test scripts: [speaking] is what [isSpeechDetected]
-     * reports, [segments] is the closed queue the test fills, and [flush]
-     * emulates sherpa's by closing the run the fake has seen so far.
-     */
     private class FakeDetector(
         override val maxSpeechDuration: Float = DEFAULT_CAP_SECONDS,
     ) : SpeechDetector {

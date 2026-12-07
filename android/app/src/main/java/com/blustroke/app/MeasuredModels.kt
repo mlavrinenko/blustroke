@@ -2,35 +2,17 @@ package com.blustroke.app
 
 import android.content.Context
 
-/**
- * One run's numbers: the real-time factor the recognizer ran at and the peak
- * resident set the run reached.
- */
+/** One run's numbers: the real-time factor the recognizer ran at and the peak resident set the run reached. */
 data class ModelMeasurement(
     val rtf: Double,
     val peakRssMb: Double,
 )
 
-/**
- * The two sources this phone can have for one model: [live] is a real
- * dictation session (what the app actually costs while listening) and [probe]
- * is a WAV probe run (the model fed as fast as it consumes it, the catalog's
- * own condition). Either may be absent.
- */
 data class ModelMeasurements(
     val live: ModelMeasurement? = null,
     val probe: ModelMeasurement? = null,
 )
 
-/**
- * Persists the numbers this phone measured per model, so a Models row can show
- * the device's own RTF and peak RSS instead of the catalog's one-off reference.
- *
- * One entry per catalog model id per source in the app's default
- * `SharedPreferences`, like the other stores. The first RTF observation is
- * stored alone; later ones blend a quarter at a time ([blendRtf]), so one busy
- * session cannot swing the row. Peak RSS is a watermark ([blendPeakRss]).
- */
 class MeasuredModels(
     context: Context,
 ) {
@@ -114,11 +96,6 @@ const val RTF_MAX: Double = 10.0
 /** The highest peak RSS worth storing, in MB. */
 const val RSS_MAX_MB: Double = 4096.0
 
-/**
- * The next learned RTF: the first observation alone, then a quarter-weight
- * blend, so one busy run cannot swing the row. The observation is clamped to a
- * sane range first.
- */
 fun blendRtf(
     previous: Double?,
     observed: Double,

@@ -3,10 +3,7 @@ package com.blustroke.app
 import android.content.Context
 
 /**
- * How the streaming recognizer decodes. [GREEDY] is one best path at every
- * step and the app's shipped default; [BEAM] weighs several hypotheses
- * (`modified_beam_search`), which only a transducer family can do. Stored as
- * its [token], so an unknown or absent value falls back to greedy.
+ * How the streaming recognizer decodes.
  */
 enum class DecodingMode(
     val token: String,
@@ -23,9 +20,6 @@ enum class DecodingMode(
 
 /**
  * Persists the global model choices across app restarts: which catalog entry
- * is the live recognizer, how it decodes and the segment cap. None belongs to
- * a device — the Models screen binds the active model to a device at
- * activation time — so one store carries them all.
  */
 interface ModelChoice {
     fun activeId(): String?

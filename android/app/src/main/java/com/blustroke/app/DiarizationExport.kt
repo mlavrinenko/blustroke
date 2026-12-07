@@ -2,15 +2,7 @@ package com.blustroke.app
 
 import java.util.Locale
 
-/**
- * One speaker turn: consecutive words by one speaker, timed on the session
- * clock. [speaker] is the 1-based session speaker number, or null for a tail
- * the diarizer has not labelled yet; such a turn is written without a name
- * rather than dropped, because its words are still part of the transcript.
- * [overlap] marks a turn where two speakers' runs concur: it is written as
- * uncertain and carries no speaker, because the stack cannot separate the
- * voices.
- */
+/** One speaker turn: consecutive words by one speaker, timed on the session clock. */
 data class SpeakerTurn(
     val startSeconds: Float,
     val endSeconds: Float,
@@ -19,11 +11,6 @@ data class SpeakerTurn(
     val overlap: Boolean = false,
 )
 
-/**
- * The diarized transcript's export formats. A format owns its file facts and
- * its serializer, so a future RTTM joins as one entry in [formats] plus its
- * own writer; the registry is the only place a format is named.
- */
 object DiarizationExport {
     /** A format's file facts and the writer that renders its turns. */
     class Format(
@@ -32,13 +19,6 @@ object DiarizationExport {
         val serialize: (List<SpeakerTurn>) -> String,
     )
 
-    /**
-     * Groups [words] into speaker turns. [transcript] is the text the words
-     * were trimmed to — the pair the bus publishes — so a turn's text is the
-     * transcript's own slice, keeping the display's case and spacing that the
-     * words only carry raw. The times come from the words and are already
-     * absolute on the session clock.
-     */
     fun turns(
         words: List<RecognizedWord>,
         transcript: String,
@@ -136,9 +116,5 @@ object DiarizationExport {
         turns: List<SpeakerTurn>,
     ): String = formatOf(format).serialize(turns)
 
-    /**
-     * Milliseconds as a fixed three-decimal number, locale-independent so a
-     * decimal-comma locale still writes valid JSON.
-     */
     private fun seconds(value: Float): String = String.format(Locale.ROOT, "%.3f", value)
 }

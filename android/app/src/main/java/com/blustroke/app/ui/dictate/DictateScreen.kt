@@ -125,13 +125,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
-/**
- * Dictate: one controls row (dongle pill, Listen, one overflow menu) over a
- * full-height transcript that sticks to the bottom while the user is there,
- * plus the model-readiness gate and the firmware warning. The pill taps to
- * connect or disconnect and long-presses for the live metrics sheet; an
- * unpaired dongle opens the Pair card. The keycap toolbar is a separate task.
- */
+/** Dictate: one controls row over a full-height transcript that sticks to the bottom. */
 @Composable
 fun DictateScreen(
     controller: DictationController,
@@ -377,13 +371,6 @@ private fun SessionConfirmDialog(
     )
 }
 
-/**
- * The session line directly over the controls: a dot filled while the mic is
- * live and hollow while paused, the session's identity and advancing age, and
- * the two icon actions — New session and Close session, each with a content
- * description and a confirm. Tapping the identity opens Sessions. The icons
- * are [IconButton]s, so each keeps its 48 dp touch target.
- */
 @Composable
 private fun SessionLine(
     ref: SessionRef,
@@ -472,12 +459,6 @@ private fun rememberSessionNow(): Long {
     return now
 }
 
-/**
- * The Pair card, opened inline from a pill tap on an unpaired dongle: the same
- * SW1 steps as Settings and the first-run overlay, the dongle's live pair
- * progress with its window, and the one button that starts the flow. It closes
- * itself once the dongle reports a live bond.
- */
 @Composable
 private fun PairDialog(
     link: LinkState,
@@ -523,12 +504,6 @@ private fun PairDialog(
     )
 }
 
-/**
- * The bar under the controls while a whole-session pass runs: determinate for
- * the windowed form, which knows its step count, and indeterminate for the
- * one global pass. The copy names the action, because a long session can
- * take minutes.
- */
 @Composable
 private fun ReDiarizeProgress(
     progress: Float?,
@@ -556,11 +531,6 @@ private fun ReDiarizeProgress(
     }
 }
 
-/**
- * Picks the engine for an on-demand re-diarization among the installed
- * bundles. Each row starts the pass immediately; the dialog has no confirm
- * because the choice is the action.
- */
 @Composable
 private fun ReDiarizeDialog(
     bundles: List<DiarizationBundle>,
@@ -597,11 +567,6 @@ private fun ReDiarizeDialog(
     )
 }
 
-/**
- * The tap-through warning under the controls: the active model cannot
- * recognize some language the active device types. The glyph carries the
- * meaning with the colour, and the whole row opens Models to fix it.
- */
 @Composable
 private fun ModelMismatchWarning(
     model: String,
@@ -641,15 +606,6 @@ private const val STARTING_WASH_PERIOD_MS = 1100
 /** The service samples the startup fill at this pace; the wash chases each step. */
 private const val STARTING_FILL_STEP_MS = 250
 
-/**
- * The Dictate header: the mark and the app's name, the stroke, and one quiet
- * line naming what the recognizer hears and where the words land.
- *
- * The device sits at the top right because it answers the only question the
- * screen cannot answer by itself — which computer is being typed into. The
- * model and its languages sit under the stroke, small, because they are a
- * choice made once, not a thing to read every session.
- */
 @Composable
 private fun DictateHeader(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -717,16 +673,6 @@ private fun DictateHeader(controller: DictationController) {
     }
 }
 
-/**
- * The controls row: the dongle pill takes the room the icon buttons used to
- * hold, Listen keeps a fixed width whatever its verb, and copy, save, clear and
- * undo live in one overflow menu instead of three invisible gestures. The pill
- * connects on a tap and opens its metrics on a long press; Listen is gated by
- * the model, the pill never is. With diarization on, the menu carries its
- * export beside the plain transcript's, enabled once a word has a speaker, and
- * the on-demand re-diarization, enabled once there are words to relabel.
- */
-
 @Composable
 private fun ControlsRow(
     pill: ChipState,
@@ -757,11 +703,6 @@ private fun ControlsRow(
     }
 }
 
-/**
- * Everything the transcript menu needs: what it can act on, and what each item
- * does. One object instead of fourteen parameters, so the controls row can hand
- * the menu through without restating its whole surface.
- */
 private class TranscriptMenuModel(
     val transcriptNotEmpty: Boolean,
     val diarization: Boolean,
@@ -779,12 +720,6 @@ private class TranscriptMenuModel(
     val onUnload: () -> Unit,
 )
 
-/**
- * The transcript's actions behind one overflow: copy, save, the diarization
- * exports, Delete last phrase and Unload. Each item is disabled rather than
- * hidden when it cannot act, so the menu's shape does not change under the
- * user's thumb.
- */
 @Composable
 private fun TranscriptMenu(menu: TranscriptMenuModel) {
     val colors = LocalBlustrokeColors.current
@@ -850,14 +785,6 @@ private fun TranscriptMenu(menu: TranscriptMenuModel) {
     }
 }
 
-/**
- * The Listen control. While the recognizer loads, its verb wears a wash that
- * fills the button like a progress bar, driven by the process's measured RAM
- * climb against the catalog's peak. When no estimate is available the wash
- * sweeps instead; either way it says "working" and never claims a completion
- * the phase flip has not announced. The wash is the label's own colour, so it
- * tints the container but leaves the word untouched.
- */
 @Composable
 private fun ListenButton(
     verb: ListenVerb,
@@ -899,11 +826,6 @@ private fun ListenButton(
     }
 }
 
-/**
- * The Starting wash: the measured fill, or an indeterminate sweep when there
- * is no estimate. Clipped to the button's own shape and drawn over the label
- * in the label's colour, so the word stays crisp while the container charges.
- */
 @Composable
 private fun StartingWash(
     modifier: Modifier = Modifier,
@@ -969,11 +891,6 @@ private fun copyTranscript(
     }
 }
 
-/**
- * Writes the transcript to the document the user picked. The picker granted a
- * write-only URI, so no storage permission is involved; either outcome is
- * logged and toasted, since the picker's own UI says nothing about the write.
- */
 private fun saveTranscript(
     context: android.content.Context,
     uri: Uri,
@@ -1013,11 +930,6 @@ private fun copyDiarization(
     }
 }
 
-/**
- * Writes the diarized transcript in the chosen format to the document the user
- * picked, exactly like [saveTranscript]; the picker granted a write-only URI,
- * so no storage permission is involved.
- */
 private fun saveDiarization(
     context: android.content.Context,
     uri: Uri,
@@ -1041,12 +953,6 @@ private fun saveDiarization(
         ).show()
 }
 
-/**
- * The dongle pill: a pressable link noun with a dot that pulses while a scan
- * runs. A tap connects, disconnects or opens the Pair card; a long press opens
- * the metrics sheet. It is independent of the mic, so it never reads the
- * session phase.
- */
 @Composable
 private fun LinkLine(
     state: ChipState,
@@ -1163,16 +1069,6 @@ private fun PulseRing(color: Color) {
     )
 }
 
-/**
- * The full-height transcript. It follows the bottom only while the user is
- * already within [FOLLOW_BUFFER_PX] of it; scrolling up stops the follow and
- * shows the jump pill, which reports the words added since unless none were.
- * A Clear resets the follow and the count through [onTranscriptText], so the
- * pill cannot linger over an empty transcript. Recognized words and sends are
- * interleaved for display only: each send is a badge at its clock position,
- * while the stored text and the diarization export stay word-only. With a
- * speaker palette each labelled word takes its speaker's colour.
- */
 @Composable
 private fun Transcript(
     text: String,
@@ -1234,15 +1130,6 @@ private fun Transcript(
     }
 }
 
-/**
- * The empty page: what the screen says before the first word.
- *
- * It teaches the mechanism in two lines — speak, and the words land on the
- * computer — because the one thing a new user cannot see is the wire between
- * the phone and the machine. It is set in the page's own serif so the empty
- * state and the transcript are the same object, not a placeholder and a
- * result.
- */
 @Composable
 private fun EmptyPage(modifier: Modifier = Modifier) {
     val colors = LocalBlustrokeColors.current
@@ -1263,15 +1150,6 @@ private fun EmptyPage(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * The send badge's fill and glyph tint: sent is calm, no-link is a soft stain,
- * failed is the alarm.
- *
- * No-link used to take the warning ochre, which put a brown block in the middle
- * of a blue page — the one place a second hue appeared, and the loudest thing
- * in the transcript. The alarm hue now carries both misses, at two intensities,
- * so the page stays one world.
- */
 private fun badgeColors(
     outcome: SendOutcome,
     colors: BlustrokeColors,
@@ -1282,10 +1160,6 @@ private fun badgeColors(
         SendOutcome.NO_LINK -> SendBadge(colors.errorContainer, colors.error)
     }
 
-/**
- * The pill that resumes the follow and, when words arrived while reading,
- * reports how many were unseen. A zero count shows the label alone.
- */
 @Composable
 private fun JumpPill(
     count: Int,

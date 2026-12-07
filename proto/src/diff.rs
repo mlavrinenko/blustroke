@@ -1,23 +1,7 @@
 //! The typing plan: minimal corrections from one text snapshot to the next.
-//!
-//! The phone sends the whole transcript every time, so the dongle works out
-//! the smallest correction: keep the longest common prefix, backspace the
-//! rest, then type the new tail. Emitting through a callback keeps the module
-//! allocation-free for the firmware, where the strokes go straight into the
-//! USB HID queue.
 
 use crate::layout::{Layout, Stroke, UnknownChar};
 
-/// Lays out the correction from `old` to `new` in typing order.
-///
-/// `emit` receives each stroke once, in the order it must be pressed. The
-/// whole new tail is validated against `layout` before the first call, so an
-/// untypable character never leaves a half-typed plan.
-///
-/// # Errors
-///
-/// Returns [`UnknownChar`] when a character after the common prefix has no
-/// stroke on `layout`; `emit` has not been called in that case.
 pub fn plan<L, F>(old: &str, new: &str, layout: &L, mut emit: F) -> Result<(), UnknownChar>
 where
     L: Layout,
@@ -44,7 +28,6 @@ where
     Ok(())
 }
 
-/// Number of leading `char`s `old` and `new` share.
 fn common_prefix_len(old: &str, new: &str) -> usize {
     old.chars()
         .zip(new.chars())

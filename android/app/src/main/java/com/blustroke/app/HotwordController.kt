@@ -4,13 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * The active device's hotword list: the Settings editor reads it and every
- * accepted edit persists it and notifies the host, so a live session rebuilds
- * its recognizer with the new bias. A device switch reloads the list through
- * [refresh]; while no device is active the list is empty, because the store is
- * keyed by device id.
- */
+/** The active device's hotword list; every accepted edit persists it and notifies the host. */
 class HotwordController(
     private val prefs: HotwordPrefs,
     private val onChanged: () -> Unit,

@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just dongle chord-check` — prove the host receives chord modifiers end to
-# end: grab the dongle's keyboard node, send right-Alt+Q, Gui+Space and the
-# modifier-only Alt+Shift through the CLI, and fail unless the kernel events
-# arrive. Needs `just dongle bond` and a free dongle (a connected phone stops
-# it advertising).
+# end: grab the dongle's keyboard node and send right-Alt+Q, Gui+Space and Alt+Shift.
 set -euo pipefail
 
 dev=$(ls /dev/input/by-id/usb-blustroke*event-kbd 2>/dev/null | head -1)

@@ -2,11 +2,7 @@ package com.blustroke.app.ui.keys
 
 import android.content.Context
 
-/**
- * Persists the custom registry entries next to the keybar order in the app's
- * default `SharedPreferences`. Reads are synchronous, like `ThemePrefs` and
- * `KeycapPrefs`, so the first frame already shows the stored registry.
- */
+/** Persists the custom registry entries next to the keybar order in the app's default `SharedPreferences`. */
 class KeyRegistryPrefs(
     context: Context,
 ) {

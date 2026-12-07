@@ -1,21 +1,6 @@
 package com.blustroke.app
 
-/**
- * The live dictation engine the service drives for a whole session: the
- * streaming [SherpaSession] or the offline [OfflineEngineSession]. The service
- * feeds mic chunks, publishes the steps [feed] returns, and never needs to
- * know which family is behind it; the family decides whether text is typed
- * from partials or from whole decoded windows.
- *
- * [holdsPartial] is what differs at the typing seam: a streaming engine has an
- * in-progress partial the sender keeps updated, while an offline engine's text
- * only exists once a window has decoded, so the service never re-sends its
- * last segment as a partial.
- *
- * [pendingSeconds] and [finishInput] exist for the offline backlog: the
- * service flushes the input at Stop and drains what is still queued. A
- * streaming engine has neither.
- */
+/** The live dictation engine: the streaming [SherpaSession] or the offline [OfflineEngineSession]. */
 interface EngineSession {
     /** Feeds one 16 kHz mono chunk and returns the current step. */
     fun feed(chunk: FloatArray): Recognition

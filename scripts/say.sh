@@ -1,52 +1,5 @@
 #!/usr/bin/env bash
-#
 # say.sh — synthesize the Android WAV-probe fixtures with a TTS server.
-#
-# The probe measures speech recognition, so the fixtures must be clean,
-# natural speech rather than a formant synthesizer. They are generated, never
-# committed (this repository is published), and every language gets its own
-# 16 kHz mono 16-bit PCM WAV under android/models/ (gitignored).
-#
-# The server must expose the OpenAI-compatible endpoint
-#
-#     POST $TTS_URL/v1/audio/speech   {"model": …, "input": …, "voice": …}
-#
-# and answer with WAV audio. audio.cpp is the reference (the dev lab opens it
-# on port 8086); any server with that shape works. Set $TTS_URL to point at
-# yours and override $TTS_MODEL / $TTS_VOICE to match what it has loaded:
-#
-#     TTS_URL=http://localhost:8086 just android samples
-#
-# The comment block below the function `voice_for` records the model and the
-# per-language voice picks. `GET $TTS_URL/v1/audio/voices?model=$TTS_MODEL`
-# lists a model's voices; the picks were chosen by round-tripping each
-# candidate through the lab's ASR and comparing the transcript (and by ear
-# where the ASR is weak). $TTS_VOICE overrides every language's pick.
-#
-# Three targets are diarization fixtures, concatenated from the per-language
-# clips so they need no server of their own and a re-run stays offline:
-#
-#   two          English, Chinese, English
-#   two-en-ru    English, Russian, English
-#   four-voices  English, Russian, Chinese, Spanish, one voice each
-#
-# Each writes its WAV beside a turn table (`sample-two-voices[-en-ru].turns`,
-# `sample-four-voices.turns`: `start end speaker` lines) that the headless
-# diarization probe scores its labels against. The voices are the
-# per-language picks, never one engine voice pitched around: two renders of
-# one engine do not separate.
-#
-# `overlap` is the separator fixture: two voices mixed over each other, with
-# a turn table whose turns overlap and a `.texts` table (`start end speaker
-# text`) the separator probe scores against — a word inside an overlap
-# belongs to the source whose text carries it, which a turn table alone
-# cannot say.
-#
-# Usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|all> [OUTDIR]
-#
-# OUTDIR defaults to android/models next to this repository. An existing
-# fixture is left alone; --force regenerates it. Exits non-zero on an
-# unreachable server, a non-2xx answer or a body that is not WAV.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -124,15 +77,6 @@ file_for() {
     esac
 }
 
-# Voice picks for qwen3_tts_1_7b_customvoice_q8_0, chosen by round-tripping
-# every candidate through the lab's Qwen3-ASR and scoring word error rate
-# (aiden/ryan are the model's English voices, serena/vivian the Chinese ones,
-# ono_anna Japanese and sohee Korean). aiden is near-perfect on English but
-# reads German poorly; ryan wins German, French and Russian (steadiest across
-# repeated takes); serena wins Spanish, while vivian alone handles the
-# embedded English in the code-switched clip (serena mispronounced it). A
-# human ear should still re-confirm French, where the ASR cannot separate
-# aiden from ryan.
 voice_for() {
     case "$1" in
     en) echo "aiden" ;;
@@ -240,12 +184,6 @@ for lang in "${targets[@]}"; do
     echo "say: wrote $out [$lang, model=$TTS_MODEL voice=$voice]"
 done
 
-# The diarization fixtures: turns over distinct voices, [gap] seconds of
-# silence between them, with the turn table the probe scores against. The
-# turns are concatenated here rather than by sox/ffmpeg so the same code
-# writes the boundaries it knows. $1 is the output stem, $2 the gap, then
-# alternating speaker/path pairs: `voices_fixture sample-two-voices 2.5 1 "$en" 2 "$zh" 1 "$en"`.
-
 voices_fixture() {
     local stem="$1"
     local gap="$2"
@@ -324,10 +262,6 @@ four_voices() {
         1 "${sources[0]}" 2 "${sources[1]}" 3 "${sources[2]}" 4 "${sources[3]}"
 }
 
-# A short second-voice interjection between two parts of the first voice's
-# turn, with 0.4 s gaps: the fixture pins that a sub-second turn survives as
-# its own turn instead of being bridged into the pause. ryan is the second
-# English voice (aiden reads the en clip), so the two speakers stay distinct.
 interruption_fixture() {
     local en="$outdir/$(file_for en)"
     [ -f "$en" ] || die "missing $en; run 'scripts/say.sh en' first"
@@ -336,12 +270,6 @@ interruption_fixture() {
     voices_fixture sample-interruption 0.4 1 "$en" 2 "$interjection" 1 "$en"
 }
 
-# Two voices over each other: the man's sentence from zero and the woman's
-# starting two seconds before it ends. The gains differ on purpose (man 0.4,
-# woman 0.8): the recognizer follows the louder voice through an overlap, so
-# an even mix transcribes only the first speaker and the probe would never
-# see a word the separator could recolour. Beside the WAV go the overlapping
-# turn table and the `.texts` table the separator probe scores against.
 overlap_fixture() {
     local out="$outdir/sample-overlap.wav"
     local turns="$outdir/sample-overlap.turns"
@@ -362,11 +290,9 @@ import wave
 man_path, woman_path, out, turns_path, texts_path, man_text, woman_text = sys.argv[1:8]
 MAN_GAIN, WOMAN_GAIN = 0.4, 0.8
 
-
 def load(path):
     with wave.open(path, "rb") as source:
         return source.getframerate(), array.array("h", source.readframes(source.getnframes()))
-
 
 rate, man = load(man_path)
 woman_rate, woman = load(woman_path)

@@ -18,12 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the Sessions screen's pure transitions and labels: what open, new and
- * delete do to the list and the current id, and how a row names its session,
- * its length and its engine — all on the JVM, without a store, a service or
- * Robolectric.
- */
+/** Pins the Sessions screen's pure transitions and labels: open, new, delete and row names. */
 class SessionsStateTest {
     private fun meta(
         id: String,

@@ -2,24 +2,8 @@ package com.blustroke.app
 
 /**
  * The recognizers kept warm across Listen sessions.
- *
- * A stopped session used to release its streaming recognizer and diarizer, so
- * the next Listen paid the whole model load again. The process now keeps the
- * last built pair: one engine — a streaming session keyed by the model,
- * decoding and hotwords, or an offline engine keyed by the model, language
- * hint and cap — and one diarization pass keyed by its engine and tuning. A start
- * with a matching key takes the held recognizer without touching the files; a
- * start with a different key releases the old one first, so a model is dropped
- * exactly when the user listens with another, and the process never holds two
- * generations at once. [clear] is the explicit unload behind the Dictate
- * overflow.
  */
 internal object WarmModels {
-    /**
-     * What a streaming session was built from; any change needs a rebuild. The
-     * locale is the language a multilingual NeMo transducer stream was told to
-     * decode, so a device switch rebuilds rather than reusing the old stream.
-     */
     data class StreamingKey(
         val modelId: String,
         val decoding: DecodingMode,
@@ -28,13 +12,6 @@ internal object WarmModels {
         val locale: String?,
     )
 
-    /**
-     * What an offline engine was built from: the model, the device language
-     * hint its Whisper entry takes, the segment cap baked into its segmenter,
-     * and the decoding method baked into its recognizer. The link and audio
-     * bindings are per session and rebound by [OfflineEngineSession.begin], so
-     * they are not part of the key.
-     */
     data class OfflineKey(
         val modelId: String,
         val languageTag: String?,
@@ -42,13 +19,6 @@ internal object WarmModels {
         val decoding: DecodingMode,
     )
 
-    /**
-     * What the diarizer was built from; the cap is baked into its speaker book
-     * and [live] picks whether the provisional layer runs, so toggling either
-     * rebuilds rather than reusing a pass with the old setting. [segmentCap]
-     * sizes its fallback segment buffer the same way, and [separate] whether
-     * the separator model is held beside the diarizer.
-     */
     data class DiarizationKey(
         val modelId: String,
         val cap: Int,
@@ -106,12 +76,6 @@ internal object WarmModels {
     }
 }
 
-/**
- * One warm value under one key. A [take] miss releases the mismatched value
- * before returning null, so the caller rebuilds while nothing is carried
- * across; [hold] and [clear] release outside the lock, because freeing a
- * native model can take a moment and must not block the other callers.
- */
 internal class WarmSlot<T : Any>(
     private val release: (T) -> Unit,
 ) {

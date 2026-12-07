@@ -61,15 +61,7 @@ import com.blustroke.app.ui.BlustrokeColors
 import com.blustroke.app.ui.BlustrokeType
 import com.blustroke.app.ui.LocalBlustrokeColors
 
-/**
- * The keycap toolbar: a horizontally scrollable row of keycaps with the `i`
- * button as its last item, a banner for the Caps Lock belief and edit mode, an
- * add/remove/reorder editor, and the modifier tooltip.
- *
- * The state is hoisted: [KeybarState] and its pure rules live in
- * [KeybarState.kt], so the screen owns the state and this file only renders it
- * and forwards taps.
- */
+/** The keycap toolbar: a scrollable keycap row with the `i` button last, plus edit mode. */
 @Composable
 fun KeycapToolbar(
     state: KeybarState,

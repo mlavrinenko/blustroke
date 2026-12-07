@@ -1,11 +1,11 @@
 # blustroke
 
 Knowledge lives where it applies: the code carries its own commentary,
-[CONTRIBUTING.md](CONTRIBUTING.md) holds conventions, [ROADMAP.md](ROADMAP.md)
-the phases, pins and standing risks, [android/README.md](android/README.md) the
-app, and [docs/firmware.md](docs/firmware.md) the dongle. This file is only what
-an agent must know before touching anything — keep it short, and put durable
-detail in the code or in `docs/`.
+[CONTRIBUTING.md](CONTRIBUTING.md) holds conventions,
+[android/README.md](android/README.md) the app, and
+[docs/firmware.md](docs/firmware.md) the dongle. This file is only what an agent
+must know before touching anything — keep it short, and put durable detail in
+the code or in `docs/`.
 
 ## Working rules
 
@@ -34,8 +34,8 @@ detail in the code or in `docs/`.
   drifts, update the dependents, run `just outdatty-update`, and commit the
   refreshed `outdatty.lock` with it. Add a group for a new coupled file.
 - `just check-file-size` (linecop, limits in [.linecop.yaml](.linecop.yaml))
-  and `just check-dry` (jscpd) enforce size and duplication: split along a
-  seam or extract a shared helper, never shave to fit a limit.
+  and `just check-dry` (jscpd) enforce size, comment budgets and duplication:
+  split along a seam or extract a shared helper, never shave to fit a limit.
 - Kotlin follows the same "one linter" rule: `just android lint` is the gate,
   `just android fmt` fixes what ktlint reports, and `.editorconfig` and
   `detekt.yml` carry the deliberate exceptions.
@@ -73,7 +73,7 @@ detail in the code or in `docs/`.
 ## Workspaces
 
 - Root: the host CLI and the `proto` crate, which holds the wire protocol, the
-  diff engine and the golden vectors the app also reads. `www/` is a placeholder.
+  diff engine and the golden vectors the app also reads.
 - `firmware/` is a separate `no_std` workspace for `thumbv7em-none-eabi`; root
   `cargo --workspace` deliberately does not build it. Build, flash and diagnose
   only through `just fw build` / `just fw release` / `just fw flash`, never

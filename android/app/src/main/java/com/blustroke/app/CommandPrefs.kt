@@ -2,11 +2,7 @@ package com.blustroke.app
 
 import android.content.Context
 
-/**
- * Persists the text commands next to the key registry and the keybar order in
- * the app's default `SharedPreferences`. Reads are synchronous, like
- * `KeyRegistryPrefs`, so the first frame already has the stored commands.
- */
+/** Persists the text commands next to the key registry and the keybar order in the app's default `SharedPreferences`. */
 class CommandPrefs(
     context: Context,
 ) {

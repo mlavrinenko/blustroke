@@ -5,14 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.blustroke.proto.SwitchChord
 
-/**
- * The observable device book: every edit validates, persists, and notifies the
- * host so the active device change reaches the live session.
- *
- * The book starts empty on a fresh install. No device is created
- * automatically: the user adds the first one, and until then dictation uses the
- * global model choice and the US layout.
- */
+/** The observable device book: every edit validates, persists, and notifies the host. */
 class DeviceController(
     private val prefs: DevicePrefs,
     private val onChanged: () -> Unit,
@@ -61,10 +54,6 @@ class DeviceController(
         return null
     }
 
-    /**
-     * Copies one device under a free name; the copy is not activated.
-     * [copyFormat] is the localized `%1$s copy` pattern.
-     */
     fun duplicate(
         id: String,
         copyFormat: String,
@@ -75,11 +64,6 @@ class DeviceController(
         save()
     }
 
-    /**
-     * Adds [device] (when it carries no id) or replaces it, and makes it
-     * active in one save, so a caller pairing it with a model change does not
-     * resolve an intermediate state. Returns a refusal or null when saved.
-     */
     fun put(device: Device): DeviceError? {
         val error =
             if (device.id.isEmpty()) {

@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-#
 # `wt` pre-remove guard: refuse to remove a worktree while an emulator is
 # running from an AVD inside it.
-#
-# The state root keeps the AVD out of worktrees, so this should never fire.
-# It exists because the failure it catches is silent and unrecoverable: the
-# emulator keeps running from deleted files, and the AVD config is gone, so
-# the device cannot be restarted. A tripwire is cheaper than rediscovering
-# that.
 set -euo pipefail
 
 worktree=${1:?usage: android-emulator-guard.sh WORKTREE}

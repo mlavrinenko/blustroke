@@ -21,18 +21,7 @@ import com.blustroke.proto.WavAudio
 import java.io.File
 import kotlin.math.min
 
-/**
- * Moonshine Voice streaming probe, the counterpart to the sherpa-onnx probe in
- * the `app` module. It lives in its own application module because both engines
- * package a `libonnxruntime.so`; keeping them apart avoids a duplicate-native-
- * library clash without `pickFirsts`.
- *
- * It uses the base [Transcriber] rather than `MicTranscriber` so the same
- * engine can be fed from a WAV as fast as it consumes it (the RTF path) or from
- * `AudioRecord` at audio rate (the partial-latency path). `MicTranscriber`
- * is a thin wrapper over this class anyway; its `onText`/`onLine` callbacks
- * fall out of the `LineTextChanged`/`LineCompleted` events dispatched here.
- */
+/** Moonshine Voice streaming probe, the counterpart to the sherpa-onnx probe in the `app` module. */
 class MainActivity : Activity() {
     private companion object {
         const val TAG = "BlustrokeProbe"

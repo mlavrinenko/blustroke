@@ -24,11 +24,10 @@ both Rust and Android work.
 
 The recipes are organised as a facade: the root `Justfile` keeps the public
 names and delegates to `.just/` by domain, and any body longer than a few
-lines lives in `scripts/`. Every recipe carries a one-line description
-directly above it — `just --list` prints the comment block's last line — so
-bare `just` reads as an index; further commentary sits above that line, behind
-a blank one. The grouped view is there when it helps, e.g. `just android
-build` or `just device ui`.
+lines lives in `scripts/`. Every recipe carries a `[doc("...")]` attribute, so
+bare `just` reads as an index; commentary that is not the one-line description
+sits above the attribute as a comment. The grouped view is there when it
+helps, e.g. `just android build` or `just device ui`.
 
 ## State
 
@@ -54,8 +53,9 @@ set, else the single attached one, else a failure that lists them.
 ## Build, test and gate
 
 ```bash
-just check           # fmt, clippy, tests, unused deps, size, drift, copy-paste, privacy
+just check           # fmt, clippy, tests, unused deps, size, scope globs, drift, copy-paste, privacy
 just test            # the workspace suite via nextest; green prints only its summary
+just fmt             # format Rust, Kotlin and the Justfile
 just fix-check       # clippy autofix, fmt, then `just check`
 just cover           # coverage via cargo-llvm-cov, on the same nextest runner
 just crap            # the CRAP gate; needs a fresh lcov from `just cover`
@@ -67,8 +67,7 @@ just deny            # cargo-deny: advisories, licenses, bans (needs network)
 `just fw release`, never root cargo against the manifest. The Android
 project's JDK, Gradle and SDK live in the same default shell, so the
 `just android-*` recipes run bare. After editing a file that outdatty couples,
-run
-`just outdatty-update` before `just check`. Flashing and diagnosing the dongle
+run `just outdatty-update` before `just check`. Flashing and diagnosing the dongle
 is [firmware.md](firmware.md): the `just fw flash` recipe is the maintainer path,
 while a released image is verified against its published sha256 and flashed
 with `nrfdfu` on a machine with no clone or Nix.

@@ -29,16 +29,7 @@ import com.blustroke.app.descriptionRes
 import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 
-/**
- * Settings -> Hotwords: the active device's phrase list, with the add field and
- * one delete per phrase. The store and its rules live in the pure `Hotwords`
- * model; this file only renders them and shows the plain-language refusal, so a
- * refused phrase changes nothing.
- *
- * The list belongs to the device, and it can only bias a transducer model: the
- * card names an active model that cannot use it, and says that a non-empty list
- * puts the session on beam search.
- */
+/** Settings -> Hotwords: the active device's phrase list, with the add field and one delete per phrase. */
 @Composable
 fun HotwordsSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current

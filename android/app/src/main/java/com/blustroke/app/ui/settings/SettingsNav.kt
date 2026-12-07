@@ -4,9 +4,7 @@ import androidx.compose.runtime.saveable.Saver
 import com.blustroke.app.R
 
 /**
- * One row on the Settings list. [titleRes] heads the row and the screen it
- * opens; [summaryRes] says what lives there, so the list stays scannable as
- * sections are added. Declaration order is the order on screen.
+ * One row on the Settings list.
  */
 enum class SettingsSection(
     val titleRes: Int,
@@ -33,12 +31,7 @@ enum class SettingsSection(
     ABOUT(R.string.settings_about_title, R.string.settings_about_summary, SettingsGroup.SUPPORT),
 }
 
-/**
- * The four groups the section list is read in: what the phone talks to, how it
- * hears, how the app looks and keeps things, and what to send when something
- * is wrong. Four groups of at most four rows, so the list is scanned rather
- * than read.
- */
+/** The four groups the section list is read in: what it talks to, how it hears, how it looks, what to send. */
 enum class SettingsGroup(
     val titleRes: Int,
 ) {
@@ -50,8 +43,6 @@ enum class SettingsGroup(
 
 /**
  * The Settings destination: [section] is the one open screen, or null for the
- * section list. Small and pure, so the back behaviour is JVM-testable and the
- * open section survives process death through [SettingsNavSaver].
  */
 data class SettingsNav(
     val section: SettingsSection? = null,

@@ -7,12 +7,9 @@ import com.blustroke.app.ModelMode
 import com.blustroke.app.R
 import com.blustroke.app.ui.UiText
 
-// The pure Models-screen state model: a catalog row to its visual state, which
-// action it offers, the download progress text and the delete-confirmation
-// wording. No Compose and no Android types, so the JVM tests pin the precedence
-// and actions without Robolectric.
-
-/** The visual state of a catalog row, in precedence order. */
+// The pure Models-screen state model: a catalog row to its visual state,
+// which action it offers, the download progress text and the delete-
+// confirmation wording.
 enum class ModelRowState { NOT_DOWNLOADED, DOWNLOADING, VERIFYING, READY, ERROR }
 
 /** The action a row offers; the screen maps each to a control. */
@@ -29,15 +26,6 @@ data class ModelRowUi(
     val selectable: Boolean,
 )
 
-/**
- * Maps one catalog [entry] and its live state to the row the screen renders.
- *
- * [download] is the running download only when it belongs to this entry, and
- * [error] is this entry's failure message (both null otherwise). A running
- * verification outranks a transfer, which outranks an error, which outranks a
- * clean install. The default entry never offers Delete, and an in-flight row
- * offers nothing, so a download cannot be deleted out from under itself.
- */
 fun modelRow(
     entry: ModelEntry,
     installed: Boolean,
@@ -99,10 +87,6 @@ private fun deletable(
             ModelRowState.DOWNLOADING, ModelRowState.VERIFYING -> false
         }
 
-/**
- * The catalog split into the groups the screen draws: the live streaming
- * entries first, then the offline entries, each keeping catalog order.
- */
 fun modelGroups(catalog: List<ModelEntry>): Pair<List<ModelEntry>, List<ModelEntry>> = catalog.partition { it.mode == ModelMode.STREAMING }
 
 /**
@@ -127,11 +111,6 @@ data class RtfLine(
     val source: RtfSource,
 )
 
-/**
- * The RTF lines one row shows: this phone's live-session and WAV-probe numbers
- * when it has them, each on its own line, else the catalog's as the reference.
- * A source with no usable observation is skipped.
- */
 fun rtfLines(
     entry: ModelEntry,
     measurements: ModelMeasurements?,

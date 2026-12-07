@@ -1,9 +1,4 @@
 //! Golden vectors shared with the Kotlin codec.
-//!
-//! `proto/testdata/vectors.txt` is read by this suite *and* by the Android
-//! `:proto` module's JVM tests, so a change to the frame codec, the US layout
-//! or the diff fails on whichever side stops matching the frozen bytes. The
-//! file's shape is documented by its own comment header; parse it once here.
 
 use proto::{
     DecodeError, EncodeError, Frame, Layout, MAX_FRAME_LEN, MAX_TEXT_LEN, Mods, Stroke,

@@ -1,15 +1,6 @@
 package com.blustroke.app
 
-/**
- * A bounded ring of the most recent audio, held by the diarization pass as its
- * rolling window: each endpoint diarizes the last [WINDOW_SECONDS][DiarizationPass.WINDOW_SECONDS]
- * of speech rather than one short segment.
- *
- * The buffer is bounded by [maxSeconds]; once it is full the oldest chunks are
- * dropped and [baseSeconds] records how much audio that is, so a snapshot's
- * times can be shifted back onto the session clock instead of restarting at
- * zero. Pure, so the JVM tests pin the bound and the offset without a device.
- */
+/** A bounded ring of the most recent audio, the diarization pass's rolling window. */
 internal class SessionAudio(
     private val maxSeconds: Float,
     private val sampleRate: Int = SherpaSession.SAMPLE_RATE,
@@ -42,12 +33,6 @@ internal class SessionAudio(
         }
     }
 
-    /**
-     * The samples of the absolute range `[fromSample, toSample)`, or null when
-     * the range is not fully held: audio dropped at the front or not appended
-     * yet. Used by an offline engine whose session recording is off, so a
-     * window's audio can be handed to the queue without a file.
-     */
     fun slice(
         fromSample: Long,
         toSample: Long,

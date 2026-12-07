@@ -4,9 +4,6 @@ import android.content.Context
 
 /**
  * Persists whether the first-run pairing overlay has been shown.
- *
- * The same `blustroke` store as [ThemePrefs]; the flag flips when the user
- * chooses Pair now or Skip for now, so the overlay appears once per install.
  */
 class PairingPrefs(
     context: Context,

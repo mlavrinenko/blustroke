@@ -85,16 +85,15 @@ threshold per repo via `--threshold` or `.cargo-crap.toml`.
 
 - Rust files: 500 lines max
 - Markdown files: 200 lines max
+- Comment blocks: 3 lines max
+- Comment lines per file: 30 max
 
 When a file exceeds the limit, split it into modules or separate documents.
-The living documents — `CHANGELOG.md`, `ROADMAP.md`, `AGENTS.md` and
-`android/README.md` — carry recorded ceilings in
-[.linecop.yaml](.linecop.yaml): they grow by appending a real entry, phase or
-capability and read as one page, so splitting them by topic scatters the place
-a reader looks. The first three sit at 300; `CHANGELOG.md` is append-only
-until 0.1.0 ships and entries freeze into per-release files, so it gets 400
-until then. `CONTRIBUTING.md` itself stays at 200. `just check-file-size`
-(linecop) enforces these, and the limits are deliberately not raised wholesale.
+`AGENTS.md` and `android/README.md` carry recorded ceilings in
+[.linecop.yaml](.linecop.yaml): they grow by appending a capability and read as
+one page, so splitting them by topic scatters the place a reader looks.
+`CONTRIBUTING.md` itself stays at 200. `just check-file-size` (linecop)
+enforces these, and the limits are deliberately not raised wholesale.
 
 ## Dependency Drift
 

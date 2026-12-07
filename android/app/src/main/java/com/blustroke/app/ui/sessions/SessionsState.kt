@@ -12,15 +12,7 @@ import kotlin.math.roundToInt
 
 // The pure Sessions-screen state model: which session is current, how a load,
 // open, new or delete moves it, and the row's title, duration and engine
-// labels. No Compose and no Android types, so the JVM tests pin the
-// transitions without Robolectric.
-
-/**
- * The Sessions screen's state: the stored sessions newest first and the id of
- * the one Listen continues, if any. Every mutation the screen makes returns a
- * new state, so a test can pin open, new, delete and delete-all without a
- * store or a service.
- */
+// labels.
 internal data class SessionsState(
     val sessions: List<SessionMeta> = emptyList(),
     val currentId: String? = null,
@@ -54,12 +46,6 @@ internal data class SessionPick(
     val index: Int,
 )
 
-/**
- * Resolves the pick carried from Dictate's session line against the loaded
- * store: the row to scroll to and light, or null for a direct open and for a
- * pick whose session is not listed. The screen holds it lit for
- * [PICK_HIGHLIGHT_MILLIS], then clears it.
- */
 internal fun sessionPick(
     sessions: List<SessionMeta>,
     pickedId: String?,
@@ -90,10 +76,6 @@ internal fun sessionDate(
     return format.format(Date(startedMillis))
 }
 
-/**
- * The recorded length as a compact clock: `M:SS`, or `H:MM:SS` past an hour.
- * Rounded to the nearest second, so a 31.8 s session reads `0:32`.
- */
 internal fun sessionDuration(seconds: Float): String {
     val total = seconds.roundToInt().coerceAtLeast(0)
     val hours = total / 3600
@@ -112,11 +94,6 @@ internal fun sessionEngine(
     bundles: List<DiarizationBundle>,
 ): String? = engineId?.let { id -> bundles.firstOrNull { it.id == id }?.name ?: id }
 
-/**
- * The models a batch transcription may use: the catalog's offline entries
- * whose files are verified installed, in catalog order. A streaming entry has
- * no whole-file decode, and an unverified one has no files to load.
- */
 internal fun transcribeModels(
     catalog: List<ModelEntry>,
     installed: Map<String, Boolean>,

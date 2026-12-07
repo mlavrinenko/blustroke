@@ -7,7 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Pins the word-to-run alignment and the session speaker numbering. */
+/**
+ * Pins the word-to-run alignment and the session speaker numbering. */
 class DiarizationTest {
     private fun word(
         text: String,
@@ -21,10 +22,8 @@ class DiarizationTest {
         speaker: Int,
     ) = SpeakerRun(start, end, speaker)
 
-    /**
+/**
      * Fills a capped book with two voices, then assigns a stranger through
-     * [assign] and asserts it folds into one of them instead of minting a
-     * third speaker.
      */
     private fun assertStrangerFolds(assign: (SpeakerBook, FloatArray) -> Int?) {
         val book = SpeakerBook(cap = 2)

@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just fetch URL DEST SHA` — fetch a pinned artifact to DEST unless its
-# sha256 already matches. A SHA of `unpinned` downloads once and prints the
-# hash to record: for a vendor that blocks this host (Nordic answers
-# Cloudflare 1009), so the wiring is in place and the first fetch from an
-# allowed network pins it. Shared by the asset recipes and `just references`.
+# sha256 already matches.
 set -euo pipefail
 
 url=$1

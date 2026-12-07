@@ -21,7 +21,6 @@ val LocalBlustrokeColors = staticCompositionLocalOf { DesignTokens.dark }
 
 /**
  * Resolves a mode and its custom overrides to a base scheme and palette.
- * [systemDark] is the phone's own night setting, read only by [ThemeMode.SYSTEM].
  */
 fun resolvePalette(
     mode: ThemeMode,
@@ -86,11 +85,6 @@ fun BlustrokeColors.toColorScheme(dark: Boolean): ColorScheme {
     )
 }
 
-/**
- * Wraps [content] in the current [BlustrokeColors] and the matching Material 3
- * scheme. Reads the controller's observable state, so switching mode or editing
- * a custom token recomposes the whole shell.
- */
 @Composable
 fun BlustrokeTheme(
     theme: ThemeController,

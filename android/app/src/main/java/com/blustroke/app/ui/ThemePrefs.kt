@@ -3,10 +3,7 @@ package com.blustroke.app.ui
 import android.content.Context
 import com.blustroke.app.R
 
-/**
- * The appearance choices: the two schemes, [SYSTEM] to follow the phone's own
- * night setting, and [CUSTOM], which inherits from one of the two bases.
- */
+/** The appearance choices: [SYSTEM] follows the phone, [CUSTOM] inherits from a base. */
 enum class ThemeMode(
     val key: String,
     val labelRes: Int,
@@ -18,27 +15,15 @@ enum class ThemeMode(
     ;
 
     companion object {
-        /**
-         * Unknown or absent values fall back to [SYSTEM]: a fresh install meets
-         * the phone's own choice, and only an explicit pick overrides it.
+/**
+         * Unknown or absent values fall back to [SYSTEM]: a fresh install meets the
          */
         fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: SYSTEM
 
-        /**
-         * The custom palette's base is one of the two schemes, never [SYSTEM]
-         * or [CUSTOM]; an absent value falls back to light.
-         */
         fun baseFromKey(key: String?): ThemeMode = if (key == DARK.key) DARK else LIGHT
     }
 }
 
-/**
- * Persists the theme mode, the custom palette's base and its token overrides.
- *
- * Reads are synchronous: the activity builds the store before its first
- * composition, so the first frame already carries the right colours and there
- * is no flash of the launch theme.
- */
 class ThemePrefs(
     context: Context,
 ) {

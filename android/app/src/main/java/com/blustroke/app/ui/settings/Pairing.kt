@@ -43,10 +43,7 @@ import com.blustroke.app.ui.dictate.PairingProgress
 import com.blustroke.app.ui.dictate.pairingWindowRemainingMs
 import kotlinx.coroutines.delay
 
-/**
- * The SW1 hold steps, shared by the Settings pairing row and the first-run
- * overlay so the two cannot drift.
- */
+/** The SW1 hold steps, shared by the Settings pairing row and the first-run overlay so the two cannot drift. */
 val PAIRING_STEPS: List<Int> =
     listOf(
         R.string.pairing_step_plug,
@@ -89,11 +86,6 @@ fun OldFirmwareWarning(
     }
 }
 
-/**
- * The first-run overlay: the same steps as the pairing row, shown once per
- * install. Pair now starts the scan; Skip for now just dismisses, and either
- * choice persists the flag so it never returns.
- */
 @Composable
 fun PairingOverlay(
     link: LinkState,
@@ -147,11 +139,6 @@ fun PairingOverlay(
     }
 }
 
-/**
- * The Pair flow's live progress: a spinner, one imperative instruction, and —
- * while the dongle's window is open — the window countdown. Cancel drops the
- * dongle's arm instead of leaving the user to sit out the clock.
- */
 @Composable
 fun PairingProgressRow(
     progress: PairingProgress,

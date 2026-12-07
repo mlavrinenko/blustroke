@@ -1,11 +1,4 @@
 //! Frame codec for the blustroke wire protocol.
-//!
-//! A frame is a two-byte little-endian length, a one-byte opcode, and an
-//! opcode-specific payload. The length counts the opcode and payload but not
-//! the length field itself, and never exceeds [`MAX_FRAME_LEN`]. Length
-//! framing lets one logical frame span several GATT writes: the receiver
-//! accumulates bytes and retries [`Frame::decode`] until it stops returning
-//! [`DecodeError::Incomplete`].
 
 use core::error::Error;
 use core::fmt;
@@ -13,10 +6,8 @@ use core::str;
 
 use crate::layout::{Mods, is_chord_scancode};
 
-/// Maximum number of bytes a frame may carry after the length field.
 pub const MAX_FRAME_LEN: usize = 1024;
 
-/// Largest text payload a single frame can carry.
 pub const MAX_TEXT_LEN: usize = MAX_FRAME_LEN - 1;
 
 const OPCODE_TEXT: u8 = 0x01;
@@ -27,7 +18,6 @@ const OPCODE_KEY: u8 = 0x05;
 const OPCODE_VERSION: u8 = 0x06;
 const OPCODE_CLEAR_BOND: u8 = 0x07;
 
-/// A decoded protocol frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Frame<'a> {
     /// A snapshot of the full text the phone wants typed, as UTF-8.
@@ -41,7 +31,6 @@ pub enum Frame<'a> {
     /// Press `scancode` while holding `mods`, or hold `mods` alone when
     /// `scancode` is `0x00`.
     Key {
-        /// Modifier bits held for the chord.
         mods: Mods,
         /// HID usage ID `0x01..=0xFF`, except the modifier usages `0xE0..=0xE7`;
         /// `0x00` presses no key, for a modifier-only hotkey such as Alt+Shift.
@@ -54,7 +43,6 @@ pub enum Frame<'a> {
 }
 
 impl<'a> Frame<'a> {
-    /// Returns the number of bytes [`Self::encode`] writes.
     #[must_use]
     pub fn encoded_len(self) -> usize {
         match self {
@@ -66,12 +54,6 @@ impl<'a> Frame<'a> {
     }
 
     /// Encodes the frame into `out`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`EncodeError::TooLarge`] if a text payload exceeds
-    /// [`MAX_TEXT_LEN`], and [`EncodeError::BufferTooSmall`] if `out` is
-    /// shorter than [`Self::encoded_len`].
     pub fn encode(self, out: &mut [u8]) -> Result<usize, EncodeError> {
         if let Self::Text(text) = self {
             if text.len() > MAX_TEXT_LEN {
@@ -119,17 +101,6 @@ impl<'a> Frame<'a> {
         Ok(len)
     }
 
-    /// Decodes one frame from the start of `buf`.
-    ///
-    /// Returns the frame and the number of bytes it consumed, so a stream can
-    /// be drained by advancing the buffer by that much.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DecodeError::Incomplete`] when `buf` holds only part of a
-    /// frame; call again after reading more bytes. Every other variant is a
-    /// structural error that a caller must not skip, because the stream has
-    /// lost its framing.
     pub fn decode(buf: &'a [u8]) -> Result<(Self, usize), DecodeError> {
         let Some((length_bytes, _)) = buf.split_first_chunk::<2>() else {
             return Err(DecodeError::Incomplete);
@@ -167,7 +138,6 @@ impl<'a> Frame<'a> {
         Ok((frame, frame_end))
     }
 
-    /// Returns a payload-less frame, or an error if `body` is not empty.
     fn unit(body: &[u8], frame: Self) -> Result<Self, DecodeError> {
         if body.is_empty() {
             Ok(frame)
@@ -176,11 +146,6 @@ impl<'a> Frame<'a> {
         }
     }
 
-    /// Decodes the two-byte chord payload, enforcing the structural key range.
-    ///
-    /// The modifier byte travels whole: every bit is a real HID modifier, so
-    /// there is nothing to reject. A zero scancode is the boot report's "no
-    /// key" slot, so a modifier-only hotkey decodes like any other chord.
     fn chord(body: &[u8]) -> Result<(Mods, u8), DecodeError> {
         let [mods_bits, scancode] = body else {
             return Err(DecodeError::UnexpectedPayload);
@@ -191,7 +156,6 @@ impl<'a> Frame<'a> {
         Ok((Mods::from_bits(*mods_bits), *scancode))
     }
 
-    /// Decodes the one-byte version payload.
     fn version(body: &[u8]) -> Result<Self, DecodeError> {
         match body {
             [version] => Ok(Self::Version(*version)),
@@ -200,31 +164,20 @@ impl<'a> Frame<'a> {
     }
 }
 
-/// The exact bytes [`Frame::Version`] encodes to, as a `const` array.
-///
-/// The firmware uses it as the fixed value of its read-only GATT version
-/// characteristic, so the published bytes come from the same crate as the
-/// codec. A golden vector and the `encode` test pin the two together.
 #[must_use]
 pub const fn version_bytes(version: u8) -> [u8; 4] {
     let length = 2_u16.to_le_bytes();
     [length[0], length[1], OPCODE_VERSION, version]
 }
 
-/// Errors from [`Frame::decode`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DecodeError {
     /// `buf` ends before the whole frame is present; read more and retry.
     Incomplete,
-    /// The length field is zero, so the frame has no opcode.
     Empty,
-    /// The length field exceeds [`MAX_FRAME_LEN`].
     TooLarge(usize),
-    /// The opcode is not one this protocol version defines.
     UnknownOpcode(u8),
-    /// A text payload is not valid UTF-8.
     InvalidUtf8,
-    /// A payload-less frame arrived with a payload.
     UnexpectedPayload,
     /// A chord names a modifier usage `0xE0..=0xE7`, which is a held bit, not a key.
     DisallowedKey(u8),
@@ -248,12 +201,9 @@ impl fmt::Display for DecodeError {
 
 impl Error for DecodeError {}
 
-/// Errors from [`Frame::encode`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EncodeError {
-    /// The text payload is longer than [`MAX_TEXT_LEN`].
     TooLarge,
-    /// `out` is shorter than the encoded frame.
     BufferTooSmall {
         /// Bytes the frame needs.
         needed: usize,

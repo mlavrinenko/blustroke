@@ -1,21 +1,6 @@
 #!/usr/bin/env bash
-#
-# `just android separator-probe` — measure the overlapped-speech separator
-# end to end on the attached phone. It pushes the synthetic overlap fixture
-# (`sample-overlap.wav`: the man's sentence from zero, the woman's starting
-# two seconds before it ends), seeds the diarization and separator
-# preferences, drives the app's WAV probe and scores the logged word labels
-# against the fixture's `.texts` table: a word inside an overlap belongs to
-# the source whose text carries it, which the turn table alone cannot say.
-#
-# Needs `just android install` (which builds the separator shim), the
-# diarization bundle and the separator model on the device:
-#   just android model <bundle-id> sepformer-wsj02mix-int8
-#   just android push-models
-# and the fixture on the host (`just android samples`). The user's
-# preferences are restored on exit and the screen is held on for the run.
-#
-# Usage: scripts/android-separator-probe.sh [BUNDLE] [CAP]
+# `just android separator-probe` — measure the overlapped-speech separator end
+# to end on the attached phone.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/android-device.sh"
 
@@ -181,10 +166,8 @@ wall = sum(ms for _, ms in segments) / 1000.0
 latencies = [ms for _, ms in segments]
 rtf = wall / audio if audio else 0.0
 
-
 def tokens(text):
     return set(re.findall(r"[a-z0-9']+", text.lower()))
-
 
 sources = []
 with open(texts_path, encoding="utf-8") as handle:
@@ -193,14 +176,12 @@ with open(texts_path, encoding="utf-8") as handle:
         if len(parts) == 4:
             sources.append((float(parts[0]), float(parts[1]), int(parts[2]), tokens(parts[3])))
 
-
 def expected_speaker(text, start, end):
     """The fixture speaker whose source text carries the word, or None when
     the word sits outside every source or in both (an ambiguous token)."""
     covering = [source for source in sources if start < source[1] and end > source[0]]
     matched = [source for source in covering if text.lower() in source[3]]
     return matched[0][2] if len(matched) == 1 else None
-
 
 def score(items):
     """Best mapping of the probe's speaker ids to the fixture's, over the
@@ -224,10 +205,8 @@ def score(items):
     matched = sum(1 for speaker, want in scored if mapping.get(speaker) == want)
     return matched, len(scored), mapping
 
-
 def in_patch(start, end):
     return any(start < patch_end and end > patch_start for patch_start, patch_end in patches)
-
 
 matched, total, mapping = score(words)
 inside = [word for word in words if in_patch(word[2], word[3])]

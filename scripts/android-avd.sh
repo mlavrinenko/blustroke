@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android avd` — create the x86_64 AVD the probes and the WAV runs use,
-# in the shared state root, and print how to boot it. Idempotent: an existing
-# AVD is left alone, so this is safe to run before every session.
-#
-# The AVD lives in $BLUSTROKE_STATE/android/avd, not in a worktree. An AVD
-# inside a worktree dies with `just land`, and the emulator then keeps running
-# from deleted files with no way to restart it.
+# in the shared state root, and print how to boot it.
 set -euo pipefail
 
 avd=blustroke-x86_64

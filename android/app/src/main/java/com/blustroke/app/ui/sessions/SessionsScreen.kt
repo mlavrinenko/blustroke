@@ -65,15 +65,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Sessions: the stored Listen sessions, newest first. Tapping a row opens it
- * into Dictate — its transcript becomes the base that Listen continues — the
- * row's menu renames or deletes it, New session drops the current binding so
- * the next Listen records a fresh session, and Delete all clears the store
- * behind a count-naming confirm. Every action is refused while a live session
- * is being recorded, because the service owns the transcript and the
- * recording then. A [pickedId] carried in from Dictate's session line scrolls
- * that row into view and lights it for [PICK_HIGHLIGHT_MILLIS]; a direct open
- * passes null and lights nothing.
+ * Sessions: the stored Listen sessions, newest first.
  */
 @Composable
 fun SessionsScreen(
@@ -263,14 +255,6 @@ fun SessionsScreen(
     }
 }
 
-/**
- * The empty store, said from the middle of the page.
- *
- * A list with nothing in it is a composition, not a paragraph stranded under
- * the header: the mark holds the centre, the title names the state, the body
- * says what would fill it. The header keeps the one action, so the middle
- * stays quiet.
- */
 @Composable
 private fun EmptySessions(modifier: Modifier = Modifier) {
     val colors = LocalBlustrokeColors.current
@@ -305,11 +289,6 @@ private fun EmptySessions(modifier: Modifier = Modifier) {
 /** The picked row's fade between the primary container tint and its normal one. */
 private const val HIGHLIGHT_FADE_MILLIS = 400
 
-/**
- * One stored session: its title, its length and engine, and its row menu. A
- * [highlighted] row — the one Dictate's session line opened — takes the primary
- * container tint and fades back from it.
- */
 @Composable
 private fun SessionRow(
     meta: SessionMeta,
@@ -461,11 +440,6 @@ private fun RenameSessionDialog(
     )
 }
 
-/**
- * Confirms a destructive session action: Delete is the error-coloured button
- * and Cancel the safe default. The caller names the session (or the count) in
- * [message].
- */
 @Composable
 private fun DeleteConfirmDialog(
     title: String,
@@ -562,11 +536,6 @@ private fun TranscribeProgressDialog(
     )
 }
 
-/**
- * Shows the finished text: Copy puts it on the clipboard and Send types it to
- * the host through the link; both leave the dialog open so a failed send can
- * be retried, and Close drops the text from the bus.
- */
 @Composable
 private fun TranscribeResultDialog(
     text: String,

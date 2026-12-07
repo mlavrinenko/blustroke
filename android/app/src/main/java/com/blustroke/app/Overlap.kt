@@ -5,9 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The longest patch one separation runs on. RAM and latency scale with the
- * patch, not the segment (the spike measured 210 MB for 2 s against 516 MB
- * for 7.7 s), so a longer overlap is cut at the cap instead of run whole.
+ * The longest patch one separation runs on.
  */
 internal const val OVERLAP_PATCH_SECONDS: Float = 2f
 
@@ -38,17 +36,6 @@ internal data class OverlapSpan(
     val speakers: Set<Int> = emptySet(),
 )
 
-/**
- * Every span where two runs of different speakers overlap, merged into
- * disjoint clusters and carrying the speakers that concur. Only genuinely
- * overlapping spans merge, so a tiled boundary — two runs that merely touch —
- * is not a concurrence; a chain of overlaps through a shared stretch still
- * comes out as one cluster. Runs of one speaker do not overlap in time; a
- * speaker that takes a second turn after another has no span. A null-speaker
- * gap run is not an attribution: it never marks a word overlap. This is the
- * raw concurrence: [overlapPatches] pads and caps it for separation, and
- * [labelWords] marks it uncertain.
- */
 internal fun overlapSpans(runs: List<SpeakerRun>): List<OverlapSpan> {
     val attributed = runs.mapNotNull { run -> run.speaker?.let { run to it } }
     val spans = mutableListOf<OverlapSpan>()
@@ -82,11 +69,6 @@ internal fun overlapSpans(runs: List<SpeakerRun>): List<OverlapSpan> {
     return merged
 }
 
-/**
- * [overlapSpans] padded by [padSeconds] and cut at [maxSeconds] centred on the
- * cluster, so one separation stays bounded. The caller clamps the patches to
- * the audio it holds.
- */
 internal fun overlapPatches(
     runs: List<SpeakerRun>,
     maxSeconds: Float = OVERLAP_PATCH_SECONDS,
@@ -103,15 +85,6 @@ internal fun overlapPatches(
         }
     }
 
-/**
- * [original] with the [patch] span replaced by runs read off the separated
- * [streams]. Each frame goes to the stream that leads the other by
- * [OVERLAP_RATIO] and is not silence; a frame no stream wins keeps the
- * speaker of the original run that covers it, so a wrong separation never
- * colours worse than the max-overlap guess it replaces. Streams whose session
- * speakers are unusable ([streamSpeakers] holding null or one number twice)
- * leave [original] untouched.
- */
 internal fun attributedRuns(
     original: List<SpeakerRun>,
     patch: OverlapPatch,
@@ -192,10 +165,6 @@ private fun rms(
     return if (to <= from) 0f else kotlin.math.sqrt(sum / (to - from)).toFloat()
 }
 
-/**
- * [samples]' audio inside [patch], or null when the span maps to nothing.
- * The same slicing the diarizer uses for a run, on the patch's clock.
- */
 internal fun slicePatch(
     samples: FloatArray,
     patch: OverlapPatch,

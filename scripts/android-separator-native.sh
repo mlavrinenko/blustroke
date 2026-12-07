@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-#
-# `just android separator-native` — build the separator JNI shim
-# (android/app/src/main/cpp/separator_jni.c) with the pinned NDK against the
-# app's own onnxruntime, and drop it in the gitignored jniLibs. The app loads
-# it as libblustroke-separator.so and keeps it out of the way when absent:
-# the overlapped-speech switch simply reports itself unavailable.
-#
-# The NDK zip is fetched once into the gitignored android/.cache and verified
-# against its pin (the sha256 matches Google's published SHA1 for r27d); the
-# extraction is cached beside it, so only a first run pays the ~634 MB. The
-# ORT headers are vendored under android/third_party/onnxruntime, taken from
-# the same 1.28 line as the libonnxruntime.so sherpa ships (ORT_API_VERSION
-# 28), so `just android sherpa` must have run first.
-#
-# Usage: scripts/android-separator-native.sh NDK_URL NDK_SHA256
+# `just android separator-native` — build the separator JNI shim with the
+# pinned NDK against the app's own onnxruntime, into the gitignored jniLibs.
 set -euo pipefail
 
 repo=$(git rev-parse --show-toplevel)

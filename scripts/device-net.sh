@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just device net-up` / `net-down` — move the phone's adbd between the Wi-Fi
-# listener and USB. `net-up` needs the USB link once: it reads the phone's
-# wlan0 address off that link (or takes $BLUSTROKE_DEVICE_IP from the
-# gitignored .env), restarts adbd in TCP mode and connects. `net-down` puts
-# adbd back on USB, which closes the listener. After `net-up` the phone can be
-# unplugged and `just device ...` keeps working; after `net-down` it is
-# USB-only until the next `net-up`.
+# listener and USB.
 set -euo pipefail
 
 # A machine-local .env (gitignored) can carry the address override; an

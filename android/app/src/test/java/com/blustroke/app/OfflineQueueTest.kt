@@ -9,11 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins [OfflineQueue]'s ordering and lifecycle with a fake decoder and an
- * in-memory slicer, so the rules around the offline backlog are tested without
- * the native recognizer, the session recording or an Android runtime.
- */
+/** Pins [OfflineQueue]'s ordering and lifecycle with a fake decoder and in-memory slicer. */
 class OfflineQueueTest {
     private companion object {
         /** One 100 ms chunk at 16 kHz. */
@@ -54,11 +50,6 @@ class OfflineQueueTest {
         }
     }
 
-    /**
-     * A diarizer whose utterance runs and VAD speech regions the test scripts:
-     * the interface's own [Diarizer.segment] turns the regions the runs miss
-     * into null-speaker runs, exactly as the native engine does.
-     */
     private class GapDiarizer(
         private val runs: List<SpeakerRun>,
         private val regions: List<SpeakerRun>,
@@ -119,10 +110,6 @@ class OfflineQueueTest {
         }
     }
 
-    /**
-     * A queue whose clock advances 250 ms per read and whose decode reports
-     * land in [reported], tripping [done] on the first.
-     */
     private fun timedQueue(
         ticks: AtomicLong,
         reported: CopyOnWriteArrayList<Pair<Double, Long>>,

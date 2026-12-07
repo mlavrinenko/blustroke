@@ -9,11 +9,6 @@ import com.blustroke.proto.isChordKey
 
 /**
  * One character bound to the physical key and modifiers that type it.
- *
- * [scancode] is a HID keyboard usage (a physical position, what the dongle
- * sends); [mods] are the held modifier bits at that level. A character is the
- * index, so one key naturally carries several characters — its shift levels —
- * instead of one character per key.
  */
 data class LayoutEntry(
     val character: Int,
@@ -21,16 +16,6 @@ data class LayoutEntry(
     val mods: Mods,
 )
 
-/**
- * A keyboard layout the user built: a named table of character to key stroke,
- * selected by a device exactly like a generated built-in.
- *
- * [defaultMods] is the level the editor opens on and the modifier set an entry
- * without its own mods falls back to; every entry keeps its own [LayoutEntry.mods]
- * so one key can type several characters. This is deliberately pure data: the
- * tolerant codec lives here beside [DeviceBook]'s, and the Android store lives
- * in [LayoutPrefs], so the interesting half is exercised by JVM tests.
- */
 data class StoredLayout(
     val id: String,
     val name: String,
@@ -49,12 +34,7 @@ data class StoredLayout(
     }
 }
 
-/**
- * A refused layout edit, with the plain-language reason the screen shows.
- *
- * [IN_USE] is the delete guard: a device still names the layout, so removing
- * it would leave the device pointing at nothing.
- */
+/** A refused layout edit, with the reason the screen shows; [IN_USE] is the delete guard. */
 enum class LayoutError(
     val descriptionRes: Int,
 ) {
@@ -63,10 +43,6 @@ enum class LayoutError(
     IN_USE(R.string.keyboard_layouts_error_in_use),
 }
 
-/**
- * Every user layout. Built-ins live in [LayoutCatalog] and are read-only, so
- * they are not part of the book: the book only ever grows by the user's edits.
- */
 data class LayoutBook(
     val layouts: List<StoredLayout>,
 ) {
@@ -115,10 +91,6 @@ data class LayoutBook(
                 },
         )
 
-    /**
-     * Copies one layout under a free name; an unknown id changes nothing.
-     * [copyFormat] is the localized `%1$s copy` pattern.
-     */
     fun duplicate(
         id: String,
         copyFormat: String,
@@ -128,11 +100,6 @@ data class LayoutBook(
         return copy(layouts = layouts + copy)
     }
 
-    /**
-     * Removes one layout. A layout a device still names is kept: [inUse] says
-     * whether some device's cycle lists [id], so the caller can refuse instead
-     * of silently breaking that device.
-     */
     fun remove(
         id: String,
         inUse: Boolean,
@@ -160,11 +127,6 @@ private const val ENTRY_SEPARATOR = ','
 private const val PART_SEPARATOR = ':'
 private const val FIELD_COUNT = 4
 
-/**
- * Encodes the layouts, one record per line: `id, name, defaultMods, entries`.
- * The entries are one comma-separated list of `character:scancode:mods`, all
- * hex, so the whole table is one field and the codec stays a split.
- */
 fun encodeLayouts(layouts: List<StoredLayout>): String =
     layouts.joinToString(RECORD_SEPARATOR.toString()) { layout ->
         listOf(
@@ -181,17 +143,6 @@ fun encodeLayouts(layouts: List<StoredLayout>): String =
         ).joinToString(FIELD_SEPARATOR.toString())
     }
 
-/**
- * Decodes stored layouts, dropping every malformed or duplicate record so a
- * damaged store degrades to fewer layouts instead of poisoning the app.
- *
- * A malformed entry (a bad code point, a scancode that is a modifier usage or
- * out of range, a repeated character) is dropped on its own and the rest of the
- * layout is kept; a record with no id or name is dropped whole. A missing mods
- * part means the layout's [StoredLayout.defaultMods], never a reason to lose the
- * entry. A stored id colliding with a built-in is left to [LayoutCatalog],
- * which is where the read-only built-ins win.
- */
 fun decodeLayouts(stored: String?): List<StoredLayout> {
     if (stored.isNullOrEmpty()) return emptyList()
     val layouts = mutableListOf<StoredLayout>()

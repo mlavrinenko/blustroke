@@ -19,8 +19,8 @@ the linker length ends where the store begins.
 
 `embassy-nrf` + `nrf-mpsl` + `nrf-sdc` (Nordic's prequalified SoftDevice
 Controller, linked in as a blob — no separate SoftDevice image) + `trouble-host`
-peripheral + `embassy-usb` HID. Features and versions: `firmware/Cargo.toml`;
-the pins and their rationale: ROADMAP.md.
+peripheral + `embassy-usb` HID. Features, versions and the pins' rationale:
+`firmware/Cargo.toml`.
 
 ## Board facts
 

@@ -3,11 +3,7 @@ package com.blustroke.app
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the pairing wire bytes against Rust `proto::PairingState` and
- * `proto::PairingCommand`, which carry their own stability tests. The two
- * languages cannot share a type, so these literals are the contract.
- */
+/** Pins the pairing wire bytes against Rust `proto::PairingState` and `proto::PairingCommand`, which carry their own stability tests. */
 class PairingStatusTest {
     @Test
     fun `pairing status bytes mirror the firmware`() {

@@ -9,7 +9,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
 
-/** One recorded session as [SessionStore.list] reports it. */
+/**
+ * One recorded session as [SessionStore.list] reports it. */
 internal data class SessionMeta(
     val id: String,
     val startedMillis: Long,
@@ -33,13 +34,6 @@ internal data class SessionMeta(
 
 /**
  * The on-disk store for recorded sessions: one directory per Listen session
- * under `filesDir/sessions/<id>/`, holding the captured 16 kHz mono 16-bit
- * `audio.pcm` and a small `meta.json`.
- *
- * The recording is what makes a session survive the process and what lets a
- * long one be re-diarized later, so the live path never has to hold the whole
- * session in memory. Pure file I/O, so the JVM tests pin the round-trip, the
- * ordering and the deletion without a device.
  */
 internal class SessionStore(
     private val root: File,
@@ -69,11 +63,6 @@ internal class SessionStore(
     /** Deletes the session's directory and everything in it. */
     fun delete(id: String): Boolean = File(root, id).deleteRecursively()
 
-    /**
-     * Deletes every session directory, damaged ones included; true when the
-     * store is left empty. A directory that cannot be removed is reported, not
-     * skipped, so the caller's list can stay honest about what remains.
-     */
     fun clear(): Boolean {
         var ok = true
         for (dir in root.listFiles().orEmpty()) {
@@ -84,12 +73,6 @@ internal class SessionStore(
         return ok
     }
 
-    /**
-     * Reopens the stored [id] for continuation: its audio is appended and its
-     * meta written back, so a session that is reopened and continued stays one
-     * file and one transcript. Null when the session is gone or cannot be
-     * opened.
-     */
     fun open(id: String): SessionWriter? {
         val meta = meta(id) ?: return null
         return try {
@@ -116,11 +99,6 @@ internal class SessionStore(
     /** The session's audio as floats, or null when it cannot be read. */
     fun readAudio(id: String): FloatArray? = readPcm16(audioFile(id))
 
-    /**
-     * The session's audio as consecutive [windowSamples]-sized float windows,
-     * or null when it has no readable file. Reading is lazy: one window is
-     * held at a time, so a whole session is never in memory.
-     */
     fun windows(
         id: String,
         windowSamples: Int,
@@ -144,13 +122,6 @@ internal class SessionStore(
     }
 }
 
-/**
- * The stored session the app has open, shared by the controller and the
- * service: opening one from the Sessions screen makes it current, the next
- * Listen seeds its stored transcript as the base and appends to its audio, and
- * New session drops it. It outlives the service — Stop destroys that — but not
- * the process, so a relaunched app starts fresh.
- */
 internal object SessionCursor {
     @Volatile
     private var openId: String? = null
@@ -166,12 +137,6 @@ internal object SessionCursor {
     fun current(): String? = openId
 }
 
-/**
- * An open session being written: one [append] per captured chunk through a
- * buffered stream, so a session of any length costs a fixed block of memory.
- * A failed write marks the writer unhealthy and the service stops recording
- * rather than crashing dictation.
- */
 internal class SessionWriter internal constructor(
     private val dir: File,
     val meta: SessionMeta,
@@ -220,11 +185,6 @@ internal class SessionWriter internal constructor(
         }
     }
 
-    /**
-     * Saves the transcript, its words, the sent keystrokes and the settings
-     * snapshot into the meta. Called at each endpoint and on Stop, so a session
-     * that never gets one is still readable with whatever it had.
-     */
     @Synchronized
     fun record(
         text: String,
@@ -250,20 +210,10 @@ internal class SessionWriter internal constructor(
     }
 }
 
-/**
- * One window at a time out of a stored recording. [next] returns the next
- * float window, or null at the end; [close] releases the file even when the
- * consumer stops early, which is what a cancelled re-diarization does.
- */
 internal interface AudioWindows : Closeable {
     fun next(): FloatArray?
 }
 
-/**
- * [AudioWindows] over a raw 16-bit little-endian mono file: reads at most
- * [windowSamples] per [next] through one buffered stream, so a session of any
- * length costs the window plus the read buffer.
- */
 internal class Pcm16Windows(
     file: File,
     private val windowSamples: Int,
@@ -331,13 +281,6 @@ private fun pcm16Into(
 /** The read block [readPcm16] decodes through; small next to a whole copy. */
 private const val READ_CHUNK_BYTES = 1 shl 16
 
-/**
- * Reads the absolute sample range `[fromSample, toSample)` of a raw 16-bit
- * little-endian mono [file] as floats, or null when the range is not written
- * yet (the file is shorter than the range) or cannot be read. Bounded by the
- * range, so an offline engine can decode a window out of the live session
- * recording without a whole-file copy.
- */
 internal fun readPcm16Range(
     file: File,
     fromSample: Long,
@@ -360,11 +303,6 @@ internal fun readPcm16Range(
     }.getOrNull()
 }
 
-/**
- * Reads a raw 16-bit little-endian mono [file] as floats, or null. The file
- * is streamed in blocks into the one pre-sized copy, so reading never doubles
- * the peak with an intermediate byte array.
- */
 internal fun readPcm16(file: File): FloatArray? {
     val length = runCatching { file.length() }.getOrNull() ?: return null
     if (length % 2 != 0L || length / 2 > Int.MAX_VALUE) {

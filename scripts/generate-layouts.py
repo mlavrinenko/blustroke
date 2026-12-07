@@ -30,10 +30,7 @@ POSITIONS = ROOT / "scripts" / "layout-positions.tsv"
 CORPUS = ROOT / "scripts" / "layout-chords.tsv"
 ASSET = ROOT / "android" / "proto" / "src" / "main" / "resources" / "layouts.txt"
 
-# HID modifier bits by the XKB modifier names. A row needing a lock state
-# (`Lock`, `NumLock`, `ScrollLock`) is skipped, never guessed: the phone cannot
-# read a toggle back. `LevelThree` is the virtual alias of `Mod5` — right Alt,
-# the AltGr bit — and carries no bit of its own.
+# HID modifier bits by the XKB modifier names.
 MOD_BITS = {
     "Shift": 0x02,
     "Shift_L": 0x02,
@@ -66,10 +63,8 @@ HEADER = """\
 # by code point. A character the layout cannot type is absent, never mistyped.
 """
 
-
 class GenerateError(Exception):
     """The generator could not produce a trustworthy asset."""
-
 
 class Layout:
     """One row of scripts/layouts.tsv."""
@@ -90,7 +85,6 @@ class Layout:
         self.name = name
         self.language = language
 
-
 class RuleNames(ctypes.Structure):
     """libxkbcommon's `struct xkb_rule_names`."""
 
@@ -102,14 +96,12 @@ class RuleNames(ctypes.Structure):
         ("options", ctypes.c_char_p),
     ]
 
-
 _LIBRARY: ctypes.CDLL | None = None
 
 # The masks `xkb_keymap_key_get_mods_for_level` can return for one level. Locks
 # multiply the combinations (Lock, NumLock, ScrollLock), so a level that only
 # shift reaches still yields a handful; 64 is far past any real layout.
 _MASK_CAPACITY = 64
-
 
 def library() -> ctypes.CDLL:
     """libxkbcommon, with every signature the generator calls declared.
@@ -177,7 +169,6 @@ def library() -> ctypes.CDLL:
         return _LIBRARY
     raise GenerateError("libxkbcommon.so.0 not found: run inside the dev shell")
 
-
 def read_layouts() -> list[Layout]:
     layouts: list[Layout] = []
     for number, line in enumerate(LAYOUTS.read_text(encoding="utf-8").splitlines(), 1):
@@ -196,7 +187,6 @@ def read_layouts() -> list[Layout]:
         raise GenerateError(f"{LAYOUTS}: no layouts")
     return layouts
 
-
 def read_positions() -> dict[str, int]:
     positions: dict[str, int] = {}
     for number, line in enumerate(POSITIONS.read_text(encoding="utf-8").splitlines(), 1):
@@ -211,13 +201,11 @@ def read_positions() -> dict[str, int]:
             raise GenerateError(f"{POSITIONS}:{number}: the scancode is hex: {error}") from error
     return positions
 
-
 def sym_name(lib: ctypes.CDLL, sym: int) -> str:
     """The XKB name of a keysym, e.g. `Cyrillic_er` or `Return`."""
     buffer = ctypes.create_string_buffer(64)
     lib.xkb_keysym_get_name(sym, buffer, len(buffer))
     return buffer.value.decode("ascii", "replace")
-
 
 def code_point(name: str, value: int) -> int | None:
     """The Unicode code point a keysym composes, or None when it is not text."""
@@ -227,7 +215,6 @@ def code_point(name: str, value: int) -> int | None:
     if point >= 0x20 and not 0x7F <= point <= 0x9F:
         return point
     return None
-
 
 def mask_bits(mods: list[str], mask: int) -> int | None:
     """The HID modifier byte for an XKB modifier mask, or None to skip it."""
@@ -244,7 +231,6 @@ def mask_bits(mods: list[str], mask: int) -> int | None:
         bits |= MOD_BITS[name]
     return bits
 
-
 def level_bits(lib: ctypes.CDLL, keymap: int, mods: list[str], keycode: int, level: int) -> int | None:
     """The first HID modifier byte that reaches a key's level, or None to skip."""
     masks = (ctypes.c_uint32 * _MASK_CAPACITY)()
@@ -254,7 +240,6 @@ def level_bits(lib: ctypes.CDLL, keymap: int, mods: list[str], keycode: int, lev
         if bits is not None:
             return bits
     return None
-
 
 def reverse_map(lib: ctypes.CDLL, keymap: int, positions: dict[str, int]) -> dict[int, tuple[int, int]]:
     """The reverse map: code point to `(scancode, mods)`, first chord wins."""
@@ -285,7 +270,6 @@ def reverse_map(lib: ctypes.CDLL, keymap: int, positions: dict[str, int]) -> dic
                     mapping.setdefault(point, (positions[key_name], bits))
     return mapping
 
-
 def build(layout: Layout, positions: dict[str, int]) -> dict[int, tuple[int, int]]:
     lib = library()
     context = lib.xkb_context_new(0)
@@ -308,7 +292,6 @@ def build(layout: Layout, positions: dict[str, int]) -> dict[int, tuple[int, int
         lib.xkb_keymap_unref(keymap)
         lib.xkb_context_unref(context)
 
-
 def read_corpus() -> list[tuple[str, int, int, str]]:
     rows: list[tuple[str, int, int, str]] = []
     for number, line in enumerate(CORPUS.read_text(encoding="utf-8").splitlines(), 1):
@@ -324,7 +307,6 @@ def read_corpus() -> list[tuple[str, int, int, str]]:
             raise GenerateError(f"{CORPUS}:{number}: mods and usage are hex: {error}") from error
     return rows
 
-
 def verify_corpus(maps: dict[str, dict[int, tuple[int, int]]], corpus: list[tuple[str, int, int, str]]) -> None:
     problems = []
     for layout, mods, usage, expected in corpus:
@@ -338,7 +320,6 @@ def verify_corpus(maps: dict[str, dict[int, tuple[int, int]]], corpus: list[tupl
     if problems:
         raise GenerateError("corpus mismatch:\n  " + "\n  ".join(problems))
 
-
 def render(layouts: list[Layout], maps: dict[str, dict[int, tuple[int, int]]]) -> str:
     lines = [HEADER]
     for layout in layouts:
@@ -350,7 +331,6 @@ def render(layouts: list[Layout], maps: dict[str, dict[int, tuple[int, int]]]) -
             lines.append(f"{point:04x}\t{scancode:02x}\t{mods:02x}")
         lines.append("")
     return "\n".join(lines).rstrip("\n") + "\n"
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="write the app's layout asset")
@@ -376,7 +356,6 @@ def main() -> int:
         print(f"layouts: {error}", file=sys.stderr)
         return 1
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

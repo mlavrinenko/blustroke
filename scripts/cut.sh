@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just dongle cut [SNAPSHOT...]` — type the snapshots, then cut the BLE link
-# mid-typing to exercise the firmware's release-all. Focus the editor during
-# the pause; the cut happens CUT_DELAY seconds after the link comes up, so
-# `CUT_PAUSE=3 CUT_DELAY=1 just dongle cut "…"`. The CLI's error on the dropped link
-# is expected; check the editor for a repeating character or a stuck modifier
-# afterwards.
+# mid-typing to exercise the firmware's release-all.
 set -uo pipefail
 
 pause=${CUT_PAUSE:-3}

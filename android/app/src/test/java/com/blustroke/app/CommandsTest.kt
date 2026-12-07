@@ -12,10 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Pins the command normalizer, the suffix matcher, the global wrapper words,
- * the fire-once latch, the step plan and the store codec, all without Android.
- */
+/** Pins the command normalizer, suffix matcher, wrapper words, latch, step plan and codec. */
 class CommandsTest {
     private val registry = KeyRegistry()
     private val ctrlEnter = CommandStep("enter", Mods.CTRL.bits, 100L)

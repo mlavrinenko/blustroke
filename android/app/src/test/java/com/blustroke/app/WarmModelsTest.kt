@@ -8,9 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pins the warm hold's reuse, eviction and release rules. [WarmSlot] is
- * generic and takes its release callback, so the native recognizers never
- * enter a JVM test.
+ * Pins the warm hold's reuse, eviction and release rules.
  */
 class WarmModelsTest {
     private class Held(

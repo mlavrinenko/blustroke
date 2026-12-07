@@ -4,11 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The learned startup duration and the fill it drives: a prior-run estimate so
- * the Listen button fills from the first frame instead of waiting for a
- * measurable signal.
- */
+/** The learned startup duration and the fill it drives: a prior-run estimate for Listen. */
 class StartupTimingTest {
     @Test
     fun `the first successful start seeds the estimate`() {

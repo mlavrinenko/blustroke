@@ -6,11 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins [BatchTranscriber]'s window walk with a fake engine and a list-backed
- * window source, so the pacing, the join, the progress and the cancellation
- * rules are tested without the native recognizer or a file.
- */
+/** Pins [BatchTranscriber]'s window walk with a fake engine: pacing, join, progress and cancel. */
 class BatchTranscriberTest {
     private companion object {
         /** One 100 ms window at 16 kHz. */

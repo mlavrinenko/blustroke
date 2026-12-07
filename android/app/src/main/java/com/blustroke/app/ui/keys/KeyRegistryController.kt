@@ -7,10 +7,6 @@ import androidx.compose.runtime.setValue
 
 /**
  * The observable registry the activity builds once and the screens read.
- *
- * The constructor reads [KeyRegistryPrefs] synchronously, so the first
- * composition already has the stored entries. Every accepted edit writes
- * through to the store; a refused edit changes nothing.
  */
 class KeyRegistryController(
     context: Context,

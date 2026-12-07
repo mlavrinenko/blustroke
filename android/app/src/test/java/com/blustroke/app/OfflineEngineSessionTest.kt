@@ -5,13 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The offline engine's seam against the service: a decoded window arrives as
- * an endpoint step, windows commit in order with one separating space, the
- * link state is fixed where the window began, and Clear/Undo empty the
- * transcript. A real [OfflineQueue] runs its worker, so the tests poll the
- * engine as the service's mic loop does.
- */
+/** The offline engine's seam: a decoded window arrives as an endpoint step, in order. */
 class OfflineEngineSessionTest {
     /** A decoder that hands out canned texts in call order. */
     private class FakeDecoder(

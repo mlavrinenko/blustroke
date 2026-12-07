@@ -1,28 +1,6 @@
 #!/usr/bin/env bash
-#
 # `just android screens`: boot a headless x86_64 AVD, install the debug APK,
-# walk the four bottom-bar destinations and capture one PNG each into
-# var/screens/. With diarization seeded on it also captures the Dictate
-# overflow with its export items and the Settings diarization section; a
-# refused keycap send materializes a session so the session line's New/Close
-# icons, their 48 dp targets and their confirms are captured and checked. It
-# then proves the Dictate header names the active model, and finally switches
-# the appearance to Dark to prove the picker repaints the app. Review evidence,
-# not a gate: it needs /dev/kvm and the first run pays for the AVD and its boot
-# snapshot.
-#
-# All emulator state stays inside the checkout's gitignored var/: the AVD, its
-# `screens` snapshot and boot stamp under var/android, the PNGs and the
-# emulator log under var/screens. The SDK calls below use the emulator SDK
-# (ANDROID_EMULATOR_HOME, flake.nix), which carries the system image; the
-# app's compile SDK is not involved after the build. The emulator gets its own
-# port and the script refuses to touch another one.
-#
-# The first run cold-boots and saves a `screens` snapshot, stamped with the
-# emulator version and system image; later runs load it in seconds. The APK is
-# reinstalled only while the installed copy is older than the built one, but
-# `pm clear` always runs, so the rendered state is unchanged. Set
-# BLUSTROKE_SCREENS_COLD=1 to force the cold path (and rebuild the snapshot).
+# walk the four bottom-bar destinations and capture one PNG each into var/screens/.
 
 set -euo pipefail
 
@@ -44,11 +22,8 @@ snapshot=screens
 # dismissal and falls back to the button's node if it is still up.
 overlay_x=540
 overlay_y=1215
-# Selected-indicator probe: a point inside the bar item's indicator pill, off
-# the icon glyph, midway through it vertically (1080x2400 pixel_6 profile).
 probe_x_offset=48
 probe_y=2200
-# Material's minimum touch target, 48 dp at the pinned profile's 2.625 density.
 touch_target_min_px=126
 
 [ -f "$apk" ] || {
@@ -60,10 +35,6 @@ if adb devices | grep -q "^$serial[[:space:]]"; then
     exit 1
 fi
 
-# Its own AVD home under the shared state root: the screens AVD must not be
-# the dev AVD of the same name, whose installed app and seeded preferences
-# would make a screenshot depend on what the last probe did. The state root is
-# the primary checkout's var/state, so the AVD survives `just land`.
 export ANDROID_USER_HOME="${BLUSTROKE_STATE:-$repo/var/state}/screens"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 export ANDROID_HOME="$ANDROID_EMULATOR_HOME"
@@ -107,7 +78,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Dump the uiautomator hierarchy into $tmpdir/window.xml.
 dump_hierarchy() {
     adb_ shell uiautomator dump /data/local/tmp/window.xml >/dev/null 2>&1 || true
     adb_ exec-out cat /data/local/tmp/window.xml >"$tmpdir/window.xml" 2>/dev/null || true
@@ -166,7 +136,6 @@ for node in root.iter("node"):
     for key, label in wanted.items():
         if label in (text, desc):
             found[key].append(((y1 + y2) // 2, (x1 + x2) // 2))
-    # The active destination is the only selected node down in the bar.
     if node.get("selected") == "true" and y1 > 2100 and x2 - x1 > 200:
         selected.append((x1, x2))
 for key, hits in found.items():
@@ -177,8 +146,6 @@ if selected:
     print(f"selected\t{selected[0][0]}\t{selected[0][1]}")
 PY
     )
-    # Only a dump that carries the whole bar replaces the cached centres; a
-    # failed parse must not strand the next tap with no coordinates.
     if [ -n "${new_x[Dictate]:-}" ] && [ -n "${new_x[Sessions]:-}" ] && [ -n "${new_x[Models]:-}" ] && [ -n "${new_x[Settings]:-}" ]; then
         tap_x=() tap_y=()
         local key
@@ -190,24 +157,17 @@ PY
     fi
 }
 
-# A hierarchy read that proves the four destinations are on screen. The one
-# dump a happy run makes; only an overlay or a failed tap pays for another.
 dump_and_parse() {
     dump_hierarchy || return 1
     parse_hierarchy
     [ -n "$parsed_bar" ]
 }
 
-# Whether the last parsed dump has $1 as the active destination.
 selected_is() {
     [ -n "$sel_x1" ] || return 1
     [ "${tap_x[$1]}" -ge "$sel_x1" ] && [ "${tap_x[$1]}" -le "$sel_x2" ]
 }
 
-# Cheap readiness poll: read the rendered selected indicator from a raw
-# screencap. Exactly one fourth of the bar carries the pill, so $1 is selected
-# when its sample differs from the other three and theirs agree. Theme-agnostic,
-# and ~5x cheaper than a uiautomator dump.
 pixel_is_selected() {
     adb_ exec-out screencap >"$tmpdir/raw.bin" 2>/dev/null || return 1
     python3 - "$tmpdir/raw.bin" "$1" "$probe_y" "$probe_x_offset" \
@@ -227,11 +187,9 @@ width, height, _ = struct.unpack_from("<III", data, 0)
 if len(data) < 12 + width * height * 4:
     sys.exit(1)
 
-
 def pixel(cx):
     offset = 12 + (y * width + cx + dx) * 4
     return struct.unpack_from("<BBBB", data, offset)[:3]
-
 
 odd = pixel(xs[dest])
 others = [pixel(cx) for name, cx in xs.items() if name != dest]
@@ -259,7 +217,6 @@ select_destination() {
     return 1
 }
 
-# Capture the screen to var/screens/<name>.png and refuse a non-PNG.
 shot() {
     local name=$1
     adb_ exec-out screencap -p >"$out/$name.png"
@@ -270,7 +227,6 @@ shot() {
     echo "captured $out/$name.png"
 }
 
-# Poll adb for the focused app window instead of sleeping a fixed interval.
 wait_for_focus() {
     local tries=${1:-40}
     for _ in $(seq 1 "$tries"); do
@@ -281,13 +237,8 @@ wait_for_focus() {
 }
 
 # The first hierarchy node whose text or content description is exactly $1, as
-# "centre-x centre-y width height" on one line; empty when none carries it.
-# Exact, not contains: the Dictate screen's model-missing warning embeds the
-# model name, and a contains match would pick that paragraph up instead of the
-# header line. The description arm finds the unlabelled overflow icon. With $2
-# `clickable`, the bounds are the nearest clickable ancestor's, so a touch
-# target is measured at the button and not the inner glyph that carries the
-# content description.
+# "centre-x centre-y width height"; exact, not contains, so a warning that embeds
+# the name cannot win. With $2 `clickable`, measure the nearest clickable ancestor.
 find_node() {
     [ -n "$1" ] || return 0
     python3 - "$tmpdir/window.xml" "$1" "${2:-}" <<'PY'
@@ -319,7 +270,6 @@ for node in root.iter("node"):
 PY
 }
 
-# The first node whose text contains $1, as `x y w h`; empty when none does.
 find_node_like() {
     [ -n "$1" ] || return 0
     python3 - "$tmpdir/window.xml" "$1" <<'PY'
@@ -344,11 +294,9 @@ for node in root.iter("node"):
 PY
 }
 
-# The catalog's display name for entry $1, or the default entry for the
-# literal `default`. The header renders what the app parses, so the script
-# reads the same asset rather than restating names that would drift. A
-# `[diarization]` bundle is a section too, so its lines cannot smear into the
-# display name of the model declared before it.
+# The catalog's display name for entry $1, or the default entry for `default`.
+# Reads the app's own asset, so the names cannot drift; a `[diarization]` bundle
+# is a section too, so its lines cannot smear into the model before it.
 catalog_name() {
     python3 - android/app/src/main/assets/model-catalog.txt "$1" <<'PY'
 import re
@@ -368,9 +316,8 @@ PY
 }
 
 # Turn diarization on as the Settings switch would, so the Dictate menu and the
-# Settings section render in their enabled state. The models are not
-# downloaded: the menu items exist regardless and stay disabled until labels
-# arrive, which a fresh headless transcript never produces.
+# Settings section render enabled; the models stay undownloaded, so the items
+# stay disabled until labels arrive.
 seed_diarization() {
     adb_ shell am force-stop "$pkg"
     adb_ shell run-as "$pkg" mkdir -p shared_prefs
@@ -390,12 +337,8 @@ XML
     sleep 0.5
 }
 
-# The AVD is created once and reused; deleting var/android rebuilds it. pixel_6
-# pins a 1080x2400 screen, so a screenshot is comparable across runs.
 if ! "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx "$avd"; then
     echo "creating AVD $avd ($image)"
-    # The system image ships no devices.xml, so avdmanager prints two Error
-    # lines about it even when it succeeds; stream its output only on failure.
     if ! create_out=$(echo "" | avdmanager create avd --force --name "$avd" --package "$image" \
         --device pixel_6 --path "$ANDROID_AVD_HOME/$avd.avd" 2>&1); then
         printf '%s\n' "$create_out" >&2
@@ -414,8 +357,6 @@ snapshot_identity() {
     sed -n 's/^\(abi.type\|tag.id\|image.sysdir.1\)=/\1=/p' "$ANDROID_AVD_HOME/$avd.avd/config.ini"
 }
 
-# Boot $1 ("snapshot" or "cold") and wait for sys.boot_completed. Cold boot is
-# the slow path (~25 s), snapshot load is a few seconds.
 start_emulator() {
     local mode=$1 tries interval
     local -a flags
@@ -433,8 +374,6 @@ start_emulator() {
         -gpu swiftshader_indirect -port "$port" \
         >"$out/emulator.log" 2>&1 </dev/null &
     emu_pid=$!
-    # Disown so a dying emulator does not print a job-control "Aborted"
-    # notice; cleanup still owns the pid and kills it.
     disown "$emu_pid" 2>/dev/null || true
     timeout 300 adb -s "$serial" wait-for-device || return 1
     local booted=
@@ -480,9 +419,6 @@ fi
 adb_ shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb_ shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
-# Install only when the installed copy is older than the built one: the run
-# pays ~3.6 s for a streamed install it does not need after no source change.
-# The `pm clear` below still runs, so every run starts from fresh app data.
 installed=$(adb_ shell pm path "$pkg" 2>/dev/null | sed -n 's/^package://p' | tr -d '\r' | head -n 1 || true)
 installed_mtime=
 if [ -n "$installed" ]; then
@@ -492,8 +428,6 @@ if [ -n "$installed_mtime" ] && [ "$installed_mtime" -ge "$(stat -c %Y "$apk")" 
     echo "installed $pkg is current; skipping adb install"
 else
     adb_ install -r "$apk"
-    # A snapshot load restores the package manager's view, not a later
-    # install; rebuild the snapshot so the next warm run sees this APK.
     save_snapshot=1
 fi
 adb_ shell pm clear "$pkg" >/dev/null
@@ -503,12 +437,7 @@ wait_for_focus || {
     exit 1
 }
 
-# The first launch's pairing overlay covers the bar. Dismiss it at the pinned
-# point; the dump that follows is the run's one hierarchy read, and it also
-# recovers from a late-rendered overlay by tapping the Skip node it finds.
 adb_ shell input tap "$overlay_x" "$overlay_y" >/dev/null
-# The overlay needs a frame to recompose after the tap; a bounded settle here
-# keeps the run at one hierarchy read without an arbitrary wait before it.
 sleep 0.5
 ready=
 for _ in $(seq 1 10); do
@@ -528,8 +457,6 @@ done
     exit 1
 }
 
-# From here the shots carry diarization on, so the Dictate overflow and the
-# Settings section are reviewed in the state the feature adds.
 seed_diarization
 
 for destination in Dictate Sessions Models Settings; do
@@ -540,9 +467,6 @@ for destination in Dictate Sessions Models Settings; do
     shot "$(printf '%s' "$destination" | tr '[:upper:]' '[:lower:]')"
 done
 
-# The Dictate overflow with diarization on: Copy and Save diarization sit
-# beside the transcript's own items. They are disabled here, because a fresh
-# headless transcript has no speaker labels yet.
 select_destination Dictate || {
     echo "android-screens: the Dictate destination never became selected" >&2
     exit 1
@@ -563,9 +487,6 @@ shot dictate-diarization-menu
 adb_ shell input keyevent KEYCODE_BACK >/dev/null
 sleep 0.3
 
-# A refused keycap send materializes a session with a NO_LINK badge, so the
-# session line renders with no model and no link. Both actions must carry
-# their content description and keep Material's 48 dp touch target.
 dump_hierarchy || {
     echo "android-screens: cannot dump the hierarchy for the session line" >&2
     exit 1
@@ -577,7 +498,6 @@ found=$(find_node "Enter")
 }
 read -r x y w h <<<"$found"
 adb_ shell input tap "$x" "$y" >/dev/null
-# Let the refusal toast fade; it sits over the keybar and would enter the shot.
 sleep 2.5
 dump_hierarchy || {
     echo "android-screens: cannot dump the hierarchy after the refused send" >&2
@@ -585,7 +505,6 @@ dump_hierarchy || {
 }
 shot dictate-session-line
 for action in "New session" "Close session"; do
-    # Each pass starts from the app's own window, not the last dialog's dump.
     dump_hierarchy || {
         echo "android-screens: cannot dump the hierarchy for the \"$action\" action" >&2
         exit 1
@@ -600,7 +519,6 @@ for action in "New session" "Close session"; do
         echo "android-screens: \"$action\" is ${w}x${h}px, under the 48 dp touch target" >&2
         exit 1
     }
-    # The action asks before it discards; Cancel is the way out.
     adb_ shell input tap "$x" "$y" >/dev/null
     sleep 0.4
     dump_hierarchy || {
@@ -616,13 +534,10 @@ for action in "New session" "Close session"; do
     sleep 0.3
 done
 
-# The Settings section in its enabled state: the switch on, the bundle's
-# download row and the cap and colour controls.
 select_destination Settings || {
     echo "android-screens: the Settings destination never became selected" >&2
     exit 1
 }
-# The section list is grouped, so Diarization sits below the fold.
 adb_ shell input swipe 540 1700 540 900 300 >/dev/null
 sleep 0.4
 dump_hierarchy || {
@@ -641,9 +556,6 @@ shot settings-diarization
 adb_ shell input keyevent KEYCODE_BACK >/dev/null
 sleep 0.3
 
-# The Dictate header names the model and its languages on one line, and the
-# stroke sits above it. Both are the screen's identity, so a regression there
-# is worth failing on.
 select_destination Dictate || {
     echo "android-screens: the Dictate destination never became selected" >&2
     exit 1
@@ -662,10 +574,6 @@ dump_hierarchy || {
     exit 1
 }
 
-# The appearance picker: both schemes, System and Custom, and the proof that
-# choosing Dark repaints the app rather than one screen. It runs last so every
-# capture above stays in the default scheme, which follows the emulator's own
-# day setting.
 select_destination Settings || {
     echo "android-screens: the Settings destination never became selected" >&2
     exit 1
@@ -706,9 +614,6 @@ select_destination Dictate || {
 }
 shot dictate-dark
 
-# System follows the phone: flip the emulator's own night setting while the app
-# is in System mode and the page must follow without a restart. The setting is
-# restored before the run ends so the next run starts light.
 select_destination Settings || {
     echo "android-screens: the Settings destination never became selected" >&2
     exit 1
@@ -746,9 +651,6 @@ adb_ shell cmd uimode night no >/dev/null
 sleep 1.2
 shot settings-appearance-system-light
 
-# Build the snapshot on the way out of a cold run, so the next run is warm.
-# Stamping only after a completed save keeps a half-written snapshot from
-# being trusted.
 if [ -n "$save_snapshot" ]; then
     if adb_ emu avd snapshot save "$snapshot" >/dev/null 2>&1; then
         snapshot_identity >"$stamp_file"

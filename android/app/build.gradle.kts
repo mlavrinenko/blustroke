@@ -19,12 +19,8 @@ android {
         compose = true
     }
 
-    // The tracked device fixture lives at `android/fixtures/` so the seed
-    // recipe and the JVM test read one file. Wire the directory in as a test
-    // resource root, the way `:proto` wires in the golden vectors: Gradle
-    // reads it in place, no copy step, and the file never reaches the APK.
-    // The assets root rides along for the same reason: a test parses the
-    // catalog and the language registry the app actually ships.
+    // The tracked device fixture lives at `android/fixtures/` so the seed recipe
+    // and the JVM test read one file.
     sourceSets {
         getByName("test") {
             resources.srcDir(rootProject.projectDir.resolve("fixtures"))

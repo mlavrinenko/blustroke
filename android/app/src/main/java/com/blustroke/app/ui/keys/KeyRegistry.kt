@@ -20,17 +20,6 @@ import com.blustroke.proto.PAGE_UP
 import com.blustroke.proto.TAB
 
 // The user-editable key registry: the fixed defaults plus the user's entries.
-//
-// One entry is a label, a HID usage ID and left-hand modifiers; the keybar
-// offers every entry, and the send path admits a usage only when some entry
-// names it. The defaults are the old chord allowlist, kept as named entries so
-// the editor can group them; they are not editable or deletable.
-//
-// The whole holder is pure — no Compose, no Android — so `:app`'s JVM tests
-// pin every rule without Robolectric. Persistence stores only the custom
-// entries, so a future default appears without a migration.
-
-/** One chord key: a label, a HID usage ID and left-hand modifier bits. */
 data class RegistryKey(
     val id: String,
     val label: String,
@@ -46,12 +35,6 @@ fun modifierPrefix(modifiers: Int): String =
         if (modifiers and Mods.ALT.bits != 0) append("Alt+")
     }
 
-/**
- * The modifier bits the key registry and the command editor offer: the
- * left-hand Ctrl/Shift/Alt combination a keycap can hold. The wire carries the
- * whole HID byte; the right-hand and Gui bits arrive with the layout-switch
- * chord, which owns its own picker.
- */
 val CHORD_MODIFIER_MASK: Int = 0x01 or 0x02 or 0x04
 
 /** Why a registry edit was refused. */
@@ -116,10 +99,6 @@ data class KeyRegistry(
     /** Whether any entry names [usageId]; the send path's membership gate. */
     fun containsUsage(usageId: Int): Boolean = entries.any { it.usageId == usageId }
 
-    /**
-     * Validates a candidate entry, ignoring the entry named by [exceptId] when
-     * editing. Returns null when the entry may be saved.
-     */
     fun validate(
         label: String,
         usageId: Int,
@@ -191,11 +170,6 @@ fun encodeRegistry(registry: KeyRegistry): String =
             .joinToString(FIELD_SEPARATOR.toString())
     }
 
-/**
- * Decodes stored entries, dropping every malformed, duplicate or invalid record
- * so a damaged store falls back to the defaults instead of poisoning the
- * toolbar.
- */
 fun decodeRegistry(stored: String?): KeyRegistry {
     if (stored.isNullOrEmpty()) return KeyRegistry()
     var registry = KeyRegistry()

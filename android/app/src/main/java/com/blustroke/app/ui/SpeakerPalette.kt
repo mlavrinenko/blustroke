@@ -4,11 +4,6 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The eight colours the Dictate transcript paints speaker runs with.
- *
- * The defaults follow the active theme: bright hues on a dark background and
- * deep ones on a light one, each clearing WCAG AA against the theme's surface.
- * A user override replaces one slot; the store keeps `#RRGGBB` strings, so
- * resolution stays pure and JVM-testable.
  */
 object SpeakerPalette {
     /** The default colours on a dark surface, bright enough for AA text. */
@@ -43,11 +38,6 @@ object SpeakerPalette {
     /** The default palette for [colors]. */
     fun defaults(colors: BlustrokeColors): List<Color> = if (isDark(colors)) dark else light
 
-    /**
-     * The effective palette: [overrides] (a `#RRGGBB` string or null per
-     * slot) on top of the defaults. A malformed or short list falls back per
-     * slot, so a bad store can never leave a speaker uncoloured.
-     */
     fun resolve(
         colors: BlustrokeColors,
         overrides: List<String?>,

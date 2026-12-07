@@ -1,8 +1,6 @@
 package com.blustroke.proto
 
-/** One generated host layout: its stable id, display name, the BCP-47 language
- * tag a model must cover to dictate through it (null when it types no single
- * language) and its reversed map. */
+/** One generated host layout: its id, display name, BCP-47 language tag and reversed map. */
 data class LayoutData(
     val id: String,
     val name: String,
@@ -22,20 +20,6 @@ class MappedLayout(
 
 /**
  * The generated host-layout registry, read from the asset `just layouts`
- * writes and `LayoutCatalog` parses.
- *
- * A layout line is `id<TAB>display name`, optionally followed by a
- * `language=<tag>` line naming the language a model must cover to dictate
- * through it; each mapping line under it is
- * `<code point><TAB><HID scancode><TAB><HID modifier byte>`, all hex. The
- * module carries the asset as a classpath resource so [UsEnglish] and the
- * golden-vector suite read the same bytes the app ships, not a second hand
- * table that could drift.
- *
- * A captured per-OS map is a resource beside the asset, `layouts-<os>.txt`,
- * in the same format; the host harness writes it. It may be empty (a build
- * with no map captured yet), so its parser tolerates a registry with no
- * layouts where the asset's does not.
  */
 object Layouts {
     /** The asset name and classpath resource the generator writes. */
@@ -49,15 +33,6 @@ object Layouts {
     private const val RESOURCE: String = "/$ASSET"
     private const val LANGUAGE_PREFIX: String = "language="
 
-    /**
-     * Parses the registry.
-     *
-     * @param allowEmpty when true, a text with no layout blocks yields an
-     *   empty list instead of failing, for a map that is only a header.
-     * @throws IllegalArgumentException on a malformed line, a blank name, a
-     *   mapping before any layout, no entries (unless [allowEmpty]), or a
-     *   duplicate id.
-     */
     fun parse(
         text: String,
         allowEmpty: Boolean = false,
@@ -129,11 +104,6 @@ object Layouts {
         return stream.bufferedReader().use { parse(it.readText()) }
     }
 
-    /**
-     * Loads the per-OS map `layouts-<os>.txt`, or no layouts when this build
-     * ships none: an absent map is the normal state until the host harness
-     * runs, never an error.
-     */
     fun loadOverlay(os: String): List<LayoutData> {
         val stream = Layouts::class.java.getResourceAsStream("/$OVERLAY_PREFIX$os$OVERLAY_SUFFIX") ?: return emptyList()
         return stream.bufferedReader().use { parse(it.readText(), allowEmpty = true) }

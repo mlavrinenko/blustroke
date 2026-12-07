@@ -1,25 +1,13 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mlavrinenko/outdatty/main/schema/outdatty.schema.json
-
-# Declares which dependents must be re-confirmed when a source changes. After
-# editing a source, review the dependents and run `just outdatty-update` to
-# record the new state; `just outdatty-check` (part of `just check`) fails until
-# you do. Tune these groups to match where your project's coupled files live.
-
-# Files that must always belong to a group. outdatty defaults to requiring
-# EVERY tracked file, which rejects this scaffold's configs, CI, licenses and
-# lockfiles that carry no cross-file coupling. List only what is hand-coupled:
-# a new source module, doc, or manifest that needs a group of its own also
-# belongs here — the `[untracked]` failure message does not say so.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mlavrinenko/
+# outdatty/main/schema/outdatty.schema.json Couples sources to the dependents
+# that must be re-confirmed when they change.
 require_tracked:
   - "src/**"
   - "proto/**"
-  - "www/**"
   - "docs/**"
   - "README.md"
-  - "CHANGELOG.md"
   - "CONTRIBUTING.md"
   - "AGENTS.md"
-  - "Cargo.toml"
   - "Justfile"
   - ".just/**"
   - "flake.nix"
@@ -29,10 +17,7 @@ require_tracked:
   - "firmware/**"
   - "android/**"
 groups:
-  # The public surface (CLI for a bin, the library API for a lib) is
-  # documented by hand. Touching the code flags the user-facing docs as
-  # needing a look. src/main.rs only exists for crate_kind == "bin";
-  # src/ble.rs carries the transport the Usage section describes.
+  # The public surface: the CLI and the transport the Usage section describes.
   - name: cli-docs
     source:
       - src/lib.rs
@@ -41,21 +26,9 @@ groups:
     dependents:
       - README.md
       - docs/development.md
-      - www/index.html
 
-  # A package change (version, dependencies, metadata) should land in the
-  # changelog.
-  - name: release-notes
-    source:
-      - Cargo.toml
-    dependents:
-      - CHANGELOG.md
-
-  # The dev tooling and conventions documented for contributors track the
-  # files that define them: the dev shell, the root facade and its modules,
-  # the scripts behind their recipes, the gate memoization rules that decide
-  # when a recipe re-runs, and the nextest profile that decides how much a run
-  # prints.
+  # The dev shell, the recipe facade and its modules, the scripts behind them,
+  # the gate memoization rules and the nextest profile.
   - name: dev-docs
     source:
       - flake.nix
@@ -65,9 +38,6 @@ groups:
       - .mmz/config.yaml
       - .config/nextest.toml
       - .config/wt.toml
-      # Vale's config, the repo's own rules and the style build. A rule edit
-      # changes what `just android labels-check` reports, and docs/ui-text.md
-      # is the page that explains the rules.
       - .config/vale-ui.ini
       - .config/vale/local/**
       - nix/**
@@ -77,10 +47,7 @@ groups:
       - docs/development.md
       - docs/references.md
 
-  # The privacy and secret gate scripts and the gitleaks config are the
-  # enforced half of the privacy policy, and AGENTS.md names them as such; an
-  # edit to either side moves the other. `scripts/**` so a new gate script has
-  # to be coupled here too.
+  # The enforced half of the privacy policy.
   - name: gate-scripts
     source:
       - scripts/**
@@ -89,20 +56,15 @@ groups:
     dependents:
       - AGENTS.md
 
-  # The wire protocol is the shared contract between phone, host CLI and
-  # dongle; ROADMAP.md describes its shape, so the two move together. The whole
-  # crate is the source, not just `src/`: `testdata/vectors.txt` is the golden
-  # corpus the Kotlin codec also reads and `tests/golden.rs` is its Rust reader.
+  # The wire protocol is the shared contract between phone, host CLI and dongle.
   - name: proto-docs
     source:
       - proto/**
     dependents:
-      - ROADMAP.md
+      - README.md
+      - android/README.md
 
-  # The firmware workspace's build contract: its sources, the linker layout,
-  # the cargo config that enforces the cross target, and the manifest/lock.
-  # The docs that describe how to build and flash the dongle must be
-  # re-confirmed whenever one of these moves.
+  # The firmware workspace's build contract.
   - name: firmware-build
     source:
       - firmware/src/**
@@ -115,30 +77,22 @@ groups:
       - AGENTS.md
       - docs/firmware.md
 
-  # The Android app project: the Gradle build contract (manifests, wrapper,
-  # module files) and the Kotlin sources. AGENTS.md documents the recipes and
-  # the shell, and ROADMAP.md pins the toolchain, so all three move together.
-  # The shell and recipes themselves live in flake.nix, Justfile and
-  # .just/, already coupled by dev-docs above.
+  # The Android project and the pages that describe it.
   - name: android-build
     source:
       - android/**
     dependents:
       - AGENTS.md
-      - ROADMAP.md
       - docs/android-accuracy.md
       - docs/android-diarization.md
       - docs/android-model-measurements.md
       - docs/android-models.md
       - docs/android-overlap.md
       - docs/android-sessions.md
-      # The app's user-visible text is the source this page describes.
       - docs/ui-text.md
 
   # The layout chord corpus is only as pinned as the nixpkgs that builds its
-  # oracle: a moved lock can change what a chord composes, so re-confirm the
-  # corpus when flake.lock moves. The generator in
-  # generate-keyboard-layout-data-from-xkb consumes it.
+  # oracle.
   - name: layout-corpus
     source:
       - flake.lock

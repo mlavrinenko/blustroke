@@ -1,20 +1,6 @@
-//! Phase-1 gate firmware: MPSL + SoftDevice Controller as a BLE peripheral and
-//! an embassy-usb HID boot keyboard in one image, launched at flash `0x1000`
-//! behind the PCA10059 Open Bootloader.
-//!
-//! The BLE half lives in [`crate::ble`]: a trouble-host GATT server whose RX
-//! characteristic accepts `proto` frames only from a bonded, encrypted peer.
-//! `Text` frames are turned into HID strokes by the BLE side and queued over
-//! an `embassy-sync` channel; this module's USB task types them one at a time.
-//! Nothing is typed at boot: the USB task blocks on the channel until a frame
-//! arrives, so an idle gate never injects input.
-//!
-//! SW1 (`P1.06`, active low, internal pull-up) is the pairing button and the
-//! RGB blue LED (`P0.12`, active low) shows the open pairing window. Green
-//! (`P0.06`) blips when the radio seeds and confirms a long-press clear; the
-//! red channel (`P0.08`) pulses when the seed wait is overdue. The patterns,
-//! and the `stage-blink` diagnostic ladder, are documented on
-//! [`crate::led`]. The security model is documented on [`crate::ble`].
+//! Phase-1 gate firmware: MPSL + SoftDevice Controller as a BLE peripheral
+//! and an embassy-usb HID boot keyboard in one image, launched at flash
+//! `0x1000` behind the PCA10059 Open Bootloader.
 
 use crate::{ble, bringup, led, store};
 use embassy_executor::Spawner;
@@ -49,7 +35,6 @@ impl RequestHandler for HidRequestHandler {
     }
 }
 
-/// Consumes planned commands and writes 8-byte boot-protocol reports.
 async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
     mut writer: HidWriter<'d, D, 8>,
     commands: ble::KeyboardReceiver,
@@ -59,10 +44,6 @@ async fn keyboard_task<'d, D: embassy_usb::driver::Driver<'d>>(
         match commands.receive().await {
             ble::KeyboardCommand::Stroke(Stroke::Key { scancode, mods }) => {
                 if scancode == 0 {
-                    // A modifier-only hotkey (Alt+Shift): the host switches on
-                    // the second modifier going down, so stage the bits instead
-                    // of presenting them all at once. Shift goes last because
-                    // the common host hotkeys are Alt+Shift and Ctrl+Shift.
                     let mut held = 0_u8;
                     for bit in [
                         Mods::CTRL,

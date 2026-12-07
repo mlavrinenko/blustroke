@@ -1,32 +1,52 @@
-# The Rust cap is the split signal: a module past 500 lines is doing too much,
-# and `firmware/src/ble/` is a directory of modules for exactly that reason.
-limits:
-  Rust: 500
-  Markdown: 200
+version: 1
+count: total
+default: false
 
-# The living documents — the changelog, the roadmap, the agent instructions and
-# the Android guide — grow by appending a real entry, phase or capability and
-# read as one page. Splitting them by topic would scatter the single place a
-# reader looks, so each gets its own ceiling, still bounded. The roadmap, agent
-# instructions and Android guide sit at 300, past which the answer is to split
-# rather than append; the changelog is append-only until 0.1.0 ships and its
-# entries freeze into per-release files, so it gets 400 until that split
-# happens. CONTRIBUTING.md is deliberately not listed — it documents this policy
-# and stays the tight one at 200. A pattern is a `.gitignore` line read from
-# this file's directory: a bare `CHANGELOG.md` matches at any depth, `*` stays
-# inside one directory, and `./x` or `/x` anchors to the root.
-overrides:
-  - pattern: "**/CHANGELOG.md"
-    limit: 400
-  - pattern: "**/ROADMAP.md"
-    limit: 300
-  - pattern: "**/AGENTS.md"
-    limit: 300
-  - pattern: "**/android/README.md"
-    limit: 300
+restrictions:
+  rust:
+    file: 500
+  docs:
+    file: 200
+  agents:
+    file: 300
+  comments:
+    comment-lines: 30
+  blocks:
+    comment-block: 3
 
-count_mode: total
+groups:
+  agents:
+    - path: "**/AGENTS.md"
+    - path: "**/android/README.md"
+  prose:
+    - language: Markdown
+    - language: Plain Text
+  parsed:
+    - language: Rust
+    - language: Kotlin
+    - language: Shell
+    - language: BASH
+    - language: Python
+    - language: Nix
+    - language: C
+    - language: "C Header"
+    - language: YAML
+  vendored:
+    - path: "android/third_party/**"
+    - path: "android/gradlew"
+    - path: "android/app/src/main/java/com/k2fsa/**"
+    - path: "tasks/**"
 
-exclude_dirs:
-  - target
-  - archive
+rules:
+  - where: vendored
+    apply: ignore
+  - where: languages.Rust
+    apply: rust
+  - where: languages.Markdown
+    apply: docs
+  - where: agents
+    apply: agents
+  - where: "!prose"
+    apply: comments
+  - where: parsed
+    apply: blocks

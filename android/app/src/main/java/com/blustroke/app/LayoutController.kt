@@ -5,15 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.blustroke.proto.Mods
 
-/**
- * The observable user-layout book: every edit validates, persists, and notifies
- * the host so the layout registry and any live session pick the change up.
- *
- * A layout a device still names cannot be deleted: [inUse] answers whether any
- * device's cycle lists an id, and [remove] refuses with [LayoutError.IN_USE]
- * instead of leaving a device pointing at nothing. Built-ins are not in the
- * book, so they can neither be edited nor deleted.
- */
+/** The observable user-layout book: every edit validates, persists, and notifies the host. */
 class LayoutController(
     private val prefs: LayoutPrefs,
     private val inUse: (String) -> Boolean,
@@ -49,10 +41,6 @@ class LayoutController(
         return null
     }
 
-    /**
-     * Copies one layout under a free name; an unknown id changes nothing.
-     * [copyFormat] is the localized `%1$s copy` pattern.
-     */
     fun duplicate(
         id: String,
         copyFormat: String,

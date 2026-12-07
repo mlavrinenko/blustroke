@@ -6,11 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins [SessionAudio]'s bound and its offset without a device: the buffer that
- * feeds an on-demand re-diarization must never grow past its cap, and a
- * snapshot's times must still be placeable on the session clock.
- */
+/** Pins [SessionAudio]'s bound and offset: the buffer never grows past its cap. */
 class SessionAudioTest {
     /** A 4 Hz buffer holding three four-sample chunks, past its 2 s cap. */
     private fun cappedAudio(): SessionAudio =

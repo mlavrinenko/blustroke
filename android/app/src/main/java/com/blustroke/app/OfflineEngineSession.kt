@@ -5,31 +5,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * The offline engine: the selected model is an offline sherpa family, so text
- * does not arrive as a live draft but as whole decoded windows.
- *
- * The mic chunks go through the [SpeechSegmenter] — paused speech, the
- * configured cap, or a quiet point near it — and every closed window is handed
- * to the [OfflineQueue], which decodes it off the audio thread and delivers it
- * in order. [feed] returns one drained result at most, as a [Recognition] with
- * `endpoint = true`, so the service's existing endpoint path types the window,
- * matches commands in it, labels it and saves the session. Between results
- * [feed] returns an empty non-endpoint step, exactly like a streaming model
- * between words.
- *
- * The audio a window decodes is not held per window: while the session
- * recording is open the queue slices the window back out of the file. With
- * recording off — or a writer that failed — the engine keeps a bounded ring of
- * the recent audio and hands the window's copy to the queue instead, so
- * dictation still works; a backlog then costs memory rather than disk.
- *
- * The window's eligibility is fixed where its audio began, not where its
- * decode returned: the engine samples the link once per chunk and stores the
- * transitions, so a window spoken while the link was down is never retyped by
- * a link that came back before its decode. [Recognition.eligible] carries that
- * decision to the service.
- */
+/** The offline engine: text arrives as whole decoded windows, not as a live draft. */
 class OfflineEngineSession internal constructor(
     private val decoder: OfflineDecoder,
     private val segmenter: SpeechSegmenter,
@@ -43,14 +19,6 @@ class OfflineEngineSession internal constructor(
         /** The ring an uncapped, recording-off session may hold, in seconds. */
         const val RECORDING_OFF_MEMORY_SECONDS: Float = 120f
 
-        /**
-         * Builds the engine for [entry]'s files under [modelDir]: the offline
-         * recognizer, the silero segmenter when [vadFile] is installed (else
-         * the cap-only fallback), and the decode queue. [languageHint] is the
-         * active device's first language, for a multilingual Whisper entry;
-         * [decoding] reaches only a [ModelFamily.canBeam] family.
-         * Blocks while the recognizer loads and must stay off the main thread.
-         */
         fun build(
             modelDir: File,
             entry: ModelEntry,
@@ -73,12 +41,6 @@ class OfflineEngineSession internal constructor(
     /** Decoded windows waiting for the next [feed]; filled on the queue worker. */
     private val completed = ConcurrentLinkedQueue<OfflineSegment>()
 
-    /**
-     * The number of entries in [completed]. The producer adds then increments,
-     * so a reader that sees a positive count knows the entry is visible; a
-     * drain may not stop on `pendingSeconds == 0` alone, because the last
-     * result is added just before the queue stops counting it.
-     */
     private val completedCount = AtomicInteger(0)
 
     /** The per-session audio source; null until [begin]. */
@@ -97,10 +59,6 @@ class OfflineEngineSession internal constructor(
     @Volatile
     private var useRecording: () -> Boolean = { true }
 
-    /**
-     * The per-session diarizer-run splitter for a decoder without token times;
-     * null while diarization is off or the engine reports times itself.
-     */
     @Volatile
     private var runSplitter: ((FloatArray) -> List<SpeakerRun>?)? = null
 
@@ -288,11 +246,6 @@ class OfflineEngineSession internal constructor(
     /** The committed text in natural case; the one place raw text is shown. */
     private fun display(): String = CaseNormalizer.normalize(committed).trim()
 
-    /**
-     * The normalized text [raw] adds after [prefix], so the service's display
-     * and the segment it matches commands in agree exactly, as [SherpaSession]
-     * guarantees.
-     */
     private fun normalizedTail(
         prefix: String,
         raw: String,

@@ -8,18 +8,6 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The app's type: one sans for the instrument, one serif for the page.
- *
- * The sans is the platform face, which is the only honest choice for an app
- * that ships English, Russian, Chinese, German, French and Spanish — a bundled
- * Latin display face would fall back mid-sentence the first time someone
- * dictated in Russian. Character comes from the scale instead: a tight,
- * low-contrast ramp with real weight steps, and tracking that closes up as the
- * size grows.
- *
- * The serif is the transcript. The words the user spoke are the content, not
- * the chrome, and setting them as a page is what separates this app from a
- * text field with a microphone attached. It also renders Cyrillic and CJK
- * through the platform's own fallback.
  */
 object BlustrokeType {
     /** The wordmark and a screen's own title. */

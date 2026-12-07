@@ -1,13 +1,6 @@
 // JNI shim over the app's own onnxruntime: one SepFormer ONNX loaded once,
-// then run on short 16 kHz mono patches. The Kotlin side (Separator.kt) owns
-// the lifetime; every failure here logs and returns 0/null so a broken
-// separator never takes dictation down.
-//
-// The model contract is the SepFormer export the catalog pins: one input
-// named "mix" of shape [1, T], and either one output of shape [1, T, 2]
-// (interleaved streams, the WSJ0-2mix export) or two outputs of shape [1, T]
-// (the WHAMR export). Both are handled, so a catalog model swap stays a
-// file change.
+// then run on short 16 kHz mono patches; every failure logs and returns 0/null.
+// The model contract is the catalog's SepFormer export: "mix" in, one or two outputs.
 #include <jni.h>
 #include <android/log.h>
 #include <stdlib.h>

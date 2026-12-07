@@ -1,15 +1,5 @@
 //! The `proto` GATT service, its pairing-state machine and the bonded-only
 //! write gate.
-//!
-//! The dongle owns the bond truth, and the central owns the fresh pairing: the
-//! dongle publishes one state byte on `...b7e4` (read and notify) and takes one
-//! command byte on `...b7e5` (write). The app arms the next fresh-pair window;
-//! pressing SW1 opens it (`01`), and the app then calls `createBond()` once,
-//! while the window is open. Android's own central-initiated pairing shows one
-//! dialog; a peripheral Security Request would add its consent step on top.
-//! Only a stored bond is resumed by the dongle itself. The state byte is
-//! derived from the same checks that gate RX writes ([`authorized`]), so
-//! `Bonded` cannot lie about the peer.
 
 use embassy_futures::select::{Either, select};
 use embassy_nrf::gpio::Input;
@@ -29,8 +19,6 @@ pub(crate) struct Server {
     proto: ProtoService,
 }
 
-/// The `proto` GATT service; the macro takes literal UUIDs, so the values here
-/// mirror the crate's constants and readers discover them from the table.
 #[gatt_service(uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e1")]
 struct ProtoService {
     #[characteristic(
@@ -39,14 +27,12 @@ struct ProtoService {
         write_without_response
     )]
     rx: heapless::Vec<u8, 251>,
-    /// Read-only protocol version, the shared `proto` version frame.
     #[characteristic(
         uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e3",
         read,
         value = proto::version_bytes(proto::PROTOCOL_VERSION)
     )]
     version: [u8; 4],
-    /// The dongle's pairing state, the app's only bond source.
     #[characteristic(
         uuid = "b17c9a4e-2f5d-4c8b-9a1e-6d3f0c2ab7e4",
         read,
@@ -80,24 +66,14 @@ const ARM_TIMEOUT_MS: u64 = 60_000;
 /// Request follows immediately; 30 s is the peer's own SMP budget.
 const FRESH_WINDOW_MS: u64 = 30_000;
 
-/// Everything the pairing state machine tracks for one connection.
 struct Session {
-    /// SW1 is held right now.
     open: bool,
-    /// The app permitted one fresh-pair window; expires after
-    /// [`ARM_TIMEOUT_MS`].
     armed: bool,
     armed_at: Instant,
-    /// SW1 opened the fresh-pair window; the central may pair until it
-    /// expires or a pairing completes.
     window_open: bool,
     window_started: Instant,
-    /// The bondable flag as last applied to the connection.
     bondable: bool,
-    /// A pairing on this link completed with `bond: None` for a peer that
-    /// holds no bond: the peer paired and this side stored nothing.
     paired_no_bond: bool,
-    /// The last state byte published, so a tick only notifies on a change.
     last_state: Option<u8>,
 }
 
@@ -124,8 +100,6 @@ fn authorized(conn: &GattConnection<'_, '_, DefaultPacketPool>) -> bool {
     raw.is_bonded_peer() && raw.security_level().is_ok_and(|level| level.encrypted())
 }
 
-/// The state byte the app sees, derived from the same checks the write gate
-/// uses so the two cannot disagree.
 fn derive(session: &Session, conn: &GattConnection<'_, '_, DefaultPacketPool>) -> u8 {
     let raw = conn.raw();
     let state = if raw.is_bonded_peer() {
@@ -157,17 +131,10 @@ async fn tick<C: Controller>(
 ) {
     session.open = button.is_low();
 
-    // An ARM the app never used expires: a stale arm must not open a window
-    // long after the app stopped waiting.
     if session.armed && session.armed_at.elapsed().as_millis() >= ARM_TIMEOUT_MS {
         session.armed = false;
     }
 
-    // SW1 opens the fresh-pair window. The central pairs: the app calls
-    // `createBond()` once it sees the opening state, so no Security Request
-    // comes from here and Android shows its own single dialog. The window is
-    // latched for the attempt because the peer samples the bonding bit when
-    // its Pairing Request arrives.
     if session.armed && session.open && !session.window_open && !has_bond() {
         session.window_open = true;
         session.window_started = Instant::now();
@@ -177,8 +144,6 @@ async fn tick<C: Controller>(
         session.window_open = false;
     }
 
-    // Bondable while SW1 is held (the host-side BlueZ flow pairs that way)
-    // or while the window the app opened is live.
     let bondable = session.open || session.window_open;
     if bondable != session.bondable {
         let _ = conn.raw().set_bondable(bondable);
@@ -211,8 +176,6 @@ pub(super) async fn gatt_events_task<C: Controller>(
     loop {
         match select(conn.next(), Timer::after_millis(BUTTON_POLL_MS)).await {
             Either::First(GattConnectionEvent::Disconnected { .. }) => {
-                // The safety net: whatever the peer left queued is followed by
-                // a release, so a dropped link cannot hold a key down.
                 release_all().await;
                 return Ok(());
             }
@@ -235,8 +198,6 @@ pub(super) async fn gatt_events_task<C: Controller>(
                 session.window_open = false;
             }
             Either::First(GattConnectionEvent::PairingFailed(_)) => {
-                // A failed pairing closes the window; the app reports it and
-                // arms again on the next attempt.
                 session.window_open = false;
                 session.armed = false;
             }
@@ -273,8 +234,6 @@ pub(super) async fn gatt_events_task<C: Controller>(
                             let appended = event.with_data(|_offset, data| frames.append(data));
                             if appended {
                                 frames.drain().await;
-                                // The clear runs before the ATT reply, so
-                                // "write acknowledged" means the bond is gone.
                                 if frames.take_clear_bond() {
                                     clear_bond(bonds.stack, bonds.store, bonds.green).await;
                                 }

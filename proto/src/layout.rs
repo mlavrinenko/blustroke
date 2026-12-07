@@ -1,125 +1,80 @@
 //! Keyboard layouts: how a character becomes HID strokes.
-//!
-//! HID scancodes are physical key positions, so the *host's* active layout
-//! decides which character a stroke produces. A [`Layout`] owns that mapping
-//! for one host layout; v1 ships [`UsEnglish`] only. A character the layout
-//! cannot type is an error ([`UnknownChar`]), never a silent drop, because the
-//! typing plan must be able to refuse rather than type something else.
 
 use core::error::Error;
 use core::fmt;
 
-/// Maximum strokes one character can expand to.
-///
-/// One for every key in [`UsEnglish`]; the room is for layouts where a
-/// character is a dead key plus a base, or a layout switch plus a key.
 pub const MAX_STROKES_PER_CHAR: usize = 4;
 
-/// The HID keyboard modifier byte, as held bits.
-///
-/// The whole byte is the wire format: a boot report puts it first, and each bit
-/// names one held key — left and right Ctrl, Shift and Alt (`AltGr` is right
-/// Alt), and both Gui keys. No bit is reserved, so every byte value is valid.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Mods(u8);
 
 impl Mods {
-    /// No modifiers held.
     pub const NONE: Self = Self(0);
 
-    /// Left Ctrl held.
     pub const CTRL: Self = Self(0x01);
 
-    /// Left Shift held.
     pub const SHIFT: Self = Self(0x02);
 
-    /// Left Alt held.
     pub const ALT: Self = Self(0x04);
 
-    /// Left Gui held — Super on Linux, Windows on Windows, Command on macOS.
+    /// Super on Linux, Windows on Windows, Command on macOS.
     pub const GUI: Self = Self(0x08);
 
-    /// Right Ctrl held.
     pub const RCTRL: Self = Self(0x10);
 
-    /// Right Shift held.
     pub const RSHIFT: Self = Self(0x20);
 
-    /// Right Alt held; `AltGr` on the layouts that put level 3 there.
+    /// `AltGr` on the layouts that put level 3 there.
     pub const RALT: Self = Self(0x40);
 
-    /// Right Gui held.
     pub const RGUI: Self = Self(0x80);
 
-    /// Returns the raw modifier byte for a HID report.
     #[must_use]
     pub const fn bits(self) -> u8 {
         self.0
     }
 
-    /// Builds `Mods` from a raw HID modifier byte.
-    ///
-    /// Every value is valid — the field *is* the report's modifier byte — so
-    /// there is no bit to reject.
     #[must_use]
     pub const fn from_bits(bits: u8) -> Self {
         Self(bits)
     }
 }
 
-/// HID usage ID of Enter.
 pub const ENTER: u8 = 0x28;
 
-/// HID usage ID of Escape.
 pub const ESCAPE: u8 = 0x29;
 
-/// HID usage ID of Backspace.
 pub const BACKSPACE: u8 = 0x2a;
 
-/// HID usage ID of Tab.
 pub const TAB: u8 = 0x2b;
 
-/// HID usage ID of Caps Lock.
-///
 /// Caps Lock is a toggle on the host, not a held modifier: a chord that presses
 /// it flips the host's Caps Lock state, and the phone cannot read that state
 /// back.
 pub const CAPS_LOCK: u8 = 0x39;
 
-/// HID usage ID of Home.
 pub const HOME: u8 = 0x4a;
 
-/// HID usage ID of Page Up.
 pub const PAGE_UP: u8 = 0x4b;
 
-/// HID usage ID of Delete.
 pub const DELETE: u8 = 0x4c;
 
-/// HID usage ID of End.
 pub const END: u8 = 0x4d;
 
-/// HID usage ID of Page Down.
 pub const PAGE_DOWN: u8 = 0x4e;
 
-/// HID usage ID of the Right Arrow.
 pub const ARROW_RIGHT: u8 = 0x4f;
 
-/// HID usage ID of the Left Arrow.
 pub const ARROW_LEFT: u8 = 0x50;
 
-/// HID usage ID of the Down Arrow.
 pub const ARROW_DOWN: u8 = 0x51;
 
-/// HID usage ID of the Up Arrow.
 pub const ARROW_UP: u8 = 0x52;
 
-/// First HID modifier usage ID (Left Ctrl).
-///
 /// The eight modifier usages `0xE0..=0xE7` are held bits, not keys, and never
 /// travel as the scancode of a chord.
 pub const MODIFIER_USAGE_FIRST: u8 = 0xe0;
 
-/// Last HID modifier usage ID (Right Gui).
 pub const MODIFIER_USAGE_LAST: u8 = 0xe7;
 
 /// The keys the keybar offers before any user entry, for the UI's grouping.
@@ -140,57 +95,40 @@ pub const DEFAULT_CHORD_KEYS: [u8; 14] = [
     ARROW_UP,
 ];
 
-/// Whether `scancode` is structurally valid as a standalone chord key.
-///
-/// Any keyboard-page usage `0x01..=0xFF` works except the modifier usages
-/// `0xE0..=0xE7`. The fixed allowlist is gone: the app keeps the user inside
-/// their own registry, and a host that does not know a usage simply ignores
-/// it, so a reserved usage is harmless.
 #[must_use]
 pub const fn is_chord_key(scancode: u8) -> bool {
     scancode != 0x00 && !(scancode >= MODIFIER_USAGE_FIRST && scancode <= MODIFIER_USAGE_LAST)
 }
 
-/// Whether `scancode` may travel as the final key of a chord frame.
-///
-/// `0x00` is the boot report's "no key" slot: a chord with no key is a
-/// modifier-only hotkey such as Alt+Shift, which the host sees as the
-/// modifiers going down and up. Every other usage follows [`is_chord_key`].
 #[must_use]
 pub const fn is_chord_scancode(scancode: u8) -> bool {
     scancode == 0x00 || is_chord_key(scancode)
 }
 
-/// The 8-byte boot-keyboard report that holds `mods` and presses `scancode`.
 #[must_use]
 pub const fn press_report(mods: Mods, scancode: u8) -> [u8; 8] {
     [mods.bits(), 0, scancode, 0, 0, 0, 0, 0]
 }
 
-/// The all-zero boot report: every key and modifier released.
 pub const RELEASE_REPORT: [u8; 8] = [0; 8];
 
-/// One HID action in a typing sequence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Stroke {
     /// Press a scancode while holding `mods`.
     Key {
         /// HID usage ID from the keyboard page (0x07).
         scancode: u8,
-        /// Modifiers held for this stroke.
         mods: Mods,
     },
     /// Switch the host keyboard layout through a hotkey.
     SwitchLayout {
         /// HID usage ID of the hotkey's final key.
         scancode: u8,
-        /// Modifiers held for the hotkey.
         mods: Mods,
     },
 }
 
 impl Stroke {
-    /// The Backspace key, pressed alone.
     #[must_use]
     pub const fn backspace() -> Self {
         Self::Key {
@@ -200,7 +138,6 @@ impl Stroke {
     }
 }
 
-/// A short, inline sequence of strokes.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Strokes {
     slots: [Option<Stroke>; MAX_STROKES_PER_CHAR],
@@ -208,7 +145,6 @@ pub struct Strokes {
 }
 
 impl Strokes {
-    /// Creates an empty sequence.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -225,28 +161,23 @@ impl Strokes {
         }
     }
 
-    /// Iterates the strokes in typing order.
     pub fn iter(&self) -> impl Iterator<Item = &Stroke> {
         self.slots.iter().take(usize::from(self.len)).flatten()
     }
 
-    /// Returns the number of strokes.
     #[must_use]
     pub fn len(&self) -> usize {
         usize::from(self.len)
     }
 
-    /// Returns whether the sequence has no strokes.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
 }
 
-/// A character the layout cannot type.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct UnknownChar {
-    /// The offending character.
     pub character: char,
 }
 
@@ -258,17 +189,11 @@ impl fmt::Display for UnknownChar {
 
 impl Error for UnknownChar {}
 
-/// A mapping from characters to the strokes that type them.
 pub trait Layout {
     /// Returns the strokes that type `character`, in order.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`UnknownChar`] when this layout cannot type the character.
     fn strokes_for(&self, character: char) -> Result<Strokes, UnknownChar>;
 }
 
-/// The US-English QWERTY layout.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UsEnglish;
 
@@ -281,10 +206,6 @@ impl Layout for UsEnglish {
     }
 }
 
-/// Looks up the US stroke for a character.
-///
-/// The table is the layout: a new layout is a new table, and the tests pin the
-/// rows that matter rather than re-deriving them from arithmetic.
 fn mapping(character: char) -> Option<(u8, Mods)> {
     US_TABLE
         .iter()

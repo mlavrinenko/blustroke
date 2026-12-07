@@ -43,15 +43,7 @@ import com.blustroke.app.ui.GroupCard
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.proto.Mods
 
-/**
- * Settings -> Keyboard layouts: the read-only built-ins plus the user's own
- * tables, and an inline editor built around a drawn keyboard.
- *
- * A built-in is never edited in place: Copy opens the editor prefilled with its
- * table, and saving appends a new user layout. A layout a device still names
- * cannot be deleted; the refusal names the reason and the device editor is
- * where the cycle is repointed.
- */
+/** Settings -> Keyboard layouts: the read-only built-ins plus the user's own tables, and an inline editor built around a drawn keyboard. */
 @Composable
 fun KeyboardLayoutsSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -225,11 +217,6 @@ private fun UserLayoutRow(
     }
 }
 
-/**
- * The inline add/edit form. The table is built by tapping a drawn physical key,
- * then entering the character that key should type at the selected level, so no
- * scancode is typed by hand. [onSave] returns a refusal or null when saved.
- */
 @Composable
 private fun LayoutEditor(
     initial: StoredLayout?,

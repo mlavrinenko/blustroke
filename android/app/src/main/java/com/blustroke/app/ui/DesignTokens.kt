@@ -6,13 +6,6 @@ import com.blustroke.app.R
 
 /**
  * The semantic colour set, defined once and read by both schemes.
- *
- * Success, warning and info are status colours and are always paired with a
- * ✓ / ! / i glyph in the UI, never colour alone.
- *
- * Extra roles (`onTertiary`, `onWarning`) are not Material 3 roles but are
- * needed to build a complete scheme without falling back to M3's purple
- * baseline; they carry the companion values of the same world.
  */
 data class BlustrokeColors(
     val surface: Color,
@@ -113,10 +106,6 @@ data class BlustrokeColors(
         }
 
     companion object {
-        /**
-         * The tokens the custom palette can override, matching the prototype's
-         * `CUSTOM_KEYS`. Custom inherits everything else from its base scheme.
-         */
         val customKeys: List<String> =
             listOf(
                 "surface",
@@ -152,25 +141,6 @@ data class BlustrokeColors(
     }
 }
 
-/**
- * The two palettes: one world, milk glass by day and glacial water by night.
- *
- * The surface is never neutral. Every step of the ramp carries the same cool
- * blue cast, so the app reads as a sheet of pale blue paper rather than a grey
- * panel with a blue accent on it. The ink is a deep blue-black, not black, and
- * the single accent is the ink itself — there is no second hue competing for
- * "selected".
- *
- * Light is the default because the identity is the paper. Dark is the same
- * world after the lights go out: the paper becomes deep water and the ink
- * becomes the only thing that glows.
- *
- * The light ramp is deliberately not monotonic. A card is a sheet laid on the
- * page, so `surfaceContainerLow` is *lighter* than `surface`; a sheet, a
- * toolbar and a keycap are wells cut into it, so `surfaceContainer` and up are
- * darker. Material's tonal-elevation tint is switched off in the scheme, so
- * these values are what the screen shows.
- */
 object DesignTokens {
     val light: BlustrokeColors =
         BlustrokeColors(
@@ -245,11 +215,6 @@ fun BlustrokeColors.withOverrides(overrides: Map<String, Color>): BlustrokeColor
 /** Formats an opaque colour as `#RRGGBB`, the form the store persists. */
 fun Color.toHexString(): String = "#%06X".format(toArgb() and 0xFFFFFF)
 
-/**
- * Parses `#RRGGBB` or `#AARRGGBB` (the leading `#` optional, case
- * insensitive), returning null for anything else so a half-typed field never
- * replaces a good colour.
- */
 fun parseHexColor(text: String): Color? {
     val hex = text.trim().removePrefix("#")
     if (hex.length != 6 && hex.length != 8) return null

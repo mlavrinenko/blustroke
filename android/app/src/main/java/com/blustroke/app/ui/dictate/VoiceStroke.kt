@@ -23,16 +23,6 @@ import kotlin.math.sin
 
 /**
  * The stroke: the app's mark, alive.
- *
- * One continuous line of ink across the top of the Dictate screen. It is the
- * waveform in the launcher icon at full width, and it is the only thing on the
- * screen that moves on its own. Idle it is a hairline that breathes; listening
- * it swells with the microphone and fades behind itself as the voice ages, so
- * the right-hand end is always *now* and the left is what you have already
- * said. The pen tip sits at the live end.
- *
- * It is not decoration: the ink is only at full strength while the microphone
- * is open, so the stroke answers "is it listening" from across the room.
  */
 @Composable
 fun VoiceStroke(
@@ -89,16 +79,6 @@ private fun push(
     history[history.size - 1] = maxOf(target, previous * RELEASE)
 }
 
-/**
- * Draws the ribbon: the top edge is the voice, the bottom edge is a damped
- * mirror of it, which is what makes the shape read as a brush stroke lying on
- * the page rather than a seismograph.
- *
- * At rest the ribbon is not flat. A flat line at this width reads as a divider,
- * so the resting stroke carries a slow travelling swell — the pen is on the
- * paper, not lifted off it — and the swell is small enough that it never
- * suggests the microphone is open.
- */
 private fun DrawScope.drawInk(
     history: FloatArray,
     color: Color,
@@ -111,10 +91,6 @@ private fun DrawScope.drawInk(
     val step = width / (history.size - 1)
     val phase = frame * 0.055f
 
-    // The idle swell and the live envelope are sized independently. The swell
-    // is a fixed few dp, so the resting line never thins back into a divider;
-    // the envelope is capped, so a loud voice cannot turn the ribbon into a
-    // blob. The drop is a third of the rise: the pen presses up, not down.
     val swellReach = 26.dp.toPx()
     val voiceReach = 16.dp.toPx()
     val voiceDrop = 6.dp.toPx()

@@ -9,9 +9,6 @@ import kotlin.test.assertTrue
 
 /**
  * Runs the same golden vectors the Rust `proto` suite reads.
- *
- * `proto/testdata/vectors.txt` is wired in as a test resource by this module's
- * Gradle build, so the two codecs are checked against one set of frozen bytes.
  */
 class GoldenVectorsTest {
     private val records: List<Record> = load()

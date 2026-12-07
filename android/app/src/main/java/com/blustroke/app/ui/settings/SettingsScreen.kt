@@ -61,10 +61,7 @@ import com.blustroke.app.ui.logs.LogsScreen
 import com.blustroke.app.ui.text
 
 /**
- * Settings: a list of sections. The list is short; tapping a row opens that
- * subject alone, and the back gesture or the header's Back returns to the list.
- * State that belongs to one subject (the colour editor, a key or command
- * draft) lives in that section, so leaving it discards only its draft.
+ * Settings: a list of sections.
  */
 @Composable
 fun SettingsScreen(
@@ -316,11 +313,6 @@ private fun describeBond(link: LinkState): Int =
         }
     }
 
-/**
- * Settings -> Pairing: the dongle's own bond state, the Pair flow with its
- * window countdown, the failure and its next step, then Forget behind a
- * confirmation.
- */
 @Composable
 private fun PairingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -439,10 +431,6 @@ private fun PairingSection(controller: DictationController) {
     }
 }
 
-/**
- * Settings -> Debug: the measurement tools, kept out of normal use. The WAV
- * probe runs the active model over the pushed sample.
- */
 @Composable
 private fun DebugSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
@@ -469,11 +457,6 @@ private fun DebugSection(controller: DictationController) {
     }
 }
 
-/**
- * Settings -> About: the version, the compiled engine and the active model's
- * language. The dictation language has no control of its own — it follows the
- * active model — so it is stated here rather than given a section.
- */
 @Composable
 private fun AboutSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
