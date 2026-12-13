@@ -315,9 +315,22 @@ else:
 PY
 }
 
+# Push the default model when fetched, so Dictate is ready and Models shows it.
+seed_model() {
+    local id dir dest
+    id=$(scripts/android-catalog-files.sh default android/app/src/main/assets/model-catalog.txt \
+        | awk 'NR == 1 { print $1 }')
+    [ -n "$id" ] || return 0
+    dir=android/models/sherpa/$id
+    [ -d "$dir" ] || return 0
+    dest=/sdcard/Android/data/$pkg/files/models/$id
+    adb_ shell mkdir -p "$dest"
+    adb_ push "$dir/." "$dest/" >/dev/null
+    adb_ shell chmod -R 777 "/sdcard/Android/data/$pkg/files/models"
+}
+
 # Turn diarization on as the Settings switch would, so the Dictate menu and the
-# Settings section render enabled; the models stay undownloaded, so the items
-# stay disabled until labels arrive.
+# Settings section render enabled; the model rows stay disabled until downloaded.
 seed_diarization() {
     adb_ shell am force-stop "$pkg"
     adb_ shell run-as "$pkg" mkdir -p shared_prefs
@@ -431,6 +444,7 @@ else
     save_snapshot=1
 fi
 adb_ shell pm clear "$pkg" >/dev/null
+seed_model
 adb_ shell am start -W -n "$pkg/.MainActivity" >/dev/null
 wait_for_focus || {
     echo "android-screens: $pkg never took focus; see $out/emulator.log" >&2

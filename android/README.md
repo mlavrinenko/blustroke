@@ -250,10 +250,10 @@ for the host layout and language checks, `just device fixtures` seeds the
 tracked `fixtures/devices.txt` (US, Russian, bilingual) onto a debug build.
 
 `just android screens` renders the app with no phone: it builds the debug APK,
-boots a project-local x86_64 AVD headless (`var/android/`, gitignored) and
-walks Dictate, Models and Settings into `var/screens/<destination>.png`, then
-taps the model line into `model-tip.png`. Needs `/dev/kvm`, kills the emulator
-on exit; the render is layout evidence, not colour truth.
+boots the shared x86_64 AVD headless and walks the destinations into
+`var/screens/`; `just android screens-readme` also copies the set the README
+shows into `docs/screens/`. Needs `/dev/kvm`, kills the emulator on exit; the
+render is layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 

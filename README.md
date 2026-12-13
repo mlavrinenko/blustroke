@@ -1,86 +1,42 @@
 # blustroke
 
-[![CI](https://github.com/mlavrinenko/blustroke/actions/workflows/ci.yml/badge.svg)](https://github.com/mlavrinenko/blustroke/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/crates/l/blustroke.svg)](LICENSE-MIT)
+[![CI](https://github.com/mlavrinenko/blustroke/actions/workflows/ci.yml/badge.svg)](https://github.com/mlavrinenko/blustroke/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/crates/l/blustroke.svg)](LICENSE-MIT)
 
-Dictate on your phone, and any PC types it. A USB dongle enumerates as a plain
-HID keyboard, so the receiver needs no software or driver; the phone runs the
-speech-to-text offline and speaks a small wire protocol over Bluetooth LE.
+Type on your phone, and your computer receives the text. A small USB dongle
+appears as an ordinary keyboard, so Linux, Windows and macOS need no software
+or driver. Speech recognition runs offline on the phone.
 
-    phone (Kotlin, sherpa-onnx)  --BLE-->  dongle (Rust, embassy, nRF52840)  --USB HID-->  host
+| | |
+|:---:|:---:|
+| ![Dictate](docs/screens/dictate.png) | ![Sessions](docs/screens/sessions.png) |
+| ![Models](docs/screens/models.png) | ![Settings](docs/screens/settings.png) |
 
-## How it works
+## Get started
 
-- The **phone** runs a streaming speech recognizer on-device and sends UTF-8
-  text snapshots over a bonded BLE characteristic. No audio leaves the phone.
-- The **dongle** (Nordic PCA10059, nRF52840) keeps the last text it typed and
-  diffs each snapshot against it, backspacing and retyping only the changed
-  tail, then emits USB HID boot-keyboard reports.
-- The **host** sees an ordinary USB keyboard on Linux, Windows or macOS. No
-  driver is involved; characters map to HID scancodes through a layout trait
-  (US English today).
-- The only shared contract is `proto/`: a `no_std` crate with the frame codec,
-  the layout and the diff engine, plus golden vectors that the Kotlin mirror
-  reads from the same file so the two codecs cannot drift.
+You need the blustroke dongle, an arm64 Android phone, and a free USB port.
 
-## Components
+1. **Flash the dongle.** Download the firmware image and its `.sha256` from the
+   [latest release](https://github.com/mlavrinenko/blustroke/releases/latest).
+   Hold RESET, plug the dongle in, then verify and flash:
 
-| Path | What it is |
-| --- | --- |
-| `firmware/` | `no_std` Rust for the nRF52840: MPSL + SoftDevice Controller + trouble-host + embassy-usb HID. One bonded peer; the pairing window opens on SW1, a long press clears bonds, and bonds persist across reboots. |
-| `android/app` | The product: offline streaming STT, a `microphone` foreground service, a model catalog with in-app download, pairing help, and Send/correction controls. |
-| `android/proto` | A plain Kotlin/JVM module mirroring the Rust codec against the shared golden vectors. |
-| `android/moonshine` | A phase-4 measurement probe for the Moonshine engine; not shipped. |
-| `src/`, `proto/` | The host CLI and the wire protocol. |
+   ```bash
+   cargo install nrfdfu --version 0.2.1 --locked
+   sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
+   ```
 
-## Quick start
+2. **Install the app.** From a checkout, `just android install` builds it and
+   pushes it over adb. Without the toolchain, sideload a built APK.
 
-Prerequisites: the PCA10059 dongle and an arm64 Android phone. Building from
-source also needs Nix with flakes.
+3. **Pair once.** Hold the dongle button until the LED blinks, then follow the
+   pairing step in the app. A long press clears the pairing.
 
-Flash a dongle from the
-[latest release](https://github.com/mlavrinenko/blustroke/releases/latest):
-download the image and its `.sha256` beside it, put the dongle in DFU (hold
-RESET, replug), then verify and flash it with
-[`nrfdfu`](https://crates.io/crates/nrfdfu) — no repository and no Nix needed.
-The `&&` refuses to write a modified download:
-
-```bash
-cargo install nrfdfu --version 0.2.1 --locked
-sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
-```
-
-`just android install` builds the app and pushes it over adb, or sideload the
-APK; [docs/development.md](docs/development.md) covers building from source.
-
-Pair once: hold SW1 until the LED marks the window, then connect from the app.
-A long press of SW1 (three blinks) clears the bond; flashing a new app image
-does not.
-
-To dictate, open blustroke, press **Listen**, and speak; the text appears in the
-focused field on the PC. **Send Enter** and **Ctrl+Enter** submit it. Open
-**Models** to download a speech model if the app has none yet.
-
-Building the app from source needs its pinned sherpa-onnx libraries and a model
-fetched first; [docs/development.md](docs/development.md) does that and covers
-the rest of the development workflow.
+4. **Dictate.** Tap **Listen** and speak. Your words appear in the focused field
+   on the computer. **Send Enter** and **Ctrl+Enter** submit them. **Models**
+   downloads a speech model if the app has none yet.
 
 ## Privacy
 
-Speech is recognized on the phone; no recording or transcript leaves the device,
-and the repository never stores a recording, a transcript or a device
-identifier. Test audio is synthetic and generated by a recipe, and models and
-native libraries are gitignored and fetched by pinned hash. `just privacy-check`
-and `just secrets-check` enforce this on every commit, while
-`just secrets-history` audits the whole history before publishing.
-
-## Documentation
-
-- [docs/development.md](docs/development.md) — build, test, flash, assets and the host CLI
-- [docs/firmware.md](docs/firmware.md) — the dongle: board, memory map and security
-- [CONTRIBUTING.md](CONTRIBUTING.md) — code conventions
-- [AGENTS.md](AGENTS.md) — project and agent rules
-- [android/README.md](android/README.md) — the app, models and the accuracy A/B
+Speech is recognized on the phone. No audio or transcript leaves the device.
 
 ## License
 

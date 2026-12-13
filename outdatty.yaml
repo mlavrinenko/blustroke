@@ -98,3 +98,18 @@ groups:
       - flake.lock
     dependents:
       - scripts/layout-chords.tsv
+
+  # The README shows the app's own screens, so a UI or catalog change
+  # re-confirms the committed images.
+  - name: readme-screens
+    source:
+      - android/app/src/main/java/com/blustroke/app/ui/**
+      - android/app/src/main/java/com/blustroke/app/MainActivity.kt
+      - android/app/src/main/res/**
+      - android/app/src/main/assets/model-catalog.txt
+      - android/app/src/main/assets/languages.txt
+    dependents:
+      - docs/screens/dictate.png
+      - docs/screens/models.png
+      - docs/screens/sessions.png
+      - docs/screens/settings.png

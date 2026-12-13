@@ -88,6 +88,10 @@ install-moonshine: build
 screens: build
     scripts/android-screens.sh
 
+[doc("Refresh the screenshots the README shows, under docs/screens/.")]
+screens-readme: models screens
+    scripts/android-screens-readme.sh
+
 # The AVD lives in the shared state root, so `just land` cannot take it with a
 # worktree. Idempotent: an existing AVD is left alone.
 [doc("Create the shared x86_64 AVD and print its boot command.")]
