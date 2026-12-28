@@ -322,12 +322,12 @@ groups:
       scripts/android-rediarize-probe.sh: bbcaa931fdf27dbca1923fd12d1fb6d59f5844d6299dfb4b57ff865bf7f73ca3
       scripts/android-screens-readme.sh: 270ae4d02c4d5ac6c15fee4cfc9f51a87b0bdcb5da1c6126800a7758b3c9c893
       scripts/android-screens.sh: 7cfa9353ced421d6e136ab0996678445006e9709fc45a60a594b6a07d98de946
-      scripts/android-separator-native.sh: cedad8219d68061e7b08bc8f079083774e9022f4eaa14185ded5811b1e0088cf
+      scripts/android-separator-native.sh: ca69d14f9de6ae3c39cfe77d0e76798bae5ed458526b8f98ee586c04fba1827b
       scripts/android-separator-probe.sh: 5bf001afa42cb7a13009a5fe42ea2e332468717cf3f79e5c9d21c9c755706440
       scripts/android-sessions.sh: 8428d6ed4e8ba4dbd4007b978fde5b8e3afb321e47dc55d7d0ab5452a160517f
       scripts/android-sherpa.sh: b5c9a91e0ac51b4d6253b4c651b6c204aed8d6b8d165a0c4ac98408056791b3d
       scripts/android-tinyasr-probe.sh: 8c47ad4593c2919c8daae407e3a6da1fc5a3ae64289d947798a384e1768e18d8
-      scripts/android-tinyasr.sh: 08f4de333066513a31b0271ac11140bb8101e78f50b60d1e26b1ffecb9559575
+      scripts/android-tinyasr.sh: 1dc1afa15cb6d3ad2451a79c65dbc0b2208d5de570b412688e74f5a9e119bd74
       scripts/check-inputs.sh: 3ab01fa1a2252fa90177381528cc92940fd754ded7f1a65a725d3471cd9bfb6f
       scripts/check-vale-levels.sh: fed540d9b488efab5472a0b041aa2fed9b369f228ee0413865dd17e462e17993
       scripts/cover.sh: ed9bd2a6b4b006a84f60dca70e170f5fb8ef770bf8c0ed172674da29f08711de
@@ -408,12 +408,12 @@ groups:
       scripts/android-rediarize-probe.sh: bbcaa931fdf27dbca1923fd12d1fb6d59f5844d6299dfb4b57ff865bf7f73ca3
       scripts/android-screens-readme.sh: 270ae4d02c4d5ac6c15fee4cfc9f51a87b0bdcb5da1c6126800a7758b3c9c893
       scripts/android-screens.sh: 7cfa9353ced421d6e136ab0996678445006e9709fc45a60a594b6a07d98de946
-      scripts/android-separator-native.sh: cedad8219d68061e7b08bc8f079083774e9022f4eaa14185ded5811b1e0088cf
+      scripts/android-separator-native.sh: ca69d14f9de6ae3c39cfe77d0e76798bae5ed458526b8f98ee586c04fba1827b
       scripts/android-separator-probe.sh: 5bf001afa42cb7a13009a5fe42ea2e332468717cf3f79e5c9d21c9c755706440
       scripts/android-sessions.sh: 8428d6ed4e8ba4dbd4007b978fde5b8e3afb321e47dc55d7d0ab5452a160517f
       scripts/android-sherpa.sh: b5c9a91e0ac51b4d6253b4c651b6c204aed8d6b8d165a0c4ac98408056791b3d
       scripts/android-tinyasr-probe.sh: 8c47ad4593c2919c8daae407e3a6da1fc5a3ae64289d947798a384e1768e18d8
-      scripts/android-tinyasr.sh: 08f4de333066513a31b0271ac11140bb8101e78f50b60d1e26b1ffecb9559575
+      scripts/android-tinyasr.sh: 1dc1afa15cb6d3ad2451a79c65dbc0b2208d5de570b412688e74f5a9e119bd74
       scripts/check-inputs.sh: 3ab01fa1a2252fa90177381528cc92940fd754ded7f1a65a725d3471cd9bfb6f
       scripts/check-vale-levels.sh: fed540d9b488efab5472a0b041aa2fed9b369f228ee0413865dd17e462e17993
       scripts/cover.sh: ed9bd2a6b4b006a84f60dca70e170f5fb8ef770bf8c0ed172674da29f08711de
@@ -544,7 +544,7 @@ groups:
       .github/workflows/release.yml: 6c709dcc3dad923f4b46fd0c6d62be002679c0d96057ce4338aff4d2353fccab
       android/app/build.gradle.kts: e6426a76a2912ab1fcb7c46095b64a040505bb8247828ccb002e61dade013cc5
       android/app/src/main/assets/model-catalog.txt: 876d2b3ee168bc4dd99ac892b6628d055fcf12803df15ee0e224513e2c3c630f
-      scripts/android-tinyasr.sh: 08f4de333066513a31b0271ac11140bb8101e78f50b60d1e26b1ffecb9559575
+      scripts/android-tinyasr.sh: 1dc1afa15cb6d3ad2451a79c65dbc0b2208d5de570b412688e74f5a9e119bd74
       scripts/release-source.sh: c15ae6315437aa44f130c9628608845dab968ffafbb15c941a57d137c31665a3
       scripts/sign-apk.sh: 8bfd5a0e294c32743c68544feee4f7c8a6171a501388eb1e89c6bd763271bfee
     dependents:

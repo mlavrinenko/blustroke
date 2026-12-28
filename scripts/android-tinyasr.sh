@@ -50,6 +50,7 @@ build() {
     mkdir -p "$out/$abi"
     rustc --edition=2024 --crate-name=tinyasr --crate-type=staticlib --target "$target" \
         --cfg 'feature="std"' --cfg 'feature="c-api"' -O -Cpanic=abort \
+        --remap-path-prefix="$tmp=tinyasr" \
         "$tmp/src/lib.rs" -o "$tmp/libtinyasr.a"
     "$bin/$target"29-clang -Wall -Werror -O2 -s -shared -fPIC -I "$tmp/include" \
         android/app/src/main/cpp/tinyasr_jni.c "$tmp/libtinyasr.a" \

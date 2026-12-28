@@ -3,8 +3,7 @@
 # pinned NDK against the app's own onnxruntime, into the gitignored jniLibs.
 set -euo pipefail
 
-repo=$(git rev-parse --show-toplevel)
-cd "$repo"
+cd "$(dirname "$0")/.."
 
 url=$1
 sha=$2
