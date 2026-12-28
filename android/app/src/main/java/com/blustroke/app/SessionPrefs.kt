@@ -2,9 +2,7 @@ package com.blustroke.app
 
 import android.content.Context
 
-/**
- * Recording is on by default: it is what makes a session reopenable. */
-const val DEFAULT_KEEP_RECORDINGS: Boolean = true
+const val DEFAULT_KEEP_RECORDINGS: Boolean = false
 
 /**
  * Persists the session-recording switch.

@@ -67,13 +67,9 @@ for flashing from source or a release.
 
 ## Release
 
-`just android release` builds an unsigned APK. For tagged builds, configure
-`ANDROID_KEYSTORE_BASE64` (a base64-encoded, single-key PKCS#12 store) and
-`ANDROID_KEYSTORE_PASSWORD` in the `android-release` GitHub environment.
-Back up the key offline: updates need the same signer. Increment `versionCode`
-and match `versionName` to `Cargo.toml` before `just release VERSION`.
-Crates.io publishing is opt-in (`PUBLISH_CRATE=true`); leave it off while
-`proto` is private.
+Increment `versionCode` and match `versionName` to `Cargo.toml` before
+`just release VERSION`. `just android release` builds an unsigned APK locally;
+the tag workflow signs it. Crates.io publishing is off while `proto` is private.
 
 ## Worktrees
 

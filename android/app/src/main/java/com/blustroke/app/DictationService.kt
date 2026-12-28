@@ -516,7 +516,7 @@ class DictationService : Service() {
                 words = emptyList(),
                 sends = emptyList(),
                 sessionSeconds = 0f,
-                session = null,
+                session = if (listening) SessionRef(null, null, System.currentTimeMillis()) else null,
             )
         }
         val handler = sender

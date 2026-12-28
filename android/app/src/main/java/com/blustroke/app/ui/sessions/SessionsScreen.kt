@@ -59,6 +59,7 @@ import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.OverflowMenu
 import com.blustroke.app.ui.ScreenHeader
 import com.blustroke.app.ui.dictate.audioLive
+import com.blustroke.app.ui.settings.SessionsSection
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.util.Locale
@@ -130,20 +131,24 @@ fun SessionsScreen(
         ScreenHeader(
             title = stringResource(R.string.settings_sessions_title),
             actions = {
-                InfoHint(
-                    title = stringResource(R.string.settings_sessions_title),
-                    body = stringResource(R.string.sessions_note),
-                )
-                TextButton(onClick = {
-                    controller.newSession()
-                    onGoDictate()
-                }) {
-                    Text(stringResource(R.string.sessions_new))
+                if (state.sessions.isNotEmpty()) {
+                    InfoHint(
+                        title = stringResource(R.string.settings_sessions_title),
+                        body = stringResource(R.string.sessions_note),
+                    )
+                }
+                if (controller.sessionKeep) {
+                    TextButton(onClick = {
+                        controller.newSession()
+                        onGoDictate()
+                    }) {
+                        Text(stringResource(R.string.sessions_new))
+                    }
                 }
             },
         )
         if (state.sessions.isEmpty()) {
-            EmptySessions(Modifier.fillMaxSize())
+            EmptySessions(controller, Modifier.fillMaxSize())
             return@Column
         }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
@@ -256,7 +261,10 @@ fun SessionsScreen(
 }
 
 @Composable
-private fun EmptySessions(modifier: Modifier = Modifier) {
+private fun EmptySessions(
+    controller: DictationController,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalBlustrokeColors.current
     Column(
         modifier = modifier.padding(horizontal = 40.dp),
@@ -276,13 +284,8 @@ private fun EmptySessions(modifier: Modifier = Modifier) {
             color = colors.onSurface,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.sessions_empty),
-            style = BlustrokeType.body,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Spacer(Modifier.height(16.dp))
+        SessionsSection(controller)
     }
 }
 

@@ -113,13 +113,13 @@
     <string name="settings_sessions_title">Сессии</string>
     <string name="settings_sessions_summary">Выберите, сохранять ли записи</string>
     <string name="sessions_keep">Сохранять записи</string>
-    <string name="sessions_note">Сохраняйте звук и текст на телефоне, чтобы позже открыть сессию или заново определить, кто говорил.</string>
+    <string name="sessions_note">Сохраняйте звук и текст на телефоне, чтобы вернуться к ним позже.</string>
     <string name="sessions_empty_title">Записей пока нет.</string>
-    <string name="sessions_empty">Здесь появятся сессии, если вы включите сохранение записей.</string>
+    <string name="sessions_discard_confirm">Текст будет удалён с экрана без сохранения.</string>
     <string name="sessions_new">Новая сессия</string>
     <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а текст очистится.</string>
     <string name="sessions_close">Закрыть сессию</string>
-    <string name="sessions_close_confirm">Закрыть эту сессию? Запись сохранится, а текст очистится; если идёт прослушивание, оно остановится.</string>
+    <string name="sessions_close_confirm">«Закрыть» сохранит запись и текст. «Удалить» уберёт их с телефона. В обоих случаях прослушивание остановится, а экран очистится.</string>
     <string name="sessions_delete_all">Удалить все</string>
     <string name="sessions_current">текущая</string>
     <string name="sessions_rename">Переименовать</string>

@@ -1,7 +1,7 @@
 # blustroke Android
 
 `android/app` (`com.blustroke.app`) ships one arm64 APK. Debug builds also
-support the x86_64 emulator. See [release signing](../docs/development.md#release).
+support the x86_64 emulator. See [releases](../docs/development.md#release).
 
 - `app` selects **sherpa-onnx** or **[TinyASR](../docs/android-model-measurements.md#tinyasr)**
   from the active model. Gradle calls `just android native` to prepare both.
@@ -196,15 +196,16 @@ underlined overlap/uncertain, never one voice. **Copy/Save diarization** and
 **Re-diarize…** are in the menu; docs/android-diarization.md has the rest.
 **Pause** releases the mic and every dongle key, keeping the link, the
 recognizer warm (`WarmModels`), the transcript, words, sends and session
-binding on screen; **Resume** appends to the same recording. **Unload model**
+binding on screen. **Resume** appends to the same recording only if **Keep
+recordings** is on (off by default). **Unload model**
 frees a warm model by hand. Delete last phrase is local-first: while listening
 it always drops the phrase from the app and only a live link backspaces the
 host; with no link it says the host keeps its copy, and while paused it is
 disabled with a reason. The dongle pill taps to connect or disconnect and
 long-presses the metrics sheet; neither it nor Listen starts, ends or resets a
-session. Its line names the session and taps into Sessions with that row briefly
-highlighted; New saves the recording, sends `ReleaseAll` + `Reset` over the live
-link and continues fresh, Close saves, stops only a live mic, clears the screen and drops the binding, link untouched.
+session. **New** sends `ReleaseAll` + `Reset` over the live link and continues
+fresh. **Close** stops the mic, clears the screen and drops the binding without
+disconnecting. See [session storage](../docs/android-sessions.md).
 
 While the service keeps running, a link drop resends the current segment when
 the link returns; the dongle's shadow survives a RAM drop, not a reboot. One
@@ -242,18 +243,14 @@ records the drop; the brand row names the active device after an `@`.
 
 ## Device checks (maintainer)
 
-The accuracy and multilingual device procedures are in
-[docs/android-accuracy.md](../docs/android-accuracy.md), the diarization
-numbers in [docs/android-diarization.md](../docs/android-diarization.md), and
-the session store, its **Delete all** included, in [docs/android-sessions.md](../docs/android-sessions.md);
-for the host layout and language checks, `just device fixtures` seeds the
-tracked `fixtures/devices.txt` (US, Russian, bilingual) onto a debug build.
+See [accuracy](../docs/android-accuracy.md) and [diarization](../docs/android-diarization.md).
+`just device fixtures` seeds `fixtures/devices.txt` (US, Russian, bilingual)
+onto a debug build for layout and language checks.
 
-`just android screens` renders the app with no phone: it builds the debug APK,
-boots the shared x86_64 AVD headless and walks the destinations into
-`var/screens/`; `just android screens-readme` also copies the set the README
-shows into `docs/screens/`. Needs `/dev/kvm`, kills the emulator on exit; the
-render is layout evidence, not colour truth.
+`just android screens` runs the debug APK on a headless x86_64 AVD with
+`/dev/kvm`. It checks that a key press saves nothing by default, opens a
+synthetic conversation and captures `var/screens/`. `just android screens-readme`
+also refreshes `docs/screens/`.
 
 ## Theme, Settings and logs
 

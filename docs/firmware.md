@@ -88,7 +88,7 @@ For the **Nordic nRF52840 Dongle (PCA10059)** only.
 4. Click **Select device**, choose the dongle, then **Add file → Browse**.
    Open `blustroke-firmware.hex` and click **Write**.
 5. The dongle restarts and disappears from Programmer. Leave it plugged in
-   and [pair your phone](../README.md#get-started).
+   and [pair your phone](../README.md#on-your-computer-optional).
 
 [See Nordic’s button diagram](https://github.com/NordicSemiconductor/pc-nrfconnect-programmer/blob/0d3f93bde748fb68f5c38c3b2328867a2361076b/doc/docs/programming_nrf52840_dongle.md).
 

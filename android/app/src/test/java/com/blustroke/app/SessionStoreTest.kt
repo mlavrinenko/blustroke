@@ -142,8 +142,8 @@ class SessionStoreTest {
     }
 
     @Test
-    fun `recording is on by default`() {
-        assertTrue(DEFAULT_KEEP_RECORDINGS)
+    fun `saving a session requires opting in`() {
+        assertFalse(DEFAULT_KEEP_RECORDINGS)
     }
 
     @Test

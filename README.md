@@ -1,24 +1,33 @@
-# blustroke
+<h1 align="center"><img src="docs/logo.svg" alt="" width="44" height="44" align="middle"> blustroke</h1>
 
-Speak into your Android phone. A USB dongle types your words wherever the
-cursor is on your computer. No desktop app required.
+Turn speech into text offline on your Android phone. Copy it, share it, or send it to your computer with an optional USB dongle.
 
-## Get started
+<p align="center">
+  <img src="docs/screens/dictate.png" alt="Dictate: a conversation with each speaker’s words in a different color" width="42%">
+  <img src="docs/screens/models.png" alt="Models: choose a speech model by language" width="42%">
+</p>
 
-1. On your phone (Android 10+, arm64), download `blustroke.apk` from
-   [Releases](https://github.com/mlavrinenko/blustroke/releases) and tap it to install.
-2. [Set up a Nordic nRF52840 Dongle (PCA10059)](docs/firmware.md#flashing-a-release-image)
-   on your computer. To try the app without a dongle, tap **Skip for now** and go to step 4.
-3. Turn on Bluetooth and tap **Pair now**. When asked, hold **SW1** on the
-   dongle until the phone shows a pairing prompt, then confirm.
-4. Tap **Download model** for English (73 MB), or choose another language in
-   **Models**. After that, speech recognition runs offline on your phone.
-5. Click in a text box on your computer. On your phone, tap **Listen** and speak.
+## On your phone
 
-The app saves recordings and transcripts by default. To turn this off, go to
-**Settings → Sessions → Keep recordings**.
+1. Download the APK from [Releases](https://github.com/mlavrinenko/blustroke/releases) and tap it to install (Android 10+, arm64).
+2. Open blustroke. No dongle? Tap **Skip for now**.
+3. Tap **Download model** for English (73 MB), or choose another language in **Models**.
+4. Tap **Listen** and speak.
 
-<img src="docs/screens/dictate.png" alt="Dictate with the Listen button and keyboard shortcuts" width="240"> <img src="docs/screens/models.png" alt="Speech models and supported languages" width="240">
+Recording is off by default. To save audio and transcripts, turn on
+**Keep recordings** in **Settings → Sessions**.
+
+## On your computer (optional)
+
+The dongle receives text from your phone over Bluetooth and types it like
+an ordinary USB keyboard. No desktop app is needed after setup.
+
+1. [Flash a Nordic nRF52840 Dongle (PCA10059)](docs/firmware.md#flashing-a-release-image) and leave it plugged in.
+2. Turn on Bluetooth and tap **Pair now** or **Settings → Pairing → Connect**.
+3. When asked, hold **SW1** until your phone shows a pairing prompt, then confirm.
+4. Click in a text box on your computer and tap **Listen** on your phone.
+
+Tested on Linux, including non-US keyboard layouts.
 
 [MIT](LICENSE-MIT) for blustroke’s own code. The Android app includes
 [TinyASR](docs/android-model-measurements.md#tinyasr) and ships under

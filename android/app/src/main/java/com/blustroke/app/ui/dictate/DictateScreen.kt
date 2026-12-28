@@ -330,6 +330,7 @@ fun DictateScreen(
     sessionConfirm?.let { action ->
         SessionConfirmDialog(
             action = action,
+            stored = state.session?.id != null,
             onConfirm = {
                 sessionConfirm = null
                 when (action) {
@@ -353,12 +354,18 @@ private enum class SessionAction { NEW, CLOSE }
 @Composable
 private fun SessionConfirmDialog(
     action: SessionAction,
+    stored: Boolean,
     onConfirm: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val title = if (action == SessionAction.NEW) R.string.sessions_new else R.string.sessions_close
-    val message = if (action == SessionAction.NEW) R.string.sessions_new_confirm else R.string.sessions_close_confirm
+    val message =
+        when {
+            !stored -> R.string.sessions_discard_confirm
+            action == SessionAction.NEW -> R.string.sessions_new_confirm
+            else -> R.string.sessions_close_confirm
+        }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
@@ -367,7 +374,7 @@ private fun SessionConfirmDialog(
             TextButton(onClick = onConfirm) {
                 Text(stringResource(if (action == SessionAction.CLOSE) R.string.action_close else title))
             }
-            if (action == SessionAction.CLOSE) {
+            if (stored && action == SessionAction.CLOSE) {
                 TextButton(onClick = onDelete) {
                     Text(stringResource(R.string.action_delete), color = LocalBlustrokeColors.current.error)
                 }

@@ -89,11 +89,13 @@ jobs:
         run: nix develop --command bash scripts/sign-apk.sh "$VERSION"
 
       - name: Package firmware and checksum downloads
+        env:
+          VERSION: ${{ needs.name.outputs.version }}
         run: |
           cp firmware/target/thumbv7em-none-eabi/release/firmware var/release/blustroke-firmware.elf
           cd var/release
           objcopy -I elf32-little -O ihex blustroke-firmware.elf blustroke-firmware.hex
-          for file in blustroke.apk blustroke-firmware.elf blustroke-firmware.hex; do
+          for file in "blustroke-$VERSION.apk" blustroke-firmware.elf blustroke-firmware.hex; do
             sha256sum "$file" > "$file.sha256"
           done
 
@@ -101,8 +103,8 @@ jobs:
         with:
           name: blustroke-package
           path: |
-            var/release/blustroke.apk
-            var/release/blustroke.apk.sha256
+            var/release/blustroke-*.apk
+            var/release/blustroke-*.apk.sha256
             var/release/blustroke-firmware.*
           if-no-files-found: error
 
@@ -193,18 +195,17 @@ jobs:
           merge-multiple: true
 
       - name: Verify downloads after artifact transfer
-        run: sha256sum -c blustroke.apk.sha256 blustroke-firmware.hex.sha256 blustroke-firmware.elf.sha256
+        env:
+          VERSION: ${{ needs.name.outputs.version }}
+        run: sha256sum -c "blustroke-$VERSION.apk.sha256" blustroke-firmware.hex.sha256 blustroke-firmware.elf.sha256
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3.0.0
         with:
           generate_release_notes: true
           body: |
-            **Android:** [Install blustroke.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/blustroke.apk).
+            **Android:** [Install blustroke ${{ needs.name.outputs.version }}](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/blustroke-${{ needs.name.outputs.version }}.apk).
             **Nordic nRF52840 Dongle:** [Write blustroke-firmware.hex with Programmer](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/firmware.md#flashing-a-release-image).
 
-            [Pair and dictate](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#get-started). The desktop CLI is optional.
-          files: |
-            blustroke.apk
-            blustroke.apk.sha256
-            ${{ needs.name.outputs.binary }}-*
+            [Get started](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#on-your-phone). The desktop CLI is optional.
+          files: ${{ needs.name.outputs.binary }}-*

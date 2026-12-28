@@ -116,9 +116,9 @@
     <string name="settings_sessions_title">Sessions</string>
     <string name="settings_sessions_summary">Choose whether to keep recordings</string>
     <string name="sessions_keep">Keep recordings</string>
-    <string name="sessions_note">Save audio and text on this phone so you can reopen a session or label the speakers again.</string>
+    <string name="sessions_note">Save audio and transcripts on this phone so you can reopen them later.</string>
     <string name="sessions_empty_title">No sessions yet.</string>
-    <string name="sessions_empty">With recordings on, every Listen session is listed here.</string>
+    <string name="sessions_discard_confirm">This clears the transcript without saving it.</string>
     <string name="sessions_new">New session</string>
     <string name="sessions_new_confirm">Start a new session? The current recording is saved and the transcript clears.</string>
     <string name="sessions_close">Close session</string>

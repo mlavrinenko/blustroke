@@ -6,14 +6,12 @@ cost.
 
 ## What it does
 
-Every Listen session is recorded to the app's private storage by default, so it
-survives the process, can be reopened and continued, and can be re-diarized in
-full later. **Settings -> Sessions -> Keep recordings** (default on) turns it
-off: with the switch off Listen writes no audio at all and creates no
-directory, so a user who does not want recordings on the phone pays nothing.
-The service reads the switch when a session starts, so a live session keeps the
-choice it began with. Recording is best-effort: a write that fails stops the
-recording with a log line and dictation continues.
+**Keep recordings** is off by default. Turn it on in **Settings → Sessions**
+or on the empty **Sessions** tab. Otherwise, Listen creates no session
+directory and saves neither audio nor transcript.
+The service reads the switch at the start of each recording. Changing it does
+not affect a live recording or delete existing sessions. A failed write stops
+recording, not dictation.
 
 ## Storage layout
 
@@ -35,9 +33,8 @@ sidecar from before the single-engine switch may carry a retired settings
 key: it is read and dropped, so the session still opens. A meta that does
 not parse is skipped when the store is listed, not guessed at.
 
-A session can also exist with no audio at all: a keycap or command sent before
-Listen opens or continues the store and writes only sends and text, so the
-empty `audio.pcm` is a valid session and the row shows `0:00`.
+With recording enabled, a keycap or command before Listen can save sends and
+text alone. An empty `audio.pcm` is valid and the row shows `0:00`.
 
 In Dictate, press and hold a word and drag the handles to select a passage.
 Tap **Copy** or tap **Share** and choose an app. Both include any send badge
@@ -59,7 +56,7 @@ scrolls into view and takes a temporary highlight, which fades back after a few
 seconds or on the first scroll, so a long list does not bury where the user came
 from. A direct open of the tab highlights nothing. Tapping a row opens it into
 Dictate — its stored transcript becomes the base and it is marked **Current**;
-the next Listen appends to the same `audio.pcm` and continues the same
+with recording enabled, Listen appends to the same `audio.pcm` and continues the
 transcript, so a reopened-and-continued session stays one file and one
 transcript. **New session** drops that binding; the next
 Listen records a fresh session. **Close session** sits beside it on the Dictate
@@ -94,15 +91,12 @@ its `words` or its settings.
 
 ## Retention and privacy
 
-There is no automatic expiry or size cap: a recording stays until the user
-deletes it from its own row or clears the store with **Delete all**, and the
-switch only stops new writing — it does not touch existing sessions. Disk
-growth is therefore the user's to manage, which is why the cost below is
-measured.
+Recordings have no expiry or size cap. Delete one from its row or clear the
+store with **Delete all**.
 
 Recordings live in the app's private `filesDir`, never on shared storage, and
 the app has no audio export, playback or sharing path — the diarization export
-is text and JSON only. They never leave the phone. The repo's privacy gates
+is text and JSON only. The repo's privacy gates
 enforce their half of this from the outside: `just privacy-check` rejects every
 tracked audio or capture container and live device identifier, and
 `just secrets-check` scans the tree (`just secrets-history` audits the history
@@ -116,7 +110,7 @@ Measured on the Honor (BMH-AN10, Android 10).
 
 ### Write cost
 
-`just android record-session` records one Listen session from the host-played
+With **Keep recordings** on, `just android record-session` records the host-played
 two-voice fixture; `just android sessions` then prints its duration, the meta's
 sample count and the file's byte count. The captured rate is exactly
 16,000 samples/s and 2 bytes/sample:

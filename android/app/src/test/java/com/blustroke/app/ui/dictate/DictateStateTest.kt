@@ -515,6 +515,13 @@ class DictateStateTest {
     }
 
     @Test
+    fun `an unsaved transcript can still be closed`() {
+        val state = DictationBus.State(session = SessionRef(null, null, 1_000L), text = "hello")
+        assertTrue(closeOffered(state))
+        assertFalse(closeOffered(clearedByClose(state)))
+    }
+
+    @Test
     fun `close stops the mic only while it is live`() {
         assertTrue(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.STARTING)))
         assertTrue(closeStopsMic(DictationBus.State(phase = DictationBus.Phase.LISTENING)))

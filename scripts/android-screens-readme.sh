@@ -7,7 +7,7 @@ cd "$repo"
 
 src=var/screens
 dest=docs/screens
-shots=(dictate sessions models settings)
+shots=(dictate-dark sessions models settings)
 
 mkdir -p "$dest"
 for name in "${shots[@]}"; do
@@ -20,6 +20,7 @@ for name in "${shots[@]}"; do
         echo "android-screens-readme: $png is not a PNG" >&2
         exit 1
     fi
-    cp "$png" "$dest/$name.png"
-    echo "wrote $dest/$name.png"
+    target="$dest/${name%-dark}.png"
+    cp "$png" "$target"
+    echo "wrote $target"
 done

@@ -289,6 +289,38 @@ for node in root.iter("node"):
 PY
 }
 
+# Open a synthetic two-speaker transcript through the same list a user taps.
+show_example() {
+    local dir=files/sessions/session-example found x y
+    adb_ shell run-as "$pkg" mkdir -p "$dir"
+    python3 - <<'PY' | adb_ shell run-as "$pkg" tee "$dir/meta.json" >/dev/null
+import json, time
+
+turns = [
+    "Can we catch the sunrise from the lighthouse?",
+    "If we leave by six. I'll bring coffee.",
+    "I'll bring the camera this time.",
+    "And the memory card?",
+    "Already packed.",
+]
+words = []
+for i, line in enumerate(turns):
+    for token in line.split():
+        t = len(words) * 0.4
+        words.append(dict(text=token, start=t, end=t + 0.35, speaker=i % 2))
+print(json.dumps(dict(id="session-example", name="Weekend plans", started=int(time.time()*1000)-15000,
+                      text=" ".join(turns), words=words)))
+PY
+    select_destination Sessions
+    dump_hierarchy
+    found=$(find_node "Weekend plans")
+    [ -n "$found" ] || { echo "android-screens: example session not found" >&2; exit 1; }
+    read -r x y _ <<<"$found"
+    adb_ shell input tap "$x" "$y" >/dev/null
+    dump_hierarchy
+    [ -n "$(find_node_like "lighthouse")" ] || { echo "android-screens: example did not open" >&2; exit 1; }
+}
+
 # The catalog's display name for entry $1, or the default entry for `default`.
 # Reads the app's own asset, so the names cannot drift; a `[diarization]` bundle
 # is a section too, so its lines cannot smear into the model before it.
@@ -464,7 +496,8 @@ done
 
 seed_diarization
 
-for destination in Dictate Sessions Models Settings; do
+shot dictate-empty
+for destination in Sessions Models Settings; do
     select_destination "$destination" || {
         echo "android-screens: the \"$destination\" destination never became selected" >&2
         exit 1
@@ -508,6 +541,12 @@ dump_hierarchy || {
     echo "android-screens: cannot dump the hierarchy after the refused send" >&2
     exit 1
 }
+if ! adb_ shell run-as "$pkg" sh -c "'test ! -d files/sessions'"; then
+    echo "android-screens: a key press saved a session without consent" >&2
+    exit 1
+fi
+show_example
+shot dictate
 shot dictate-session-line
 for action in "New session" "Close session"; do
     dump_hierarchy || {

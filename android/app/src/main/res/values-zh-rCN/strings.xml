@@ -113,13 +113,13 @@
     <string name="settings_sessions_title">会话</string>
     <string name="settings_sessions_summary">选择是否保留录音</string>
     <string name="sessions_keep">保留录音</string>
-    <string name="sessions_note">将录音和文字保存在本机，以便稍后重新打开会话或重新标注说话人。</string>
+    <string name="sessions_note">将录音和文字保存在本机，方便日后查看。</string>
     <string name="sessions_empty_title">还没有会话。</string>
-    <string name="sessions_empty">开启录音后，每次聆听会话都会列在这里。</string>
+    <string name="sessions_discard_confirm">将清空文字且不保存。</string>
     <string name="sessions_new">新建会话</string>
     <string name="sessions_new_confirm">开始新会话？当前录音将保存，文本会清空。</string>
     <string name="sessions_close">关闭会话</string>
-    <string name="sessions_close_confirm">关闭此会话？录音将保存，文本会清空；若正在聆听将停止。</string>
+    <string name="sessions_close_confirm">关闭会保留录音和文字，删除则会将两者从本机移除。两种操作都会停止聆听并清空屏幕。</string>
     <string name="sessions_delete_all">全部删除</string>
     <string name="sessions_current">当前</string>
     <string name="sessions_rename">重命名</string>

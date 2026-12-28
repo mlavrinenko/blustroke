@@ -17,6 +17,6 @@ key=$(mktemp)
 trap 'rm -f "$key"' EXIT
 printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
 mkdir -p var/release
-"$tools/apksigner" sign --ks "$key" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-    --out var/release/blustroke.apk "$apk"
-"$tools/apksigner" verify --print-certs var/release/blustroke.apk
+signed="var/release/blustroke-$version.apk"
+"$tools/apksigner" sign --ks "$key" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$signed" "$apk"
+"$tools/apksigner" verify --print-certs "$signed"
