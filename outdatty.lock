@@ -298,7 +298,7 @@ groups:
       nix/android-sdk.nix: 72d0abda4ae0b30585163f6d645dcbc6b40b3f17f8dfba0afc7abcc7f86c6dce
       nix/dev/flake.lock: 6bd9ee2c88d861aef30c6dec5f5a28b3a46f3b889906e4c737b62e3b279f6940
       nix/dev/flake.nix: c8c05b1c72c87139b04169738cc3177de7346b368eabf36995b42e022eb8a667
-      nix/dev/shell.nix: 186acf407d29988e06f1c9a979943a3db6c737f47a721d240851cc82a8d4da8c
+      nix/dev/shell.nix: ac0fb85d6edfacc636bbe2800960f8bb2fe39e224fa975b0a3944779f796c744
       nix/vale-styles.nix: a0049df1185ca9cf76cfebce603c6a8229823a1146097d719b210f5af2ff2f88
       scripts/android-alert.sh: c4de32bd5d879b6d1a7639f185dae3f8a74fe02ec91114476c6bd059b2bec977
       scripts/android-avd.sh: 89a3bbd45a82fc9c3d0dcbaf8702444423ae3d97e3ab7b9ee35e4b0a1b7a09d7
@@ -359,7 +359,7 @@ groups:
       scripts/tinyasr-eval.py: 695459a6ed011c6e077904ee2a4122fb95bff74fdf16b4fdce54fa0983ce6d86
     dependents:
       AGENTS.md: 11b6abc86505bf5b88e5046ecba1cbe6d2082aaed8553a4d862d73cf2dabe188
-      CONTRIBUTING.md: 8c5011662b580386dd6aedfa52cd2d26a22d6491fb7ffac5058a7f039ce3e539
+      CONTRIBUTING.md: c45d6527e0242dcdcd4fe6c72954494298fc21eb8baed8085f8b1495738b5523
       docs/development.md: 1a2d648a9889078617e9f228735dd357e0ccfa46ab7ea973779a2e74b56115e4
       docs/references.md: c138f76cdd1f493565d7eeff0e9d7f074ce5621bd99254afa816e9f2d197f766
   firmware-build:
@@ -381,7 +381,7 @@ groups:
       firmware/src/store.rs: 2f02099cb6212539c3a417d17aad3cba35d98153e7c9e5d6ffcbb87b7ccc6b5f
     dependents:
       AGENTS.md: 11b6abc86505bf5b88e5046ecba1cbe6d2082aaed8553a4d862d73cf2dabe188
-      CONTRIBUTING.md: 8c5011662b580386dd6aedfa52cd2d26a22d6491fb7ffac5058a7f039ce3e539
+      CONTRIBUTING.md: c45d6527e0242dcdcd4fe6c72954494298fc21eb8baed8085f8b1495738b5523
       docs/firmware.md: ec7a497c544fdafaff8d59aa0289187ab5b8206add879e6a910c064314f1e5c6
   gate-scripts:
     source:

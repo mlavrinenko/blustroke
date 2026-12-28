@@ -34,7 +34,7 @@ for `thumbv7em-none-eabi` with its own `memory.x` (`0x1000` app region, ending a
 `0xDE000`; the two pages before the Open Bootloader, `0xDE000..0xE0000`, are the
 bond store). The dev shell supplies the target `rust-std` through
 [rust-overlay](https://github.com/oxalica/rust-overlay), pinned to nixpkgs' rustc, and
-the libclang the Nordic controller crates' `bindgen` step loads via `LIBCLANG_PATH`.
+matching libclang and freestanding headers for the Nordic controller bindings.
 Build with `just fw build` (debug) or `just fw release`, which `just fw flash`
 builds; both `cd` first, since cargo reads `.cargo/config.toml` from the working
 directory, so `--manifest-path` from the root drops the target and `-Tlink.x`. Outside the root workspace, its `just check` arms are `just fw fmt`, `just fw clippy` and `just fw machete`; there is no firmware test arm.

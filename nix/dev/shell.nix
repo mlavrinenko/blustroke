@@ -101,10 +101,10 @@
         shellHook = ''
           export LLVM_COV=${llvm}/bin/llvm-cov
           export LLVM_PROFDATA=${llvm}/bin/llvm-profdata
-          # `nrf-sdc-sys`/`nrf-mpsl-sys` run bindgen through libclang; the `.lib`
-          # output is referenced directly, since nativeBuildInputs would drag in
-          # clang's `dev` output. Same LLVM major as `llvm` above.
+          # Nordic bindgen needs Clang's freestanding stdint.h, not the host
+          # libc headers discovered through Ubuntu's system clang.
           export LIBCLANG_PATH=${pkgs.llvmPackages_21.libclang.lib}/lib
+          export BINDGEN_EXTRA_CLANG_ARGS_thumbv7em_none_eabi="-ffreestanding -isystem $LIBCLANG_PATH/clang/21/include"
           # Wire the tracked pre-commit hook on every shell entry, so a fresh
           # clone's first `nix develop` installs it; quiet, since log noise would
           # print on every shell a contributor opens.
