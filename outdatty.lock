@@ -258,7 +258,7 @@ groups:
       .just/device.just: 6b6209aeda7aaadbdead7466b7dcd911bab58e06f3e4a7786493c959c6e931dc
       .just/dongle.just: 8221f686d711f1327de395ca045371edc0f10df2cfe1ed202e05d670fc40ca08
       .just/firmware.just: 09108503d0410711f85ad9ed66f47cfe40188a85320a53591bffe493ddd664c1
-      .mmz/config.yaml: 2b33f6bc90539f3ce8f60d916dbf41640514de1e8c7970427dbdf1009c22908d
+      .mmz/config.yaml: b5ec94802cd98edfb07a9ecc8799285280dcd0b917e20cb2bb7695000a97d11a
       Justfile: 879c0a1bce825c6400a3b9b3939b50c95ca478a0e568152a1d002ecfabf97c3a
       flake.nix: 8622f3ef0bfe80e7e9ae57f880618a5242c7028de80bd4882309cb91f60f2b39
       nix/android-sdk.nix: 72d0abda4ae0b30585163f6d645dcbc6b40b3f17f8dfba0afc7abcc7f86c6dce
@@ -509,7 +509,8 @@ groups:
       docs/screens/settings.png: 9bfcdd8324f14f8f3c5631be32b235c4e699c456387f43e2e0be277c5cc0de59
   release-assets:
     source:
-      .github/workflows/release.yml: d0e0d58d12e36832b859acda7f75075b0e021b3df964baefcda50400ac74c691
+      .github/actions/setup-nix/action.yml: 84987c287dfcc4cc3ce078a16e4c97c31b5b31b00d7185a8707aada285a98bf6
+      .github/workflows/release.yml: 77e56ad00ebe627be24ca167fca1e9d72228761d5ff0fb8ea2ec638753373398
       android/app/build.gradle.kts: ee23d82c70e01394a545635530faddc3dc3e1b975b8bb6e95770e1183ae456f3
       android/app/src/main/assets/model-catalog.txt: 876d2b3ee168bc4dd99ac892b6628d055fcf12803df15ee0e224513e2c3c630f
       nix/dev/android-vendor.nix: 3b0d861f86e4d532625895490dac0fc3d83cdbdf965a0acf2bbc84d7d1715edf

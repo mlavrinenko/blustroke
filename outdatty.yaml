@@ -20,6 +20,7 @@ groups:
   - name: release-assets
     source:
       - .github/workflows/release.yml
+      - .github/actions/setup-nix/action.yml
       - scripts/sign-apk.sh
       - scripts/release-source.sh
       - scripts/android-tinyasr.sh

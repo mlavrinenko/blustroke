@@ -1,0 +1,25 @@
+name: Set up Nix
+description: Install Nix and restore a compatible store cache.
+inputs:
+  installer-tag:
+    # Newer stores break v7's SQLite merge: nix-community/cache-nix-action#372.
+    description: Determinate Nix installer version
+    default: v3.24.5
+runs:
+  using: composite
+  steps:
+    - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      with:
+        source-tag: ${{ inputs.installer-tag }}
+        extra-conf: |
+          extra-substituters = https://mlavrinenko.cachix.org
+          extra-trusted-public-keys = mlavrinenko.cachix.org-1:vNcY3Nf5Y1J0D30uNAwrw44CBHbHDd1tGiA18ANz4XY=
+    - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      with:
+        primary-key: nix-${{ runner.os }}-${{ inputs.installer-tag }}-${{ hashFiles('**/flake.lock', '**/*.nix') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-${{ inputs.installer-tag }}-
+        gc-max-store-size-linux: 5G
+        purge: true
+        purge-prefixes: nix-${{ runner.os }}-${{ inputs.installer-tag }}-
+        purge-created: 0
+        purge-primary-key: never
