@@ -208,7 +208,7 @@ jobs:
             blustroke-firmware.hex.sha256 blustroke-firmware.elf.sha256
 
       - name: Draft GitHub Release
-        uses: softprops/action-gh-release@v3.0.0
+        uses: softprops/action-gh-release@v3.1.1
         with:
           draft: true
           generate_release_notes: true
