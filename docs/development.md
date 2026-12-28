@@ -102,7 +102,8 @@ The app builds against pinned assets that are never committed; fetch them once:
 just android sherpa         # sherpa-onnx .so files and the vendored Kotlin API
 just android models         # the default catalog entry, fetched by pinned hash
 just android samples        # the WAV probe fixtures, synthesized by scripts/say.sh
-just android build          # assemble the debug APK
+just android build          # assemble one APK with sherpa-onnx and TinyASR
+just android tinyasr-probe  # compare streaming engines on a read-only AVD
 just android install        # build and push it over adb (wakes the phone first)
 just android screens        # headless AVD screenshots; `screens-readme` refreshes docs/screens/
 ```

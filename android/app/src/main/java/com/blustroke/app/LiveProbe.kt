@@ -10,7 +10,7 @@ internal object LiveProbe {
 
     /** Runs the fixture in real time, then releases the pass it built. */
     fun run(
-        session: SherpaSession,
+        session: EngineSession,
         samples: FloatArray,
         bundle: DiarizationBundle,
         dir: File,

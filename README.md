@@ -40,4 +40,6 @@ Speech is recognized on the phone. No audio or transcript leaves the device.
 
 ## License
 
-MIT. See [LICENSE-MIT](LICENSE-MIT).
+Blustroke's own code, including the host CLI and firmware, is [MIT](LICENSE-MIT).
+The Android app links [TinyASR](docs/android-model-measurements.md#tinyasr) and
+is distributed as a combined application under GPL-3.0-or-later.

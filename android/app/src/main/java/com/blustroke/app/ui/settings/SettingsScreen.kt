@@ -475,7 +475,7 @@ private fun AboutSection(controller: DictationController) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AboutLine(stringResource(R.string.about_version), version)
-            AboutLine(stringResource(R.string.about_engine), DictationController.ENGINE)
+            AboutLine(stringResource(R.string.about_engine), stringResource(controller.engineLabel))
             AboutLine(
                 stringResource(R.string.about_device),
                 controller.devices.active?.name ?: context.getString(R.string.common_none),

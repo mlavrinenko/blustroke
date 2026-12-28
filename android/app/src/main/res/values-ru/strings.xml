@@ -217,6 +217,8 @@
 
     <string name="about_version">Версия</string>
     <string name="about_engine">Движок</string>
+    <string name="engine_sherpa">sherpa-onnx</string>
+    <string name="engine_tinyasr">TinyASR</string>
     <string name="about_device">Устройство</string>
     <string name="about_active_model">Активная модель</string>
     <string name="about_host_layouts">Раскладки клавиатуры хоста</string>

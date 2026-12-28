@@ -223,6 +223,8 @@
     <!-- Settings -> About. -->
     <string name="about_version">Version</string>
     <string name="about_engine">Engine</string>
+    <string name="engine_sherpa">sherpa-onnx</string>
+    <string name="engine_tinyasr">TinyASR</string>
     <string name="about_device">Device</string>
     <string name="about_active_model">Active model</string>
     <string name="about_host_layouts">Host keyboard layouts</string>

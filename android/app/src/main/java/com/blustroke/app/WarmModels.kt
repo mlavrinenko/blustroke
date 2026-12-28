@@ -27,17 +27,17 @@ internal object WarmModels {
         val separate: Boolean,
     )
 
-    private val streaming = WarmSlot<SherpaSession> { it.release() }
+    private val streaming = WarmSlot<EngineSession> { it.release() }
     private val offline = WarmSlot<OfflineEngineSession> { it.release() }
     private val diarization = WarmSlot<DiarizationPass> { it.close() }
 
     /** The held session when [key] matches, else null after releasing a mismatch. */
-    fun takeStreaming(key: StreamingKey): SherpaSession? = streaming.take(key)
+    fun takeStreaming(key: StreamingKey): EngineSession? = streaming.take(key)
 
     /** Holds [session] for the next Listen with the same [key]. */
     fun holdStreaming(
         key: StreamingKey,
-        session: SherpaSession,
+        session: EngineSession,
     ) {
         streaming.hold(key, session)
     }

@@ -634,7 +634,7 @@ class DictationService : Service() {
             val session: EngineSession
             try {
                 if (active.isStreaming) {
-                    val locale = nemotronLocale(derived.firstOrNull())
+                    val locale = derived.firstOrNull()?.tag
                     val key = WarmModels.StreamingKey(active.id, decoding, hotwords, segmentCap, locale)
                     streamingKey = key
                     val warm = WarmModels.takeStreaming(key)
@@ -642,7 +642,7 @@ class DictationService : Service() {
                     built = warm == null
                     session =
                         warm
-                            ?: SherpaSession.build(
+                            ?: streamingSession(
                                 dir,
                                 active,
                                 decoding,
@@ -799,6 +799,10 @@ class DictationService : Service() {
             if (session is OfflineEngineSession) {
                 drainBacklog(session)
             } else {
+                if (session is TinyAsrSession && clearEpoch.get() == appliedClearEpoch && undoEpoch.get() == appliedUndoEpoch) {
+                    val published = publishRecognition(session.flush())
+                    DictationBus.update { it.copy(text = published.display, words = published.words) }
+                }
                 measuredModels.record(active.id, metrics.computeRtf(), peakRssMb())
             }
         } catch (t: Throwable) {
@@ -879,7 +883,7 @@ class DictationService : Service() {
             if (session is OfflineEngineSession) {
                 offlineKey?.let { WarmModels.holdOffline(it, session) }
             } else {
-                streamingKey?.let { key -> (session as? SherpaSession)?.let { WarmModels.holdStreaming(key, it) } }
+                streamingKey?.let { key -> session?.let { WarmModels.holdStreaming(key, it) } }
             }
             diarizationKey?.let { key ->
                 diarizer?.let {

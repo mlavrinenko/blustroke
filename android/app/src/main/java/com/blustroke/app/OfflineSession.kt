@@ -206,7 +206,7 @@ internal fun offlineModelConfig(
             )
         }
 
-        ModelFamily.TRANSDUCER, ModelFamily.TONE_CTC -> {
+        ModelFamily.TRANSDUCER, ModelFamily.TONE_CTC, ModelFamily.TINY_ASR -> {
             error("${entry.family.label} is a streaming family, not an offline one")
         }
     }

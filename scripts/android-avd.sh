@@ -29,7 +29,5 @@ boot it with:
       -no-boot-anim -no-snapshot -gpu swiftshader_indirect -port 5554
 
 The AVD has no microphone, so live RTF is unmeasurable there; the WAV probe's
-decode RTF is the bound. Copy the x86_64 sherpa libraries in before building:
-  tar xjf "\$BLUSTROKE_STATE/cache/sherpa-onnx-v2.0.3-android.tar.bz2" -C /tmp ./jniLibs/x86_64/
-  cp /tmp/jniLibs/x86_64/*.so android/app/src/main/jniLibs/x86_64/
+decode RTF is the bound. The standard APK includes both x86_64 recognizers.
 EOF

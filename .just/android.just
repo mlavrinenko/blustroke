@@ -68,7 +68,7 @@ alert:
 # Push then `pm install` rather than `adb install`: the Honor asks for an
 # on-device confirmation, and the streaming form waited without returning.
 [doc("Install the debug APK on the device `adb devices` reports.")]
-install: separator-native build
+install: build
     scripts/android-alert.sh
     {{ adb }} push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/blustroke.apk
     {{ adb }} shell pm install -r /data/local/tmp/blustroke.apk
@@ -108,7 +108,7 @@ devices:
 
 # --- pinned assets -----------------------------------------------------------
 
-# sherpa-onnx v2.0.3 Android release. The tarball carries the arm64-v8a .so
+# sherpa-onnx v2.0.3 Android release. The tarball carries both ABIs' .so
 # files; the Kotlin API is a separate checkout at the same tag (there is no
 # Maven artifact and no AAR in the release).
 sherpa_android_url := "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
@@ -134,6 +134,22 @@ sherpa:
 [doc("Build the separator JNI shim with the pinned NDK against the app's own onnxruntime.")]
 separator-native: sherpa
     scripts/android-separator-native.sh "{{ separator_ndk_url }}" "{{ separator_ndk_sha256 }}"
+
+[doc("Prepare the APK's native libraries and notices for both Android ABIs.")]
+native: separator-native
+    scripts/android-tinyasr.sh
+
+[doc("Replay synthetic WAVs with TinyASR from a local checkout (Linux host).")]
+tinyasr-eval SOURCE *ARGS:
+    python3 scripts/tinyasr-eval.py "{{ SOURCE }}" {{ ARGS }}
+
+[doc("Generate the technical English and mixed Russian WAVs with the configured TTS server.")]
+technical-samples:
+    nix shell nixpkgs#sox nixpkgs#jq nixpkgs#curl -c scripts/say.sh technical
+
+[doc("Compare TinyASR with Zipformer and T-one on a disposable AVD.")]
+tinyasr-probe: build avd technical-samples (model "tinyasr-en-ru-uk") (model "zipformer-en-int8") (model "t-one-ru")
+    scripts/android-tinyasr-probe.sh
 
 # MODEL is a model id, a diarization bundle id, `all`, or the default `default`.
 [doc("Print the selected catalog entries as `id role name sha256 url` lines.")]

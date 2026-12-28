@@ -1,6 +1,26 @@
 package com.blustroke.app
 
-/** The live dictation engine: the streaming [SherpaSession] or the offline [OfflineEngineSession]. */
+import java.io.File
+
+internal fun streamingSession(
+    dir: File,
+    entry: ModelEntry,
+    decoding: DecodingMode,
+    hotwords: List<Hotword>,
+    vocab: File?,
+    cap: SegmentCap,
+    language: Language?,
+    onLog: (String) -> Unit,
+): EngineSession {
+    if (entry.family != ModelFamily.TINY_ASR) {
+        return SherpaSession.build(dir, entry, decoding, hotwords, vocab, cap, language, onLog)
+    }
+    val tag = entry.tinyAsrLanguage(language)
+    onLog("TinyASR language $tag, ${decoding.token}")
+    return TinyAsrSession(TinyAsrStream.open(ModelFiles(dir, entry), tag, decoding), cap)
+}
+
+/** The live dictation engine, streaming or buffered. */
 interface EngineSession {
     /** Feeds one 16 kHz mono chunk and returns the current step. */
     fun feed(chunk: FloatArray): Recognition

@@ -1224,7 +1224,7 @@ private fun StatusSheet(
             )
             MetricRow(stringResource(R.string.status_link), stringResource(linkWord(link)))
             MetricRow(stringResource(R.string.status_bond), stringResource(bondWord(link)))
-            MetricRow(stringResource(R.string.status_engine), DictationController.ENGINE)
+            MetricRow(stringResource(R.string.status_engine), stringResource(controller.engineLabel))
             MetricRow(
                 stringResource(R.string.status_model),
                 controller.active?.name ?: stringResource(R.string.common_none),

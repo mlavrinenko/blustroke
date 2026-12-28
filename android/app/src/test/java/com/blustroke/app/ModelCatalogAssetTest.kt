@@ -24,6 +24,16 @@ class ModelCatalogAssetTest {
     }
 
     @Test
+    fun tinyasr_selects_one_supported_language() {
+        val entry = entries().single { it.family == ModelFamily.TINY_ASR }
+        assertTrue(entry.isStreaming && !entry.languages.mixing && !entry.isDefault)
+        assertEquals(setOf("model", "vad"), entry.files.map { it.role }.toSet())
+        assertEquals("ru", entry.tinyAsrLanguage(Language.parse("ru")))
+        assertEquals("en", entry.tinyAsrLanguage(null))
+        assertEquals("en", entry.tinyAsrLanguage(Language.parse("de")))
+    }
+
+    @Test
     fun parakeet_covers_the_five_layouts() {
         val entry = entries().single { it.id == "parakeet-tdt-0-6b-v3" }
 

@@ -111,6 +111,17 @@ memory 628
 file model model.onnx 5ded080e2a6c86ecc11bcb0902d77524eb3e8b0844cb0c0754347f5aafb4dabc https://huggingface.co/csukuangfj/sherpa-onnx-streaming-t-one-russian-2025-09-08/resolve/main/model.onnx
 file tokens tokens.txt 27f7b3ba2096c572375fba1a6b29af1f80d86e08a329940612908112695f97e0 https://huggingface.co/csukuangfj/sherpa-onnx-streaming-t-one-russian-2025-09-08/resolve/main/tokens.txt
 
+# TinyASR INT4 (GPL-3.0-or-later). One language per session, not code switching.
+# The pack also contains Ukrainian, not yet in the layout language registry.
+[model tinyasr-en-ru-uk]
+name TinyASR int4
+size 35
+mode streaming
+family tinyasr
+languages en ru
+file model en-ru-uk.tzf.gz 5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53 https://huggingface.co/TelegramMessenger/TinyASR/resolve/7a22af6ecb5b28aab96afb92be6b528b079a4d7d/models/en-ru-uk.tzf.gz
+file vad silero_vad.onnx.gz 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13 https://huggingface.co/TelegramMessenger/TinyASR/resolve/7a22af6ecb5b28aab96afb92be6b528b079a4d7d/models/silero_vad.onnx.gz
+
 # The 2023-02-20 bilingual zh-en zipformer (Apache-2.0), the multilingual
 # streaming entry sherpa-onnx documents. Chunk-16 export, int8 encoder and
 # joiner with the fp32 decoder, the same shape as the English default. Measured

@@ -22,6 +22,7 @@ android {
     // The tracked device fixture lives at `android/fixtures/` so the seed recipe
     // and the JVM test read one file.
     sourceSets {
+        getByName("main").assets.directories.add("build/native-notices")
         getByName("test") {
             resources.srcDir(rootProject.projectDir.resolve("fixtures"))
             resources.srcDir(rootProject.projectDir.resolve("app/src/main/assets"))
@@ -31,6 +32,23 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Prepare both runtimes for every APK, without requiring the NDK for JVM tests.
+val prepareNative =
+    tasks.register<Exec>("prepareNative") {
+        workingDir(rootProject.projectDir.parentFile)
+        commandLine("just", "android", "native")
+        inputs.files("../../.just/android.just", "../../nix/dev/shell.nix", "../../scripts/fetch.sh")
+        inputs.files(listOf("sherpa", "separator-native", "tinyasr").map { "../../scripts/android-$it.sh" })
+        inputs.dir("src/main/cpp")
+        outputs.dirs("src/main/jniLibs", "build/native-notices")
+    }
+
+tasks.configureEach {
+    if (name.startsWith("merge") && (name.endsWith("JniLibFolders") || name.endsWith("Assets"))) {
+        dependsOn(prepareNative)
     }
 }
 

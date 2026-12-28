@@ -214,6 +214,8 @@
 
     <string name="about_version">版本</string>
     <string name="about_engine">引擎</string>
+    <string name="engine_sherpa">sherpa-onnx</string>
+    <string name="engine_tinyasr">TinyASR</string>
     <string name="about_device">设备</string>
     <string name="about_active_model">当前模型</string>
     <string name="about_host_layouts">主机键盘布局</string>

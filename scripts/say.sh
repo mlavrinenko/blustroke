@@ -41,7 +41,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|two|two-en-ru|four-voices|overlap|interruption|all> [OUTDIR]
+usage: scripts/say.sh [--force] <en|ru|de|fr|es|zh|technical|two|two-en-ru|four-voices|overlap|interruption|all> [OUTDIR]
   TTS_URL    speech endpoint base (default http://localhost:8086)
   TTS_MODEL  model id (default qwen3_tts_1_7b_customvoice_q8_0)
   TTS_VOICE  voice override; empty uses the per-language pick
@@ -53,6 +53,8 @@ EOF
 # bilingual clip: the zh-en model is measured on it, hence the mix.
 text_for() {
     case "$1" in
+    tech-en) echo "Add a method to DictationService and run just android lint. Then open the pull request on GitHub." ;;
+    tech-ru) echo "Добавь новый метод в DictationService и запусти just android lint. Потом открой pull request на GitHub." ;;
     en) echo "The quick brown fox jumps over the lazy dog. Blustroke measures speech recognition on the phone and types it on the computer." ;;
     ru) echo "Быстрая коричневая лиса прыгает через ленивую собаку. Блюстроук распознаёт речь на телефоне и печатает её на компьютере." ;;
     de) echo "Der schnelle braune Fuchs springt über den faulen Hund. Blustroke erkennt Sprache auf dem Telefon und tippt sie auf dem Computer." ;;
@@ -67,6 +69,7 @@ text_for() {
 # stem-plus-tag shape so a maintainer can push one over it for an A/B run.
 file_for() {
     case "$1" in
+    tech-en | tech-ru) echo "sample-$1.wav" ;;
     en) echo "sample.wav" ;;
     ru) echo "sample-ru.wav" ;;
     de) echo "sample-de.wav" ;;
@@ -79,8 +82,8 @@ file_for() {
 
 voice_for() {
     case "$1" in
-    en) echo "aiden" ;;
-    de | fr | ru) echo "ryan" ;;
+    en | tech-en) echo "aiden" ;;
+    de | fr | ru | tech-ru) echo "ryan" ;;
     es) echo "serena" ;;
     zh) echo "vivian" ;;
     *) return 1 ;;
@@ -114,6 +117,7 @@ all)
     interruption=1
     ;;
 en | ru | de | fr | es | zh) targets=("$want") ;;
+technical) targets=(tech-en tech-ru) ;;
 two)
     targets=()
     two=1
@@ -139,7 +143,7 @@ interruption)
     [ -z "$want" ] && exit 2
     exit 0
     ;;
-*) die "unknown language '$want' (want: ${langs[*]}, two, two-en-ru, four-voices, overlap, interruption or all)" ;;
+*) die "unknown language '$want' (want: ${langs[*]}, technical, two, two-en-ru, four-voices, overlap, interruption or all)" ;;
 esac
 
 endpoint="${TTS_URL%/}/v1/audio/speech"
@@ -148,12 +152,15 @@ rawdir="$(mktemp -d)"
 trap 'rm -rf "$rawdir"' EXIT
 
 # Fetch one line of speech and convert it to the 16 kHz mono 16-bit WAV at $3.
-synthesize() { # $1 voice, $2 text, $3 out
+synthesize() { # $1 voice, $2 text, $3 out, $4 optional language
     local voice=$1 text=$2 out=$3 code raw converted
     local payload
     pick_converter
     payload="$(jq -n --arg model "$TTS_MODEL" --arg input "$text" --arg voice "$voice" \
         '{model: $model, input: $input, voice: $voice}')"
+    if [[ $TTS_MODEL == supertonic && -n ${4:-} ]]; then
+        payload=$(jq --arg lang "$4" '. + {language:$lang, response_format:"wav"}' <<<"$payload")
+    fi
     raw="$rawdir/raw.wav"
     code="$(curl -sS -o "$raw" -w '%{http_code}' \
         -H 'Content-Type: application/json' --data-binary "$payload" \
@@ -180,7 +187,7 @@ for lang in "${targets[@]}"; do
         continue
     fi
     voice="${TTS_VOICE:-$(voice_for "$lang")}"
-    synthesize "$voice" "$text" "$out"
+    synthesize "$voice" "$text" "$out" "${lang#tech-}"
     echo "say: wrote $out [$lang, model=$TTS_MODEL voice=$voice]"
 done
 

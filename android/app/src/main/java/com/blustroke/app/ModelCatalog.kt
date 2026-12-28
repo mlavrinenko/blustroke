@@ -47,6 +47,7 @@ enum class ModelFamily(
 ) {
     TRANSDUCER("transducer"),
     TONE_CTC("tone-ctc"),
+    TINY_ASR("tinyasr"),
     WHISPER("whisper"),
     MOONSHINE("moonshine"),
     SENSE_VOICE("sense-voice"),
@@ -60,14 +61,14 @@ enum class ModelFamily(
     val streaming: Boolean
         get() =
             when (this) {
-                TRANSDUCER, TONE_CTC -> true
+                TRANSDUCER, TONE_CTC, TINY_ASR -> true
                 WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, NEMO_TRANSDUCER, CANARY, OMNILINGUAL -> false
             }
 
     val canBeam: Boolean
         get() =
             when (this) {
-                TRANSDUCER, NEMO_TRANSDUCER -> true
+                TRANSDUCER, NEMO_TRANSDUCER, TINY_ASR -> true
                 TONE_CTC, WHISPER, MOONSHINE, SENSE_VOICE, QWEN3_ASR, CANARY, OMNILINGUAL -> false
             }
 
@@ -77,6 +78,7 @@ enum class ModelFamily(
             when (token) {
                 "transducer" -> TRANSDUCER
                 "tone-ctc" -> TONE_CTC
+                "tinyasr" -> TINY_ASR
                 "whisper" -> WHISPER
                 "moonshine" -> MOONSHINE
                 "sense-voice" -> SENSE_VOICE

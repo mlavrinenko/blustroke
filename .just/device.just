@@ -27,6 +27,10 @@ net-down:
     scripts/android-awake.sh release
     scripts/device-net.sh down
 
+[doc("Compare streaming engines on synthetic WAVs with the installed app; leave preferences alone.")]
+speech-probe: await-unlock
+    scripts/android-tinyasr-probe.sh device
+
 [doc("Start the app.")]
 start:
     adb shell am start -n {{ activity }}

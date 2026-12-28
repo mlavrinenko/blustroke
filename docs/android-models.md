@@ -10,6 +10,10 @@ shows; the release tarball is about a third smaller. WER is the model card's
 published figure on its own test set, so it ranks candidates within a family,
 never across them. Nothing here is measured on the Honor unless it says so.
 
+[TinyASR](android-model-measurements.md#tinyasr) runs alongside sherpa-onnx
+in the same APK. The `tinyasr` family selects its native runtime for INT4
+`.tzf` packs. The rest of the table describes sherpa-onnx families.
+
 ## The engine is not the constraint
 
 The app pins sherpa-onnx v2.0.3. Its vendored Kotlin API is byte-identical to

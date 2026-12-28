@@ -13,14 +13,12 @@ tarball="$cache/$(basename "$url")"
 scripts/fetch.sh "$url" "$tarball" "$sha"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-tar -xjf "$tarball" -C "$tmp" \
-    ./jniLibs/arm64-v8a/libsherpa-onnx-jni.so \
-    ./jniLibs/arm64-v8a/libsherpa-onnx-c-api.so \
-    ./jniLibs/arm64-v8a/libsherpa-onnx-cxx-api.so \
-    ./jniLibs/arm64-v8a/libonnxruntime.so
-jni="android/app/src/main/jniLibs/arm64-v8a"
-mkdir -p "$jni"
-cp -f "$tmp"/jniLibs/arm64-v8a/*.so "$jni"/
+tar -xjf "$tarball" -C "$tmp" ./jniLibs/arm64-v8a/ ./jniLibs/x86_64/
+for abi in arm64-v8a x86_64; do
+    jni="android/app/src/main/jniLibs/$abi"
+    mkdir -p "$jni"
+    cp -f "$tmp/jniLibs/$abi/"*.so "$jni"/
+done
 src="$cache/sherpa-onnx"
 if [ ! -d "$src/.git" ]; then
     git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" "$repo" "$src"
@@ -33,4 +31,4 @@ kapi="android/app/src/main/java/com/k2fsa/sherpa/onnx"
 mkdir -p "$kapi" android/third_party/sherpa-onnx
 cp -f "$src/sherpa-onnx/kotlin-api/"*.kt "$kapi"/
 cp -f "$src/LICENSE" android/third_party/sherpa-onnx/LICENSE
-echo "sherpa-onnx $tag: $(ls "$tmp"/jniLibs/arm64-v8a/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"
+echo "sherpa-onnx $tag: $(ls "$tmp"/jniLibs/*/*.so | wc -l) libs, $(ls "$kapi"/*.kt | wc -l) Kotlin files"

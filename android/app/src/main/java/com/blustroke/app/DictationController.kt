@@ -53,7 +53,7 @@ class DictationController(
         const val TAG = "BlustrokeProbe"
         const val PERMISSION_REQUEST = 1
         const val CONNECT_REQUEST = 2
-        const val ENGINE = "sherpa-onnx"
+
         private const val WAV = "sample.wav"
         private const val CHUNK_SAMPLES = SherpaSession.SAMPLE_RATE / 10
     }
@@ -79,6 +79,14 @@ class DictationController(
 
     var active by mutableStateOf<ModelEntry?>(null)
         private set
+
+    val engineLabel: Int
+        get() =
+            when (active?.family) {
+                null -> R.string.common_none
+                ModelFamily.TINY_ASR -> R.string.engine_tinyasr
+                else -> R.string.engine_sherpa
+            }
 
     var installed by mutableStateOf<Map<String, Boolean>>(emptyMap())
         private set
@@ -247,7 +255,11 @@ class DictationController(
                 if (raw.equals("none", ignoreCase = true)) emptyList() else parseHotwords(raw.replace(';', '\n'))
         }
         if (intent.getBooleanExtra("autorun", false)) {
-            startWav()
+            startWav(
+                modelId = intent.getStringExtra("probemodel"),
+                language = intent.getStringExtra("probelanguage")?.takeIf { it.isNotBlank() }?.let(Language::parse),
+                paced = intent.getBooleanExtra("paced", false),
+            )
         }
         if (intent.getBooleanExtra("download", false)) {
             active?.let { startDownload(it) }
@@ -1263,7 +1275,11 @@ class DictationController(
         }.start()
     }
 
-    fun startWav() {
+    fun startWav(
+        modelId: String? = null,
+        language: Language? = null,
+        paced: Boolean = false,
+    ) {
         if (running) {
             appendLog("already running")
             return
@@ -1272,7 +1288,7 @@ class DictationController(
         worker =
             Thread {
                 try {
-                    runWav()
+                    runWav(modelId, language, paced)
                 } catch (t: Throwable) {
                     Log.e(TAG, "run failed", t)
                     LogBus.log(LogLevel.ERROR, "WAV probe failed: ${reason(t)}")
@@ -1402,14 +1418,18 @@ class DictationController(
         return HotwordVocab.ensure(activity, asset)
     }
 
-    private fun runWav() {
-        val entry = active
+    private fun runWav(
+        modelId: String?,
+        language: Language?,
+        paced: Boolean,
+    ) {
+        val entry = if (modelId == null) active else catalog.firstOrNull { it.id == modelId && it.isStreaming }
         if (entry == null) {
             appendLog("model catalog unavailable")
             return
         }
         val base = modelDir()
-        val languages = derivedLanguages()
+        val languages = language?.let { listOf(it) } ?: derivedLanguages()
         val file = wavProbe?.let { File(base, it) } ?: sampleFile(base, languages)
         if (!file.isFile) {
             appendLog("missing ${file.absolutePath}; download or push models first")
@@ -1436,14 +1456,14 @@ class DictationController(
             return
         }
         val session =
-            SherpaSession.build(
+            streamingSession(
                 dir,
                 entry,
                 decoding,
                 hotwords,
                 vocab,
                 cap = prefs.segmentCap(),
-                language = derivedLanguages().firstOrNull(),
+                language = languages.firstOrNull(),
             ) {
                 appendLog(it)
             }
@@ -1451,7 +1471,7 @@ class DictationController(
             runLiveProbe(session, samples, base, prefs.segmentCap())
             return
         }
-        val diarizer = probeDiarizer(base)
+        val diarizer = if (modelId == null) probeDiarizer(base) else null
         // The live layer runs first, on the fresh book; resetting it after
         // keeps the segment passes' measurement comparable to the documented one.
         diarizer?.let { logLiveDiarization(it, samples) }
@@ -1462,6 +1482,9 @@ class DictationController(
             val segment = mutableListOf<FloatArray>()
             var tailWords: List<RecognizedWord> = emptyList()
             var tailBase = 0f
+            var display = ""
+            var erased = 0
+            var firstMs: Long? = null
 
             fun runPasses(audio: List<FloatArray>) {
                 diarizer?.let { logDiarization(it, audio, tailWords, tailBase) }
@@ -1475,12 +1498,20 @@ class DictationController(
                 if (diarizer != null) {
                     segment.add(chunk)
                 }
+                if (paced) {
+                    val due = started + (audioSamples + n) * 1_000_000_000L / SherpaSession.SAMPLE_RATE
+                    val delay = (due - SystemClock.elapsedRealtimeNanos()) / 1_000_000L
+                    if (delay > 0) SystemClock.sleep(delay)
+                }
                 val feedStart = SystemClock.elapsedRealtimeNanos()
                 val recognition = session.feed(chunk)
                 val feedEnd = SystemClock.elapsedRealtimeNanos()
                 metrics.record(n, feedStart, feedEnd, recognition.display)
                 audioSamples += n
                 i += n
+                if (firstMs == null && recognition.display.isNotBlank()) firstMs = (feedEnd - started) / 1_000_000L
+                erased += display.length - display.commonPrefixWith(recognition.display).length
+                display = recognition.display
                 tailWords = recognition.segmentWords
                 tailBase = recognition.segmentBaseSeconds
                 if (recognition.endpoint) {
@@ -1497,7 +1528,9 @@ class DictationController(
                 }
             }
             if (running) {
-                session.finish()
+                val final = session.finish()
+                erased += display.length - display.commonPrefixWith(final).length
+                display = final
             }
             if (diarizer != null) {
                 // The tail after the last endpoint: the streaming model was
@@ -1507,7 +1540,7 @@ class DictationController(
             val wallSec = (SystemClock.elapsedRealtimeNanos() - started) / 1e9
             val audioSec = audioSamples.toDouble() / SherpaSession.SAMPLE_RATE
             val rtf = if (audioSec > 0) wallSec / audioSec else 0.0
-            val display = session.display()
+            appendLog("stream: paced=$paced feedRTF=${metrics.computeRtf()} firstMs=$firstMs erased=$erased/${display.length}")
             val words = session.displayWords()
             val timeline =
                 if (WordTimeline.reconstruct(words).lowercase() == display.lowercase()) {
@@ -1528,8 +1561,10 @@ class DictationController(
                 "audio %.2fs wall %.2fs RTF(wall/audio) %.3f (%.1fx realtime) peakRSS %.0fMB | %s"
                     .format(audioSec, wallSec, rtf, realtime, ProcessMetrics.peakRssKb() / 1024.0, display),
             )
-            measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
-            measured = measuredModels.all()
+            if (modelId == null) {
+                measuredModels.recordProbe(entry.id, metrics.computeRtf(), ProcessMetrics.peakRssKb() / 1024.0)
+                measured = measuredModels.all()
+            }
         } finally {
             session.release()
             diarizer?.release()
@@ -1610,7 +1645,7 @@ class DictationController(
     }
 
     private fun runLiveProbe(
-        session: SherpaSession,
+        session: EngineSession,
         samples: FloatArray,
         base: File,
         segmentCap: SegmentCap,

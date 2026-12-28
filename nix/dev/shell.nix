@@ -24,7 +24,7 @@
         ;
 
       rustToolchain = pkgsWithRust.rust-bin.stable."1.97.1".default.override {
-        targets = [ "thumbv7em-none-eabi" ];
+        targets = [ "thumbv7em-none-eabi" "aarch64-linux-android" "x86_64-linux-android" ];
         extensions = [ "clippy" "rustfmt" ];
       };
 
@@ -56,6 +56,7 @@
             inputs.cargo-crap-nix.packages.${system}.default
           ]
           ++ [
+            rustToolchain
             inputs.ejectest.packages.${system}.default
             inputs.jscpd.packages.${system}.default
             inputs.linecop.packages.${system}.default

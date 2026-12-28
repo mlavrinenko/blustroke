@@ -1,13 +1,10 @@
 # blustroke Android
 
-`android/app` (`com.blustroke.app`) is the shipping app: offline streaming
-sherpa-onnx, a `microphone` foreground service, model catalog with in-app
-download, BLE link and pairing help, and Send controls. `android/moonshine`
-(`com.blustroke.moonshine`) is the phase-4 Moonshine probe, a separate module
-because both engines bundle a `libonnxruntime.so`.
+`android/app` (`com.blustroke.app`) ships one APK with two offline engines,
+a `microphone` foreground service, in-app model downloads, BLE pairing and Send.
 
-- `app` (`com.blustroke.app`) runs **sherpa-onnx**, the vendored Kotlin API over
-  native `.so` files.
+- `app` selects **sherpa-onnx** or **[TinyASR](../docs/android-model-measurements.md#tinyasr)**
+  from the active model. Gradle calls `just android native` to prepare both.
 - `moonshine` (`com.blustroke.moonshine`) runs **Moonshine Voice** from Maven
   (`ai.moonshine:moonshine-voice:0.1.5`, MIT) as a separate application module,
   not a product flavor: both engines package a `libonnxruntime.so`, and one
@@ -26,8 +23,8 @@ recipes are idempotent — a file whose recorded hash already matches is left
 alone.
 
 - `just android sherpa` downloads the pinned v2.0.3 Android tarball
-  (sha256 `2a30b222…b1df0`), extracts the arm64-v8a `.so` files into the
-  gitignored `app/src/main/jniLibs/arm64-v8a/`, and vendors the kotlin-api at
+  (sha256 `2a30b222…b1df0`), extracts arm64-v8a and x86_64 libraries into
+  the gitignored `app/src/main/jniLibs/`, and vendors the Kotlin API at
   tag `v2.0.3` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
   Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
   `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
@@ -289,6 +286,9 @@ too: see [docs/ui-text.md](../docs/ui-text.md) for Vale and the review pass.
 
 ## Licensing
 
+The app links TinyASR and is GPL-3.0-or-later as a whole. The APK includes
+`TinyASR-LICENSE` and `TinyASR-NOTICE`. Distribute the corresponding source
+and build scripts with the binary, including the pinned TinyASR source.
 The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored
 from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) at tag
 `v2.0.3`, Apache-2.0. The license is kept at
