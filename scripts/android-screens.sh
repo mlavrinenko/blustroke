@@ -17,11 +17,6 @@ image='system-images;android-35;google_apis;x86_64'
 port=5554
 serial=emulator-$port
 snapshot=screens
-# The first-run pairing overlay's "Skip for now" button sits at a fixed point
-# on the pinned pixel_6 profile; the hierarchy dump after the tap verifies the
-# dismissal and falls back to the button's node if it is still up.
-overlay_x=540
-overlay_y=1215
 probe_x_offset=48
 probe_y=2200
 touch_target_min_px=126
@@ -451,8 +446,6 @@ wait_for_focus || {
     exit 1
 }
 
-adb_ shell input tap "$overlay_x" "$overlay_y" >/dev/null
-sleep 0.5
 ready=
 for _ in $(seq 1 10); do
     if dump_and_parse && [ -z "$skip_x" ]; then
@@ -461,8 +454,6 @@ for _ in $(seq 1 10); do
     fi
     if [ -n "$skip_x" ]; then
         adb_ shell input tap "$skip_x" "$skip_y" >/dev/null
-    else
-        adb_ shell input tap "$overlay_x" "$overlay_y" >/dev/null
     fi
     sleep 0.5
 done

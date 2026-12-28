@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.blustroke.app.DictationController
+import com.blustroke.app.LinkState
 import com.blustroke.app.R
 import com.blustroke.app.ui.dictate.DictateScreen
 import com.blustroke.app.ui.models.ModelsScreen
@@ -94,18 +96,14 @@ fun BlustrokeApp(
         }
 
         if (showPairing) {
-            PairingOverlay(
-                link = link,
-                onPair = {
-                    pairingPrefs.markShown()
-                    showPairing = false
-                    controller.pair()
-                },
-                onSkip = {
-                    pairingPrefs.markShown()
-                    showPairing = false
-                },
-            )
+            fun dismissPairing() {
+                pairingPrefs.markShown()
+                showPairing = false
+            }
+            LaunchedEffect(link) {
+                if (link is LinkState.Linked) dismissPairing()
+            }
+            PairingOverlay(controller, onSkip = { dismissPairing() })
         }
     }
 }

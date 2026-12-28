@@ -24,6 +24,10 @@ detekt_sources := "android/app/src/main/java/com/blustroke/app,android/app/src/t
 build:
     scripts/gradle.sh assembleDebug
 
+[doc("Assemble the unsigned release APK.")]
+release:
+    scripts/gradle.sh :app:assembleRelease
+
 # `:proto` reads the same `proto/testdata/vectors.txt` as the Rust suite, so the
 # two codecs cannot drift.
 [doc("Run the Kotlin proto codec's and app's JVM tests.")]

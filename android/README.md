@@ -1,7 +1,7 @@
 # blustroke Android
 
-`android/app` (`com.blustroke.app`) ships one APK with two offline engines,
-a `microphone` foreground service, in-app model downloads, BLE pairing and Send.
+`android/app` (`com.blustroke.app`) ships one arm64 APK. Debug builds also
+support the x86_64 emulator. See [release signing](../docs/development.md#release).
 
 - `app` selects **sherpa-onnx** or **[TinyASR](../docs/android-model-measurements.md#tinyasr)**
   from the active model. Gradle calls `just android native` to prepare both.
@@ -126,9 +126,9 @@ control below runs live dictation. Every run logs one line under the
 adb logcat -s BlustrokeProbe
 ```
 
-For a screen-less run, launch with the `autorun` extra; it starts the WAV path
-on open. The Moonshine probe also takes `mic` and `seconds`, and the blustroke
-screen adds `selftest`, `autolisten`, `download`, `sendchord` and `wavfile`
+Only debug builds of blustroke accept probe extras or show Settings → Debug.
+`autorun` starts the WAV probe. Moonshine also takes `mic` and `seconds`;
+blustroke adds `selftest`, `autolisten`, `download`, `sendchord` and `wavfile`
 (the WAV probe's fixture name): the packages differ.
 
 ```
@@ -155,6 +155,9 @@ Install recipes run `just android alert` first: it wakes the phone and posts a
 heads-up so you are at the device for the install prompt.
 
 ## BLE transport
+
+**Pair now** requests Bluetooth access. The first-run screen stays open through
+pairing until the link works or the user skips it. Only **Listen** asks for the mic.
 
 `app` scans for the dongle's service (`b17c9a4e-…-b7e1`), connects with
 autoConnect off, discovers the RX characteristic (`…-b7e2`) and writes proto
@@ -254,12 +257,9 @@ render is layout evidence, not colour truth.
 
 ## Theme, Settings and logs
 
-`app` is a Compose shell over Dictate, Models and Settings. Settings is a short
-list of sections — Devices, Keyboard layouts, Pairing, Appearance, Language,
-Decoding, Diarization, Sessions, Hotwords, Keys, Commands, Logs, Debug and About — and
-tapping a row opens that subject alone, with the back gesture or the header's
-Back returning to the list; `ui/settings/SettingsNav.kt` owns the registry and
-the pure navigation, so a new section is one enum value and one `when` arm. Pairing holds Pair, Forget, the SW1 steps and the old-firmware
+`app` has four tabs: Dictate, Sessions, Models and Settings. Each Settings row
+opens one section. `ui/settings/SettingsNav.kt` owns the registry and navigation.
+Pairing holds Pair, Forget, the SW1 steps and the old-firmware
 warning; Appearance holds light, dark, system (the default, which follows the
 phone) and custom, plus the custom palette editor, whose semantic tokens are
 one Kotlin file (`ui/DesignTokens.kt`) and whose values are contrast-checked; Keys adds, edits and deletes custom

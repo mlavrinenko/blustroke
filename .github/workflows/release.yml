@@ -5,10 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
-
-env:
-  BINARY_NAME: "" # set dynamically in the 'name' step
+  contents: read
 
 # Actions are pinned: first-party actions to immutable release tags, third-party
 # actions to commit SHAs. Bump them with Dependabot's `github-actions` ecosystem.
@@ -18,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       binary: ${{ steps.meta.outputs.binary }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v6.0.3
       - id: meta
@@ -25,8 +23,7 @@ jobs:
           name=$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.toml | head -1)
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           echo "binary=$name" >> "$GITHUB_OUTPUT"
-          # Guard: the pushed tag must match the Cargo.toml version, otherwise
-          # `cargo publish` would ship a different version than the tag implies.
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           tag="${GITHUB_REF_NAME#v}"
           if [ "$tag" != "$version" ]; then
             echo "::error::tag v$tag does not match Cargo.toml version $version"
@@ -56,13 +53,11 @@ jobs:
       - name: Check
         run: nix develop --command just check
 
-  # Builds the dongle image on the tag and attaches it to the release, so a
-  # non-developer can flash from the release page without a clone or Nix. The
-  # job only builds and uploads; it never publishes to crates.io.
-  firmware:
-    name: Build firmware
+  package:
+    name: Android app and dongle
     needs: [check, name]
     runs-on: ubuntu-latest
+    environment: android-release
     steps:
       - uses: actions/checkout@v6.0.3
       - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
@@ -83,21 +78,33 @@ jobs:
       - name: Build release firmware
         run: nix develop --command just fw release
 
-      - name: Name the image for the release
-        run: cp firmware/target/thumbv7em-none-eabi/release/firmware blustroke-firmware.elf
+      - name: Test and build Android
+        run: nix develop --command just android test android release
 
-      # Publish the hash beside the image so a user can verify a download with
-      # no clone and no Nix. `sha256sum` writes the `<hash>  <name>` line that
-      # `sha256sum -c` reads back, so the two stay in lockstep.
-      - name: Checksum the image
-        run: sha256sum blustroke-firmware.elf > blustroke-firmware.elf.sha256
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ needs.name.outputs.version }}
+        run: nix develop --command bash scripts/sign-apk.sh "$VERSION"
+
+      - name: Package firmware and checksum downloads
+        run: |
+          cp firmware/target/thumbv7em-none-eabi/release/firmware var/release/blustroke-firmware.elf
+          cd var/release
+          objcopy -I elf32-little -O ihex blustroke-firmware.elf blustroke-firmware.hex
+          for file in blustroke.apk blustroke-firmware.elf blustroke-firmware.hex; do
+            sha256sum "$file" > "$file.sha256"
+          done
 
       - uses: actions/upload-artifact@v7.0.1
         with:
-          name: blustroke-firmware
+          name: blustroke-package
           path: |
-            blustroke-firmware.elf
-            blustroke-firmware.elf.sha256
+            var/release/blustroke.apk
+            var/release/blustroke.apk.sha256
+            var/release/blustroke-firmware.*
+          if-no-files-found: error
 
   build:
     name: Build (${{ matrix.target }})
@@ -109,7 +116,7 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
           - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
+            os: ubuntu-24.04-arm
           - target: x86_64-apple-darwin
             os: macos-latest
           - target: aarch64-apple-darwin
@@ -132,15 +139,12 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
-      - name: Install cross-compilation tools
-        if: matrix.target == 'aarch64-unknown-linux-gnu'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
-          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+      - name: Install Bluetooth backend dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
 
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --locked --release --target ${{ matrix.target }}
 
       - name: Rename binary (unix)
         if: runner.os != 'Windows'
@@ -157,9 +161,9 @@ jobs:
 
   publish:
     name: Publish to crates.io
-    # Depends on build and firmware so a failed target or image stops the
-    # (irreversible) crates.io push.
-    needs: [check, name, build, firmware]
+    # The CLI currently depends on the unpublished workspace crate `proto`.
+    if: vars.PUBLISH_CRATE == 'true'
+    needs: [release]
     runs-on: ubuntu-latest
     environment: crates-io
     steps:
@@ -179,42 +183,28 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [name, build, firmware, publish]
+    needs: [name, build, package]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8.0.1
         with:
           merge-multiple: true
 
-      # Re-check the round-tripped image against its published hash. Generating
-      # the checksum and verifying it in the same job is what keeps a truncated
-      # artifact from reaching the release page.
-      - name: Verify the image against its checksum
-        run: sha256sum -c blustroke-firmware.elf.sha256
+      - name: Verify downloads after artifact transfer
+        run: sha256sum -c blustroke.apk.sha256 blustroke-firmware.hex.sha256 blustroke-firmware.elf.sha256
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3.0.0
         with:
           generate_release_notes: true
-          # Prepended to the generated notes, so a release page explains how to
-          # verify and flash the firmware image it carries.
           body: |
-            ## Flashing the dongle
+            **Android:** [Install blustroke.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/blustroke.apk).
+            **Nordic nRF52840 Dongle:** [Write blustroke-firmware.hex with Programmer](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/firmware.md#flashing-a-release-image).
 
-            Download `blustroke-firmware.elf` and its
-            `blustroke-firmware.elf.sha256`, put the dongle in DFU (hold RESET,
-            replug), then verify and flash it with
-            [`nrfdfu`](https://crates.io/crates/nrfdfu). The `&&` refuses to
-            write a modified or truncated image:
-
-            ```bash
-            cargo install nrfdfu --version 0.2.1 --locked
-            sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
-            ```
-
-            If the check prints `FAILED`, do not flash; the download was altered,
-            so download it again.
+            [Pair and dictate](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md#get-started). The desktop CLI is optional.
           files: |
+            blustroke.apk
+            blustroke.apk.sha256
             ${{ needs.name.outputs.binary }}-*
-            blustroke-firmware.elf
-            blustroke-firmware.elf.sha256

@@ -42,6 +42,13 @@ class SettingsNavTest {
     }
 
     @Test
+    fun `only debug builds offer the WAV probe`() {
+        val support = SettingsGroup.SUPPORT
+        assertTrue(SettingsSection.DEBUG in support.sections(debug = true))
+        assertEquals(listOf(SettingsSection.LOGS, SettingsSection.ABOUT), support.sections(debug = false))
+    }
+
+    @Test
     fun `section titles are unique`() {
         val titles = SettingsSection.entries.map { it.titleRes }
         assertEquals(titles.size, titles.distinct().size)

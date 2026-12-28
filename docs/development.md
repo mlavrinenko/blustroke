@@ -15,12 +15,8 @@ direnv allow         # or: nix develop
 just install-hooks   # pre-commit hook running the memoized gate
 ```
 
-Run the recipes inside that shell. An allowed `.envrc` loads it for
-non-interactive commands too, so call recipes bare; a missing tool means the
-`.envrc` is blocked — run `direnv allow`. A bare `just` lists them. `adb` is on
-the default shell's PATH for inspecting an attached device (`adb logcat`, `am
-force-stop`), and so do the JDK, Gradle and the Android SDK — one shell for
-both Rust and Android work.
+The shell includes the Rust and Android toolchains. An allowed `.envrc` loads
+it for non-interactive commands too. Run `just` to list recipes.
 
 The recipes are organised as a facade: the root `Justfile` keeps the public
 names and delegates to `.just/` by domain, and any body longer than a few
@@ -65,12 +61,19 @@ just deny            # cargo-deny: advisories, licenses, bans (needs network)
 `firmware/` is its own cargo workspace for `thumbv7em-none-eabi`, so root
 `cargo --workspace` does not build it: use `just fw build` or
 `just fw release`, never root cargo against the manifest. The Android
-project's JDK, Gradle and SDK live in the same default shell, so the
-`just android-*` recipes run bare. After editing a file that outdatty couples,
-run `just outdatty-update` before `just check`. Flashing and diagnosing the dongle
-is [firmware.md](firmware.md): the `just fw flash` recipe is the maintainer path,
-while a released image is verified against its published sha256 and flashed
-with `nrfdfu` on a machine with no clone or Nix.
+recipes use the same shell. After editing coupled files, run
+`just outdatty-update` before `just check`. See [firmware.md](firmware.md)
+for flashing from source or a release.
+
+## Release
+
+`just android release` builds an unsigned APK. For tagged builds, configure
+`ANDROID_KEYSTORE_BASE64` (a base64-encoded, single-key PKCS#12 store) and
+`ANDROID_KEYSTORE_PASSWORD` in the `android-release` GitHub environment.
+Back up the key offline: updates need the same signer. Increment `versionCode`
+and match `versionName` to `Cargo.toml` before `just release VERSION`.
+Crates.io publishing is opt-in (`PUBLISH_CRATE=true`); leave it off while
+`proto` is private.
 
 ## Worktrees
 
@@ -83,16 +86,10 @@ just fork speaker-labels --base=@   # branch from this checkout's HEAD instead
 just land                           # in the worktree: gate, fast-forward main, remove it
 ```
 
-`.config/wt.toml` holds the hooks, so a clone needs only nix and direnv. A new
-worktree gets its `.envrc` allowed and the primary checkout's debug keystore
-linked in: the dev shell keeps `ANDROID_USER_HOME` inside each checkout, so
-without the link every worktree mints its own signing key, and an APK signed by
-a key the phone has never seen trips Huawei's AppGuard and then fails the
-install with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. `just land` runs `just check`
-first (a gate that already passed in the worktree is a memoized no-op), refuses
-a dirty tree, and fast-forwards after rebasing onto main. Removing the worktree
-stops its Gradle daemon, then imports its mmz records into the primary checkout,
-which still judges each against its own tree.
+The hooks in `.config/wt.toml` allow `.envrc`. Worktrees share the primary
+checkout’s debug keystore. `just land` runs `just check`, refuses a dirty tree
+and fast-forwards after rebasing onto main. Removal stops the Gradle daemon
+and imports mmz records into the primary checkout.
 
 ## Android assets
 

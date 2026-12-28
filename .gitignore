@@ -23,6 +23,9 @@ __pycache__/
 /android/moonshine/build/
 /android/proto/build/
 /android/local.properties
+*.keystore
+*.jks
+*.p12
 /android/.kotlin/
 /.kotlin/
 

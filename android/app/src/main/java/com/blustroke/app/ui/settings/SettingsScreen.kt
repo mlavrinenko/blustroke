@@ -181,7 +181,7 @@ private fun SettingsList(onOpen: (SettingsSection) -> Unit) {
             for (group in SettingsGroup.entries) {
                 SectionTitle(stringResource(group.titleRes))
                 GroupCard {
-                    val rows = SettingsSection.entries.filter { it.group == group }
+                    val rows = group.sections()
                     for ((index, section) in rows.withIndex()) {
                         SettingsRow(section, onClick = { onOpen(section) })
                         if (index != rows.lastIndex) {
@@ -314,6 +314,35 @@ private fun describeBond(link: LinkState): Int =
     }
 
 @Composable
+internal fun PairingFailure(
+    link: LinkState.Failed,
+    openSettings: () -> Unit,
+) {
+    val colors = LocalBlustrokeColors.current
+    Text(
+        text = link.error.text(),
+        color = colors.error,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    link.hint?.let { hint ->
+        Text(
+            text = hint.text(),
+            color = colors.onSurfaceVariant,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+    if (link.action == LinkState.FailedAction.BLUETOOTH_SETTINGS) {
+        TextButton(onClick = openSettings, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.pairing_open_settings))
+        }
+    }
+}
+
+@Composable
 private fun PairingSection(controller: DictationController) {
     val colors = LocalBlustrokeColors.current
     val link = controller.dictation.link
@@ -341,32 +370,7 @@ private fun PairingSection(controller: DictationController) {
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp),
             )
-            if (link is LinkState.Failed) {
-                Text(
-                    text = link.error.text(),
-                    color = colors.error,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                link.hint?.let { hint ->
-                    Text(
-                        text = hint.text(),
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-                if (link.action == LinkState.FailedAction.BLUETOOTH_SETTINGS) {
-                    TextButton(
-                        onClick = { controller.openBluetoothSettings() },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.pairing_open_settings))
-                    }
-                }
-            }
+            if (link is LinkState.Failed) PairingFailure(link, controller::openBluetoothSettings)
             if (progress != null) {
                 PairingProgressRow(
                     progress = progress,

@@ -1,5 +1,6 @@
 package com.blustroke.app
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -196,11 +197,8 @@ class DictationController(
 
     private var pendingAction: (() -> Unit)? = null
 
-    @Volatile
-    private var pairing = false
-
-    val pairingInFlight: Boolean
-        get() = pairing
+    var pairingInFlight by mutableStateOf(false)
+        private set
 
     private var worker: Thread? = null
     private var modelThread: Thread? = null
@@ -237,8 +235,8 @@ class DictationController(
         DictationBus.removeListener(busListener)
     }
 
-    fun handleIntent(intent: Intent?) {
-        if (intent == null) return
+    fun handleDebugIntent(intent: Intent?) {
+        if (!BuildConfig.DEBUG || intent == null) return
         if (intent.getBooleanExtra("selftest", false)) {
             appendLog("selftest: connecting to the dongle")
             connectAndSend("hello from the app")
@@ -653,13 +651,7 @@ class DictationController(
             appendLog("stop listening before sending a stored transcript")
             return
         }
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { sendBatchText(text) }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
+        if (requestBluetooth { sendBatchText(text) }) return
         Thread {
             if (!DongleKeeper.connect(activity)) {
                 appendLog("send: no link")
@@ -848,9 +840,8 @@ class DictationController(
             appendLog("model not ready")
             return
         }
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = true)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
+        val missing = Permissions.missing(activity, Permissions.listening(Build.VERSION.SDK_INT))
+        if (Manifest.permission.RECORD_AUDIO in missing) {
             pendingAction = { startListening() }
             activity.requestPermissions(missing.toTypedArray(), PERMISSION_REQUEST)
             return
@@ -873,14 +864,16 @@ class DictationController(
         )
     }
 
+    private fun requestBluetooth(onGranted: () -> Unit): Boolean {
+        val missing = Permissions.missing(activity, Permissions.bluetooth(Build.VERSION.SDK_INT))
+        if (missing.isEmpty()) return false
+        pendingAction = onGranted
+        activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
+        return true
+    }
+
     fun connectDongle() {
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { connectDongle() }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
+        if (requestBluetooth(::connectDongle)) return
         appendLog("linking the dongle")
         Thread {
             if (!DongleKeeper.connect(activity)) {
@@ -912,19 +905,16 @@ class DictationController(
     }
 
     fun pair() {
+        if (pairingInFlight || requestBluetooth(::pair)) return
         appendLog("pairing: scanning for the dongle")
-        if (pairing) {
-            appendLog("pairing is already running; keep SW1 held")
-            return
-        }
-        pairing = true
+        pairingInFlight = true
         Thread {
             try {
                 if (!DongleKeeper.link(activity).pair()) {
                     appendLog("pairing failed; hold SW1 and retry")
                 }
             } finally {
-                pairing = false
+                pairingInFlight = false
             }
         }.start()
     }
@@ -945,14 +935,7 @@ class DictationController(
             openBluetoothSettings()
             return
         }
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { forgetDirect() }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
-        forgetDirect()
+        if (!requestBluetooth(::forgetDirect)) forgetDirect()
     }
 
     private fun forgetDirect() {
@@ -1186,12 +1169,13 @@ class DictationController(
     ) {
         val action = pendingAction
         pendingAction = null
-        val granted = grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+        val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         when (requestCode) {
             PERMISSION_REQUEST -> {
-                if (granted) {
+                if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     action?.invoke()
                 } else {
+                    Toast.makeText(activity, R.string.listen_permission, Toast.LENGTH_LONG).show()
                     appendLog("permission denied; dictation needs the microphone")
                 }
             }
@@ -1200,6 +1184,7 @@ class DictationController(
                 if (granted) {
                     action?.invoke()
                 } else {
+                    Toast.makeText(activity, R.string.link_error_permission, Toast.LENGTH_LONG).show()
                     appendLog("Bluetooth/location permission denied")
                 }
             }
@@ -1207,14 +1192,7 @@ class DictationController(
     }
 
     private fun connectAndSend(text: String) {
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { doConnectAndSend(text) }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
-        doConnectAndSend(text)
+        if (!requestBluetooth { doConnectAndSend(text) }) doConnectAndSend(text)
     }
 
     private fun doConnectAndSend(text: String) {
@@ -1240,13 +1218,7 @@ class DictationController(
             appendLog("sendcommand: stop listening first")
             return
         }
-        val needed = Permissions.runtime(Build.VERSION.SDK_INT, withNotifications = false)
-        val missing = Permissions.missing(activity, needed)
-        if (missing.isNotEmpty()) {
-            pendingAction = { sendCommandProbe(phrase) }
-            activity.requestPermissions(missing.toTypedArray(), CONNECT_REQUEST)
-            return
-        }
+        if (requestBluetooth { sendCommandProbe(phrase) }) return
         Thread {
             if (!DongleKeeper.connect(activity)) {
                 appendLog("sendcommand: no link")

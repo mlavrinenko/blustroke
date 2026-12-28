@@ -114,9 +114,9 @@
     <string name="diarization_format_text">Text</string>
     <string name="diarization_format_json">JSON</string>
     <string name="settings_sessions_title">Sessions</string>
-    <string name="settings_sessions_summary">Recordings you can reopen and re-diarize</string>
+    <string name="settings_sessions_summary">Choose whether to keep recordings</string>
     <string name="sessions_keep">Keep recordings</string>
-    <string name="sessions_note">Every Listen session is saved on this phone. Recordings never leave the phone. Reopen one later and re-diarize it with another engine.</string>
+    <string name="sessions_note">Save audio and text on this phone so you can reopen a session or label the speakers again.</string>
     <string name="sessions_empty_title">No sessions yet.</string>
     <string name="sessions_empty">With recordings on, every Listen session is listed here.</string>
     <string name="sessions_new">New session</string>
@@ -181,7 +181,7 @@
     <string name="bond_check">Tap Pair to check</string>
     <string name="bond_checking">Checking…</string>
     <string name="pairing_title">Pair your dongle</string>
-    <string name="pairing_blurb">The dongle plugs into your computer and types what your phone sends over Bluetooth.</string>
+    <string name="pairing_blurb">The dongle types your words on your computer. You can also dictate on your phone without it.</string>
     <string name="pairing_pair_now">Pair now</string>
     <string name="pairing_skip">Skip for now</string>
 
@@ -213,7 +213,7 @@
     <string name="link_error_timeout">The dongle didn\'t connect in time.</string>
     <string name="link_error_command">The dongle didn\'t accept the command.</string>
     <string name="link_error_no_scanner">This phone can\'t scan for Bluetooth devices.</string>
-    <string name="link_error_permission">The app has no Bluetooth permission.</string>
+    <string name="link_error_permission">Allow access to nearby devices or location to find the dongle.</string>
     <string name="forget_confirm_title">Forget this dongle?</string>
     <string name="forget_confirm_body">This erases the pairing stored in the dongle. Remove the phone\'s record in Bluetooth settings as well.</string>
     <string name="forget_confirm_action">Forget</string>
@@ -268,6 +268,7 @@
     <string name="dictate_empty_title">Speak, and it types.</string>
     <string name="dictate_empty_body">Your words appear here as you talk. The dongle types them into the app open on your computer.</string>
     <string name="listen">Listen</string>
+    <string name="listen_permission">Allow microphone access to dictate.</string>
     <string name="pause">Pause</string>
     <string name="listen_starting">Starting</string>
     <string name="resume">Resume</string>
@@ -286,7 +287,7 @@
 
     <!-- Models screen. -->
     <string name="model_missing">The speech model “%1$s” isn’t on this phone yet.</string>
-    <string name="model_missing_hint">Download it once over Wi-Fi. It stays on the phone, and nothing is sent anywhere.</string>
+    <string name="model_missing_hint">Download it once over Wi-Fi to dictate offline.</string>
     <string name="model_checking">Checking model files…</string>
     <string name="model_download">Download model</string>
     <string name="model_download_named">Downloading %1$s…</string>
@@ -312,12 +313,10 @@
     <string name="model_delete_message">Delete “%1$s” from this phone?</string>
 
     <!-- Pairing help, shared by the Settings row and the first-run overlay. -->
-    <string name="pairing_step_plug">Plug the dongle into the computer.</string>
-    <string name="pairing_step_near">Put the dongle near the phone and power it.</string>
-    <string name="pairing_step_hold">Tap Pair, then hold the dongle button (SW1).</string>
-    <string name="pairing_step_scan">Accept the pairing prompt on the phone.</string>
-    <string name="pairing_step_linked">Once linked, the dongle types your words on the computer.</string>
-    <string name="step_firmware_old">The dongle firmware is out of date. Download the latest image from the blustroke release page and flash it with nrfdfu.</string>
+    <string name="pairing_step_plug">Plug the dongle into your computer.</string>
+    <string name="pairing_step_hold">Turn on Bluetooth and start pairing. Hold the dongle button (SW1) when asked.</string>
+    <string name="pairing_step_scan">Confirm on your phone.</string>
+    <string name="step_firmware_old">Update the dongle. Open the .hex file from the latest blustroke release in nRF Connect Programmer.</string>
 
     <!-- Dictate: transcript actions. -->
     <string name="copy_transcript">Copy transcript</string>

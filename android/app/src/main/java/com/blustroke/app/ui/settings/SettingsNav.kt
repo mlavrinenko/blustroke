@@ -1,6 +1,7 @@
 package com.blustroke.app.ui.settings
 
 import androidx.compose.runtime.saveable.Saver
+import com.blustroke.app.BuildConfig
 import com.blustroke.app.R
 
 /**
@@ -39,11 +40,13 @@ enum class SettingsGroup(
     DICTATION(R.string.settings_group_dictation),
     APP(R.string.settings_group_app),
     SUPPORT(R.string.settings_group_support),
+    ;
+
+    fun sections(debug: Boolean = BuildConfig.DEBUG): List<SettingsSection> =
+        SettingsSection.entries.filter { it.group == this && (debug || it != SettingsSection.DEBUG) }
 }
 
-/**
- * The Settings destination: [section] is the one open screen, or null for the
- */
+/** A null section shows the list. */
 data class SettingsNav(
     val section: SettingsSection? = null,
 ) {

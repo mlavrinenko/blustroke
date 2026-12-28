@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blustroke.app.DictationController
 import com.blustroke.app.LinkState
 import com.blustroke.app.R
 import com.blustroke.app.chordSupported
@@ -40,6 +41,7 @@ import com.blustroke.app.ui.BlustrokeMark
 import com.blustroke.app.ui.LocalBlustrokeColors
 import com.blustroke.app.ui.StatusBadge
 import com.blustroke.app.ui.dictate.PairingProgress
+import com.blustroke.app.ui.dictate.pairingProgress
 import com.blustroke.app.ui.dictate.pairingWindowRemainingMs
 import kotlinx.coroutines.delay
 
@@ -47,10 +49,8 @@ import kotlinx.coroutines.delay
 val PAIRING_STEPS: List<Int> =
     listOf(
         R.string.pairing_step_plug,
-        R.string.pairing_step_near,
         R.string.pairing_step_hold,
         R.string.pairing_step_scan,
-        R.string.pairing_step_linked,
     )
 
 /** The numbered steps, rendered identically in the row and the overlay. */
@@ -88,11 +88,12 @@ fun OldFirmwareWarning(
 
 @Composable
 fun PairingOverlay(
-    link: LinkState,
-    onPair: () -> Unit,
+    controller: DictationController,
     onSkip: () -> Unit,
 ) {
     val colors = LocalBlustrokeColors.current
+    val link = controller.dictation.link
+    val progress = pairingProgress(link)
     Column(
         modifier =
             Modifier
@@ -121,17 +122,23 @@ fun PairingOverlay(
             lineHeight = 21.sp,
             modifier = Modifier.padding(top = 6.dp, bottom = 18.dp),
         )
+        if (progress != null) {
+            PairingProgressRow(progress, link, controller::cancelPairing)
+            return@Column
+        }
         PairingSteps()
-        OldFirmwareWarning(link, Modifier.padding(top = 14.dp))
+        if (link is LinkState.Failed) PairingFailure(link, controller::openBluetoothSettings)
         Spacer(Modifier.height(28.dp))
         Button(
-            onClick = onPair,
+            onClick = controller::pair,
+            enabled = !controller.pairingInFlight,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
-            Text(stringResource(R.string.pairing_pair_now))
+            Text(stringResource(if (controller.pairingInFlight) R.string.chip_searching else R.string.pairing_pair_now))
         }
         TextButton(
             onClick = onSkip,
+            enabled = !controller.pairingInFlight,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
         ) {
             Text(stringResource(R.string.pairing_skip), color = colors.onSurfaceVariant)

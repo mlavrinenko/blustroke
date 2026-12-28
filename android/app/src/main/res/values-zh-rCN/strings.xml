@@ -111,9 +111,9 @@
     <string name="diarization_format_text">文本</string>
     <string name="diarization_format_json">JSON</string>
     <string name="settings_sessions_title">会话</string>
-    <string name="settings_sessions_summary">可重新打开并重新分离说话人的录音</string>
+    <string name="settings_sessions_summary">选择是否保留录音</string>
     <string name="sessions_keep">保留录音</string>
-    <string name="sessions_note">每次聆听会话都会保存在本机。录音不会离开本机。之后可以重新打开，并用其他引擎重新分离说话人。</string>
+    <string name="sessions_note">将录音和文字保存在本机，以便稍后重新打开会话或重新标注说话人。</string>
     <string name="sessions_empty_title">还没有会话。</string>
     <string name="sessions_empty">开启录音后，每次聆听会话都会列在这里。</string>
     <string name="sessions_new">新建会话</string>
@@ -174,7 +174,7 @@
     <string name="bond_check">点击“配对”以检查</string>
     <string name="bond_checking">正在检查…</string>
     <string name="pairing_title">配对你的接收器</string>
-    <string name="pairing_blurb">接收器插入电脑，把手机通过蓝牙发送的内容输入进去。</string>
+    <string name="pairing_blurb">接收器可将你说的话输入电脑。没有接收器也可以在手机上听写。</string>
     <string name="pairing_pair_now">立即配对</string>
     <string name="pairing_skip">暂时跳过</string>
 
@@ -206,7 +206,7 @@
     <string name="link_error_timeout">接收器未及时连接。</string>
     <string name="link_error_command">接收器未接受该命令。</string>
     <string name="link_error_no_scanner">此手机无法扫描蓝牙设备。</string>
-    <string name="link_error_permission">蓝牙权限被拒绝。</string>
+    <string name="link_error_permission">请允许访问附近的设备或位置信息，以便查找接收器。</string>
     <string name="forget_confirm_title">忘记此接收器？</string>
     <string name="forget_confirm_body">接收器中保存的配对将被清除。手机上的记录仍需在蓝牙设置中删除。</string>
     <string name="forget_confirm_action">忘记</string>
@@ -256,6 +256,7 @@
     <string name="dictate_empty_title">开口说话，文字自现。</string>
     <string name="dictate_empty_body">您说话时，文字会出现在这里。接收器会把它们输入到电脑上打开的应用中。</string>
     <string name="listen">聆听</string>
+    <string name="listen_permission">请允许使用麦克风以便听写。</string>
     <string name="pause">暂停</string>
     <string name="listen_starting">正在启动</string>
     <string name="resume">继续</string>
@@ -272,7 +273,7 @@
     <string name="firmware_word_old">v0（旧版——请下载镜像）</string>
 
     <string name="model_missing">语音模型“%1$s”尚未安装到这台手机。</string>
-    <string name="model_missing_hint">通过 Wi-Fi 下载一次即可。模型保存在本机——不会发送到任何地方。</string>
+    <string name="model_missing_hint">通过 Wi-Fi 下载一次后即可离线听写。</string>
     <string name="model_checking">正在检查模型文件…</string>
     <string name="model_download">下载模型</string>
     <string name="model_download_named">正在下载 %1$s…</string>
@@ -298,11 +299,9 @@
     <string name="model_delete_message">从手机上删除“%1$s”？</string>
 
     <string name="pairing_step_plug">将接收器插入电脑。</string>
-    <string name="pairing_step_near">将接收器放在手机附近并通电。</string>
-    <string name="pairing_step_hold">点击“配对”，然后按住接收器按钮（SW1）。</string>
-    <string name="pairing_step_scan">在手机上确认配对提示。</string>
-    <string name="pairing_step_linked">连接后，接收器会把你的话输入到电脑。</string>
-    <string name="step_firmware_old">接收器固件已过时。请从 blustroke 发布页下载最新镜像，并用 nrfdfu 刷入。</string>
+    <string name="pairing_step_hold">开启蓝牙并开始配对。看到提示后，按住接收器按钮（SW1）。</string>
+    <string name="pairing_step_scan">在手机上确认配对。</string>
+    <string name="step_firmware_old">请更新接收器固件。在 nRF Connect Programmer 中打开最新版 blustroke 的 HEX 文件。</string>
 
     <string name="copy_transcript">复制文本</string>
     <string name="transcript_copied">文本已复制</string>

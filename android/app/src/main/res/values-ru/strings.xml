@@ -111,11 +111,11 @@
     <string name="diarization_format_text">Текст</string>
     <string name="diarization_format_json">JSON</string>
     <string name="settings_sessions_title">Сессии</string>
-    <string name="settings_sessions_summary">Записи, которые можно открыть заново и передиаризировать</string>
+    <string name="settings_sessions_summary">Выберите, сохранять ли записи</string>
     <string name="sessions_keep">Сохранять записи</string>
-    <string name="sessions_note">Каждая сессия Listen сохраняется на этом телефоне. Записи никогда не покидают телефон. Позже сессию можно открыть и передиаризировать другим движком.</string>
+    <string name="sessions_note">Сохраняйте звук и текст на телефоне, чтобы позже открыть сессию или заново определить, кто говорил.</string>
     <string name="sessions_empty_title">Записей пока нет.</string>
-    <string name="sessions_empty">Если запись включена, каждая сессия Listen появится здесь.</string>
+    <string name="sessions_empty">Здесь появятся сессии, если вы включите сохранение записей.</string>
     <string name="sessions_new">Новая сессия</string>
     <string name="sessions_new_confirm">Начать новую сессию? Текущая запись сохранится, а текст очистится.</string>
     <string name="sessions_close">Закрыть сессию</string>
@@ -177,7 +177,7 @@
     <string name="bond_check">Нажмите «Сопряжение» для проверки</string>
     <string name="bond_checking">Проверка…</string>
     <string name="pairing_title">Сопрягите донгл</string>
-    <string name="pairing_blurb">Донгл вставляется в компьютер и печатает то, что телефон отправляет по Bluetooth.</string>
+    <string name="pairing_blurb">Донгл печатает ваши слова на компьютере. На телефоне можно диктовать и без него.</string>
     <string name="pairing_pair_now">Сопрячь сейчас</string>
     <string name="pairing_skip">Пропустить</string>
 
@@ -209,7 +209,7 @@
     <string name="link_error_timeout">Донгл не подключился вовремя.</string>
     <string name="link_error_command">Донгл не принял команду.</string>
     <string name="link_error_no_scanner">Этот телефон не может искать Bluetooth-устройства.</string>
-    <string name="link_error_permission">Разрешение Bluetooth отклонено.</string>
+    <string name="link_error_permission">Чтобы найти донгл, разрешите доступ к устройствам поблизости или к местоположению.</string>
     <string name="forget_confirm_title">Забыть этот донгл?</string>
     <string name="forget_confirm_body">Сохранённое сопряжение в донгле будет стёрто. Записи на телефоне всё равно нужно удалить в настройках Bluetooth.</string>
     <string name="forget_confirm_action">Забыть</string>
@@ -259,6 +259,7 @@
     <string name="dictate_empty_title">Говорите — и оно печатает.</string>
     <string name="dictate_empty_body">Ваши слова появляются здесь, пока вы говорите. Донгл набирает их в открытом приложении на компьютере.</string>
     <string name="listen">Слушать</string>
+    <string name="listen_permission">Чтобы диктовать, разрешите доступ к микрофону.</string>
     <string name="pause">Пауза</string>
     <string name="listen_starting">Запуск</string>
     <string name="resume">Продолжить</string>
@@ -275,7 +276,7 @@
     <string name="firmware_word_old">v0 (старая — скачайте образ)</string>
 
     <string name="model_missing">Речевой модели «%1$s» ещё нет на этом телефоне.</string>
-    <string name="model_missing_hint">Скачайте её один раз по Wi-Fi. Она остаётся на телефоне — ничего никуда не отправляется.</string>
+    <string name="model_missing_hint">Скачайте её один раз по Wi-Fi, чтобы диктовать без интернета.</string>
     <string name="model_checking">Проверка файлов модели…</string>
     <string name="model_download">Скачать модель</string>
     <string name="model_download_named">Скачивание %1$s…</string>
@@ -301,11 +302,9 @@
     <string name="model_delete_message">Удалить «%1$s» с этого телефона?</string>
 
     <string name="pairing_step_plug">Вставьте донгл в компьютер.</string>
-    <string name="pairing_step_near">Положите донгл рядом с телефоном и включите его.</string>
-    <string name="pairing_step_hold">Нажмите «Сопряжение», затем удерживайте кнопку донгла (SW1).</string>
-    <string name="pairing_step_scan">Подтвердите запрос на сопряжение на телефоне.</string>
-    <string name="pairing_step_linked">После связывания донгл печатает ваши слова на компьютере.</string>
-    <string name="step_firmware_old">Прошивка донгла устарела. Скачайте последний образ со страницы релизов blustroke и прошейте его через nrfdfu.</string>
+    <string name="pairing_step_hold">Включите Bluetooth и начните сопряжение. По подсказке зажмите кнопку донгла (SW1).</string>
+    <string name="pairing_step_scan">Подтвердите сопряжение на телефоне.</string>
+    <string name="step_firmware_old">Обновите прошивку донгла. Откройте HEX-файл из последнего выпуска blustroke в nRF Connect Programmer.</string>
 
     <string name="copy_transcript">Копировать текст</string>
     <string name="transcript_copied">Текст скопирован</string>

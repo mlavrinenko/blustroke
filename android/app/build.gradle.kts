@@ -15,7 +15,14 @@ android {
         versionName = "0.1.0"
     }
 
+    // Only arm64 has every native library. Debug builds also run on the AVD.
+    buildTypes {
+        getByName("release").ndk.abiFilters += "arm64-v8a"
+        getByName("debug").ndk.abiFilters += setOf("arm64-v8a", "x86_64")
+    }
+
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -43,13 +50,14 @@ val prepareNative =
         inputs.files("../../.just/android.just", "../../nix/dev/shell.nix", "../../scripts/fetch.sh")
         inputs.files(listOf("sherpa", "separator-native", "tinyasr").map { "../../scripts/android-$it.sh" })
         inputs.dir("src/main/cpp")
+        inputs.files("../../LICENSE-MIT", "../third_party/onnxruntime/LICENSE", "../third_party/sherpa-onnx/LICENSE")
         outputs.dirs("src/main/jniLibs", "build/native-notices")
     }
 
 tasks.configureEach {
-    if (name.startsWith("merge") && (name.endsWith("JniLibFolders") || name.endsWith("Assets"))) {
-        dependsOn(prepareNative)
-    }
+    val mergesNative = name.startsWith("merge") && (name.endsWith("JniLibFolders") || name.endsWith("Assets"))
+    // Lint reads the asset directories directly, not just the merged output.
+    if (mergesNative || name.contains("lint", ignoreCase = true)) dependsOn(prepareNative)
 }
 
 // Built-in Kotlin (AGP 9) exposes the KGP compiler options here. A warning is

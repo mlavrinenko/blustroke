@@ -17,7 +17,18 @@ require_tracked:
   - "firmware/**"
   - "android/**"
 groups:
-  # The public surface: the CLI and the transport the Usage section describes.
+  - name: release-assets
+    source:
+      - .github/workflows/release.yml
+      - scripts/sign-apk.sh
+      - android/app/build.gradle.kts
+      - android/app/src/main/assets/model-catalog.txt
+    dependents:
+      - README.md
+      - docs/firmware.md
+      - docs/development.md
+
+  # The host CLI and transport.
   - name: cli-docs
     source:
       - src/lib.rs

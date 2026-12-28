@@ -25,6 +25,10 @@ for dir in src include; do
     git --no-lazy-fetch -C "$repo" archive --prefix="$dir/" "$rev:$dir" | tar -x -C "$tmp"
 done
 mkdir -p "$assets"
+cp LICENSE-MIT "$assets/blustroke-LICENSE"
+for library in sherpa-onnx onnxruntime; do
+    cp "android/third_party/$library/LICENSE" "$assets/$library-LICENSE"
+done
 git --no-lazy-fetch -C "$repo" cat-file blob "$rev:LICENSE" >"$assets/TinyASR-LICENSE"
 printf 'Blustroke Android and TinyASR: GPL-3.0-or-later\nhttps://github.com/dkaraush/tinyasr/tree/%s\n' "$rev" >"$assets/TinyASR-NOTICE"
 

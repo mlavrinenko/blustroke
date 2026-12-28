@@ -98,6 +98,7 @@ scopes:
   outdatty-config:
     - "outdatty.yaml"
     - "outdatty.lock"
+    - ".github/workflows/release.yml"
     - ".config/wt.toml"
 
   # Markdown linecop size-checks, plus what outdatty tracks as dependents.

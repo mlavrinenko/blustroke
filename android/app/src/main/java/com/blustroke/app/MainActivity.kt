@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         controller.refreshModel()
-        controller.handleIntent(intent)
+        controller.handleDebugIntent(intent)
     }
 
     override fun onResume() {
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        controller.handleIntent(intent)
+        controller.handleDebugIntent(intent)
     }
 
     override fun onDestroy() {

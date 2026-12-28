@@ -79,24 +79,29 @@ checking a claim.
 
 ## Flashing a release image
 
-The maintainer path below builds and flashes from source. Anyone else flashes
-the `blustroke-firmware.elf` attached to the
-[latest release](https://github.com/mlavrinenko/blustroke/releases/latest) on a
-machine with no clone and no Nix: download the image and its
-`blustroke-firmware.elf.sha256` beside it, install
-[`nrfdfu`](https://crates.io/crates/nrfdfu) once, put the dongle in DFU (hold
-RESET, replug), then verify and flash — the `&&` refuses a modified download:
+For the **Nordic nRF52840 Dongle (PCA10059)** only.
+
+1. Download `blustroke-firmware.hex` from [Releases](https://github.com/mlavrinenko/blustroke/releases).
+2. Install [nRF Connect for Desktop](https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-Desktop),
+   then install and open **Programmer** inside it.
+3. Plug in the dongle. Press **RESET** (not **SW1**). The light should pulse red.
+4. Click **Select device**, choose the dongle, then **Add file → Browse**.
+   Open `blustroke-firmware.hex` and click **Write**.
+5. The dongle restarts and disappears from Programmer. Leave it plugged in
+   and [pair your phone](../README.md#get-started).
+
+[See Nordic’s button diagram](https://github.com/NordicSemiconductor/pc-nrfconnect-programmer/blob/0d3f93bde748fb68f5c38c3b2328867a2361076b/doc/docs/programming_nrf52840_dongle.md).
+
+### Command-line alternative
+
+Download `blustroke-firmware.elf` and `blustroke-firmware.elf.sha256` from the
+same release. Press **RESET**, then run:
 
     cargo install nrfdfu --version 0.2.1 --locked
     sha256sum -c blustroke-firmware.elf.sha256 && nrfdfu blustroke-firmware.elf
 
-The release publishes the sha256 next to the image, so the check needs no clone
-and no trust in this document. The Open Bootloader accepts unsigned updates
-and the build ships no key: the hash proves a download arrived whole and
-unchanged, not that the release page itself is untampered. If the check prints
-`FAILED`, do not flash; download the image again.
-
-An app-only image keeps the stored bond; a chip erase clears it.
+The checksum detects a damaged download, not a compromised release. An
+app-only update keeps the pairing; a chip erase clears it.
 
 ## Flashing and diagnosing
 
