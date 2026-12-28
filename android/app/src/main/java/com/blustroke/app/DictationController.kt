@@ -547,17 +547,21 @@ class DictationController(
         appendLog("session: new")
     }
 
-    internal fun closeSession() {
+    internal fun closeSession(deleteId: String? = null) {
+        if (deleteId != null && SessionCursor.current() != deleteId) return
         if (closeStopsMic(dictation)) {
             activity.startService(
-                Intent(activity, DictationService::class.java).setAction(DictationService.ACTION_CLOSE_SESSION),
+                Intent(activity, DictationService::class.java)
+                    .setAction(DictationService.ACTION_CLOSE_SESSION)
+                    .putExtra(DictationService.EXTRA_DELETE_SESSION_ID, deleteId),
             )
         } else {
+            if (deleteId != null) sessionStore.delete(deleteId)
             DictationBus.update(::clearedByClose)
             SessionCursor.clear()
         }
-        sessionState = sessionState.closed()
-        appendLog("session: closed")
+        sessionState = if (deleteId == null) sessionState.closed() else sessionState.deleted(deleteId)
+        appendLog(if (deleteId == null) "session: closed" else "session: delete requested for $deleteId")
     }
 
     internal fun renameSession(

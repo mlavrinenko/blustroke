@@ -120,7 +120,7 @@
     <string name="sessions_new">New session</string>
     <string name="sessions_new_confirm">Start a new session? The current recording is saved and the transcript clears.</string>
     <string name="sessions_close">Close session</string>
-    <string name="sessions_close_confirm">Close this session? The recording is saved and the transcript clears. Listening stops too.</string>
+    <string name="sessions_close_confirm">Close keeps the recording and transcript. Delete removes both from this phone. Either choice stops listening and clears the screen.</string>
     <string name="sessions_delete_all">Delete all</string>
     <string name="sessions_current">current</string>
     <string name="sessions_rename">Rename</string>

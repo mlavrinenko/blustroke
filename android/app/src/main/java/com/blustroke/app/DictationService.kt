@@ -83,6 +83,7 @@ class DictationService : Service() {
 
         const val ACTION_OPEN_SESSION = "com.blustroke.app.action.OPEN_SESSION"
         const val EXTRA_SESSION_ID = "session_id"
+        const val EXTRA_DELETE_SESSION_ID = "delete_session_id"
 
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 1
@@ -228,7 +229,7 @@ class DictationService : Service() {
             }
 
             ACTION_CLOSE_SESSION -> {
-                closeSession()
+                closeSession(intent.getStringExtra(EXTRA_DELETE_SESSION_ID))
             }
 
             ACTION_UNDO -> {
@@ -492,13 +493,17 @@ class DictationService : Service() {
         }
     }
 
-    private fun closeSession() {
+    private fun closeSession(deleteId: String?) {
+        if (deleteId != null && SessionCursor.current() != deleteId) return
         if (listening) {
             stopListening()
         } else {
             settle(paused = false, clearText = true)
         }
         SessionCursor.clear()
+        if (deleteId != null && !sessionStore().delete(deleteId)) {
+            logWarn("session: could not delete $deleteId")
+        }
     }
 
     private fun resetTranscript() {

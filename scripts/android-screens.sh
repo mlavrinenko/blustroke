@@ -543,6 +543,14 @@ for action in "New session" "Close session"; do
         echo "android-screens: the \"$action\" confirm is not on screen" >&2
         exit 1
     }
+    if [ "$action" = "Close session" ]; then
+        for label in Close Delete; do
+            [ -n "$(find_node "$label")" ] || {
+                echo "android-screens: missing $label in the close dialog" >&2
+                exit 1
+            }
+        done
+    fi
     shot "dictate-$(printf '%s' "$action" | tr '[:upper:] ' '[:lower:]-')"
     adb_ shell input keyevent KEYCODE_BACK >/dev/null
     sleep 0.3

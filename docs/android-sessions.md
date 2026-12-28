@@ -61,9 +61,10 @@ the next Listen appends to the same `audio.pcm` and continues the same
 transcript, so a reopened-and-continued session stays one file and one
 transcript. **New session** drops that binding; the next
 Listen records a fresh session. **Close session** sits beside it on the Dictate
-session line: it saves the open recording, clears the screen and drops the
-binding, leaving the link alone and releasing the mic only when it was live, so
-a paused or opened session closes safely. **Delete all** beside it clears every
+session line. **Close** keeps the recording and transcript; **Delete** removes
+both from the phone. Both clear the screen and drop the binding without
+breaking the link. If the mic is live, the service stops recording before it
+deletes the session. **Delete all** in Sessions clears every
 session directory behind a confirm that names how many recordings leave, and
 drops the binding too, so the next Listen records fresh. A New session pressed
 during a live session saves the open recording and continues dictation into the
@@ -71,7 +72,7 @@ next one, so stored transcripts are append-only.
 
 The binding lives in `SessionCursor`, process-local: it outlives the service
 (Stop destroys that) but not the process, so a relaunched app starts fresh
-rather than silently reopening the last session. Open, rename and delete are
+rather than silently reopening the last session. In Sessions, open, rename and delete are
 refused while a live session is recording, because the service owns the
 transcript and the recording then. Renaming sets a display name (empty restores
 the date); deleting removes the directory and, if it was current, drops its

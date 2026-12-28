@@ -168,7 +168,7 @@ fun DictateScreen(
     var showSheet by remember { mutableStateOf(false) }
     var showReDiarize by remember { mutableStateOf(false) }
     var showPair by remember { mutableStateOf(false) }
-    var sessionConfirm by remember { mutableStateOf<SessionAction?>(null) }
+    var sessionConfirm by remember(state.session?.id) { mutableStateOf<SessionAction?>(null) }
     // The Pair card is done the moment the dongle reports a live bond.
     LaunchedEffect(state.link) {
         if (state.link is LinkState.Linked) showPair = false
@@ -337,6 +337,10 @@ fun DictateScreen(
                     SessionAction.CLOSE -> controller.closeSession()
                 }
             },
+            onDelete = {
+                sessionConfirm = null
+                state.session?.let { controller.closeSession(deleteId = it.id) }
+            },
             onDismiss = { sessionConfirm = null },
         )
     }
@@ -350,6 +354,7 @@ private enum class SessionAction { NEW, CLOSE }
 private fun SessionConfirmDialog(
     action: SessionAction,
     onConfirm: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val title = if (action == SessionAction.NEW) R.string.sessions_new else R.string.sessions_close
@@ -360,7 +365,12 @@ private fun SessionConfirmDialog(
         text = { Text(stringResource(message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(title))
+                Text(stringResource(if (action == SessionAction.CLOSE) R.string.action_close else title))
+            }
+            if (action == SessionAction.CLOSE) {
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.action_delete), color = LocalBlustrokeColors.current.error)
+                }
             }
         },
         dismissButton = {
