@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val vendor = file(providers.environmentVariable("BLUSTROKE_ANDROID_VENDOR").get())
+
 android {
     namespace = "com.blustroke.app"
     compileSdk = 36
@@ -29,7 +31,10 @@ android {
     // The tracked device fixture lives at `android/fixtures/` so the seed recipe
     // and the JVM test read one file.
     sourceSets {
-        getByName("main").assets.directories.add("build/native-notices")
+        getByName("main") {
+            kotlin.directories.add(vendor.resolve("sherpa-onnx/kotlin-api").path)
+            assets.directories.add("build/native-notices")
+        }
         getByName("test") {
             resources.srcDir(rootProject.projectDir.resolve("fixtures"))
             resources.srcDir(rootProject.projectDir.resolve("app/src/main/assets"))
@@ -74,10 +79,10 @@ val prepareNative =
         inputs.files("../../.just/android.just", "../../nix/dev/shell.nix", "../../scripts/fetch.sh")
         inputs.files(listOf("sherpa", "separator-native", "tinyasr").map { "../../scripts/android-$it.sh" })
         inputs.dir("src/main/cpp")
-        inputs.files(fileTree("../third_party/tinyasr"))
-        inputs.files("../../LICENSE-MIT", "../third_party/onnxruntime/LICENSE", "../third_party/sherpa-onnx/LICENSE")
+        inputs.dir(vendor)
+        inputs.file(providers.environmentVariable("BLUSTROKE_SHERPA_ANDROID"))
+        inputs.file("../../LICENSE-MIT")
         outputs.dirs("src/main/jniLibs", "build/native-notices")
-        outputs.file("build/tinyasr.tar")
     }
 
 tasks.configureEach {

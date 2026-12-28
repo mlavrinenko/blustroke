@@ -94,6 +94,13 @@
             androidSdk.androidsdk
             androidEmulator.androidsdk
           ];
+        # The source release carries these files, so it needs no source fetches.
+        BLUSTROKE_ANDROID_VENDOR =
+          if builtins.pathExists ../../android/third_party/tinyasr then
+            ../../android/third_party
+          else
+            pkgsWithRust.callPackage ./android-vendor.nix { inherit (inputs) sherpa-onnx; };
+        BLUSTROKE_SHERPA_ANDROID = inputs.sherpa-android.outPath;
         JAVA_HOME = androidPkgs.jdk17.home;
         ANDROID_HOME = androidHome;
         ANDROID_SDK_ROOT = androidHome;

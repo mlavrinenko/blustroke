@@ -36,7 +36,7 @@ worktree, and an AVD, a keystore or a 2.7 GB NDK cache must not go with it:
 | `gradle/` | `GRADLE_USER_HOME`: the distribution and dependency cache |
 | `android/` | `ANDROID_USER_HOME`: the debug keystore and the AVDs |
 | `models/` | catalog files, keyed by their pinned sha256 |
-| `cache/` | the NDK, the sherpa tarball and its checkout |
+| `cache/` | Android NDK and hotword models |
 
 `git rev-parse --path-format=absolute --git-common-dir` resolves to the
 primary's `.git` from any worktree, so its parent is the one directory that
@@ -90,10 +90,11 @@ and imports mmz records into the primary checkout.
 
 ## Android assets
 
-The app builds against pinned assets that are never committed; fetch them once:
+The dev shell supplies the pinned [vendor sources](../nix/dev/android-vendor.nix)
+and Sherpa libraries. Gradle stages the libraries automatically.
 
 ```bash
-just android sherpa         # sherpa-onnx .so files and the vendored Kotlin API
+
 just android models         # the default catalog entry, fetched by pinned hash
 just android samples        # the WAV probe fixtures, synthesized by scripts/say.sh
 just android build          # assemble one APK with sherpa-onnx and TinyASR

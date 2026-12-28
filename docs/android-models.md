@@ -16,8 +16,7 @@ in the same APK. The `tinyasr` family selects its native runtime for INT4
 
 ## The engine is not the constraint
 
-The app pins sherpa-onnx v2.0.3. Its vendored Kotlin API is byte-identical to
-upstream at that tag, and both the API and the native library already expose
+Nix pins the sherpa-onnx Kotlin API and native libraries to v2.0.3. Both expose
 every offline family the 2026 models need: `canary`, `cohere-transcribe`,
 `omnilingual`, `funasr-nano`, `medasr`, `zipformer-ctc`, `wenet-ctc`,
 `nemo-ctc`, `qwen3-asr`, `moonshine` v2, plus the streaming transducer that

@@ -124,7 +124,7 @@ check-dry-rust:
 check-dry-app:
     jscpd --no-tips --skip-comments -k 60 -f kotlin --exit-code 1 -r xcode \
         --ignore-pattern '(?m)^\s*import\b.*$' \
-        -i '**/com/k2fsa/sherpa/onnx/**' -i '**/build/**' \
+        -i '**/build/**' \
         android/app/src/main/java android/app/src/test/java \
         android/proto/src/main/kotlin android/proto/src/test/kotlin \
         android/moonshine/src/main/java

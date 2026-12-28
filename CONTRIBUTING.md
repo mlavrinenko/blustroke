@@ -141,8 +141,8 @@ worth knowing:
 
 `just check-dry` runs [jscpd](https://github.com/kucherenko/jscpd) over every
 Rust tree (`src`, `tests`, `proto/src`, `firmware/src`) and the Kotlin app at
->=60 tokens. Kotlin skips comments and imports and ignores the vendored sherpa
-API and build output. Extract a helper; never shuffle tokens to lose the scent.
+>=60 tokens. Kotlin skips comments, imports and build output. Extract a helper;
+never shuffle tokens to lose the scent.
 
 ## Dependency Audits
 

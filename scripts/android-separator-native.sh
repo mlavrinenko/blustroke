@@ -33,7 +33,7 @@ if [ ! -x "$cc" ]; then
 fi
 
 "$cc" -O2 -s -shared -fPIC \
-    -I android/third_party/onnxruntime/include \
+    -I "$BLUSTROKE_ANDROID_VENDOR/onnxruntime/include" \
     -o "$jni/libblustroke-separator.so" \
     android/app/src/main/cpp/separator_jni.c \
     -L "$jni" -lonnxruntime -Wl,-rpath-link,"$jni" -llog

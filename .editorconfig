@@ -8,9 +8,3 @@ root = true
 # sentence, and a Compose function is PascalCase by convention. kotlin.test.Test
 # is an actual typealias for org.junit.Test on the JVM, hence both spellings.
 ktlint_function_naming_ignore_when_annotated_with = Test, org.junit.Test, kotlin.test.Test, Composable, androidx.compose.runtime.Composable, Preview, androidx.compose.ui.tooling.preview.Preview
-
-# The vendored sherpa-onnx Kotlin API is upstream code copied by
-# `just android-sherpa`; it is not ours to restyle and reformatting it would
-# drift from the pinned tag.
-[android/app/src/main/java/com/k2fsa/**]
-ktlint = disabled

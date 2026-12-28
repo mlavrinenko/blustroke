@@ -42,6 +42,15 @@
       url = "github:oxalica/rust-overlay/ab777f900c3de943e117eb4814ddff6f645b28ad";
       inputs.nixpkgs.follows = "";
     };
+    # Sherpa publishes the JNI libraries and Kotlin API separately at the same tag.
+    sherpa-onnx = {
+      url = "github:k2-fsa/sherpa-onnx/v2.0.3";
+      flake = false;
+    };
+    sherpa-android = {
+      url = "file+https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2";
+      flake = false;
+    };
     # Vale style inputs; revisions are the root flake's previous pins.
     vale-ai-tells = {
       url = "github:tbhb/vale-ai-tells/dd60c5dc0d5432f71b0113fe2003fb06d069a71f";

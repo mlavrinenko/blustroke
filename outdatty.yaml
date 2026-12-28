@@ -23,6 +23,8 @@ groups:
       - scripts/sign-apk.sh
       - scripts/release-source.sh
       - scripts/android-tinyasr.sh
+      - nix/dev/android-vendor.nix
+      - nix/dev/flake.lock
       - android/app/build.gradle.kts
       - android/app/src/main/assets/model-catalog.txt
     dependents:
@@ -95,6 +97,8 @@ groups:
   - name: android-build
     source:
       - android/**
+      - nix/dev/android-vendor.nix
+      - nix/dev/flake.lock
     dependents:
       - AGENTS.md
       - docs/android-accuracy.md

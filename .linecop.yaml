@@ -34,7 +34,7 @@ groups:
   vendored:
     - path: "android/third_party/**"
     - path: "android/gradlew"
-    - path: "android/app/src/main/java/com/k2fsa/**"
+
     - path: "tasks/**"
 
 rules:

@@ -21,16 +21,13 @@ in-app mark from its background rectangle and group of stroked paths.
 
 ## Fetch the assets
 
-Every payload is pinned by URL and sha256; nothing large is committed. The
-recipes are idempotent — a file whose recorded hash already matches is left
-alone.
+[The dev flake](../nix/dev/flake.nix) pins Sherpa’s Kotlin API and Android
+libraries at the same tag. [android-vendor.nix](../nix/dev/android-vendor.nix)
+adds ONNX Runtime headers and TinyASR source without downloading models.
 
-- `just android sherpa` downloads the pinned v2.0.3 Android tarball
-  (sha256 `2a30b222…b1df0`), extracts arm64-v8a and x86_64 libraries into
-  the gitignored `app/src/main/jniLibs/`, and vendors the Kotlin API at
-  tag `v2.0.3` into `app/src/main/java/com/k2fsa/sherpa/onnx/`. It is plain
-  Kotlin (`AssetManager`/`Log` only), so AGP's built-in Kotlin compiles it; the
-  `SherpaOnnxAar` module is unused (older AGP, and we carry no Kotlin plugin).
+- Gradle reads the Kotlin API directly from `BLUSTROKE_ANDROID_VENDOR`.
+  `just android sherpa` extracts the native libraries for both ABIs into
+  the gitignored `app/src/main/jniLibs/`.
 - `just android models` reads the tracked catalog (`app/src/main/assets/model-
   catalog.txt`) and downloads the **default** entry — the 2023-06-26
   chunk-16-left-64 int8 zipformer (encoder + joiner int8, decoder float32) and
@@ -287,12 +284,9 @@ too: see [docs/ui-text.md](../docs/ui-text.md) for Vale and the review pass.
 ## Licensing
 
 The app links TinyASR and is GPL-3.0-or-later as a whole. The APK includes
-`TinyASR-LICENSE` and `TinyASR-NOTICE`. The release’s `-source.tar.gz` includes
-build scripts and the exact TinyASR sources under `android/third_party/tinyasr/`.
-The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored
-from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) at tag
-`v2.0.3`, Apache-2.0. The license is kept at
-[third_party/sherpa-onnx/LICENSE](third_party/sherpa-onnx/LICENSE).
+`TinyASR-LICENSE`, `TinyASR-NOTICE` and the Sherpa (Apache-2.0) and ONNX
+Runtime (MIT) licenses. The `-source.tar.gz` release builds from the same
+sources and headers, bundled with their licenses under `android/third_party/`.
 
 The `moonshine` module depends on
 [`ai.moonshine:moonshine-voice`](https://central.sonatype.com/artifact/ai.moonshine/moonshine-voice)

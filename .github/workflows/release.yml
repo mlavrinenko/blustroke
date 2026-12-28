@@ -81,10 +81,10 @@ jobs:
       - name: Test and build Android
         run: nix develop --command just android test android release
 
-      - name: Bundle app and TinyASR source
+      - name: Bundle app and vendor sources
         env:
           VERSION: ${{ needs.name.outputs.version }}
-        run: bash scripts/release-source.sh "$VERSION"
+        run: nix develop --command bash scripts/release-source.sh "$VERSION"
 
       - name: Sign and verify APK
         env:

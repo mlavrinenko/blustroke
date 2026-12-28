@@ -123,8 +123,8 @@ on every layout the dongle carries.
 
 The arm64-v8a release includes [TinyASR](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b)
 and sherpa-onnx. Debug builds also support the x86_64 AVD. The combined app is GPL-3.0-or-later.
-Gradle runs `just android native` at packaging time; the pinned upstream source,
-headers and license come from a partial Git fetch, without the model collection.
+Gradle runs `just android native` at packaging time. Nix fetches the pinned
+source, headers and license without the model collection.
 The app checks both compressed downloads against the catalog and expands them
 only for loading. Only the standalone Linux evaluation needs a local checkout.
 

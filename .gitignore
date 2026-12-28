@@ -29,8 +29,7 @@ __pycache__/
 /android/.kotlin/
 /.kotlin/
 
-# Android probe payloads: fetched by `just android-sherpa` / `just android-models`
-# and pinned by URL + sha256. Large, reproducible from the recipes, never in git.
+# Android probe payloads and native libraries are reproducible build inputs.
 /android/.cache
 /android/models/
 /android/app/src/main/jniLibs/

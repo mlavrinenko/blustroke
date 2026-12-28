@@ -10,9 +10,7 @@ set working-directory := '..'
 # an emulator attached at once is a clear error rather than a wrong target.
 adb := "scripts/android-device.sh adb"
 
-# Quoted because ktlint expands the globs itself; a bare `**` would be a single
-# `*` to the shell. The vendored sherpa API under `com/k2fsa` is disabled in
-# `.editorconfig`.
+# Quote the globs so ktlint, not the shell, expands `**`.
 kotlin_sources := '"android/app/src/main/java/com/blustroke/app/**/*.kt" "android/app/src/test/java/com/blustroke/app/**/*.kt" "android/proto/src/**/*.kt" "android/moonshine/src/**/*.kt" "android/build.gradle.kts" "android/settings.gradle.kts" "android/app/build.gradle.kts" "android/moonshine/build.gradle.kts" "android/proto/build.gradle.kts"'
 
 # detekt takes one comma-separated --input and does not need the Gradle scripts.
@@ -112,13 +110,6 @@ devices:
 
 # --- pinned assets -----------------------------------------------------------
 
-# sherpa-onnx v2.0.3 Android release. The tarball carries both ABIs' .so
-# files; the Kotlin API is a separate checkout at the same tag (there is no
-# Maven artifact and no AAR in the release).
-sherpa_android_url := "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2"
-sherpa_android_sha256 := "2a30b222abae6d5cf544df4a1c27944279449c25dbb9c755097189cb45db1df0"
-sherpa_tag := "v2.0.3"
-sherpa_repo := "https://github.com/k2-fsa/sherpa-onnx.git"
 
 # Android NDK r27d (clang 18, the same line the shipped onnxruntime was built
 # with) for the separator JNI shim.
@@ -131,9 +122,9 @@ separator_ndk_sha256 := "601246087a682d1944e1e16dd85bc6e49560fe8b6d61255be282917
 model_catalog := "android/app/src/main/assets/model-catalog.txt"
 models_root := "android/models/sherpa"
 
-[doc("Fetch and vendor the sherpa-onnx Android native libraries and Kotlin API.")]
+[doc("Extract the pinned sherpa-onnx native libraries for both Android ABIs.")]
 sherpa:
-    scripts/android-sherpa.sh "{{ sherpa_android_url }}" "{{ sherpa_android_sha256 }}" "{{ sherpa_tag }}" "{{ sherpa_repo }}"
+    scripts/android-sherpa.sh
 
 [doc("Build the separator JNI shim with the pinned NDK against the app's own onnxruntime.")]
 separator-native: sherpa
@@ -163,7 +154,7 @@ catalog-files MODEL='default':
 # The engine's encoder reads the vocab text, not the binary model, so the export
 # is committed under assets/hotwords/. Needs network, like `references`.
 [doc("Regenerate committed hotword vocab assets from each catalog entry's bpe.model.")]
-hotwords-vocab: sherpa
+hotwords-vocab:
     scripts/android-hotwords-vocab.sh "{{ model_catalog }}"
 
 [doc("Fetch the pinned default streaming zipformer int8 model into android/models/.")]
