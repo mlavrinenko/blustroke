@@ -271,7 +271,7 @@ groups:
       src/lib.rs: 5d60695a39face36d3206f70e584da64e11966b72095291e8fe0cde5b4e77151
       src/main.rs: 0147a78b0088de7f6c067c1b8363167be978b24090c05878f290776fd202e0b5
     dependents:
-      README.md: ac1243604ac11398a0e7e52eb8356ed2d4a0c1f80839e182bb642c1bf8e14e73
+      README.md: 4f2c3254e45b29dba78c39f8fed39845cc8f719abb68ee38e5771de95135a900
       docs/development.md: 1a2d648a9889078617e9f228735dd357e0ccfa46ab7ea973779a2e74b56115e4
   dev-docs:
     source:
@@ -461,14 +461,14 @@ groups:
       proto/testdata/vectors.txt: a2ed3b7a1b096c845b961e371a63d0852ccfb019b88620291de98a9a57141232
       proto/tests/golden.rs: aa4504156cb25222447c9fdbc2a6fb6b083ba5ba99fadd4154245e7e6cceb0f3
     dependents:
-      README.md: ac1243604ac11398a0e7e52eb8356ed2d4a0c1f80839e182bb642c1bf8e14e73
+      README.md: 4f2c3254e45b29dba78c39f8fed39845cc8f719abb68ee38e5771de95135a900
       android/README.md: ea9c0636f7df099d979691b6e17a77eab938d7dfe34fe2770f9bb28b4e32e86b
   readme-logo:
     source:
       docs/logo.svg: 37085825aa20eda4a4661ea2b49722c16ee862b602bd8a0c0c019e576921ce85
       scripts/android-logo.py: d530b83355e64bf3f3745cc824d9b04db77d484394ed8d441c06e66812e780df
     dependents:
-      README.md: ac1243604ac11398a0e7e52eb8356ed2d4a0c1f80839e182bb642c1bf8e14e73
+      README.md: 4f2c3254e45b29dba78c39f8fed39845cc8f719abb68ee38e5771de95135a900
       android/README.md: ea9c0636f7df099d979691b6e17a77eab938d7dfe34fe2770f9bb28b4e32e86b
   readme-screens:
     source:
@@ -549,7 +549,7 @@ groups:
       scripts/release-source.sh: c15ae6315437aa44f130c9628608845dab968ffafbb15c941a57d137c31665a3
       scripts/sign-apk.sh: 8bfd5a0e294c32743c68544feee4f7c8a6171a501388eb1e89c6bd763271bfee
     dependents:
-      README.md: ac1243604ac11398a0e7e52eb8356ed2d4a0c1f80839e182bb642c1bf8e14e73
+      README.md: 4f2c3254e45b29dba78c39f8fed39845cc8f719abb68ee38e5771de95135a900
       android/README.md: ea9c0636f7df099d979691b6e17a77eab938d7dfe34fe2770f9bb28b4e32e86b
       docs/development.md: 1a2d648a9889078617e9f228735dd357e0ccfa46ab7ea973779a2e74b56115e4
       docs/firmware.md: ec7a497c544fdafaff8d59aa0289187ab5b8206add879e6a910c064314f1e5c6

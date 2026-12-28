@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/logo.svg" alt="" width="44" height="44" align="middle"> blustroke</h1>
+<h1 align="center"><img src="docs/logo.svg" alt="" width="42" height="42" align="texttop"> blustroke</h1>
 
 Turn speech into text offline on your Android phone. Copy it, share it, or send it to your computer with an optional USB dongle.
 
