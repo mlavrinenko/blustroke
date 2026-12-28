@@ -112,15 +112,18 @@ groups:
 
   - name: readme-logo
     source:
-      - android/app/src/main/java/com/blustroke/app/ui/BlustrokeMark.kt
-      - android/app/src/main/java/com/blustroke/app/ui/DesignTokens.kt
-    dependents:
       - docs/logo.svg
+      - scripts/android-logo.py
+    dependents:
+      - README.md
+      - android/README.md
 
   # The README shows the app's own screens, so a UI or catalog change
   # re-confirms the committed images.
   - name: readme-screens
     source:
+      - docs/logo.svg
+      - scripts/android-logo.py
       - android/app/src/main/java/com/blustroke/app/ui/**
       - android/app/src/main/java/com/blustroke/app/MainActivity.kt
       - android/app/src/main/res/**

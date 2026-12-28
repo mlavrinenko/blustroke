@@ -42,6 +42,30 @@ android {
     }
 }
 
+abstract class GenerateLogo : Exec() {
+    @get:OutputDirectory
+    abstract val resDir: DirectoryProperty
+}
+
+val logoSvg = file("../../docs/logo.svg")
+androidComponents.onVariants { variant ->
+    val logo =
+        tasks.register<GenerateLogo>("generate${variant.name.replaceFirstChar { it.uppercase() }}Logo") {
+            val script = file("../../scripts/android-logo.py")
+            inputs.files(script, logoSvg)
+            commandLine("python3", script, logoSvg)
+            argumentProviders.add(CommandLineArgumentProvider { listOf(resDir.get().asFile.absolutePath) })
+        }
+    variant.sources.res?.addGeneratedSourceDirectory(logo, GenerateLogo::resDir)
+    variant.hostTests.values.forEach { host ->
+        host.configureTestTask { test ->
+            test.inputs.file(logoSvg)
+            test.systemProperty("blustroke.logo", logoSvg.absolutePath)
+            test.classpath += files(logo)
+        }
+    }
+}
+
 // Prepare both runtimes for every APK, without requiring the NDK for JVM tests.
 val prepareNative =
     tasks.register<Exec>("prepareNative") {

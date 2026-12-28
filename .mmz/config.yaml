@@ -49,6 +49,7 @@ scopes:
   # `just outdatty-check`.
   android:
     - "android/**"
+    - "docs/logo.svg"
 
   # The Kotlin linters' config: a ktlint style value, its ignore paths, or a
   # detekt rule change alters what the lint arm reports, so the arm must not

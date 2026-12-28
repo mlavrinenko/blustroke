@@ -3,6 +3,9 @@
 `android/app` (`com.blustroke.app`) ships one arm64 APK. Debug builds also
 support the x86_64 emulator. See [releases](../docs/development.md#release).
 
+Edit [logo.svg](../docs/logo.svg) once. Gradle builds the launcher and the
+in-app mark from its background rectangle and group of stroked paths.
+
 - `app` selects **sherpa-onnx** or **[TinyASR](../docs/android-model-measurements.md#tinyasr)**
   from the active model. Gradle calls `just android native` to prepare both.
 - `moonshine` (`com.blustroke.moonshine`) runs **Moonshine Voice** from Maven

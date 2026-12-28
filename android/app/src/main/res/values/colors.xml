@@ -9,8 +9,4 @@
     -->
     <color name="paper">#FFE9F2F6</color>
     <color name="water">#FF0A141A</color>
-
-    <!-- The launcher icon's own two colours: ink on paper. -->
-    <color name="icon_paper">#FFE9F2F6</color>
-    <color name="icon_ink">#FF0B5C7A</color>
 </resources>
