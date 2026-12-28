@@ -1113,10 +1113,8 @@ private fun Transcript(
     }
 
     Box(modifier = modifier) {
-        Text(
+        SelectableTranscript(
             text = annotated,
-            style = BlustrokeType.page,
-            color = colors.onSurface,
             modifier =
                 Modifier
                     .fillMaxSize()

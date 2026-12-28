@@ -16,6 +16,8 @@
     <string name="action_edit">Изменить</string>
     <string name="action_delete">Удалить</string>
     <string name="action_copy">Копировать</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_select_all">Выделить всё</string>
     <string name="action_send">Отправить</string>
     <string name="action_close">Закрыть</string>
     <string name="action_remove">Убрать</string>

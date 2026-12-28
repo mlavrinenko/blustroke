@@ -232,8 +232,8 @@ a reflash (`just fw flash`). Each configured text command is a labelled,
 secondary-tinted keycap that plays its steps with no trigger text as an
 `@command-N` reference, dropped at load when the command was deleted. Every
 keycap, chord and command records a `SendEvent(at, label, outcome)` — SENT,
-FAILED or NO_LINK — drawn as a badge at its clock while Copy, Save and the
-export read the words alone. With no link a send is refused (toast and log),
+FAILED or NO_LINK — shown as a badge included in [selected text](../docs/android-sessions.md)
+but not in full-text copies or exports. With no link a send is refused (toast and log),
 never queued; a spoken command consumes its trigger, drops its steps and
 records the drop; the brand row names the active device after an `@`.
 

@@ -39,9 +39,11 @@ A session can also exist with no audio at all: a keycap or command sent before
 Listen opens or continues the store and writes only sends and text, so the
 empty `audio.pcm` is a valid session and the row shows `0:00`.
 
-The Dictate transcript interleaves each send as a badge at its clock position;
-Copy, Save and the diarization export read the words alone, so a send never
-enters the stored text.
+In Dictate, press and hold a word and drag the handles to select a passage.
+Tap **Copy** or tap **Share** and choose an app. Both include any send badge
+labels in the selection. The full transcript’s **Copy** and **Save** actions
+and the diarization export still use only the words. Sends never enter the
+stored text.
 
 The id is `session-<startedMillis>`, with a `-2`, `-3` … suffix so two sessions
 in the same millisecond never collide. `SessionStore.list()` returns sessions

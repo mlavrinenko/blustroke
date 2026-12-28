@@ -1,6 +1,10 @@
 package com.blustroke.app.ui.dictate
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.getSelectedText
 import androidx.compose.ui.text.style.TextDecoration
 import com.blustroke.app.DiarizationFormat
 import com.blustroke.app.DictationBus
@@ -37,6 +41,15 @@ private fun speakerDisplay(outcome: SendOutcome = SendOutcome.SENT): TranscriptD
 
 /** Pins the pure mapping the Dictate screen renders, without Robolectric. */
 class DictateStateTest {
+    @Test
+    fun `sharing keeps only the selected passage as dictation grows and clears it on revision`() {
+        val selected = TextFieldValue("one two", TextRange(7, 4))
+        val longer = selected.withTranscript(AnnotatedString("one two three"))
+        assertEquals("two", longer.getSelectedText().text)
+        assertEquals(TextRange.Zero, longer.withTranscript(AnnotatedString("one six three")).selection)
+        assertEquals(TextRange.Zero, longer.withTranscript(AnnotatedString("")).selection)
+    }
+
     @Test
     fun `the pairing card only shows progress during the pair flow`() {
         val waiting = pairingProgress(LinkState.AwaitingWindow)

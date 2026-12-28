@@ -17,6 +17,8 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_select_all">Select all</string>
     <string name="action_remove">Remove</string>
     <string name="action_use">Use</string>
     <string name="action_up">Up</string>
