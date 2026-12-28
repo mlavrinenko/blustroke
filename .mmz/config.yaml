@@ -136,6 +136,7 @@ scopes:
     - "scripts/**"
     - "flake.nix"
     - "flake.lock"
+    - "nix/dev/**"
     - ".mmz/config.yaml"
     - ".config/nextest.toml"
 

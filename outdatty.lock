@@ -288,9 +288,13 @@ groups:
       .just/device.just: 3499855798ba6555bcde58c086eb58c3e7bb787a91f2db657652ecb7677fc725
       .just/dongle.just: 8221f686d711f1327de395ca045371edc0f10df2cfe1ed202e05d670fc40ca08
       .just/firmware.just: 09108503d0410711f85ad9ed66f47cfe40188a85320a53591bffe493ddd664c1
-      .mmz/config.yaml: 358107620b45736b6b2a4bdd4c7184ec1494bee528a860d219b8cf855b050aee
+      .mmz/config.yaml: 9e9ca64cb313fbdf4baa2f12edcbfa2cd701f400442ddf5859562cc23f02331f
       Justfile: d26110ef8a18023df81d065e9fe3f1164fd61c88e89f17a91d6a0277db5b8897
-      flake.nix: f5f45732e6d09226272039bfd1fca181a649fb748ee2282ef975a4c83d1e996d
+      flake.nix: 8622f3ef0bfe80e7e9ae57f880618a5242c7028de80bd4882309cb91f60f2b39
+      nix/android-sdk.nix: 72d0abda4ae0b30585163f6d645dcbc6b40b3f17f8dfba0afc7abcc7f86c6dce
+      nix/dev/flake.lock: 6bd9ee2c88d861aef30c6dec5f5a28b3a46f3b889906e4c737b62e3b279f6940
+      nix/dev/flake.nix: c8c05b1c72c87139b04169738cc3177de7346b368eabf36995b42e022eb8a667
+      nix/dev/shell.nix: 09b3764be062f19b7fe82144bba03ef38e4c00b68ea510fec2b4f7cf0f9db366
       nix/vale-styles.nix: a0049df1185ca9cf76cfebce603c6a8229823a1146097d719b210f5af2ff2f88
       scripts/android-alert.sh: c4de32bd5d879b6d1a7639f185dae3f8a74fe02ec91114476c6bd059b2bec977
       scripts/android-avd.sh: 5cb8fc04f780fed44377a81917d062b13c1037182c7b5491d9cb119911b50bde
@@ -427,7 +431,7 @@ groups:
       AGENTS.md: 11b6abc86505bf5b88e5046ecba1cbe6d2082aaed8553a4d862d73cf2dabe188
   layout-corpus:
     source:
-      flake.lock: 0cb5bae72cbf6c4ff56829e38ef9b4ea86680c7c190c56c1577673ff14b58b1b
+      flake.lock: c2ed6291a1504d0ecfd76cd4accdeb5288f6fd61083e99a51d6be94fd1318eab
     dependents:
       scripts/layout-chords.tsv: 1c1d9be593fc912915828f546fbf9369b3c0f5d261e497a361f7f78ac20cfa7e
   proto-docs:
