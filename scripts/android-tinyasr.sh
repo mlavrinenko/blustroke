@@ -11,25 +11,38 @@ out=android/app/src/main/jniLibs
 assets=android/app/build/native-notices
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-if [ ! -d "$repo" ]; then
-    git init --bare -q "$repo"
-    git -C "$repo" remote add origin https://github.com/dkaraush/tinyasr.git
+
+fetch_source() {
+    if [ ! -d "$repo" ]; then
+        git init --bare -q "$repo"
+        git -C "$repo" remote add origin https://github.com/dkaraush/tinyasr.git
+    fi
+    if ! git -C "$repo" show-ref --verify --quiet "refs/ready/$rev"; then
+        git -C "$repo" fetch --quiet --filter=blob:none --no-tags --depth=1 origin "$rev"
+        git -C "$repo" ls-tree -r "$rev" src include LICENSE | awk '{print $3}' |
+            git -C "$repo" fetch --quiet --filter=blob:none --no-tags --stdin origin
+        git -C "$repo" update-ref "refs/ready/$rev" "$rev"
+    fi
+    for dir in src include; do
+        git --no-lazy-fetch -C "$repo" archive --prefix="$dir/" "$rev:$dir" | tar -x -C "$tmp"
+    done
+    git --no-lazy-fetch -C "$repo" cat-file blob "$rev:LICENSE" >"$tmp/LICENSE"
+}
+
+# A release source archive already contains the inputs to rustc and clang.
+bundled=android/third_party/tinyasr
+if [ -d "$bundled" ]; then
+    cp -R "$bundled"/{src,include,LICENSE} "$tmp/"
+else
+    fetch_source
 fi
-if ! git -C "$repo" show-ref --verify --quiet "refs/ready/$rev"; then
-    git -C "$repo" fetch --quiet --filter=blob:none --no-tags --depth=1 origin "$rev"
-    git -C "$repo" ls-tree -r "$rev" src include LICENSE | awk '{print $3}' |
-        git -C "$repo" fetch --quiet --filter=blob:none --no-tags --stdin origin
-    git -C "$repo" update-ref "refs/ready/$rev" "$rev"
-fi
-for dir in src include; do
-    git --no-lazy-fetch -C "$repo" archive --prefix="$dir/" "$rev:$dir" | tar -x -C "$tmp"
-done
 mkdir -p "$assets"
+tar -cf android/app/build/tinyasr.tar -C "$tmp" src include LICENSE
 cp LICENSE-MIT "$assets/blustroke-LICENSE"
 for library in sherpa-onnx onnxruntime; do
     cp "android/third_party/$library/LICENSE" "$assets/$library-LICENSE"
 done
-git --no-lazy-fetch -C "$repo" cat-file blob "$rev:LICENSE" >"$assets/TinyASR-LICENSE"
+cp "$tmp/LICENSE" "$assets/TinyASR-LICENSE"
 printf 'Blustroke Android and TinyASR: GPL-3.0-or-later\nhttps://github.com/dkaraush/tinyasr/tree/%s\n' "$rev" >"$assets/TinyASR-NOTICE"
 
 build() {

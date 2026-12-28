@@ -287,8 +287,8 @@ too: see [docs/ui-text.md](../docs/ui-text.md) for Vale and the review pass.
 ## Licensing
 
 The app links TinyASR and is GPL-3.0-or-later as a whole. The APK includes
-`TinyASR-LICENSE` and `TinyASR-NOTICE`. Distribute the corresponding source
-and build scripts with the binary, including the pinned TinyASR source.
+`TinyASR-LICENSE` and `TinyASR-NOTICE`. The release’s `-source.tar.gz` includes
+build scripts and the exact TinyASR sources under `android/third_party/tinyasr/`.
 The Kotlin API under `app/src/main/java/com/k2fsa/sherpa/onnx/` is vendored
 from [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) at tag
 `v2.0.3`, Apache-2.0. The license is kept at

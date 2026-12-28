@@ -21,12 +21,15 @@ groups:
     source:
       - .github/workflows/release.yml
       - scripts/sign-apk.sh
+      - scripts/release-source.sh
+      - scripts/android-tinyasr.sh
       - android/app/build.gradle.kts
       - android/app/src/main/assets/model-catalog.txt
     dependents:
       - README.md
       - docs/firmware.md
       - docs/development.md
+      - android/README.md
 
   # The host CLI and transport.
   - name: cli-docs

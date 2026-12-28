@@ -74,8 +74,10 @@ val prepareNative =
         inputs.files("../../.just/android.just", "../../nix/dev/shell.nix", "../../scripts/fetch.sh")
         inputs.files(listOf("sherpa", "separator-native", "tinyasr").map { "../../scripts/android-$it.sh" })
         inputs.dir("src/main/cpp")
+        inputs.files(fileTree("../third_party/tinyasr"))
         inputs.files("../../LICENSE-MIT", "../third_party/onnxruntime/LICENSE", "../third_party/sherpa-onnx/LICENSE")
         outputs.dirs("src/main/jniLibs", "build/native-notices")
+        outputs.file("build/tinyasr.tar")
     }
 
 tasks.configureEach {

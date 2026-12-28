@@ -68,8 +68,9 @@ for flashing from source or a release.
 ## Release
 
 Increment `versionCode` and match `versionName` to `Cargo.toml` before
-`just release VERSION`. `just android release` builds an unsigned APK locally;
-the tag workflow signs it. Crates.io publishing is off while `proto` is private.
+`just release VERSION`. The tag workflow signs the APK and creates a draft.
+Test the downloads, then publish the draft in GitHub Releases. Local builds
+(`just android release`) are unsigned. Crates.io publishing is off while `proto` is private.
 
 ## Worktrees
 
