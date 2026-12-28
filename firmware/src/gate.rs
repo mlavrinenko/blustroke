@@ -112,6 +112,7 @@ pub async fn run(spawner: Spawner) {
     led::stage_green(green, 2).await;
 
     let mut rng = bringup::rng(radio.rng);
+    crate::entropy::init(&mut rng);
     let mut mem = nrf_sdc::Mem::<4696>::new();
     let sdc = bringup::build_sdc(radio.sdc, &mut rng, mpsl, &mut mem)
         .expect("SDC supports advertising and one peripheral link");

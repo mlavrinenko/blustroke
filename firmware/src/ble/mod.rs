@@ -12,7 +12,7 @@ use crate::store::BondStore;
 
 use frames::FrameReceiver;
 use gatt::{BondClear, gatt_events_task};
-use pairing::{button_task, load_bond, store_bond, wait_for_seeded};
+use pairing::{button_task, load_bond, store_bond, wait_for_controller};
 
 pub(crate) use gatt::Server;
 pub(crate) use pairing::advertise;
@@ -69,7 +69,7 @@ async fn run_gatt<C: Controller>(
         led::stage_red(&mut leds.red, 1).await;
         led::stage_gap().await;
     }
-    wait_for_seeded(peripheral, &mut leds.red).await;
+    wait_for_controller(peripheral, &mut leds.red).await;
     #[cfg(feature = "stage-blink")]
     led::stage_red(&mut leds.red, 2).await;
     #[cfg(not(feature = "stage-blink"))]

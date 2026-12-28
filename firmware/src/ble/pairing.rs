@@ -50,11 +50,10 @@ pub(super) async fn clear_bond<C: Controller>(
     }
 }
 
-/// How long the seed handshake may fail before the red pattern starts. A
-/// healthy boot takes milliseconds, so this only speaks for a stalled runner.
-const SEED_STUCK_MS: u64 = 12_000;
+/// The empty accept list doubles as a readiness probe for the controller.
+const CONTROLLER_STUCK_MS: u64 = 12_000;
 
-pub(super) async fn wait_for_seeded<C: Controller>(
+pub(super) async fn wait_for_controller<C: Controller>(
     peripheral: &mut Peripheral<'_, C, DefaultPacketPool>,
     red: &mut Output<'static>,
 ) {
@@ -69,8 +68,8 @@ pub(super) async fn wait_for_seeded<C: Controller>(
             Either::First(Ok(())) => return,
             Either::First(Err(_)) | Either::Second(()) => {}
         }
-        if start.elapsed().as_millis() >= SEED_STUCK_MS {
-            led::stuck_seed(red).await;
+        if start.elapsed().as_millis() >= CONTROLLER_STUCK_MS {
+            led::stuck_controller(red).await;
         }
         Timer::after_millis(RETRY_MS).await;
     }

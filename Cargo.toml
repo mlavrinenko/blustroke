@@ -5,7 +5,7 @@ members = ["proto"]
 name = "blustroke"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "Bluetooth dongle keystroke passthrough"
 license = "MIT"
 repository = "https://github.com/mlavrinenko/blustroke"
@@ -26,13 +26,13 @@ proto = { path = "proto", version = "0.1.0" }
 thiserror = "2"
 
 anyhow = "1"
-btleplug = "0.13.0"
+btleplug = "0.13.7"
 clap = { version = "4", features = ["derive"] }
 env_logger = "0.11"
 # btleplug's Linux backend needs a Tokio reactor; the CLI keeps one
 # current-thread runtime inside `BleTransport` so the transport API stays
 # synchronous and the fake in tests needs no runtime at all.
-tokio = { version = "1", features = ["net", "rt", "time"] }
+tokio = { version = "1.53.5", features = ["net", "rt", "time"] }
 uuid = "1"
 
 [dev-dependencies]

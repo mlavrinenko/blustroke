@@ -5,6 +5,7 @@
 
 pub mod ble;
 pub mod bringup;
+mod entropy;
 pub mod gate;
 pub mod led;
 pub mod store;

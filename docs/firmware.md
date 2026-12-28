@@ -40,15 +40,14 @@ peripheral + `embassy-usb` HID. Features, versions and the pins' rationale:
    the controller keeps running), then the SDC is built.
 3. USB uses `SoftwareVbusDetect`: MPSL owns `POWER`, so the hardware VBUS
    detector never reports ready and the pull-up would never rise.
-4. Two green blips (40 ms on / 60 ms off) fire once the security RNG is seeded
-   and advertising is about to start. If the seed is still failing 12 s in, the
-   red channel pulses (three 300 ms pulses per retry) while the probe retries.
+4. Two green blips (40 ms on / 60 ms off) precede advertising. If the controller
+   hasn't responded after 12 s, the red channel pulses three times per retry.
 5. `just fw release --features stage-blink` replaces the blip with the
    diagnostic ladder: a fast green double-pulse once the LED is up (stage 0,
    busy-waited so it needs no timer — if only it blinks, the time driver is
    dead), then green 1-3 after embassy init / MPSL init / the SDC build,
    green 4-5 around the bond-store read, red 1 entering the GATT loop, red 2
-   after the seed; 150 ms pulses with a 1.2 s gap between groups. A production
+   after the controller responds; 150 ms pulses with a 1.2 s gap. A production
    image carries none of it.
 
 ## Security model
@@ -73,8 +72,8 @@ checking a claim.
   a long SW1 press (3 s or more) clears RAM and flash and confirms with three
   green blinks; the `0x07` clear-bond frame runs that same clear, so the app's
   Forget and the button cannot diverge. A chip erase clears it.
-- The control runner must seed the security RNG before advertising;
-  `wait_for_seeded` is that guarantee, and it is what the red pattern reports.
+- The host seeds its ChaCha20 RNG from the hardware RNG before handing the
+  hardware to the controller. `wait_for_controller` checks readiness, not entropy.
 - Never log a bond: `LongTermKey` and `BondInformation` format their keys.
 
 ## Flashing a release image

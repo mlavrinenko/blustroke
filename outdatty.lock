@@ -365,23 +365,24 @@ groups:
   firmware-build:
     source:
       firmware/.cargo/config.toml: 7112cdd3a8587917d95c0409253b73bd57be9d5241f243f7412f68240619fb59
-      firmware/Cargo.lock: 63d72831f5c6ad8ce8e1224d5773954342d68082332541121fa7dbeb397ef42e
-      firmware/Cargo.toml: 349061128ba5f20882aefe5b962ff4d8d6bf5f6f4a801ce6db156a24e9884636
+      firmware/Cargo.lock: 5049fcc86a527342836a3345878ddb78108c7820ab245c6611b5224e46828c35
+      firmware/Cargo.toml: 5019b49ee513ec1eaa982c1c4e099a4e7450114f07e063c508d3638b9f0812fa
       firmware/memory.x: a27faabeeb7a08875337071a9a199dfd3dde9cd97b870465562d959660b74942
       firmware/src/ble/frames.rs: 46209e64aa2b1b920e37333b7edc9ad830ea014c869767e3345fa05840441969
       firmware/src/ble/gatt.rs: c70762248130fc5dab745cc0336192a7e2f8a08bd6f94ceb63e3018a74a8c150
-      firmware/src/ble/mod.rs: 36789d6c96934d8353616da5d699bbbf4103f522c9ebb51d80e1932c0632d880
-      firmware/src/ble/pairing.rs: 5d08bac186a71c0b3fc4d7b6cfbb66f2d7c44852fbd9a369ea0beaf57458d37d
+      firmware/src/ble/mod.rs: 621db1375f317b7ba3db78c52f2eeb86a0c5978224f9dc219f14625a88a6c4ac
+      firmware/src/ble/pairing.rs: 8abae703d8b118019cebfa5bbd1fe4fdb2ca0b92d7dc281802b02ce39659e5f1
       firmware/src/bringup.rs: aaf99cb0085c25cb1c7a1de48e7f4b33f5753bab102eff8a0f20db1f1853664b
-      firmware/src/gate.rs: 8b7780981ec8cdd5a1d446a523c28766316a8016b42a8294e050a995c9db100a
-      firmware/src/led.rs: 337ee94f5c6cbfab7185ca7fe872ad4c3a874c675ad6c843d5bb3e46f8d3b037
-      firmware/src/lib.rs: 60d742c15873adab75a756cb577d844d3d9773eca757ca67fbd0f1f5c4d4c4cb
+      firmware/src/entropy.rs: c56ea669709468f80e18885905caa12d2581f746cfa3cc1b5ec6a77b52becff7
+      firmware/src/gate.rs: 9dbd208e373e02c217a61a79156f1bf819a8e4015ba09a5009ec8289a0aea964
+      firmware/src/led.rs: ab5face5e29258df064e807a71c938392f0b7df47e98f0c04af7f635c8650b11
+      firmware/src/lib.rs: d03de0ee434ea043318d4cbf427ad8934f84c8f1653e536f5b6cd0aef6c4b927
       firmware/src/main.rs: 6f5beb1c23cb659b80c6669f6f9c61da2ab3e33d536b17aad1c06029114452c8
       firmware/src/store.rs: 2f02099cb6212539c3a417d17aad3cba35d98153e7c9e5d6ffcbb87b7ccc6b5f
     dependents:
       AGENTS.md: 11b6abc86505bf5b88e5046ecba1cbe6d2082aaed8553a4d862d73cf2dabe188
       CONTRIBUTING.md: 8c5011662b580386dd6aedfa52cd2d26a22d6491fb7ffac5058a7f039ce3e539
-      docs/firmware.md: 33f30cadfa71c19a69499929e18ba83b204b1f20549713ff4ad134eed58cd80e
+      docs/firmware.md: ec7a497c544fdafaff8d59aa0289187ab5b8206add879e6a910c064314f1e5c6
   gate-scripts:
     source:
       .gitleaks.toml: dba0f1674c38d151407b09352bf68f69701b104113d57aa2c98e8aa649f4e99d
@@ -551,4 +552,4 @@ groups:
       README.md: ac1243604ac11398a0e7e52eb8356ed2d4a0c1f80839e182bb642c1bf8e14e73
       android/README.md: ea9c0636f7df099d979691b6e17a77eab938d7dfe34fe2770f9bb28b4e32e86b
       docs/development.md: 1a2d648a9889078617e9f228735dd357e0ccfa46ab7ea973779a2e74b56115e4
-      docs/firmware.md: 33f30cadfa71c19a69499929e18ba83b204b1f20549713ff4ad134eed58cd80e
+      docs/firmware.md: ec7a497c544fdafaff8d59aa0289187ab5b8206add879e6a910c064314f1e5c6

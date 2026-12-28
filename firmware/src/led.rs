@@ -23,8 +23,7 @@ pub struct Leds {
 }
 
 mod timing {
-    /// Production boot blip: a fast green double-pulse at the seed, tens of
-    /// milliseconds on and off.
+    /// Production boot blip: a fast green double-pulse before advertising.
     #[cfg(not(feature = "stage-blink"))]
     pub(super) const BLIP_ON_MS: u64 = 40;
     #[cfg(not(feature = "stage-blink"))]
@@ -34,7 +33,7 @@ mod timing {
     pub(super) const CONFIRM_ON_MS: u64 = 100;
     pub(super) const CONFIRM_OFF_MS: u64 = 100;
 
-    /// Seed-wait warning: slow red pulses, repeated until the seed arrives.
+    /// Slow red pulses until the controller responds.
     pub(super) const STUCK_ON_MS: u64 = 300;
     pub(super) const STUCK_OFF_MS: u64 = 300;
     pub(super) const STUCK_PULSES: u8 = 3;
@@ -83,9 +82,7 @@ pub(crate) async fn confirm_clear(green: &Green) {
     }
 }
 
-/// A slow red pattern shown while the seed handshake is overdue; the caller
-/// keeps retrying afterwards.
-pub(crate) async fn stuck_seed(red: &mut Output<'static>) {
+pub(crate) async fn stuck_controller(red: &mut Output<'static>) {
     for _ in 0..timing::STUCK_PULSES {
         red.set_level(Level::Low);
         Timer::after_millis(timing::STUCK_ON_MS).await;
