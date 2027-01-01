@@ -17,7 +17,7 @@ jobs:
       binary: ${{ steps.meta.outputs.binary }}
       version: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - id: meta
         run: |
           name=$(sed -n 's/^name = "\(.*\)"/\1/p' Cargo.toml | head -1)
@@ -34,7 +34,7 @@ jobs:
     name: Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       - name: Check
@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: android-release
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       - name: Build release firmware
@@ -107,7 +107,7 @@ jobs:
             os: windows-latest
 
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
 
       # Cross-platform release binaries are built with rustup rather than Nix
       # (Nix on the Windows/macOS runners is impractical). Pinned to a commit, so
@@ -149,7 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: crates-io
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
 
       - uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9 # stable channel pinned below
         with:

@@ -24,7 +24,7 @@ jobs:
     name: Check, Lint, Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       # The default shell puts GRADLE_USER_HOME in the checkout (see flake.nix),
@@ -48,7 +48,7 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       # Same Gradle cache as the check job: both compile the same modules, so
@@ -69,7 +69,7 @@ jobs:
     name: Coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       - name: Coverage (fails under 70%)
@@ -85,7 +85,7 @@ jobs:
     name: Dependency Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup-nix
 
       # Same recipe as local `just deny`, so CI and a developer's run cannot
@@ -97,7 +97,7 @@ jobs:
     name: MSRV
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v7.0.1
       # Read the MSRV out of Cargo.toml rather than hardcoding it here: a
       # hardcoded copy silently keeps testing the old version after someone
       # bumps `rust-version`, which is exactly when the job stops meaning
